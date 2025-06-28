@@ -49,9 +49,9 @@ find_package(OpenMP)
 include(${CMAKE_SOURCE_DIR}../cmake/JSON_lib.cmake)
 
 # enable testing
-# enable_testing()
+enable_testing()
 # process tests/CMakeLists.txt
-# add_subdirectory(tests)
+add_subdirectory(tests)
 
 add_subdirectory(InjectorDLL)
 add_subdirectory(InjectorUser)
@@ -68,10 +68,10 @@ install(TARGETS InjectorGPNDLL
     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
     )
     # message(PROJECT_BINARY_DIR=${PROJECT_BINARY_DIR})
-install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
-    DESTINATION ${PROJECT_BINARY_DIR}/bin)
-install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
-    DESTINATION ${PROJECT_BINARY_DIR}/bin) 
+# install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
+#     DESTINATION ${PROJECT_BINARY_DIR}/bin)
+# install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
+#     DESTINATION ${PROJECT_BINARY_DIR}/bin) 
     
 # install(FILES ${PROJECT_SOURCE_DIR}/test_data/injector_launch.json
 #     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
