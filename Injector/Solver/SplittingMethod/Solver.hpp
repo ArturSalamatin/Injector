@@ -3,6 +3,7 @@
 #include <vector>
 #include <tuple>
 #include <cassert>
+#include <limits>
 
 #include <Eigen/Dense>
 #include <Eigen/Core>
@@ -12,7 +13,6 @@
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids1D.hpp>
 #include <Injector/Properties/PhysicalField.hpp>
-// #include <Injector/Solver/BoundaryConditions.hpp>
 
 #include <Injector/Solver/SplittingMethod/SplitX.hpp>
 #include <Injector/Solver/SplittingMethod/SplitY.hpp>
@@ -106,6 +106,8 @@ namespace GPN
                     time_moments.reserve(10ull);
                     states.reserve(10ull);
                     save_state();
+
+                    print();
                 }
 
                 void save_state()
@@ -177,6 +179,55 @@ namespace GPN
                 Solution solution() const
                 {
                     return {time_moments, states};
+                }
+
+                template <typename Stream>
+                void print_3diag_matrix(Stream &o, const auto &matrix) const
+                {
+                    ptrdiff_t size = matrix.rows();
+                    Eigen::MatrixX<RealType> three_diag(3ll, size);
+                    {
+                        three_diag(0ll, 0ll) = std::numeric_limits<RealType>::quiet_NaN();
+                        for (auto col{0ll}; col < size - 1ll; ++col)
+                            three_diag(0ll, col + 1ll) = matrix.coeff(col, col + 1ll);
+                    }
+                    three_diag.row(1ll) = matrix.diagonal();
+                    {
+                        for (auto col{0ll}; col < size - 1ll; ++col)
+                            three_diag(2ll, col) = matrix.coeff(col+1ll, col);
+                        three_diag(2ll, size - 1ll) = std::numeric_limits<RealType>::quiet_NaN();
+                    }
+
+                    o << three_diag.transpose();
+                }
+
+                template <typename Stream, typename Matrix_t>
+                void print_3diag_matrix_set(Stream &o, const std::vector<Matrix_t> &matrix_c) const
+                {
+                    for (const auto &matrix : matrix_c)
+                    {
+                        print_3diag_matrix(o, matrix);
+                        o << "\n\n";
+                    }
+                }
+
+                void print_Laplace(const std::string &fname) const
+                {
+                    {
+                        std::fstream f{fname + "laplace_split_x.csv"};
+                        print_3diag_matrix_set(f, splitX.LaplaceTerms());
+                        f.close();
+                    }
+                    {
+                        std::fstream f{fname + "laplace_split_y.csv"};
+                        print_3diag_matrix_set(f, splitY.LaplaceTerms());
+                        f.close();
+                    }
+                }
+
+                void print() const
+                {
+                    print_Laplace("output/");
                 }
 
             protected:
@@ -271,12 +322,14 @@ namespace GPN
                         const auto &temp_flow{split_flow_field.col(j).matrix()};
                         // negative flow values
                         const auto flow_plus{(temp_flow.array() + temp_flow.array().abs()) / 2.0};
-                        assert(flow_plus.rows() == first_coord_size+1ll);
-                        assert(std::any_of(flow_plus.cbegin(), flow_plus.cend(), [](const RealType v){return v >= 0.0;}));
+                        assert(flow_plus.rows() == first_coord_size + 1ll);
+                        assert(std::any_of(flow_plus.cbegin(), flow_plus.cend(), [](const RealType v)
+                                           { return v >= 0.0; }));
                         // positive flow values
                         const auto flow_minus{(temp_flow.array() - temp_flow.array().abs()) / 2.0};
-                        assert(flow_minus.rows() == first_coord_size+1ll);
-                        assert(std::any_of(flow_minus.cbegin(), flow_minus.cend(), [](const RealType v){return v <= 0.0;}));
+                        assert(flow_minus.rows() == first_coord_size + 1ll);
+                        assert(std::any_of(flow_minus.cbegin(), flow_minus.cend(), [](const RealType v)
+                                           { return v <= 0.0; }));
 
                         const auto &flow{split_flow_field.col(j).head(first_coord_size).matrix()};
                         // exclude leftmost edge
@@ -286,7 +339,7 @@ namespace GPN
                         for (auto idx{1ll}; idx < A.rows(); ++idx)
                             A.coeffRef(idx, idx - 1ll) -= flow_plus(idx);
                         // exclude leftmost and rightmost edges
-                        for (auto idx{0ll}; idx < A.rows()-1ll; ++idx)
+                        for (auto idx{0ll}; idx < A.rows() - 1ll; ++idx)
                             A.coeffRef(idx, idx + 1ll) += flow_minus(idx + 1ll);
                         // BC
                         applyBC_split_y(A, rhs, j);
