@@ -194,11 +194,13 @@ namespace GPN
                     three_diag.row(1ll) = matrix.diagonal();
                     {
                         for (auto col{0ll}; col < size - 1ll; ++col)
-                            three_diag(2ll, col) = matrix.coeff(col+1ll, col);
+                            three_diag(2ll, col) = matrix.coeff(col + 1ll, col);
                         three_diag(2ll, size - 1ll) = std::numeric_limits<RealType>::quiet_NaN();
                     }
 
-                    o << three_diag;
+                    const auto sep{";"};
+                    const Eigen::IOFormat commaFmt(Eigen::StreamPrecision, 0, sep, sep, "\n", "", "", "");
+                    o << three_diag.format(commaFmt);
                 }
 
                 template <typename Stream, typename Matrix_t>
