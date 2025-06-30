@@ -32,7 +32,6 @@ set(HEADER_FILES
 add_library(InjectorGPNDLL SHARED ${HEADER_FILES}
     ${SOURCE_FILES})
 target_link_libraries(InjectorGPNDLL PUBLIC nlohmann_json::nlohmann_json)
-target_link_libraries(InjectorGPNDLL PUBLIC Catch2::Catch2WithMain)
 set_target_properties(InjectorGPNDLL PROPERTIES
     VERSION ${PROJECT_VERSION}
     PUBLIC_HEADER InjectorDLL/Wrapper.h
