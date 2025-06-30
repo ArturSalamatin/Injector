@@ -103,12 +103,18 @@ namespace GPN
                       time_moments(),
                       cur_time{initial_moment}
                 {
+
+                    splitX_matrix = VectSpMatrix(first_coord_size);
+                    splitY_matrix = VectSpMatrix(second_coord_size);
+
                     time_moments.reserve(10ull);
                     states.reserve(10ull);
                     save_state();
 
                     print();
                 }
+
+                VectSpMatrix splitX_matrix, splitY_matrix;
 
                 void save_state()
                 {
@@ -283,6 +289,8 @@ namespace GPN
                         applyBC_split_x(A, rhs, i);
                         // update current state
                         data = solve_linear_problem(A, rhs);
+
+                        splitX_matrix[i] = A;
                     }
                 }
 
@@ -346,6 +354,8 @@ namespace GPN
                         // BC
                         applyBC_split_y(A, rhs, j);
 
+                        splitY_matrix[j] = A;
+
                         // update current state
                         data = solve_linear_problem(A, rhs);
                     }
@@ -357,10 +367,17 @@ namespace GPN
 
             protected:
                 BC_t bc;
+
+            public:
                 const TemporalTerm time_factor;
+
+            protected:
                 double cur_time;
                 // by reference!
+            public:
                 ConvectionTermFactory_t &convection_factory;
+
+            protected:
                 // required to keep grid in memory ////
                 const cptr<Grid_t> grid; //////////////
                 ///////////////////////////////////////

@@ -366,7 +366,7 @@ Wrapper::Wrapper(
                 }
                 const auto area{2 * std::numbers::pi * (grid_z.dual_nodes(m_id + 1ll) - grid_z.dual_nodes(m_id))};
 
-                for (auto row{0ll}; row < matrix.rows() - 1ll; ++row)
+                for (auto row{0ll}; row < matrix.rows(); ++row)
                 {
                     if (row > 0ll)
                     {
@@ -376,7 +376,7 @@ Wrapper::Wrapper(
 
                         assert(std::abs(val1 - val2) < tol);
                     }
-                    if (row < matrix.size() - 1ll)
+                    if (row < matrix.cols() - 1ll)
                     {
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row)};
@@ -400,7 +400,7 @@ Wrapper::Wrapper(
                     assert(std::abs(sum_row) < tol);
                 }
 
-                for (auto row{1ll}; row < matrix.rows() - 1ll; ++row)
+                for (auto row{1ll}; row < matrix.rows(); ++row)
                 {
                     const auto area{
                         std::numbers::pi *
@@ -414,7 +414,7 @@ Wrapper::Wrapper(
 
                         assert(std::abs(val1 - val2) < tol);
                     }
-                    if (row < matrix.size() - 1ll)
+                    if (row < matrix.rows() - 1ll)
                     {
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes1(row, m_id)};
