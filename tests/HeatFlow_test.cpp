@@ -291,7 +291,7 @@ const auto get_completion(const json &data)
 
     out.push_back(
         Ring{
-            Annulus{
+            Column{
                 Density{data2["density"]},
                 SpecificHeatCapacity{data2["specific_heat_capacity"]},
                 GPN::HeatConductivity{data2["heat_conductivity"]}},
@@ -466,7 +466,6 @@ TEST_CASE("Solver", "SelfSimilarCyl")
           core_data.is_permeable, rates_factory, grid2D),
       BoundaryConditions::BoundaryCondition::second};
   // solver
-
   using Solver_t = decltype(Solver{
       heat_face_props.medium_heat_conductivity,
       grid2D,
