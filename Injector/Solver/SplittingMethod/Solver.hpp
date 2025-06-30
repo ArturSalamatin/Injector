@@ -3,6 +3,7 @@
 #include <vector>
 #include <tuple>
 #include <cassert>
+#include <limits>
 
 #include <Eigen/Dense>
 #include <Eigen/Core>
@@ -12,7 +13,6 @@
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids1D.hpp>
 #include <Injector/Properties/PhysicalField.hpp>
-// #include <Injector/Solver/BoundaryConditions.hpp>
 
 #include <Injector/Solver/SplittingMethod/SplitX.hpp>
 #include <Injector/Solver/SplittingMethod/SplitY.hpp>
@@ -106,6 +106,8 @@ namespace GPN
                     time_moments.reserve(10ull);
                     states.reserve(10ull);
                     save_state();
+
+                    print();
                 }
 
                 void save_state()
@@ -177,6 +179,57 @@ namespace GPN
                 Solution solution() const
                 {
                     return {time_moments, states};
+                }
+
+                template <typename Stream>
+                void print_3diag_matrix(Stream &o, const auto &matrix) const
+                {
+                    ptrdiff_t size = matrix.rows();
+                    Eigen::MatrixX<RealType> three_diag(3ll, size);
+                    {
+                        three_diag(0ll, 0ll) = std::numeric_limits<RealType>::quiet_NaN();
+                        for (auto col{0ll}; col < size - 1ll; ++col)
+                            three_diag(0ll, col + 1ll) = matrix.coeff(col, col + 1ll);
+                    }
+                    three_diag.row(1ll) = matrix.diagonal();
+                    {
+                        for (auto col{0ll}; col < size - 1ll; ++col)
+                            three_diag(2ll, col) = matrix.coeff(col + 1ll, col);
+                        three_diag(2ll, size - 1ll) = std::numeric_limits<RealType>::quiet_NaN();
+                    }
+
+                    const auto sep{";"};
+                    const Eigen::IOFormat commaFmt(Eigen::StreamPrecision, 0, sep, sep, "\n", "", "", "");
+                    o << three_diag.format(commaFmt);
+                }
+
+                template <typename Stream, typename Matrix_t>
+                void print_3diag_matrix_set(Stream &o, const std::vector<Matrix_t> &matrix_c) const
+                {
+                    for (const auto &matrix : matrix_c)
+                    {
+                        print_3diag_matrix(o, matrix);
+                        o << "\n\n";
+                    }
+                }
+
+                void print_Laplace(const std::string &fname) const
+                {
+                    {
+                        std::ofstream f{fname + "laplace_split_x.csv"};
+                        print_3diag_matrix_set(f, splitX.LaplaceTerms());
+                        f.close();
+                    }
+                    {
+                        std::ofstream f{fname + "laplace_split_y.csv"};
+                        print_3diag_matrix_set(f, splitY.LaplaceTerms());
+                        f.close();
+                    }
+                }
+
+                void print() const
+                {
+                    print_Laplace("output/");
                 }
 
             protected:

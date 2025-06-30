@@ -3,7 +3,7 @@
     "density": 1000,
     "viscosity": 6e-4,
     "specific_heat_capacity": 4200,
-    "heat_conductivity": 0.0
+    "heat_conductivity": 1.00000000
   },
   "collector": {
     "thickness": [   7,   3,    3,    15,  3,     3,   3,   3,    35],
@@ -19,7 +19,7 @@
     "KH":{
     },
     "heatConductivity0": [1.2, 1.2,  1.2,  1.2, 1.2,  1.2, 1.2, 1.2, 1.2],
-    "heatConductivity": [0, 0,  0,  0, 0,  0, 0, 0, 0],
+    "heatConductivity": [1.00000000, 1.00000000,  1.00000000,  1.00000000, 1.00000000,  1.00000000, 1.00000000, 1.00000000, 1.00000000],
     "solidDensity": [3200, 3000, 3100, 3000, 3200, 3150, 3150, 3150, 3300],
     "solidSpecificHeatCapacity": [2700,2700,2700,2700,2700,2700,2700,2700,2700],
     "geotherma":{
@@ -50,21 +50,21 @@
     "tube":{
       "inner_radius": 0.04,
       "thickness": 0.04,
-      "heat_conductivity": 1.2,
+      "heat_conductivity": 1.00000000,
       "density": 1000,
       "specific_heat_capacity": 4200,
       "depth": 25
     },
     "annulus":{
       "thickness": 0.04,
-      "heat_conductivity": 1.2,
+      "heat_conductivity": 1.00000000,
       "density": 90,
       "specific_heat_capacity": 1000,
       "depth": 25
     },
     "column":{
       "thickness": 0.04,
-      "heat_conductivity": 1.2,
+      "heat_conductivity": 1.00000000,
       "density": 90,
       "specific_heat_capacity": 1000,
       "depth": 25
@@ -72,14 +72,14 @@
     "cement":{
       "inner":{
         "thickness": 0.04,
-        "heat_conductivity": 1.2,
+        "heat_conductivity": 1.00000000,
         "specific_heat_capacity": 900,
         "density": 3500,
         "depth": 25
       },
       "outer":{
         "thickness": 0.04,
-        "heat_conductivity": 1.2,
+        "heat_conductivity": 1.00000000,
         "specific_heat_capacity": 900,
         "density": 3500,
         "depth": 25
