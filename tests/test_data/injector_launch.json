@@ -6,7 +6,7 @@
     "heat_conductivity": 1.00000000
   },
   "collector": {
-    "thickness": [   7,   3,    3,    15,  3,     3,   3,   3,    35],
+    "thickness": [   3,   3,    3,    15,  3,     3,   3,   3,    30],
     "is_permeable": [0.0, 0.0,  1.0,  0.0, 1.0,   0.0, 1.0, 1.0,  0.0],
     "is_perforated": [0.0, 0.0, 0.0,  0.0, 1.0,   0.0, 1.0, 1.0,  0.0],
     "porosity":     [0.0, 0.0,  0.3,  0.0, 0.2,   0.0, 0.3, 0.25, 0.0],
@@ -36,7 +36,7 @@
     }
   },
   "grid": {
-    "z_minor_step": 0.3,
+    "z_minor_step": 3,
     "r_start": 0.0,
     "r_end": 10.11,
     "r_grid_type": "log",

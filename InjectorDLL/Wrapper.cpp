@@ -270,14 +270,15 @@ Wrapper::Wrapper(
             Grids::Factory::generate_dual_grid_stencils_from_steps(
                 0.0, thickness),
             r_stencils)};
-    const auto &grid{grid2D->first_coord};
+    const auto &grid_z{grid2D->first_coord};
+    const auto &grid_r{grid2D->second_coord};
     // collector
     const Logs::Rocks::CoreSampleLogs core_data{
         is_permeable_stencils,
         is_perforated_stencils,
         porosity_stencils,
         permeability_stencils,
-        grid};
+        grid_z};
     // make fluid
     const PhaseProperties water{
         FluidFactory::create_water(
@@ -290,7 +291,7 @@ Wrapper::Wrapper(
         Logs::RateWeightsFactory::create(
             weights_stencils,
             core_data.is_permeable,
-            grid)};
+            grid_z)};
 
     const Well_Explicit well{
         core_data.is_permeable,
@@ -353,8 +354,9 @@ Wrapper::Wrapper(
         const RealType tol{1e-12};
         {
             const auto &splitX{solver.splitX.LaplaceTerms()};
-            for (const auto &matrix : splitX)
+            for (auto m_id{0ull}; m_id < splitX.size(); ++m_id)
             {
+                const auto &matrix = splitX[m_id];
                 for (auto col{0ll}; col < matrix.cols(); ++col)
                 {
                     const auto sum_col{matrix.col(col).sum()};
@@ -362,18 +364,64 @@ Wrapper::Wrapper(
                     assert(std::abs(sum_col) < tol);
                     assert(std::abs(sum_row) < tol);
                 }
+                const auto area{2 * std::numbers::pi * (grid_z.dual_nodes(m_id + 1ll) - grid_z.dual_nodes(m_id))};
+
+                for (auto row{0ll}; row < matrix.rows() - 1ll; ++row)
+                {
+                    if (row > 0ll)
+                    {
+                        const auto val1{-area *
+                                        heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row - 1ll)};
+                        const auto val2{matrix.coeff(row, row - 1ll)};
+
+                        assert(std::abs(val1 - val2) < tol);
+                    }
+                    if (row < matrix.size() - 1ll)
+                    {
+                        const auto val1{-area *
+                                        heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row)};
+                        const auto val2{matrix.coeff(row, row + 1ll)};
+
+                        assert(std::abs(val1 - val2) < tol);
+                    }
+                }
             }
         }
         {
             const auto &splitY{solver.splitY.LaplaceTerms()};
-            for (const auto &matrix : splitY)
+            for (auto m_id{0ull}; m_id < splitY.size(); ++m_id)
             {
+                const auto &matrix = splitY[m_id];
                 for (auto col{0ll}; col < matrix.cols(); ++col)
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
                     assert(std::abs(sum_col) < tol);
                     assert(std::abs(sum_row) < tol);
+                }
+
+                for (auto row{1ll}; row < matrix.rows() - 1ll; ++row)
+                {
+                    const auto area{
+                        std::numbers::pi *
+                        (grid_r.dual_nodes(m_id + 1ll) - grid_r.dual_nodes(m_id)) *
+                        (grid_r.dual_nodes(m_id + 1ll) + grid_r.dual_nodes(m_id))};
+                    if (row > 0ll)
+                    {
+                        const auto val1{-area *
+                                        heat_face_props.medium_heat_conductivity.face_vals_axes1(row - 1ll, m_id)};
+                        const auto val2{matrix.coeff(row, row - 1ll)};
+
+                        assert(std::abs(val1 - val2) < tol);
+                    }
+                    if (row < matrix.size() - 1ll)
+                    {
+                        const auto val1{-area *
+                                        heat_face_props.medium_heat_conductivity.face_vals_axes1(row, m_id)};
+                        const auto val2{matrix.coeff(row, row + 1ll)};
+
+                        assert(std::abs(val1 - val2) < tol);
+                    }
                 }
             }
         }
@@ -456,7 +504,7 @@ Wrapper::Wrapper(
 
         {
             ofstream f{std::string{"output/data.txt"}};
-            f << "top collector height: " << grid.mesh_nodes(well.top_collector_cell_id()) << " m" << endl;
+            f << "top collector height: " << grid_z.mesh_nodes(well.top_collector_cell_id()) << " m" << endl;
             f.close();
         }
     }
