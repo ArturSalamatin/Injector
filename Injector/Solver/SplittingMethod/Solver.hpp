@@ -198,7 +198,7 @@ namespace GPN
                         three_diag(2ll, size - 1ll) = std::numeric_limits<RealType>::quiet_NaN();
                     }
 
-                    o << three_diag.transpose();
+                    o << three_diag;
                 }
 
                 template <typename Stream, typename Matrix_t>
@@ -214,12 +214,12 @@ namespace GPN
                 void print_Laplace(const std::string &fname) const
                 {
                     {
-                        std::fstream f{fname + "laplace_split_x.csv"};
+                        std::ofstream f{fname + "laplace_split_x.csv"};
                         print_3diag_matrix_set(f, splitX.LaplaceTerms());
                         f.close();
                     }
                     {
-                        std::fstream f{fname + "laplace_split_y.csv"};
+                        std::ofstream f{fname + "laplace_split_y.csv"};
                         print_3diag_matrix_set(f, splitY.LaplaceTerms());
                         f.close();
                     }
