@@ -117,90 +117,90 @@ protected:
 
 const auto make_completion(const std::array<std::array<RealType, 6>, 6> &data)
 {
-  using namespace GPN::Completion;
+    using namespace GPN::Completion;
 
-  std::vector<Ring> out;
-  out.reserve(6);
+    std::vector<Ring> out;
+    out.reserve(6);
 
-  { // flowing fluid
-    const auto &data2 = data[0ull];
-    out.push_back(
-        Ring{
-            Flow{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
+    { // flowing fluid
+        const auto &data2 = data[0ull];
+        out.push_back(
+            Ring{
+                Flow{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
 
-  { // tube
-    const auto &data2 = data[1ull];
-    out.push_back(
-        Ring{
-            Tube{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
-  
-  { // annulus
-    const auto &data2 = data[2ull];
-    out.push_back(
-        Ring{
-            Annulus{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
-    
-  { // column
-    const auto &data2 = data[3ull];
-    out.push_back(
-        Ring{
-            Column{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
-      
-  { // cement_1
-    const auto &data2 = data[4ull];
-    out.push_back(
-        Ring{
-            Cement{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
-      
-  { // cement_2
-    const auto &data2 = data[5ull];
-    out.push_back(
-        Ring{
-            Cement{
-                Density{data2[0ull]},
-                SpecificHeatCapacity{data2[1ull]},
-                GPN::HeatConductivity{data2[2ull]}},
-            Thickness{data2[3ull]},
-            InnerRadius{data2[4ull]},
-            Depth{data2[5ull]}});
-  }
+    { // tube
+        const auto &data2 = data[1ull];
+        out.push_back(
+            Ring{
+                Tube{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
 
-  return out;
+    { // annulus
+        const auto &data2 = data[2ull];
+        out.push_back(
+            Ring{
+                Annulus{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
+
+    { // column
+        const auto &data2 = data[3ull];
+        out.push_back(
+            Ring{
+                Column{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
+
+    { // cement_1
+        const auto &data2 = data[4ull];
+        out.push_back(
+            Ring{
+                Cement{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
+
+    { // cement_2
+        const auto &data2 = data[5ull];
+        out.push_back(
+            Ring{
+                Cement{
+                    Density{data2[0ull]},
+                    SpecificHeatCapacity{data2[1ull]},
+                    GPN::HeatConductivity{data2[2ull]}},
+                Thickness{data2[3ull]},
+                InnerRadius{data2[4ull]},
+                Depth{data2[5ull]}});
+    }
+
+    return out;
 }
 
 Wrapper::Wrapper(
@@ -227,19 +227,19 @@ Wrapper::Wrapper(
     const VR &solid_density,               // kg/(m^3)
     const VR &solid_specific_heatcapacity, // J/(kg*K)
     // geotherma
-    const RealType z_top,     // m, /* z-coordinate of the top */
-    const VR& geotherma_nodes, // m, /* nodes for geotherma interpolation */
-    const VR& geotherma_vals,  // K, /* reference vals for interpolation */
+    const RealType z_top,      // m, /* z-coordinate of the top */
+    const VR &geotherma_nodes, // m, /* nodes for geotherma interpolation */
+    const VR &geotherma_vals,  // K, /* reference vals for interpolation */
     // temporal grid
     const RealType t_start,      // start time in seconds
     const VR &time_intervals,    // intervals of const rates)
     const RealType t_minor_step, // time step used for numerical integration
     // well
-    const VR &well_rates,            // ~1.1E-3 m^3/s
-    const VR& inlet_temperatures,    // K
+    const VR &well_rates,         // ~1.1E-3 m^3/s
+    const VR &inlet_temperatures, // K
     // casing
     // {fluid, tube, annulus, column, cementInner, cementOuter}
-    const std::array<MaterialProps, 6>& casing_data)
+    const std::array<MaterialProps, 6> &casing_data)
 {
     // adapt stl container to Eigen container
     LogValuesContainer is_permeable_stencils(is_permeable.size());
@@ -303,7 +303,7 @@ Wrapper::Wrapper(
         porosity_stencils,
         water,
         grid2D->first_coord};
-        
+
     Properties::Rocks::HeatProps heat_props{
         heat_logs, grid2D};
     heat_props.apply_well(completion, well);
@@ -348,6 +348,36 @@ Wrapper::Wrapper(
         bc, t_start);
 
     const auto &solver{*solver_ptr};
+
+    {
+        const RealType tol{1e-12};
+        {
+            const auto &splitX{solver.splitX.LaplaceTerms()};
+            for (const auto &matrix : splitX)
+            {
+                for (auto col{0ll}; col < matrix.cols(); ++col)
+                {
+                    const auto sum_col{matrix.col(col).sum()};
+                    const auto sum_row{matrix.row(col).sum()};
+                    assert(std::abs(sum_col) < tol);
+                    assert(std::abs(sum_row) < tol);
+                }
+            }
+        }
+        {
+            const auto &splitY{solver.splitY.LaplaceTerms()};
+            for (const auto &matrix : splitY)
+            {
+                for (auto col{0ll}; col < matrix.cols(); ++col)
+                {
+                    const auto sum_col{matrix.col(col).sum()};
+                    const auto sum_row{matrix.row(col).sum()};
+                    assert(std::abs(sum_col) > tol);
+                    assert(std::abs(sum_row) < tol);
+                }
+            }
+        }
+    }
 
     SolverManager solver_manager{history, solver_ptr};
 
