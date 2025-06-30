@@ -372,7 +372,7 @@ Wrapper::Wrapper(
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
-                    assert(std::abs(sum_col) > tol);
+                    assert(std::abs(sum_col) < tol);
                     assert(std::abs(sum_row) < tol);
                 }
             }
