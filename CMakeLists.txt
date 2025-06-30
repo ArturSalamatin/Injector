@@ -47,6 +47,8 @@ find_package(OpenMP)
     
 # Include nlohmann_json::nlohmann_json
 include(${CMAKE_SOURCE_DIR}../cmake/JSON_lib.cmake)
+# Include Catch2
+include(${CMAKE_SOURCE_DIR}../cmake/Catch2.cmake)
 
 # enable testing
 # enable_testing()
