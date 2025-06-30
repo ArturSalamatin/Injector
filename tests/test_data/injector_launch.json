@@ -2,40 +2,43 @@
   "fluid": {
     "density": 1000,
     "viscosity": 6e-4,
-    "specific_heat_capacity": 4200,
-    "heat_conductivity": 0.0
+    "specific_heat_capacity": 1000,
+    "heat_conductivity": 0.00000
   },
   "collector": {
-    "thickness":     [7,   3,    3,    15,  3,     3,   3,   3,    35],
-    "is_permeable":  [0.0, 0.0,  1.0,  0.0, 1.0,   0.0, 1.0, 1.0,  0.0],
-    "is_perforated": [0.0, 0.0,  0.0,  0.0, 1.0,   0.0, 1.0, 1.0,  0.0],
-    "porosity":      [0.0, 0.0,  0.3,  0.0, 0.2,   0.0, 0.3, 0.25, 0.0],
-    "permeability":  [0.0, 0.0,  0.5,  0.0, 0.07,  0.0, 0.2, 0.15, 0.0],
-    "rate_division_types": ["KH", "explicit"],
-    "rate_division_type": "KH",
+    "comment1": "is_permeable = 1, is_perforated = 0 == ЗКЦ",
+    "thickness":                 [ 7,    3,    3,   15,    3,    3,    3,    3,    35],
+    "is_permeable":              [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1.0,  0.0,  0.0],
+    "is_perforated":             [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1.0,  0.0,  0.0],
+    "porosity":                  [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.5,  0.0,  0.0],
+    "permeability":              [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.1,  0.0,  0.0],
+    "heatConductivity":          [0.00000,  0.00000,  0.00000,  0.00000,  0.00000,  0.00000,  0.00000,  0.00000,  0.00000],
+    "heatConductivity0":         [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0],
+    "solidDensity":              [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
+    "solidSpecificHeatCapacity": [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
     "explicit":{
-      "weights": [0.0, 0.0,  0.5,  0.0, 0.15,  0.0, 0.2, 0.15, 0.0]
+      "weights":                 [0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1.0,  0.0,  0.0]
     },
+    "comment2": "нормировка весов не сделана", 
+    "rate_division_types": ["KH", "explicit"],
+    "rate_division_type": "explicit",
     "KH":{
     },
-    "heatConductivity0": [1.2, 1.2,  1.2,  1.2, 1.2,  1.2, 1.2, 1.2, 1.2],
-    "heatConductivity": [0, 0,  0,  0, 0,  0, 0, 0, 0],
-    "solidDensity": [3200, 3000, 3100, 3000, 3200, 3150, 3150, 3150, 3300],
-    "solidSpecificHeatCapacity": [2700,2700,2700,2700,2700,2700,2700,2700,2700],
     "geotherma":{
-      "type": "const",
+      "type": "interpolate",
       "types": ["const", "interpolate"],
       "const": {
-        "initTemperature": 348
+        "initTemperature": 0
       },
       "interpolate":{
         "z_top": 0.0,
-        "z_nodes": [0.0, 60.0,  300,  2000, 2503, 2508, 3000],
-        "t_vals":  [293, 273.0, 283,  323,  348,  348,  364]
+        "z_nodes": [0.0, 3000],
+        "t_vals":  [0, 0]
       }
     }
   },
   "grid": {
+    "comment_grid": "минимальный шаг по вертикали, границы по радиусу",
     "z_minor_step": 0.3,
     "r_start": 0.0,
     "r_end": 10.11,
@@ -48,55 +51,56 @@
   },
    "completion": {
     "tube":{
-      "inner_radius": 0.04,
-      "thickness": 0.04,
-      "heat_conductivity": 1.2,
+      "inner_radius": 0.05,
+      "thickness": 0.01,
+      "heat_conductivity": 0.00000,
       "density": 1000,
-      "specific_heat_capacity": 4200,
+      "specific_heat_capacity": 1000,
       "depth": 25
     },
     "annulus":{
-      "thickness": 0.04,
-      "heat_conductivity": 1.2,
-      "density": 90,
+      "thickness": 0.01,
+      "heat_conductivity": 0.00000,
+      "density": 1000,
       "specific_heat_capacity": 1000,
       "depth": 25
     },
     "column":{
-      "thickness": 0.04,
-      "heat_conductivity": 1.2,
-      "density": 90,
+      "thickness": 0.01,
+      "heat_conductivity": 0.00000,
+      "density": 1000,
       "specific_heat_capacity": 1000,
       "depth": 25
     },
     "cement":{
       "inner":{
-        "thickness": 0.04,
-        "heat_conductivity": 1.2,
-        "specific_heat_capacity": 900,
-        "density": 3500,
+        "thickness": 0.01,
+        "heat_conductivity": 0.00000,
+        "specific_heat_capacity": 1000,
+        "density": 1000,
         "depth": 25
       },
       "outer":{
-        "thickness": 0.04,
-        "heat_conductivity": 1.2,
-        "specific_heat_capacity": 900,
-        "density": 3500,
+        "thickness": 0.01,
+        "heat_conductivity": 0.00000,
+        "specific_heat_capacity": 1000,
+        "density": 1000,
         "depth": 25
       }
     }
   },
   "history": {
+    "comment_history": "t_minor_step -- чем меньше, тем точнее? [well_rate]=м3/сек",
     "start_time": 0.0,
-    "t_minor_step": 96,
+    "t_minor_step": 1,
     "t_unit": "h",
     "t_units": ["d", "h", "m", "s"],
     "history_type": "dynamic",
     "history_types": ["static", "dynamic"],
     "dynamic": {
-      "t_major_step": [1.0, 1.0, 1.0],
-      "well_rate": [0.002, 0.002, 0.0],
-      "inlet_temperature": [293, 293, 293]
+      "t_major_step":      [0.1,   1.0,   2.0,   3.0,   5.0,   7.0],
+      "well_rate":         [0.001, 0.001, 0.001, 0.001, 0.001, 0.001],
+      "inlet_temperature": [20,    20,    20,    20,    20,    20]
     }
   }
 }

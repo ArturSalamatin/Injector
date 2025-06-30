@@ -58,6 +58,7 @@ struct ExactSolution
   }
 
   const Grid2D_t &grid;
+
 protected:
   const Properties::ThermalDiffusivity<Grid2D_t> kappa;
   const Properties::HeatConductivity<Grid2D_t> &heat_conductivity;
@@ -138,7 +139,7 @@ RealType q{1.0};
 /*fluid*/
 RealType viscosity{6e-4}, density{1000}, capacity{4200}, heat_conductivity{0.6};
 /*collector*/
-const RealType rMin{1.0}, rMax{2.0}, zTop{0.0};
+const RealType rMin{0.2}, rMax{2.0}, zTop{0.0};
 const std::ptrdiff_t rNodes{301ull};
 const std::ptrdiff_t nLayers{11ull};
 const VR thickness(nLayers, 0.01); // each layer is 1m thick
@@ -149,9 +150,9 @@ const LogValuesContainer solid_heatconductivity_stencils{LogValuesContainer::Con
 const LogValuesContainer solid_density_stencils{LogValuesContainer::Constant(nLayers, 3.9 /*should be 2600 in SI*/)};
 const LogValuesContainer solid_specific_heatcapacity_stencils{LogValuesContainer::Constant(nLayers, 1.0 /*should be 770 in SI*/)};
 /*temporal grid*/
-const std::ptrdiff_t time_steps_nmbr{51ull};
-const RealType t0{1.0}; // initial time moment
-const RealType t1{t0 + 1.0};
+const std::ptrdiff_t time_steps_nmbr{8001ull};
+const RealType t0{0.2}; // initial time moment
+const RealType t1{t0 + 0.5};
 const RealType time_step{(t1 - t0) / time_steps_nmbr};
 const VR time_intervals(time_steps_nmbr, time_step);
 /*flow*/
@@ -236,55 +237,61 @@ TEST_CASE("Solver", "SelfSimilarCyl")
     }
   }
 
-  std::string pathr{"data_r.csv"};
-  std::string pathz{"data_z.csv"};
+  // std::string pathr{"data_r.csv"};
+  // std::string pathz{"data_z.csv"};
 
   // assert solution
   for (size_t t_step{0ll}; t_step < time_intervals.size(); ++t_step)
   {
     solver.advance(time_intervals[t_step]);
+    solver.save_state();
   }
 
-  std::ofstream fr{pathr};
-  assert(fr.is_open());
-  fr << "r;Tref;Tcalc\n";
-  const auto &[time, state] = solver.solution().back();
-  for (std::ptrdiff_t col{0ll}; col < state.cols(); ++col)
+  // std::ofstream fr{pathr};
+  // assert(fr.is_open());
+  // fr << "r;Tref;Tcalc\n";
+  const auto &[times, states] = solver.solution();
+  for (auto tt{1ull}; tt < times.size(); ++tt)
   {
-    for (std::ptrdiff_t row{nLayers / 2}; row < nLayers / 2 + 1ll /*state.rows()*/; ++row)
+    const auto& time = times[tt];
+    const auto& state = states[tt];
+    for (std::ptrdiff_t col{0ll}; col < state.cols(); ++col)
     {
-      const auto [z, r] = grid2D->coordinates(row, col);
-      const auto val{es(z, r, time)};
-      const auto val2{es(row, col, time, *grid2D)};
+      for (std::ptrdiff_t row{0}; row < nLayers / 2 + 1ll /*state.rows()*/; ++row)
+      {
+        const auto [z, r] = grid2D->coordinates(row, col);
+        const auto val{es(z, r, time)};
+        const auto val2{es(row, col, time, *grid2D)};
 
-      fr << r << ';' << val << ';' << state(row, col) << '\n';
+    //    fr << r << ';' << val << ';' << state(row, col) << '\n';
 
-      INFO("" << "col: " << col << ", row: " << row << ", calc: " << state(row, col) << ", ref: " << val);
-      CHECK_THAT(state(row, col), WithinRel(val, tol));
+        INFO("" << "col: " << col << ", row: " << row << ", calc: " << state(row, col) << ", ref: " << val);
+        CHECK_THAT(state(row, col), WithinRel(val, tol));
 
-      CHECK(val == val2);
+        CHECK(val == val2);
+      }
     }
   }
-  fr.close();
+  // fr.close();
 
-  std::ofstream fz{pathz};
-  assert(fz.is_open());
-  fz << "z;TcalcL;TcalcM;TcalcR;Tref\n";
-  for (std::ptrdiff_t row{0}; row < state.rows(); ++row)
-  {
-    for (std::ptrdiff_t col{rNodes / 2}; col < rNodes / 2 + 1ll /*state.cols()*/; ++col)
-    {
-      const auto [z, r] = grid2D->coordinates(row, col);
-      const auto val{es(z, r, time)};
+  // std::ofstream fz{pathz};
+  // assert(fz.is_open());
+  // fz << "z;TcalcL;TcalcM;TcalcR;Tref\n";
+  // for (std::ptrdiff_t row{0}; row < state.rows(); ++row)
+  // {
+  //   for (std::ptrdiff_t col{rNodes / 2}; col < rNodes / 2 + 1ll /*state.cols()*/; ++col)
+  //   {
+  //     const auto [z, r] = grid2D->coordinates(row, col);
+  //     const auto val{es(z, r, time)};
 
-      fz
-          << z << ';'
-          << val << ';'
-          << state(row, 0) << ';'
-          << state(row, col) << ';'
-          << state(row, state.cols() - 1ll)
-          << '\n';
-    }
-  }
-  fz.close();
+  //     fz
+  //         << z << ';'
+  //         << val << ';'
+  //         << state(row, 0) << ';'
+  //         << state(row, col) << ';'
+  //         << state(row, state.cols() - 1ll)
+  //         << '\n';
+  //   }
+  // }
+  // fz.close();
 }

@@ -68,11 +68,7 @@ namespace GPN
                     const auto &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, 
-                      medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, 
-                      solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)},
-                      solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, 
-                      medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -192,6 +188,7 @@ namespace GPN
                       medium_heat_conductivity_axes2{a_medium_heat_conductivity},
                       grid2D{grid2D}
                 {
+                    medium_heat_conductivity_axes2.values().col(0ll) = std::numeric_limits<RealType>::infinity();
                 }
 
                 template <
@@ -219,7 +216,7 @@ namespace GPN
 #pragma endregion
 #pragma region SET-HEAT-CONDUCTIVITY
                     // heat conductivity of flowing water in r-direction is infinite
-                    this->medium_heat_conductivity_axes2.col(0ll) = 
+                    this->medium_heat_conductivity_axes2.col(0ll) =
                         std::numeric_limits<RealType>::infinity();
                     // put values for cementOuter at medium_vol_heatcapacity.col(1ll).
                     // CementOuter is a part of col(1ll)
@@ -272,6 +269,8 @@ namespace GPN
                               grid2D)},
                       grid2D{grid2D}
                 {
+                    medium_heat_conductivity.face_vals_axes1 *= 0.0;
+                    medium_heat_conductivity.face_vals_axes2.col(0ll) *= 0.2;
                 }
 
                 template <
@@ -282,9 +281,11 @@ namespace GPN
                     const Well_t &well)
                 {
 #pragma region SET-HEAT-CONDUCTIVITY
-                    medium_heat_conductivity.face_vals_axes2.col(0ll) /*.head(tube_end)*/ =
-                        completion.integral_inner_radial_heat_conductivity();
+            //        medium_heat_conductivity.face_vals_axes2.col(0ll) /*.head(tube_end)*/ =
+            //            completion.integral_inner_radial_heat_conductivity();
 #pragma endregion
+
+                //    medium_heat_conductivity.face_vals_axes1 *= 0.0;
                 }
 
                 MediumHeatConductivity<Grid2D_t> medium_heat_conductivity;
