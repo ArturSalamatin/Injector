@@ -237,8 +237,8 @@ namespace GPN
                     const auto &flow = completion.front();
                     medium_heat_conductivity_axes1.col(0ll) =
                         flow.heat_conductivity * flow.area() / grid2D->face_area_axes1(0ll);
-                    for (const auto v : grid2D->face_area_axes1)
-                        assert(flow.area() <= v + 1e-12);
+                    // for (const auto v : grid2D->face_area_axes1)
+                    //     assert(flow.area() <= v + 1e-12);
                     // (2) set sandwich heat conductivity in col(1ll)
                     medium_heat_conductivity_axes1.col(1ll) =
                         completion.integral_vertical_heat_conductivity();

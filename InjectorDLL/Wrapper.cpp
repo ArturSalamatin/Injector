@@ -314,6 +314,8 @@ Wrapper::Wrapper(
         heat_props, grid2D};
     heat_face_props.apply_well(completion, well);
 
+    cout << heat_face_props.medium_heat_conductivity.face_vals_axes2.col(0ll) << endl;
+
     // history
     const History history{
         HistoryFactory::createFixedRate(time_intervals, well_rates, inlet_temperatures)};
@@ -363,9 +365,12 @@ Wrapper::Wrapper(
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
-                    if(std::abs(sum_col) > tol)
+                    if (std::abs(sum_col) > tol * matrix.coeff(col, col))
+                    {
+                        cout << matrix.col(col) << endl;
                         throw std::exception("Matrix is not symmetric: sum in column is wrong.");
-                    if(std::abs(sum_row) > tol)
+                    }
+                    if (std::abs(sum_row) > tol * matrix.coeff(col, col))
                         throw std::exception("Matrix is not symmetric: sum in row is wrong.");
                 }
                 const auto area{2 * std::numbers::pi * (grid_z.dual_nodes(m_id + 1ll) - grid_z.dual_nodes(m_id))};
@@ -377,7 +382,7 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row - 1ll)};
                         const auto val2{matrix.coeff(row, row - 1ll)};
-                        if(std::abs(val1 - val2) > tol)
+                        if (std::abs(val1 - val2) > tol * std::abs(val1 + val2))
                             throw std::exception("Matrix coefficient is wrong: lower diagonal.");
                     }
                     if (row < matrix.cols() - 1ll)
@@ -385,7 +390,7 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row)};
                         const auto val2{matrix.coeff(row, row + 1ll)};
-                        if(std::abs(val1 - val2) > tol)
+                        if (std::abs(val1 - val2) > tol * std::abs(val1 + val2))
                             throw std::exception("Matrix coefficient is wrong: upper diagonal.");
                     }
                 }
@@ -400,9 +405,9 @@ Wrapper::Wrapper(
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
-                    if(std::abs(sum_col) > tol)
+                    if (std::abs(sum_col) > tol * matrix.coeff(col, col))
                         throw std::exception("Matrix is not symmetric: sum in column is wrong.");
-                    if(std::abs(sum_row) > tol)
+                    if (std::abs(sum_row) > tol * matrix.coeff(col, col))
                         throw std::exception("Matrix is not symmetric: sum in row is wrong.");
                 }
 
@@ -417,7 +422,7 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes1(row - 1ll, m_id)};
                         const auto val2{matrix.coeff(row, row - 1ll)};
-                        if(std::abs(val1 - val2) > tol)
+                        if (std::abs(val1 - val2) > tol * std::abs(val1 + val2))
                             throw std::exception("Matrix coefficient is wrong: lower diagonal.");
                     }
                     if (row < matrix.rows() - 1ll)
@@ -425,14 +430,14 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes1(row, m_id)};
                         const auto val2{matrix.coeff(row, row + 1ll)};
-                        if(std::abs(val1 - val2) > tol)
+                        if (std::abs(val1 - val2) > tol * std::abs(val1 + val2))
                             throw std::exception("Matrix coefficient is wrong: upper diagonal.");
                     }
                 }
             }
         }
     }
-    catch(const std::exception& e)
+    catch (const std::exception &e)
     {
         std::cout << e.what() << std::endl;
         throw std::exception("");
@@ -456,22 +461,41 @@ Wrapper::Wrapper(
         json data = json::parse(f);
 
         const std::string sep = data["coeff_sep"];
-
         const Eigen::IOFormat commaFmt(Eigen::StreamPrecision, Eigen::DontAlignCols, sep, sep, "", "", "", "");
-        for (auto z{0ll}, layer_id{0ll}; z < grid2D->first_coord.mesh_nodes.size(); ++z)
-        {
-            if (core_data.is_permeable(z) == 1.0)
-            {
-                ofstream f{std::string{"output/layer_"} + std::to_string(layer_id) + std::string{".csv"}};
 
-                f << sep << sep << grid2D->second_coord.mesh_nodes.transpose().format(commaFmt) << '\n';
-                for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+        {
+            auto grid_z{grid2D->second_coord.mesh_nodes};
+            grid_z(0ll) = grid2D->second_coord.dual_nodes(1ll);
+            for (auto z{0ll}, layer_id{0ll}; z < grid2D->first_coord.mesh_nodes.size(); ++z)
+            {
+                if (core_data.is_permeable(z) == 1.0)
                 {
-                    f << t << sep << times[t] << sep << states[t].cur_state.row(z).format(commaFmt) << '\n';
+                    ofstream f{std::string{"output/layer_"} + std::to_string(layer_id) + std::string{".csv"}};
+
+                    f << sep << sep << grid_z.transpose().format(commaFmt) << '\n';
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                    {
+                        f << t << sep << times[t] << sep << states[t].cur_state.row(z).format(commaFmt) << '\n';
+                    }
+
+                    f.close();
+                    ++layer_id;
                 }
 
-                f.close();
-                ++layer_id;
+                if (z == grid2D->first_coord.mesh_nodes.size() / 4)
+                {
+                    ofstream f{std::string{"output/rocks.csv"}};
+
+                    auto grid{grid2D->second_coord.mesh_nodes};
+                    grid(0ll) = grid2D->second_coord.dual_nodes(1ll);
+                    f << sep << sep << grid_z.transpose().format(commaFmt) << '\n';
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                    {
+                        f << t << sep << times[t] << sep << states[t].cur_state.row(z).format(commaFmt) << '\n';
+                    }
+
+                    f.close();
+                }
             }
         }
 

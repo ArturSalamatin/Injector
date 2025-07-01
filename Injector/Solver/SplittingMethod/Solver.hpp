@@ -112,6 +112,49 @@ namespace GPN
                     save_state();
 
                     print();
+                    print_conductivity(laplace_factor);
+                    print_volumes(*grid);
+                    print_specific_capacity(time_factor);
+                }
+
+                void print_volumes(const auto& grid) const
+                {
+                    std::string fname{"output/"};
+                    
+                    {
+                        std::ofstream f{fname + "volumes.csv"};
+                        f << grid.volumes();
+                        f.close();
+                    }
+                }
+                
+                void print_specific_capacity(const auto& capacity) const
+                {
+                    std::string fname{"output/"};
+                    
+                    {
+                        std::ofstream f{fname + "capacity.csv"};
+                        f << capacity.values();
+                        f.close();
+                    }
+                }
+
+                void print_conductivity(const auto& laplace_factor) const
+                {
+                    std::string fname{"output/"};
+                    
+                    {
+                        std::ofstream f{fname + "laplace_x.csv"};
+                        f << laplace_factor.face_vals_axes2;
+                        f.close();
+                    }
+                    
+                    {
+                        std::ofstream f{fname + "laplace_y.csv"};
+                        f << laplace_factor.face_vals_axes1;
+                        f.close();
+                    }
+                    
                 }
 
                 VectSpMatrix splitX_matrix, splitY_matrix;
