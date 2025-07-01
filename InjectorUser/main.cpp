@@ -221,7 +221,7 @@ int main()
     delete instance;
 
     }
-    catch(const std::exception& e)
+    catch(const std::exception&)
     {
         std::cerr << "Simulation went wrong." << '\n';
     }

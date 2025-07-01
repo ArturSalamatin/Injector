@@ -314,8 +314,6 @@ Wrapper::Wrapper(
         heat_props, grid2D};
     heat_face_props.apply_well(completion, well);
 
-    cout << heat_face_props.medium_heat_conductivity.face_vals_axes2.col(0ll) << endl;
-
     // history
     const History history{
         HistoryFactory::createFixedRate(time_intervals, well_rates, inlet_temperatures)};
