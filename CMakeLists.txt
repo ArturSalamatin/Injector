@@ -83,6 +83,8 @@ install(TARGETS InjectorGPNDLL
     )
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
+install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch_3_layers.json
+    DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
 install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
 
