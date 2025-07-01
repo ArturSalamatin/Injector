@@ -105,7 +105,7 @@ const std::array<std::array<RealType, 6>, 6> parse_completion(const json &data)
 
 int main()
 {
-    ifstream f("injector_launch.json");
+    ifstream f("injector_launch_3_layers.json");
     json data = json::parse(f);
 
     /*START*/

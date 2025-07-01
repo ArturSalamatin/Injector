@@ -1,0 +1,171 @@
+{
+   "fluid": {
+      "density": 1000,
+      "viscosity": 0.0006,
+      "specific_heat_capacity": 4200,
+      "heat_conductivity": 0.20000
+   },
+   "collector": {
+      "thickness": [
+         30,
+         3,
+         30
+      ],
+      "is_permeable": [
+         0,
+         1,
+         0
+      ],
+      "is_perforated": [
+         0,
+         1,
+         0
+      ],
+      "porosity": [
+         0.0,
+         1.0,
+         0.0
+      ],
+      "permeability": [
+         0.0,
+         0.5,
+         0.0
+      ],
+      "rate_division_types": [
+         "KH",
+         "explicit"
+      ],
+      "rate_division_type": "explicit",
+      "explicit": {
+         "weights": [
+            0.0,
+            1.0,
+            0.0
+         ]
+      },
+      "KH": {},
+      "heatConductivity": [
+         0.20000,
+         0.20000,
+         0.20000
+      ],
+      "solidDensity": [
+         1000,
+         1000,
+         1000
+      ],
+      "solidSpecificHeatCapacity": [
+         4200,
+         4200,
+         4200
+      ],
+      "geotherma": {
+         "type": "interpolate",
+         "types": [
+            "const",
+            "interpolate"
+         ],
+         "const": {
+            "initTemperature": 348
+         },
+         "interpolate": {
+            "z_top": 0.0,
+            "z_nodes": [
+               0.0,
+               1000
+            ],
+            "t_vals": [
+               0,
+               0
+            ]
+         }
+      }
+   },
+   "grid": {
+      "z_minor_step": 3.0,
+      "r_start": 0.0,
+      "r_end": 10,
+      "r_grid_type": "log",
+      "r_grid_types": [
+         "log",
+         "uniform"
+      ],
+      "r_log_grid": {
+         "r_max_step": 0.1,
+         "q": 1.05
+      }
+   },
+   "completion": {
+      "tube": {
+         "inner_radius": 0.05,
+         "thickness": 0.0,
+         "heat_conductivity": 0.20000,
+         "density": 1000.0,
+         "specific_heat_capacity": 4200.0,
+         "depth": 25.0
+      },
+      "annulus": {
+         "thickness": 0.0,
+         "heat_conductivity": 0.20000,
+         "density": 1000.0,
+         "specific_heat_capacity": 4200.0,
+         "depth": 25.0
+      },
+      "column": {
+         "thickness": 0.0,
+         "heat_conductivity": 0.20000,
+         "density": 1000.0,
+         "specific_heat_capacity": 4200.0,
+         "depth": 25.0
+      },
+      "cement": {
+         "inner": {
+            "thickness": 0.0025,
+            "heat_conductivity": 0.20000,
+            "density": 1000.0,
+            "specific_heat_capacity": 4200.0,
+            "depth": 25.0
+         },
+         "outer": {
+            "thickness": 0.0025,
+            "heat_conductivity": 0.20000,
+            "density": 1000.0,
+            "specific_heat_capacity": 4200.0,
+            "depth": 25.0
+         }
+      }
+   },
+   "history": {
+      "start_time": 0.0,
+      "t_minor_step": 0.01,
+      "t_unit": "h",
+      "t_units": [
+         "d",
+         "h",
+         "m",
+         "s"
+      ],
+      "history_type": "dynamic",
+      "history_types": [
+         "static",
+         "dynamic"
+      ],
+      "dynamic": {
+         "t_major_step": [
+            1,
+            1,
+            1
+         ],
+         "well_rate": [
+            0.002,
+            0.002,
+            0.002
+         ],
+         "inlet_temperature": [
+            20,
+            20,
+            20
+         ]
+      }
+   }
+}

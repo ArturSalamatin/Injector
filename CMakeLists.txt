@@ -68,10 +68,10 @@ install(TARGETS InjectorGPNDLL
     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
     )
     # message(PROJECT_BINARY_DIR=${PROJECT_BINARY_DIR})
-# install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin)
-# install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin) 
+install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch_3_layers.json
+    DESTINATION ${PROJECT_BINARY_DIR}/bin)
+install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
+    DESTINATION ${PROJECT_BINARY_DIR}/bin) 
     
 # install(FILES ${PROJECT_SOURCE_DIR}/test_data/injector_launch.json
 #     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
@@ -82,6 +82,8 @@ install(TARGETS InjectorGPNDLL
     PUBLIC_HEADER DESTINATION $<TARGET_FILE_DIR:InjectorUser>
     )
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
+    DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
+install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
 
 
