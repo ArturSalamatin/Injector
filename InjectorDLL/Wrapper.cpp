@@ -1,3 +1,4 @@
+
 #include <vector>
 #include <cmath>
 #include <memory>
@@ -350,6 +351,7 @@ Wrapper::Wrapper(
 
     const auto &solver{*solver_ptr};
 
+    try
     {
         const RealType tol{1e-12};
         {
@@ -361,8 +363,10 @@ Wrapper::Wrapper(
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
-                    assert(std::abs(sum_col) < tol);
-                    assert(std::abs(sum_row) < tol);
+                    if(std::abs(sum_col) < tol)
+                        throw std::exception("Matrix is not symmetric: sum in column is wrong.");
+                    if(std::abs(sum_row) < tol)
+                        throw std::exception("Matrix is not symmetric: sum in row is wrong.");
                 }
                 const auto area{2 * std::numbers::pi * (grid_z.dual_nodes(m_id + 1ll) - grid_z.dual_nodes(m_id))};
 
@@ -373,16 +377,16 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row - 1ll)};
                         const auto val2{matrix.coeff(row, row - 1ll)};
-
-                        assert(std::abs(val1 - val2) < tol);
+                        if(std::abs(val1 - val2) < tol)
+                            throw std::exception("Matrix coefficient is wrong: lower diagonal.");
                     }
                     if (row < matrix.cols() - 1ll)
                     {
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes2(m_id, row)};
                         const auto val2{matrix.coeff(row, row + 1ll)};
-
-                        assert(std::abs(val1 - val2) < tol);
+                        if(std::abs(val1 - val2) < tol)
+                            throw std::exception("Matrix coefficient is wrong: upper diagonal.");
                     }
                 }
             }
@@ -396,8 +400,10 @@ Wrapper::Wrapper(
                 {
                     const auto sum_col{matrix.col(col).sum()};
                     const auto sum_row{matrix.row(col).sum()};
-                    assert(std::abs(sum_col) < tol);
-                    assert(std::abs(sum_row) < tol);
+                    if(std::abs(sum_col) < tol)
+                        throw std::exception("Matrix is not symmetric: sum in column is wrong.");
+                    if(std::abs(sum_row) < tol)
+                        throw std::exception("Matrix is not symmetric: sum in row is wrong.");
                 }
 
                 for (auto row{1ll}; row < matrix.rows(); ++row)
@@ -411,20 +417,25 @@ Wrapper::Wrapper(
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes1(row - 1ll, m_id)};
                         const auto val2{matrix.coeff(row, row - 1ll)};
-
-                        assert(std::abs(val1 - val2) < tol);
+                        if(std::abs(val1 - val2) < tol)
+                            throw std::exception("Matrix coefficient is wrong: lower diagonal.");
                     }
                     if (row < matrix.rows() - 1ll)
                     {
                         const auto val1{-area *
                                         heat_face_props.medium_heat_conductivity.face_vals_axes1(row, m_id)};
                         const auto val2{matrix.coeff(row, row + 1ll)};
-
-                        assert(std::abs(val1 - val2) < tol);
+                        if(std::abs(val1 - val2) < tol)
+                            throw std::exception("Matrix coefficient is wrong: upper diagonal.");
                     }
                 }
             }
         }
+    }
+    catch(const std::exception& e)
+    {
+        std::cout << e.what() << std::endl;
+        throw std::exception("");
     }
 
     SolverManager solver_manager{history, solver_ptr};

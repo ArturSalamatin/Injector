@@ -171,6 +171,8 @@ int main()
     cout << "Simulation is started." << endl;
     cout << "Please wait..." << endl;
 
+    try
+    {    
     Wrapper *instance = new Wrapper(
         // fluid params in SI
         density,           // kg/(m^3)
@@ -217,6 +219,12 @@ int main()
     // getchar();
 
     delete instance;
+
+    }
+    catch(const std::exception& e)
+    {
+        std::cerr << "Simulation went wrong." << '\n';
+    }
 
     std::cout << "Simulation is finished.\nPress any key to exit..." << std::endl;
     getchar();
