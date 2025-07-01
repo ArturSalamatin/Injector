@@ -62,7 +62,7 @@ namespace GPN
                                                 // account for the flow
                                                 - axes2_flow(row)};
                                             const auto val2{matrix.coeff(row, row - 1ll)};
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: lower diagonal.");
                                             
                                         }
@@ -76,7 +76,7 @@ namespace GPN
                                                 + capacity(m_id, row)
                                             };
                                             const auto val2{matrix.coeff(row, row)};
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: main diagonal.");
                                         }
                                         if (row < matrix.rows() - 1ll)
@@ -86,7 +86,7 @@ namespace GPN
                                                 matrix_lap.coeff(row, row + 1ll)};
                                             const auto val2{matrix.coeff(row, row + 1ll)};
 
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: upper diagonal.");
                                         }
                                     }
@@ -114,7 +114,7 @@ namespace GPN
                                                 - axes1_flow(row)};
                                             const auto val2{matrix.coeff(row, row - 1ll)};
 
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: lower diagonal.");
                                         }
                                         { // main diagonal
@@ -127,7 +127,7 @@ namespace GPN
                                                 + capacity(row, m_id)
                                             };
                                             const auto val2{matrix.coeff(row, row)};
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: main diagonal.");
                                         }
                                         if (row < matrix.rows() - 1ll)
@@ -136,7 +136,7 @@ namespace GPN
                                                 // account for the Laplace term
                                                 matrix_lap.coeff(row, row + 1ll)};
                                             const auto val2{matrix.coeff(row, row + 1ll)};
-                                            if(std::abs(val1 - val2) < tol*std::abs(val1 + val2))
+                                            if(std::abs(val1 - val2) > tol*std::abs(val1 + val2))
                                                 throw std::exception("Full Matrix coefficient is wrong: upper diagonal.");
                                         }
                                     }
