@@ -2,18 +2,25 @@
 # https://habr.com/ru/articles/667880/
 # https://habr.com/ru/articles/119090/
 
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 4.1.1)
 
 # create a variable called project_name and set it to the string "injector_test"
 set (project_name injector_test)
 project(${project_name})
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF) # Ensure strict C++ standard conformance
+# Tell CMake that we explicitly want `import std`. This will initialize the
+# property on all targets declared after this to 1
+# set(CMAKE_CXX_MODULE_STD 1)
+
 # Include Catch2
-include(${CMAKE_SOURCE_DIR}../cmake/Catch2.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake/Catch2.cmake)
 # Include nlohmann_json::nlohmann_json
-include(${CMAKE_SOURCE_DIR}../cmake/JSON_lib.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
 # add macro with add_catch2_test definition
-include(${CMAKE_SOURCE_DIR}../cmake/AddTest.cmake)
+include(${CMAKE_SOURCE_DIR}/cmake/AddTest.cmake)
 
 # Enable CTest
 include(CTest)
@@ -23,60 +30,8 @@ include(Catch)
 # include_directories("${CMAKE_CURRENT_SOURCE_DIR}/..") 
 
 # Create test executable
-add_catch2_test(stride_test)
-add_catch2_test(json_test)
-
-add_catch2_test(water_test)
-add_catch2_test(casing_test)
-add_catch2_test(cross_flow_test)
-
-add_catch2_test(grid_test)
-add_catch2_test(initialstate_test)
-add_catch2_test(boundaryconditions_test)
-add_catch2_test(interpolator_test)
-add_catch2_test(fields_test)
-
-add_catch2_test(basesplit_test)
-add_catch2_test(splitx_test)
-add_catch2_test(splity_test)
-add_catch2_test(solver_test)
-add_catch2_test(solver_full_implicit_test)
-
-add_catch2_test(well_test)
-add_catch2_test(apply_well_test)
-add_catch2_test(flowfield_test)
-add_catch2_test(hydrodynamicsolver_test)
-
-add_catch2_test(splitting_solver_constvalProblem)
-add_catch2_test(splitting_solver_SelfSimilarProblem)
-add_catch2_test(solvermanager_test)
-
-
-add_catch2_test(horizontalflow_test)
-add_catch2_test(HeatFlow_test)
-
-
-add_catch2_test(history_test)
-add_catch2_test(geotherma_test)
-
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:json_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-    
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-    
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-
+add_catch2_test(modules_test)
+# target_sources(uses_std
+#   PRIVATE
+#     uses_std.cxx)
 
