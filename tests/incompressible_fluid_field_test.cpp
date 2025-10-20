@@ -256,6 +256,11 @@ TEST_CASE("Solver", "SelfSimilarCyl")
 
         pressure_field.set_pressure_field(rfp);
 
+        // cout << "rfp: \n" << rfp.transpose() << endl;
+        // cout << "rfp-to-thickness: \n" << (rfp/grid_z.control_volumes).transpose() << endl;
+        // cout << "rfp-to-thickness-and-permeability: \n" << (rfp/grid_z.control_volumes*core_logs.permeability.log_vals).transpose() << endl;
+        // cout << "pressure field in [bar]: \n" << pressure_field.current_pressure().values()/1e5 << endl;
+
 #pragma region VERIFY-PRESSURE
         const auto &P{pressure_field.current_pressure()};
         for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
@@ -308,6 +313,13 @@ TEST_CASE("Solver", "SelfSimilarCyl")
         const auto &pressure{rates_factory.get_pressure_field().values()};
 
         const auto JT_term{Properties::JT_FieldFactory::create(rates_factory)};
+        const auto JT_term2{Properties::JT_FieldFactory::create_const(rates_factory)};
+
+        const MeshNodesContainerT log_step{(grid_r.dual_nodes.tail(grid_r.mesh_size())/grid_r.dual_nodes.head(grid_r.mesh_size())).log().transpose()};
+        cout << "log-step: \n" << log_step << endl;
+
+        cout << "JT_term: \n" << (JT_term.values()).row(49ll)/log_step <<endl;
+        cout << "JT_term2: \n" << (JT_term2.values()).row(49ll)/log_step <<endl;
 
         for (auto row{0ll}; row < JT_term.rows(); ++row)
         {

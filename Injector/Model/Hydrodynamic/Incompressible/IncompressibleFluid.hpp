@@ -82,7 +82,10 @@ namespace GPN
                 // account for layers with zero permeability
                 for (auto row{0ll}; row < permeability.size(); ++row)
                     if (permeability(row) == 0.0)
+                    {
+                        assert(std::isnan(temp2(row)) || std::isinf(temp2(row)));
                         temp2(row) = 0.0;
+                    }
 
                 const CellNodesContainer2D temp{(temp2.matrix() * temp1.transpose().matrix()).array()};
 
