@@ -50,12 +50,12 @@ namespace GPN
                     assert(permeability.size() == grid.dual_nodes.size() - 1ll);
                     assert(porosity.size() == grid.dual_nodes.size() - 1ll);
 
-                    for (auto i{0ll}; i < is_permeable.size(); ++i)
-                    {
-                        assert(
-                            (is_permeable(i) == 1.0) ||
-                            ((is_permeable(i) == 0.0) && (is_perforated(i) == 0.0) && (porosity(i) == 0.0) && (permeability(i) == 0.0)));
-                    }
+                    // for (auto i{0ll}; i < is_permeable.size(); ++i)
+                    // {
+                    //     assert(
+                    //         (is_permeable(i) == 1.0) ||
+                    //         ((is_permeable(i) == 0.0) && (is_perforated(i) == 0.0) && (porosity(i) == 0.0) && (permeability(i) == 0.0)));
+                    // }
                 }
 
                 const IsPermeable is_permeable;

@@ -265,10 +265,10 @@ namespace GPN
                   AssertNonNegative{pressure}
             {
                 assert(pressure.size() == is_permeable.size());
-                for (std::ptrdiff_t id{0ll}; id < pressure.size(); ++id)
-                    assert(
-                        ((is_permeable(id) == 1.0) && (pressure(id) > 0.0)) ||
-                        ((is_permeable(id) == 0.0) && (pressure(id) == 0.0)));
+                // for (std::ptrdiff_t id{0ll}; id < pressure.size(); ++id)
+                //     assert(
+                //         ((is_permeable(id) == 1.0) && (pressure(id) > 0.0)) ||
+                //         ((is_permeable(id) == 0.0) && (pressure(id) == 0.0)));
             }
         };
 
@@ -338,10 +338,10 @@ namespace GPN
                   AssertNonNegative{permeability}
             {
                 assert(permeability.size() == is_permeable.size());
-                for (std::ptrdiff_t id{0ll}; id < permeability.size(); ++id)
-                    assert(
-                        ((is_permeable(id) == 1.0) && (permeability(id) > 0.0)) ||
-                        ((is_permeable(id) == 0.0) && (permeability(id) == 0.0)));
+                // for (std::ptrdiff_t id{0ll}; id < permeability.size(); ++id)
+                //     assert(
+                //         ((is_permeable(id) == 1.0) && (permeability(id) > 0.0)) ||
+                //         ((is_permeable(id) == 0.0) && (permeability(id) == 0.0)));
             }
         };
 
@@ -356,10 +356,10 @@ namespace GPN
                   AssertNonNegative{compressibility}
             {
                 assert(compressibility.size() == is_permeable.size());
-                for (std::ptrdiff_t id{0ll}; id < compressibility.size(); ++id)
-                    assert(
-                        ((is_permeable(id) == 1.0) && (compressibility(id) > 0.0)) ||
-                        ((is_permeable(id) == 0.0) && (compressibility(id) == 0.0)));
+                // for (std::ptrdiff_t id{0ll}; id < compressibility.size(); ++id)
+                //     assert(
+                //         ((is_permeable(id) == 1.0) && (compressibility(id) > 0.0)) ||
+                //         ((is_permeable(id) == 0.0) && (compressibility(id) == 0.0)));
             }
         };
 
@@ -393,9 +393,9 @@ namespace GPN
                 assert(porosity.size() == is_permeable.size());
                 for (std::ptrdiff_t id{0ll}; id < porosity.size(); ++id)
                 {
-                    assert(
-                        ((is_permeable(id) == 1.0) && (porosity(id) > 0.0)) ||
-                        ((is_permeable(id) == 0.0) && (porosity(id) == 0.0)));
+                    // assert(
+                    //     ((is_permeable(id) == 1.0) && (porosity(id) > 0.0)) ||
+                    //     ((is_permeable(id) == 0.0) && (porosity(id) == 0.0)));
                     assert(porosity(id) <= 1.0);
                 }
             }

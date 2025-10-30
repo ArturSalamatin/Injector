@@ -123,6 +123,8 @@ namespace GPN
                         assert(axes2_value(row, col) == 0.0);
                 }
 
+                std::cout << "hor flux: " << axes2_value.row(149ll) << std::endl;
+
                 // volumetric flow field in two directions is calculated,
                 // once the pressure field is calculated
                 heat_flow_field =
