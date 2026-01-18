@@ -221,7 +221,15 @@ Wrapper::Wrapper(
             RFP_weights,
             cross_flows)};
 
-    const Well_CrossFlow well{RFP_weights, WFP_weights, cross_flows};
+    // const Well_CrossFlow well{RFP_weights, WFP_weights, cross_flows};
+
+        const Well well{
+        Well_CrossFlow{
+            RFP_weights,
+            WFP_weights,
+            cross_flows},
+        rock_field_props,
+        grid2D_rocks};
 
     const Logs::Rocks::HeatLogs heat_logs{
         solid_density_stencils,
