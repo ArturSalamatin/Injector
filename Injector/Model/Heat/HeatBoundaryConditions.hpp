@@ -37,7 +37,7 @@ namespace GPN
                 const auto ext_collector_pressure{field_factory->get_pressure_field().values().rightCols(2ll)};
                 for (auto row{0ll}; row < field_factory->grid2D->first_coord().mesh_size(); ++row)
                 {
-                    if (ext_collector_pressure(row, 1) < ext_collector_pressure(row,0))
+                    if(history->rate() > 0.0)
                         // liquid flows OUT of the well
                         east_bc_type[row] = BoundaryCondition::BCType::second; 
                     else
