@@ -52,7 +52,7 @@ using namespace GPN::Wells::ResFlowProfileControl;
 
 const RealType tol{1e-12};
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("incompressible_fluid_field_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());

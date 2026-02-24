@@ -11,7 +11,7 @@ using namespace GPN::Grids;
 using namespace GPN::Logs;
 
 // Tests Cylinder grid, (r; z)
-TEST_CASE("HistoryTest")
+TEST_CASE("history_test")
 {
     const auto z_ref{100.0};
 #pragma region MAKE-TIME-GRID

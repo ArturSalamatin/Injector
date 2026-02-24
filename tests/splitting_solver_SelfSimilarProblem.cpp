@@ -162,7 +162,7 @@ const VR time_intervals(time_steps_nmbr, time_step);
 const RealType well_rate{0.0};
 /*END*/
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("splitting_solver_SelfSimilarProblem")
 {
   const auto z_stencils(
       Grids::Factory::generate_dual_grid_stencils_from_steps(

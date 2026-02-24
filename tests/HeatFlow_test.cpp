@@ -67,7 +67,7 @@ using namespace GPN::Wells::BotHoleRateControl;
 using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::FullImplicit;
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("HeatFlow_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());

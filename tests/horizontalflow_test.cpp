@@ -139,7 +139,7 @@ const RealType initial_temperature{0.0};
 const RealType inlet_temperature{1.0};
 /*END*/
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("horizontalflow_test")
 {
   // make grid2D
   const auto grid2D{

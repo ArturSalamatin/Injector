@@ -13,7 +13,7 @@ using namespace GPN::EqSolver::Problem;
 using namespace GPN::EqSolver::State;
 
 // Tests Cartesian grid
-TEST_CASE("PhaseProperties", "Water")
+TEST_CASE("initialstate_test")
 {
     auto z_grid_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 5)};
     auto r_grid_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 11)};

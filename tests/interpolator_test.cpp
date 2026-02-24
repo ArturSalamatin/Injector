@@ -40,7 +40,7 @@ const auto solid_specific_heatcapacity_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(grid_stencils)};
 
-TEST_CASE("InterpolatorTest")
+TEST_CASE("interpolator_test")
 {
     // create 2D grid
     const auto grid2D{Grids::CylinderGridFactory::create(grid_stencils, grid_stencils)};

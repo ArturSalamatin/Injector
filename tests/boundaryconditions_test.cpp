@@ -14,7 +14,7 @@ auto z_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 5)};
 auto r_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 11)};
 
 // Tests Cartesian grid
-TEST_CASE("PhaseProperties", "Water")
+TEST_CASE("boundaryconditions_test")
 {
   const auto grid2D{CylinderGridFactory::create(z_stencils, r_stencils)};
   BoundaryConditions::GeneralBC bc{grid2D, std::make_shared<BCFunctor>(BCFunctor{1.0})};

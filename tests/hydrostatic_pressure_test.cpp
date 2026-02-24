@@ -40,7 +40,7 @@ const RealType P_bot{Gravity::value()*fluid.density*z_ref+1};
 
 const RealType slope{Gravity::value()*fluid.density};
 
-TEST_CASE("HydrostaticPressureTest")
+TEST_CASE("hydrostatic_pressure_test")
 {
     {
         const auto grid{Grids::Factory::create_axes<CoordinateTypes::Z>(z_grid_stencils)};

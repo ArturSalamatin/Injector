@@ -42,7 +42,7 @@ const RealType tube_radius{0.1};     // m
 
 const RealType tol{1e-12};
 
-TEST_CASE("Well_Test")
+TEST_CASE("well_test")
 {
     is_perforated_stencils[0ll] = 0.0;
 
