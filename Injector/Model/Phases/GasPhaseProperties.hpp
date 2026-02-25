@@ -160,8 +160,8 @@ namespace GPN
                 assert(P_r >= p);
 
                 return (
-                           -table_values(t_r_id, p_l_id) * (t - T_l) +
-                           table_values(t_l_id, p_l_id) * (T_r - t) -
+                           -table_values(t_r_id, p_l_id) * (t - T_l) -
+                           table_values(t_l_id, p_l_id) * (T_r - t) +
                            table_values(t_r_id, p_r_id) * (t - T_l) +
                            table_values(t_l_id, p_r_id) * (T_r - t)) /
                        cell_area;
