@@ -54,7 +54,7 @@ namespace GPN
             }
 
         protected:
-            GridNodeValues2D val;
+            const GridNodeValues2D val;
         };
 
         struct Temperature : public TDProperty
@@ -80,9 +80,14 @@ namespace GPN
             {
                 return val;
             }
+            
+            const RealType operator()(auto , auto ) const
+            {
+                return val;
+            }
 
             protected:
-            RealType val;
+            const RealType val;
         };
 
         struct Temperature : public TDProperty
