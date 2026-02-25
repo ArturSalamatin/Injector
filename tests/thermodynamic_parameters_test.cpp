@@ -1,5 +1,6 @@
 
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
+#include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -26,8 +27,8 @@ TEST_CASE("thermodynamic_parameters_test")
             }
         }
 
-        const Temperature a_temp{Temperature{a_prop}};
-        const auto a_pres{Pressure{a_prop}};
+        const T a_temp{T{a_prop}};
+        const auto a_pres{P{a_prop}};
 
         CHECK(rows == a_temp.rows());
         CHECK(cols == a_temp.cols());

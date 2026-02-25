@@ -1,12 +1,88 @@
 #pragma once
 
-#include <Eigen/Dense>
-
 #include <Injector/Grids/Defines.h>
-
 
 namespace GPN
 {
+    namespace PointTD
+    {
+        struct TDProperty
+        {
+            TDProperty(const RealType val)
+            : val{val}
+            {}
+
+            operator const RealType() const
+            {return val;}
+
+            const RealType val;
+        };
+
+        struct T : public TDProperty{};
+        struct P : public TDProperty{};
+
+    } // PointTD
+    namespace ColumnTD
+    {
+        struct TDProperty 
+        {
+        //    template<typename Container2D_t>
+            TDProperty(const auto& val)
+            : val{val}
+            {}
+            TDProperty(const MeshNodesContainer& val)
+            : val{val}
+            {}
+            
+            TDProperty(MeshNodesContainer&& val)
+            : val{std::move(val)}
+            {}
+
+            TDProperty(const TDProperty&) = default;
+            TDProperty(TDProperty&&) = default;
+
+            static TDProperty set_const(
+                const RealType val, const ptrdiff_t rows) 
+            {
+                MeshNodesContainer out(rows);
+                out.fill(val);
+                return TDProperty(std::move(out));
+            }
+
+            operator const MeshNodesContainer&() const
+            {
+                return val;
+            }
+
+            RealType operator()(auto row) const
+            {
+                return val(row);
+            }
+
+            const auto rows() const
+            {
+                return val.rows();
+            }
+            constexpr auto cols() const
+            {
+                return 1ll;
+            }
+
+        protected:
+            const MeshNodesContainer val;
+        };
+
+        struct T : public TDProperty
+        {
+            using TDProperty::TDProperty;
+        };
+
+        struct P : public TDProperty
+        {
+            using TDProperty::TDProperty;
+        };
+    } // ColumnTD
+    
     namespace FieldTD
     {
         struct TDProperty 
@@ -57,12 +133,12 @@ namespace GPN
             const GridNodeValues2D val;
         };
 
-        struct Temperature : public TDProperty
+        struct T : public TDProperty
         {
             using TDProperty::TDProperty;
         };
 
-        struct Pressure : public TDProperty
+        struct P : public TDProperty
         {
             using TDProperty::TDProperty;
         };
@@ -86,16 +162,16 @@ namespace GPN
                 return val;
             }
 
-            protected:
+        protected:
             const RealType val;
         };
 
-        struct Temperature : public TDProperty
+        struct T : public TDProperty
         {
             using TDProperty::TDProperty;
         };
 
-        struct Pressure : public TDProperty
+        struct P : public TDProperty
         {
             using TDProperty::TDProperty;
         };
