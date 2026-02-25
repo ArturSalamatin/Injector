@@ -64,6 +64,10 @@ namespace GPN
                     assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-12 * p_step);
             }
 
+            SomePhaseTableProperty(const SomePhaseTableProperty&) = default;
+            SomePhaseTableProperty(SomePhaseTableProperty&&) = default;
+
+
             const RealType operator()(const PointTD::T& t, const PointTD::P& p) const
             {
                 return bilinear_interpolator(t, p);
@@ -170,8 +174,14 @@ namespace GPN
 
         struct Viscosity : public SomePhaseTableProperty
         {
-            using SomePhaseTableProperty::SomePhaseTableProperty;
+            Viscosity(const SomePhaseTableProperty& v)
+            : SomePhaseTableProperty{v}
+            {}
+            Viscosity(SomePhaseTableProperty&& v)
+            : SomePhaseTableProperty{std::move(v)}
+            {}
         };
+
         struct Density : public SomePhaseTableProperty
         {
             using SomePhaseTableProperty::SomePhaseTableProperty;
