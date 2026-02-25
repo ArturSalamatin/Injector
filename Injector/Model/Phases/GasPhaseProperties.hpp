@@ -64,22 +64,21 @@ namespace GPN
                     assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-12 * p_step);
             }
 
-            SomePhaseTableProperty(const SomePhaseTableProperty&) = default;
-            SomePhaseTableProperty(SomePhaseTableProperty&&) = default;
+            SomePhaseTableProperty(const SomePhaseTableProperty &) = default;
+            SomePhaseTableProperty(SomePhaseTableProperty &&) = default;
 
-
-            const RealType operator()(const PointTD::T& t, const PointTD::P& p) const
+            const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
             {
                 return bilinear_interpolator(t, p);
             }
 
             RealType D_DT(const PointTD::T& t, const PointTD::P& p) const
             {
-                return T_diff(t,p);
+                return T_diff(t, p);
             }
-            RealType D_DP(const PointTD::T& t, const PointTD::P& p) const
+            RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
-                return P_diff(t,p);
+                return P_diff(t, p);
             }
 
         protected:
@@ -135,7 +134,7 @@ namespace GPN
                 assert(T_r >= t);
                 assert(P_l <= p);
                 assert(P_r >= p);
-                
+
                 return (
                            table_values(t_r_id, p_l_id) * (P_r - p) -
                            table_values(t_l_id, p_l_id) * (P_r - p) +
@@ -174,40 +173,48 @@ namespace GPN
 
         struct Viscosity : public SomePhaseTableProperty
         {
-            Viscosity(const SomePhaseTableProperty& v)
-            : SomePhaseTableProperty{v}
-            {}
-            Viscosity(SomePhaseTableProperty&& v)
-            : SomePhaseTableProperty{std::move(v)}
-            {}
+            Viscosity(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            Viscosity(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
         };
 
         struct Density : public SomePhaseTableProperty
         {
-            Density(const SomePhaseTableProperty& v)
-            : SomePhaseTableProperty{v}
-            {}
-            Density(SomePhaseTableProperty&& v)
-            : SomePhaseTableProperty{std::move(v)}
-            {}
+            Density(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            Density(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
         };
         struct HeatCapacity : public SomePhaseTableProperty
         {
-            HeatCapacity(const SomePhaseTableProperty& v)
-            : SomePhaseTableProperty{v}
-            {}
-            HeatCapacity(SomePhaseTableProperty&& v)
-            : SomePhaseTableProperty{std::move(v)}
-            {}
+            HeatCapacity(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            HeatCapacity(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
         };
         struct ThermalConductivity : public SomePhaseTableProperty
         {
-            ThermalConductivity(const SomePhaseTableProperty& v)
-            : SomePhaseTableProperty{v}
-            {}
-            ThermalConductivity(SomePhaseTableProperty&& v)
-            : SomePhaseTableProperty{std::move(v)}
-            {}
+            ThermalConductivity(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            ThermalConductivity(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
         };
     } // PhasePointProperties
 

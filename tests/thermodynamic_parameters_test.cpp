@@ -1,5 +1,7 @@
 #include <iostream>
 
+#include <Eigen/Dense>
+
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
