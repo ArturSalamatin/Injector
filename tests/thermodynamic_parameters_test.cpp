@@ -1,4 +1,3 @@
-#include <iostream>
 
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 
