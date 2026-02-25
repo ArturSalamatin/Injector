@@ -31,7 +31,7 @@ const auto r_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
-TEST_CASE("splitx_test")
+TEST_CASE("splitx_test", "[splitting_method]")
 {
   const auto grid2D{Grids::CylinderGridFactory::create(z_stencils, r_stencils)};
   const auto &grid{grid2D->first_coord()};
