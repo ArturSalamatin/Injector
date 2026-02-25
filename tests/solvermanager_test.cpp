@@ -139,7 +139,7 @@ protected:
 
 using VR = std::vector<RealType>;
 
-TEST_CASE("SolverManager", "SelfSimilarCyl")
+TEST_CASE("solvermanager_test")
 {
   /*START*/
   // input parameters

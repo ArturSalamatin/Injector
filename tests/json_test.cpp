@@ -9,7 +9,7 @@
 using json = nlohmann::json;
 using namespace std;
 // Tests Cylinder grid, (r; z)
-TEST_CASE("BaseSplitTest")
+TEST_CASE("json_test")
 {
     ifstream f("json_test_data.json");
     if(!f.is_open())

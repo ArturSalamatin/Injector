@@ -63,7 +63,7 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("compressible_fluid_field_rate_control_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());

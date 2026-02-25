@@ -38,7 +38,7 @@ using namespace GPN::Completion;
 
 const RealType tol = 1e-12;
 
-TEST_CASE("apply_well_test", "apply_well_test")
+TEST_CASE("apply_well_test")
 {
   ifstream f("apply_well_test_data.json");
   REQUIRE(f.is_open());
