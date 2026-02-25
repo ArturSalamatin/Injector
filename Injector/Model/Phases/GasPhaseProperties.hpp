@@ -72,7 +72,26 @@ namespace GPN
                 return bilinear_interpolator(t, p);
             }
 
-            RealType D_DT(const PointTD::T& t, const PointTD::P& p) const
+            const auto operator()(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                assert(t.rows() == p.rows());
+                assert(t.cols() == p.cols());
+                GridNodeValues2D out(t.rows(), t.cols());
+
+                for (auto col{0ll}; col < out.cols(); ++col)
+                {
+                    for (auto row{0ll}; row < out.rows(); ++row)
+                    {
+                        out(row, col) =
+                            (*this)(
+                                PointTD::T(t(row, col)),
+                                PointTD::P(p(row, col)));
+                    }
+                }
+                return out;
+            }
+
+            RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
             {
                 return T_diff(t, p);
             }
