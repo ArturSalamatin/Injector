@@ -95,7 +95,7 @@ TEST_CASE("thermodynamic_parameters_test")
     {
         using namespace PhaseFieldProperties;
         TableLinearPropertyFactory factory{
-            -2.15, 1.0, -7.123351235, 4.4564561346, 1.0, 1.0, 1.0};
+            -2.15, 1.0, -7.123351235, 4.4564561346, 1.0, 2.0, 3.0};
         const auto viscosity{Viscosity{factory.create_linear(15ll, 31ll)}};
         const auto density{Density{factory.create_linear(35ll, 71ll)}};
         const auto thermal_conductivity{ThermalConductivity{factory.create_linear(15ll, 31ll)}};
