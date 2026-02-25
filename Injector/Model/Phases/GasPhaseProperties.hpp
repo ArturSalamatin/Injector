@@ -184,7 +184,30 @@ namespace GPN
 
         struct Density : public SomePhaseTableProperty
         {
-            using SomePhaseTableProperty::SomePhaseTableProperty;
+            Density(const SomePhaseTableProperty& v)
+            : SomePhaseTableProperty{v}
+            {}
+            Density(SomePhaseTableProperty&& v)
+            : SomePhaseTableProperty{std::move(v)}
+            {}
+        };
+        struct HeatCapacity : public SomePhaseTableProperty
+        {
+            HeatCapacity(const SomePhaseTableProperty& v)
+            : SomePhaseTableProperty{v}
+            {}
+            HeatCapacity(SomePhaseTableProperty&& v)
+            : SomePhaseTableProperty{std::move(v)}
+            {}
+        };
+        struct ThermalConductivity : public SomePhaseTableProperty
+        {
+            ThermalConductivity(const SomePhaseTableProperty& v)
+            : SomePhaseTableProperty{v}
+            {}
+            ThermalConductivity(SomePhaseTableProperty&& v)
+            : SomePhaseTableProperty{std::move(v)}
+            {}
         };
     } // PhasePointProperties
 
