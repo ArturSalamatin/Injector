@@ -2,25 +2,24 @@
 #include <fstream>
 #include <vector>
 
-
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Grids/GridsFactory.hpp>
 #include <Injector/Grids/GridRefiners.hpp>
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 
-
+#include <Injector/Model/Well/WellHoles.hpp>
+#include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Completion.hpp>
-
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
+#include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
 #include "includes/get_completion.hpp"
-
 
 using namespace Catch;
 using namespace Catch::Matchers;
@@ -54,12 +53,12 @@ TEST_CASE("GasFlow_test")
     // no cross-flow so far
     CHECK(from_coords.empty());
     CHECK(to_layers.empty());
-    for(auto row{0ll}; row < is_perforated_stencils.rows(); ++row)
+    for (auto row{0ll}; row < is_perforated_stencils.rows(); ++row)
     {
         CHECK(is_perforated_stencils(row) == is_permeable_stencils(row));
     }
 
-     /*grid*/
+    /*grid*/
     const auto
         z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
     //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
@@ -76,6 +75,36 @@ TEST_CASE("GasFlow_test")
         Factory::create_axes<CoordinateTypes::Z>(
             z_refiner, z_stencils)};
     const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
+
+    // r_stencils
+    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
+    const VR r_stencils{
+        well_holes.get_stencils(
+            data["grid"]["r_start"].get<RealType>(),
+            data["grid"]["r_end"].get<RealType>())};
+    // r-refiner
+    const AbstractRefinerRadial *r_refiner{
+        make_r_refiner(data)};
     /*END*/
 
+    const auto r_nodes{r_refiner->refine(r_stencils)};
+    // the grid itself
+    const auto grid2D{
+        Grids::CylinderGridFactory::create(
+            z_refiner, z_stencils,
+            r_nodes)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto &grid_r{grid2D->second_coord()};
+
+    const cptr<Grids::CylinderGridRock> grid2D_rocks{
+        make_shared<Grids::CylinderGridRock>(grid2D)};
+    constexpr auto left_margin{3ll};
+    const auto &grid_rocks_z{grid2D_rocks->first_coord()};
+    const auto &grid_rocks_r{grid2D_rocks->second_coord()};
+
+    const auto rMin{grid_r.dual_front()};
+    const auto rMax{grid_r.dual_back()};
+
+    const ExtrudedCasing extr_completion{
+        VarExtrudedCasingFactory::create(completion)};
 }
