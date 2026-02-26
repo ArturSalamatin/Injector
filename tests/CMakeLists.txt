@@ -67,6 +67,7 @@ add_catch2_test(hydrostatic_pressure_test)
 
 
 add_catch2_test(thermodynamic_parameters_test)
+add_catch2_test(GasFlow_test)
 
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
     DESTINATION $<TARGET_FILE_DIR:json_test>)
