@@ -105,7 +105,7 @@ TEST_CASE("HeatFlow_test")
     //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
     /*history*/
     const auto t_minor_step{read_minor_step(data)};
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
+    const auto start_time{read_start_time(data)};
     /*temperatures*/
     /*completion*/
     // z-refiner
