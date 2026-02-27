@@ -57,6 +57,7 @@ TEST_CASE("incompressible_fluid_field_test")
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
+    data["history"]["control_type"] = "RFP";
 
     /*collector*/
     const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
