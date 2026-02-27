@@ -8,7 +8,7 @@
 #include <Injector/Properties/Factory.hpp>
 #include <Injector/Properties/LogsFactory.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
@@ -80,7 +80,7 @@ TEST_CASE("fields_tests")
             permeability_stencils,
             grid_z};
 
-        const Logs::Hydrodynamics::BaseHydrodynamics
+        const Logs::LiquidHydrodynamics::BaseHydrodynamics
             hydrodynamics{
                 core_data,
                 medium_compressibility_stencils,
@@ -126,7 +126,7 @@ TEST_CASE("fields_tests")
         cout << "refined permeability: " << core_data.permeability.log_vals.transpose().format(CommaInitFmt) << endl;
         cout << "refined porosity:     " << core_data.porosity.log_vals.transpose().format(CommaInitFmt) << endl;
 
-        const Logs::Hydrodynamics::BaseHydrodynamics
+        const Logs::LiquidHydrodynamics::BaseHydrodynamics
             hydrodynamics{
                 core_data,
                 medium_compressibility_stencils,

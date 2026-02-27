@@ -11,7 +11,7 @@
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 #include <Injector/Grids/GridRefiners.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -152,7 +152,7 @@ TEST_CASE("heat_compressible_fluid_field_RFP_control_test")
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    Logs::Hydrodynamics::BaseHydrodynamics
+    Logs::LiquidHydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,

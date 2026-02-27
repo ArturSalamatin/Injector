@@ -6,7 +6,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/Logs.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/State1D.hpp>
 

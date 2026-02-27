@@ -10,6 +10,9 @@
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Completion.hpp>
+#include <Injector/Model/Collector/GasCollector.hpp>
+
+#include <Injector/Properties/Logs.hpp>
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -29,6 +32,7 @@ using namespace std;
 using namespace GPN;
 using namespace GPN::Grids;
 using namespace GPN::Completion;
+using namespace GPN::Logs;
 
 const double exact_tol{1e-12};
 
@@ -107,4 +111,15 @@ TEST_CASE("GasFlow_test")
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
+
+    
+    const Logs::Rocks::CoreSampleLogs core_logs{
+        is_permeable_stencils,
+        is_perforated_stencils,
+        porosity_stencils,
+        permeability_stencils,
+        grid_z};
+    const Logs::GasHydrodynamics::BaseHydrodynamics base_hydrodynamics{
+        core_logs,
+        ext_pressure_stencils};
 }

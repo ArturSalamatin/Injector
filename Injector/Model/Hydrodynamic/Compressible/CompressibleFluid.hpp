@@ -7,7 +7,7 @@
 
 #include <Injector/Properties/Logs.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluidSolver.hpp>
 #include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>

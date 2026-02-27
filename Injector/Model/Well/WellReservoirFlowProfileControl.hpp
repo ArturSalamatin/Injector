@@ -8,7 +8,7 @@
 #include <Injector/Model/Well/DefaultWellNmerics.hpp>
 #include <Injector/Model/Well/SomeWell.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>

@@ -16,7 +16,7 @@
 #include <Injector/History/History.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -179,13 +179,8 @@ TEST_CASE("HeatFlow_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        Logs::Rocks::CoreSampleLogs{
-            is_permeable_stencils,
-            is_perforated_stencils,
-            porosity_stencils,
-            permeability_stencils,
-            grid_z},
+    const Logs::LiquidHydrodynamics::BaseHydrodynamics base_hydrodynamics{
+        core_logs,
         medium_compressibility_stencils,
         ext_pressure_stencils};
 

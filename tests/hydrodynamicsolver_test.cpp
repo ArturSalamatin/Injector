@@ -1,5 +1,5 @@
 #include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 
 #include "includes/make_water.hpp"
@@ -64,7 +64,7 @@ TEST_CASE("hydrodynamicsolver_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::Hydrodynamics::BaseHydrodynamics
+    const Logs::LiquidHydrodynamics::BaseHydrodynamics
         base_hydrodynamics{
             core_data,
             medium_compressibility_stencils,

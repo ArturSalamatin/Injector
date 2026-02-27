@@ -1,5 +1,5 @@
 #include <Injector/Grids/Grids2D.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/SplittingMethod/BaseSplit.hpp>
 
