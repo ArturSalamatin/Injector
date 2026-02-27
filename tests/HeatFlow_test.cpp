@@ -212,6 +212,7 @@ TEST_CASE("HeatFlow_test")
 
     SECTION("WellReservoirFlowProfileControl")
     {
+        data["history"]["control_type"] = "RFP";
         const RFP_weights RFP_w{
             RFPFactory::create_from_container<Logs::RFP_weights>(
                 StepProperty{RFP_weights_stencils},
