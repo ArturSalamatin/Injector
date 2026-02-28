@@ -2,7 +2,7 @@
 #include <memory>
 
 #include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Properties/FaceProperties.hpp>

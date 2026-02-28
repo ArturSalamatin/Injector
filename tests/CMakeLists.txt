@@ -68,6 +68,22 @@ add_catch2_test(hydrostatic_pressure_test)
 
 add_catch2_test(thermodynamic_parameters_test)
 
+add_catch2_test(GasFlow_test)
+add_custom_command(
+    TARGET GasFlow_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        $<TARGET_FILE_DIR:GasFlow_test>/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
+    COMMENT "Copying gasflow_test_data.json to output directory of GasFlow_test.\n"
+)
+
+
+
+
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
     DESTINATION $<TARGET_FILE_DIR:json_test>)
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json

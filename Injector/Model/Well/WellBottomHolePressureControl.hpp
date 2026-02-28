@@ -7,7 +7,7 @@
 #include <Injector/Model/Well/DefaultWellNmerics.hpp>
 #include <Injector/Model/Well/SomeWell.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
@@ -140,7 +140,7 @@ namespace GPN
                 const ptr<const hydro_bc_type> hydro_bc;
 
                 WellBottomHolePressureControl(
-                    const Properties::Rocks::RocksProps<Grid2D_t> &
+                    const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
                         rock_field_props,
                     const CrossFlow_t &well_base,
                     const cptr<History_t> history,

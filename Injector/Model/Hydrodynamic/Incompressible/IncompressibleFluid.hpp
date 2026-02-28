@@ -4,7 +4,7 @@
 #include <cassert>
 
 #include <Injector/Properties/Logs.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
 
 namespace GPN
@@ -13,10 +13,10 @@ namespace GPN
     {
         template <typename Grid2D_t, typename Fluid_t, typename Well_t, typename History_t>
         struct IncompressibleFluidField
-            : public SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
+            : public Hydrodynamic::SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_t::OriginalGrid;
-            using Base = SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
+            using Base = Hydrodynamic::SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
             using Base::ext_pressure;
             using Base::P;
             using Base::P_prev;
@@ -26,7 +26,7 @@ namespace GPN
             IncompressibleFluidField(
                 const RealType start_time,
                 const Fluid_t &fluid,
-                const Properties::Rocks::RocksProps<Grid2D_t> &
+                const auto /*GasProperties::Rocks::RocksProps<Grid2D_t>*/ &
                     rock_field_props,
                 const Well_t &well,
                 const cptr<History_t> history,
