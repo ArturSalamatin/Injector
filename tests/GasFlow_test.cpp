@@ -1,6 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <memory>
 
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Grids/GridsFactory.hpp>
@@ -22,6 +23,7 @@
 #include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_geotherma.hpp"
 #include "includes/make_water.hpp"
 #include "includes/get_completion.hpp"
 
@@ -134,4 +136,27 @@ TEST_CASE("GasFlow_test")
             base_hydrodynamics,
             water,
             grid2D_rocks};
+            
+    // const GasLogs::Rocks::HeatLogs heat_logs{
+    //     solid_density_stencils,
+    //     solid_specific_heatcapacity_stencils,
+    //     solid_heatconductivity_stencils,
+    //     porosity_stencils,
+    //     water,
+    //     grid_z};
+
+    // GasProperties::Rocks::HeatProps heat_props{
+    //     heat_logs, grid2D};
+    // heat_props.apply_well(extr_completion);
+
+    // GasFaceProperties::Rocks::HeatFaceProps heat_face_props{
+    //     heat_props, grid2D};
+    // heat_face_props.apply_well(extr_completion);
+
+    std::unique_ptr<const Logs::Geotherma> geotherma{
+        make_unique<Logs::Geotherma>(
+            make_geotherma(data, grid2D))};
+
+
+
 }
