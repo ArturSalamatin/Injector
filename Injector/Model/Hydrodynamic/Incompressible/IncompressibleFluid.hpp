@@ -26,7 +26,7 @@ namespace GPN
             IncompressibleFluidField(
                 const RealType start_time,
                 const Fluid_t &fluid,
-                const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
+                const auto /*GasProperties::Rocks::RocksProps<Grid2D_t>*/ &
                     rock_field_props,
                 const Well_t &well,
                 const cptr<History_t> history,

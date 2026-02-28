@@ -17,7 +17,7 @@ namespace GPN
 {
     namespace GasHydrodynamic
     {
-#pragma region INITIAL-CONDITION
+#pragma region INITIAL-CONDITION-FOR-PRESSURE
         /// @brief Initial pressure is assumed to be constant
         struct FunctorIC : public GPN::InitialConditions::ICFunctorBase
         {
