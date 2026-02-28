@@ -193,9 +193,10 @@ namespace GPN
                 const auto two_pi{2.0 * std::numbers::pi_v<RealType>};
                 const auto is_permeable{rock_field_props.base_hydrodynamics.is_permeable.log_vals};
 
+                static_assert("set correct permeability for the gas phase");
                 Eigen::ArrayX<RealType> out{
                     two_pi / std::log(r3 / r2_face) *
-                    rock_field_props.mobility_axes2.col(Grid2D_t::l_margin) *
+                    rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
                     grid2D_rocks->first_coord().volumes()};
 
                 for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
