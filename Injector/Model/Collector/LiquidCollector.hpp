@@ -16,6 +16,9 @@ namespace GPN
     {
         namespace LiquidHydrodynamics
         {
+            /// @brief Extend the @Hydrodynamics::BaseHydrodynamics<Grid1D_t> set of logs 
+            /// with medium_compressibility log.
+            /// @tparam Grid1D_t Grid in the z-direction.
             template<typename Grid1D_t>
             struct BaseHydrodynamics
                 : public Hydrodynamics::BaseHydrodynamics<Grid1D_t>

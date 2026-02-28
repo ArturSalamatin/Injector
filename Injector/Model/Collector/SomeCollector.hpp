@@ -147,6 +147,9 @@ namespace GPN
                 const Grid1D_t &grid;
             };
 
+            /// @brief Extends a set of logs given in Base_t-class with a skin factor log.
+            /// @tparam Grid1D_t Grid in the z-direction.
+            /// @tparam Base_t Base class. Its set of logs is extended with the skin-factor log.
             template<typename Grid1D_t, typename Base_t>
             struct Hydrodynamics
                 : public Base_t /*BaseHydrodynamics<Grid1D_t>*/
