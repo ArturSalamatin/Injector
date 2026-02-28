@@ -189,7 +189,7 @@ TEST_CASE("heat_compressible_fluid_field_RFP_control_test")
 
     std::unique_ptr<const Logs::Geotherma> geotherma{
         make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid2D))};
+            make_geotherma(data, grid_z))};
 #pragma endregion
 
 #pragma region MAKE-HISTORY

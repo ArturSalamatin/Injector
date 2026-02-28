@@ -212,7 +212,7 @@ TEST_CASE("HeatFlow_test")
 
     std::unique_ptr<const Logs::Geotherma> geotherma{
         make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid2D))};
+            make_geotherma(data, grid_z))};
 
     SECTION("WellReservoirFlowProfileControl")
     {
