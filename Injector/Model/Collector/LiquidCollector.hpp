@@ -18,40 +18,31 @@ namespace GPN
         {
             template<typename Grid1D_t>
             struct BaseHydrodynamics
-                : public Rocks::CoreSampleLogs<Grid1D_t>
+                : public Hydrodynamics::BaseHydrodynamics<Grid1D_t>
             {
-                using Base = Rocks::CoreSampleLogs<Grid1D_t>;
+                using Base = Hydrodynamics::BaseHydrodynamics<Grid1D_t>;
                 using Base::is_permeable;
+                using Base::grid;
+
                 BaseHydrodynamics(
                     const Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                     const auto &medium_compressibility_stencils,
                     const auto &ext_pressure_stencils)
-                    : Base{core_logs},
-                      ext_pressure{ExtPressureFactory::create(
-                          ext_pressure_stencils, core_logs.is_permeable_stencils, core_logs.grid)},
+                    : Base{core_logs, ext_pressure_stencils},
                       medium_compressibility{MediumCompressibilityFactory::create(
-                          medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid)},
-                      grid{core_logs.grid}
+                          medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid)}
                 {
-                    assert(ext_pressure_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
-                    assert(ext_pressure.size() == grid.dual_nodes.size() - 1ll);
                     assert(medium_compressibility_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(medium_compressibility.size() == grid.dual_nodes.size() - 1ll);
                     for (auto i{0ll}; i < is_permeable.size(); ++i)
                     {
                         assert(
                             (is_permeable(i) == 1.0) ||
-                            ((is_permeable(i) == 0.0) && (ext_pressure(i) == 0.0)));
-                        assert(
-                            (is_permeable(i) == 1.0) ||
                             ((is_permeable(i) == 0.0) && (medium_compressibility(i) == 0.0)));
                     }
                 }
 
-                const ExternalPressure ext_pressure;
                 const MediumCompressibility medium_compressibility;
-                // respective grid in z-direction
-                const Grid1D_t &grid;
             };
         
             template<typename Grid1D_t>

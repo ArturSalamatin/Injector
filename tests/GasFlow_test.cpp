@@ -124,7 +124,7 @@ TEST_CASE("GasFlow_test")
         core_logs,
         // medium_compressibility_stencils,
         ext_pressure_stencils};
-        
+    
     // const Properties::Rocks::RocksProps
     //     rock_field_props{
     //         base_hydrodynamics,
