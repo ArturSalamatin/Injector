@@ -22,6 +22,7 @@
 #include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_water.hpp"
 #include "includes/get_completion.hpp"
 
 using namespace Catch;
@@ -125,9 +126,12 @@ TEST_CASE("GasFlow_test")
         // medium_compressibility_stencils,
         ext_pressure_stencils};
     
-    // const Properties::Rocks::RocksProps
-    //     rock_field_props{
-    //         base_hydrodynamics,
-    //         water,
-    //         grid2D_rocks};
+    // make fluid
+    const PhasePropertiesJT water{make_water(data)};
+
+    const GasProperties::Rocks::RocksProps
+        rock_field_props{
+            base_hydrodynamics,
+            water,
+            grid2D_rocks};
 }
