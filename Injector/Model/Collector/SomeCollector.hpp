@@ -26,6 +26,10 @@ namespace GPN
                 IsPermeable is_permeable;
             };
             
+            /// @brief Aggregates logs, relative to the solid core sample (керн).
+            /// They are is_permeable, is_perforated, porosity, and permeability.
+            /// External pressure log may also be included in this set.
+            /// @tparam Grid1D_t Grid in the z-direction.
             template<typename Grid1D_t>
             struct CoreSampleLogs
             {
@@ -112,6 +116,8 @@ namespace GPN
 
         namespace Hydrodynamics
         {          
+            /// @brief This class extends the CoreSampleLogs class with the external pressure log.
+            /// @tparam Grid1D_t Grid in the z-direction.
             template<typename Grid1D_t>
             struct BaseHydrodynamics
                 : public Rocks::CoreSampleLogs<Grid1D_t>
