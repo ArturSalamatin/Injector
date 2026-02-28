@@ -64,27 +64,27 @@ TEST_CASE("hydrodynamicsolver_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::LiquidHydrodynamics::BaseHydrodynamics
+    const LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics{
             core_data,
             medium_compressibility_stencils,
             ext_pressure_stencils,
         };
 
-    const Properties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps
         collector_field{
             base_hydrodynamics, water, grid2D};
 
-    const Logs::Rocks::HeatLogs
-        heat_logs{
-            solid_density_stencils,
-            solid_specific_heatcapacity_stencils,
-            solid_heatconductivity_stencils,
-            porosity_stencils,
-            Phases::FluidFactory::create_water(1.0, 1.0),
-            grid_z};
+    // const Logs::Rocks::HeatLogs
+    //     heat_logs{
+    //         solid_density_stencils,
+    //         solid_specific_heatcapacity_stencils,
+    //         solid_heatconductivity_stencils,
+    //         porosity_stencils,
+    //         Phases::FluidFactory::create_water(1.0, 1.0),
+    //         grid_z};
 
-    const Properties::Rocks::HeatProps
-        heat_props{
-            heat_logs, grid2D};
+    // const Properties::Rocks::HeatProps
+    //     heat_props{
+    //         heat_logs, grid2D};
 }

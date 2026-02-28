@@ -80,7 +80,7 @@ TEST_CASE("fields_tests")
             permeability_stencils,
             grid_z};
 
-        const Logs::LiquidHydrodynamics::BaseHydrodynamics
+        const LiquidLogs::Hydrodynamics::BaseHydrodynamics
             hydrodynamics{
                 core_data,
                 medium_compressibility_stencils,
@@ -126,7 +126,7 @@ TEST_CASE("fields_tests")
         cout << "refined permeability: " << core_data.permeability.log_vals.transpose().format(CommaInitFmt) << endl;
         cout << "refined porosity:     " << core_data.porosity.log_vals.transpose().format(CommaInitFmt) << endl;
 
-        const Logs::LiquidHydrodynamics::BaseHydrodynamics
+        const LiquidLogs::Hydrodynamics::BaseHydrodynamics
             hydrodynamics{
                 core_data,
                 medium_compressibility_stencils,

@@ -12,27 +12,27 @@
 
 namespace GPN
 {
-    namespace Logs
+    namespace LiquidLogs
     {
-        namespace LiquidHydrodynamics
+        namespace Hydrodynamics
         {
             /// @brief Extend the @Hydrodynamics::BaseHydrodynamics<Grid1D_t> set of logs 
             /// with medium_compressibility log.
             /// @tparam Grid1D_t Grid in the z-direction.
             template<typename Grid1D_t>
             struct BaseHydrodynamics
-                : public Hydrodynamics::BaseHydrodynamics<Grid1D_t>
+                : public Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>
             {
-                using Base = Hydrodynamics::BaseHydrodynamics<Grid1D_t>;
+                using Base = Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>;
                 using Base::is_permeable;
                 using Base::grid;
 
                 BaseHydrodynamics(
-                    const Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+                    const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                     const auto &medium_compressibility_stencils,
                     const auto &ext_pressure_stencils)
                     : Base{core_logs, ext_pressure_stencils},
-                      medium_compressibility{MediumCompressibilityFactory::create(
+                      medium_compressibility{Logs::MediumCompressibilityFactory::create(
                           medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid)}
                 {
                     assert(medium_compressibility_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -45,13 +45,13 @@ namespace GPN
                     }
                 }
 
-                const MediumCompressibility medium_compressibility;
+                const Logs::MediumCompressibility medium_compressibility;
             };
         
-            template<typename Grid1D_t>
-            using Hydrodynamics = 
-                Hydrodynamics::Hydrodynamics<Grid1D_t,
-                    LiquidHydrodynamics::BaseHydrodynamics<Grid1D_t>>;        
+            // template<typename Grid1D_t>
+            // using Hydrodynamics = 
+            //     Logs::Hydrodynamics::Hydrodynamics<Grid1D_t,
+            //         LiquidLogs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>>;        
         } // LiquidHydrodynamics
     } // Logs
 
@@ -61,7 +61,7 @@ namespace GPN
         {
             template <typename Grid2D_t>
             using RocksProps = Properties::Rocks::RocksProps<Grid2D_t,
-                Logs::LiquidHydrodynamics::BaseHydrodynamics<
+                LiquidLogs::Hydrodynamics::BaseHydrodynamics<
                     std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
             
         } // Rocks

@@ -179,12 +179,12 @@ TEST_CASE("HeatFlow_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::LiquidHydrodynamics::BaseHydrodynamics base_hydrodynamics{
+    const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
         medium_compressibility_stencils,
         ext_pressure_stencils};
 
-    const Properties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps
         rock_field_props{
             base_hydrodynamics,
             water,

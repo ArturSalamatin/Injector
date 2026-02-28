@@ -150,14 +150,14 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    Logs::LiquidHydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps
         rock_field_props{
             base_hydrodynamics,
             water,

@@ -171,13 +171,13 @@ TEST_CASE("incompressible_fluid_field_test")
             grid_z};
     const auto& porosity{core_logs.porosity};
 
-    Logs::LiquidHydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps
         rock_field_props{
             base_hydrodynamics,
             water,

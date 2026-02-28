@@ -12,18 +12,18 @@
 
 namespace GPN
 {
-    namespace Logs
+    namespace GasLogs
     {
-        namespace GasHydrodynamics
+        namespace Hydrodynamics
         {
             template<typename Grid1D_t>
             using BaseHydrodynamics = 
-                Hydrodynamics::BaseHydrodynamics<Grid1D_t>; 
+                Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>; 
         
             template<typename Grid1D_t>
             using Hydrodynamics = 
-                Hydrodynamics::Hydrodynamics<Grid1D_t,
-                    GasHydrodynamics::BaseHydrodynamics<Grid1D_t>>;   
+                Logs::Hydrodynamics::Hydrodynamics<Grid1D_t,
+                    GasLogs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>>;   
         } // GasHydrodynamics
     } // Logs
 
@@ -33,7 +33,7 @@ namespace GPN
         {
             template<typename Grid2D_t>
             using RocksProps = Properties::Rocks::BaseRocksProps<Grid2D_t,
-                Logs::GasHydrodynamics::BaseHydrodynamics<
+                GasLogs::Hydrodynamics::BaseHydrodynamics<
                     std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
         } // Rocks
     } // Properties

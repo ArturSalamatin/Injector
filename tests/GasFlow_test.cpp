@@ -120,7 +120,7 @@ TEST_CASE("GasFlow_test")
         permeability_stencils,
         grid_z};
     // medium compressibility is not included in the logs set for the Gas
-    const Logs::GasHydrodynamics::BaseHydrodynamics base_hydrodynamics{
+    const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
         // medium_compressibility_stencils,
         ext_pressure_stencils};

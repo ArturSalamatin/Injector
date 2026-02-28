@@ -59,7 +59,7 @@ namespace GPN
             const Well_t &well;
             const cptr<Grid2D_t> grid2D;
             const ControlVolumesContainer &thickness_log;
-            const Logs::LiquidHydrodynamics::BaseHydrodynamics<Axes1>& base_hydrodynamics;
+            const LiquidLogs::Hydrodynamics::BaseHydrodynamics<Axes1>& base_hydrodynamics;
             const Logs::Permeability &permeability;
             const Logs::Porosity &porosity;
             const Logs::ExternalPressure &ext_pressure;
