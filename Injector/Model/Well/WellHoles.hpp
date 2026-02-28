@@ -4,6 +4,7 @@
 #include <cassert>
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Model/Phases/PhaseProperties.hpp>
 
 namespace GPN
 {

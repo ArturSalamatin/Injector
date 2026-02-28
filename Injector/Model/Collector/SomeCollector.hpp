@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Model/Phases/PhaseProperties.hpp>
 
 #include <Injector/Properties/LogsFactory.hpp>
 #include <Injector/Properties/FaceProperties.hpp>
