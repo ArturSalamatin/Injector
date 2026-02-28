@@ -41,7 +41,6 @@ namespace GPN
                 const ptr<History_t> history,
                 const Fluid_t &fluid)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
-                  //  face_mobility{pressure_field->face_mobility},
                   mobility_factor{
                       set_mobility_factor(
                           pressure_field->face_mobility.face_vals_axes2,
