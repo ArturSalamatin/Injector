@@ -16,6 +16,7 @@
 #include <Injector/Model/Collector/GasCollector.hpp>
 
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasFluid.hpp>
+#include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasRatesFactory.hpp>
 
 #include <Injector/Properties/Logs.hpp>
 
@@ -207,4 +208,14 @@ TEST_CASE("GasFlow_test")
             *well,
             history,
             grid2D_rocks)};
+
+    // rates field factory
+    using GasRatesFactory_t =
+        decltype(GasFaceProperties::CompressibleGasRatesFactory{
+            ptr_pressure_field,
+            grid2D_rocks, well, history, water});
+    auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
+        ptr_pressure_field,
+        grid2D_rocks, well, history, water)};
+        
 }
