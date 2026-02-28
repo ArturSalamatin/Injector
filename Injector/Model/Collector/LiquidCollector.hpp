@@ -59,8 +59,34 @@ namespace GPN
     {
         namespace Rocks
         {
+            template <typename Grid2D_t, typename Base_t /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/>
+            struct LiquidRocksProps : public Properties::Rocks::CommonBaseRocksProps<Grid2D_t, Base_t>
+            {
+                using Base = Properties::Rocks::CommonBaseRocksProps<Grid2D_t, Base_t>;
+                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+
+                LiquidRocksProps(
+                    const Base_t &base_hydrodynamics,
+                    const PhaseProperties &fluid,
+                    const cptr<Grid2D_t> grid2D)
+                                    : Base{base_hydrodynamics, grid2D},
+                      medium_compressibility{Properties::FieldFactory::create(base_hydrodynamics.medium_compressibility, grid2D)},
+                      mobility_axes2{Properties::FieldFactory::create(base_hydrodynamics.permeability / fluid.viscosity, grid2D)}
+                {
+                    assert(medium_compressibility.rows() == grid2D->first_coord().mesh_size());
+                    assert(medium_compressibility.cols() == grid2D->second_coord().mesh_size());
+                    assert(mobility_axes2.rows() == grid2D->first_coord().mesh_size());
+                    assert(mobility_axes2.cols() == grid2D->second_coord().mesh_size());
+                }
+
+                Properties::MediumCompressibility<Grid2D_t> 
+                    medium_compressibility;                
+                Properties::Mobility<Grid2D_t>
+                    mobility_axes2;
+            };
+
             template <typename Grid2D_t>
-            using RocksProps = Properties::Rocks::RocksProps<Grid2D_t,
+            using RocksProps = LiquidProperties::Rocks::LiquidRocksProps<Grid2D_t,
                 LiquidLogs::Hydrodynamics::BaseHydrodynamics<
                     std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
             

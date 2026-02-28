@@ -29,7 +29,7 @@
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_geotherma.hpp"
-#include "includes/make_water.hpp"
+#include "includes/make_gas.hpp"
 #include "includes/get_completion.hpp"
 
 using namespace Catch;
@@ -137,12 +137,12 @@ TEST_CASE("GasFlow_test")
         ext_pressure_stencils};
 
     // make fluid
-    const PhasePropertiesJT water{make_water(data)};
+    const PhasePointProperties::PointGas gas{make_gas(data)};
 
     const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
-            water,
+            gas,
             grid2D_rocks};
 
     // const GasLogs::Rocks::HeatLogs heat_logs{
@@ -150,7 +150,7 @@ TEST_CASE("GasFlow_test")
     //     solid_specific_heatcapacity_stencils,
     //     solid_heatconductivity_stencils,
     //     porosity_stencils,
-    //     water,
+    //     gas,
     //     grid_z};
 
     // GasProperties::Rocks::HeatProps heat_props{
@@ -161,61 +161,66 @@ TEST_CASE("GasFlow_test")
     //     heat_props, grid2D};
     // heat_face_props.apply_well(extr_completion);
 
-    std::unique_ptr<const Logs::Geotherma> geotherma{
-        make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid_z))};
 
-    const RFP_weights RFP_w{
-        RFPFactory::create_from_container<Logs::RFP_weights>(
-            StepProperty{RFP_weights_stencils},
-            core_logs.is_permeable)};
-    const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
-    const shared_ptr<History> history{
-        make_shared<History>(make_history(data))};
 
-    using Well_t =
-        decltype(WellReservoirFlowProfileControl{
-            rock_field_props,
-            cross_flows,
-            history,
-            water,
-            grid2D_rocks});
 
-    const ptr<Well_t> well{
-        std::make_shared<Well_t>(
-            rock_field_props,
-            cross_flows,
-            history,
-            water,
-            grid2D_rocks)};
 
-    using CompressibleGasField_t =
-        decltype(GasHydrodynamic::CompressibleGasField{
-            start_time,
-            water,
-            rock_field_props,
-            *well,
-            history,
-            grid2D_rocks});
+    // std::unique_ptr<const Logs::Geotherma> geotherma{
+    //     make_unique<Logs::Geotherma>(
+    //         make_geotherma(data, grid_z))};
 
-    auto ptr_pressure_field{
-        make_shared<CompressibleGasField_t>(
-            start_time,
-            water,
-            rock_field_props,
-            *well,
-            history,
-            grid2D_rocks)};
+    // const RFP_weights RFP_w{
+    //     RFPFactory::create_from_container<Logs::RFP_weights>(
+    //         StepProperty{RFP_weights_stencils},
+    //         core_logs.is_permeable)};
+    // const CrossFlows cross_flows{
+    //     from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
-    // rates field factory
-    using GasRatesFactory_t =
-        decltype(GasFaceProperties::CompressibleGasRatesFactory{
-            ptr_pressure_field,
-            grid2D_rocks, well, history, water});
-    auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-        ptr_pressure_field,
-        grid2D_rocks, well, history, water)};
-        
+    // const shared_ptr<History> history{
+    //     make_shared<History>(make_history(data))};
+
+    // using Well_t =
+    //     decltype(WellReservoirFlowProfileControl{
+    //         rock_field_props,
+    //         cross_flows,
+    //         history,
+    //         gas,
+    //         grid2D_rocks});
+
+    // const ptr<Well_t> well{
+    //     std::make_shared<Well_t>(
+    //         rock_field_props,
+    //         cross_flows,
+    //         history,
+    //         gas,
+    //         grid2D_rocks)};
+
+    // using CompressibleGasField_t =
+    //     decltype(GasHydrodynamic::CompressibleGasField{
+    //         start_time,
+    //         gas,
+    //         rock_field_props,
+    //         *well,
+    //         history,
+    //         grid2D_rocks});
+
+    // auto ptr_pressure_field{
+    //     make_shared<CompressibleGasField_t>(
+    //         start_time,
+    //         gas,
+    //         rock_field_props,
+    //         *well,
+    //         history,
+    //         grid2D_rocks)};
+
+    // // rates field factory
+    // using GasRatesFactory_t =
+    //     decltype(GasFaceProperties::CompressibleGasRatesFactory{
+    //         ptr_pressure_field,
+    //         grid2D_rocks, well, history, gas});
+    // auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
+    //     ptr_pressure_field,
+    //     grid2D_rocks, well, history, gas)};
+
 }

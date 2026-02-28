@@ -1,0 +1,30 @@
+#pragma once
+
+#include <nlohmann/json.hpp>
+
+#include <Injector/Grids/Defines.h>
+#include <Injector/Model/Phases/PhaseProperties.hpp>
+#include <Injector/Model/Phases/GasFactory.hpp>
+
+using json = nlohmann::json;
+
+auto make_gas(const json &data)
+{
+    using namespace GPN;
+    using namespace GPN::Phases;
+
+    /*fluid*/
+    RealType
+        viscosity{data["fluid"]["viscosity"]},
+        density{data["fluid"]["density"]}
+    //,
+    //   capacity{data["fluid"]["specific_heat_capacity"]},
+    //   heat_conductivity{data["fluid"]["heat_conductivity"]},
+    //   joule_thomson{data["fluid"]["joule_thomson"]},
+    //   adiabatic_weight{data["fluid"]["adiabatic_weight"]}
+    ;
+
+    return GasPhase::GasPointFactory::create(
+        PhasePointProperties::Viscosity{viscosity},
+        PhasePointProperties::Density{density});
+}

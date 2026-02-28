@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Injector/Grids/Defines.h>
-// #include <Injector/Model/Phases/PhaseProperties.hpp>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
 namespace GPN
@@ -11,12 +10,12 @@ namespace GPN
         struct GasPointFactory
         {
             static auto create(
-                const RealType& viscosity,
-                const RealType& density)
+                const PhasePointProperties::Viscosity& viscosity,
+                const PhasePointProperties::Density& density)
             {
                 return PhasePointProperties::PointGas{
-                    PhasePointProperties::Viscosity{viscosity},
-                    PhasePointProperties::Density{density}
+                    viscosity,
+                    density
                 };
             }
         };

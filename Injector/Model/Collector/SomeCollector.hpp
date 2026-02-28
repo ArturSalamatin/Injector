@@ -176,13 +176,12 @@ namespace GPN
         namespace Rocks
         {
             template <typename Grid2D_t, typename Base_t>
-            struct BaseRocksProps
+            struct CommonBaseRocksProps
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
                 Properties::Mobility<Grid2D_t>
-                    mobility_axes1,
-                    mobility_axes2;
+                    mobility_axes1;
 
                 Properties::Porosity<Grid2D_t> porosity;
 
@@ -190,9 +189,8 @@ namespace GPN
 
                 const Base_t base_hydrodynamics;
 
-                BaseRocksProps(
+                CommonBaseRocksProps(
                     const Base_t &base_hydrodynamics,
-                    const PhaseProperties &fluid,
                     const cptr<Grid2D_t> grid2D)
                     : base_hydrodynamics{base_hydrodynamics},
                     mobility_axes1{
@@ -200,54 +198,16 @@ namespace GPN
                               grid2D->first_coord().mesh_size(),
                               grid2D->second_coord().mesh_size()),
                           grid2D},
-                      mobility_axes2{FieldFactory::create(base_hydrodynamics.permeability / fluid.viscosity, grid2D)},
                       porosity{FieldFactory::create(base_hydrodynamics.porosity, grid2D)},
                       grid2D{grid2D}
                 {
                     assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
                            grid2D->first_coord().dual_size());
 
-                    assert(mobility_axes2.rows() == grid2D->first_coord().mesh_size());
-                    assert(mobility_axes2.cols() == grid2D->second_coord().mesh_size());
-
                     assert(mobility_axes1.rows() == grid2D->first_coord().mesh_size());
                     assert(mobility_axes1.cols() == grid2D->second_coord().mesh_size());
                     assert(mobility_axes1.rows() == grid2D->first_coord().mesh_size());
                     assert(mobility_axes1.cols() == grid2D->second_coord().mesh_size());
-                }
-            };
-
-            template <typename Grid2D_t, typename Base_t /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/>
-            struct RocksProps : public Properties::Rocks::BaseRocksProps<Grid2D_t, Base_t>
-            {
-                using Base = Properties::Rocks::BaseRocksProps<Grid2D_t, Base_t>;
-                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
-
-                RocksProps(
-                    const Base_t &base_hydrodynamics,
-                    const PhaseProperties &fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : RocksProps(
-                          base_hydrodynamics,
-                          base_hydrodynamics.medium_compressibility,
-                          fluid,
-                          grid2D)
-                {
-                }
-
-                Properties::MediumCompressibility<Grid2D_t> medium_compressibility;
-
-            protected:
-                RocksProps(
-                    const Base_t &base_hydrodynamics,
-                    const Logs::MediumCompressibility &a_medium_compressibility,
-                    const PhaseProperties &fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : Base{base_hydrodynamics, fluid, grid2D},
-                      medium_compressibility{Properties::FieldFactory::create(a_medium_compressibility, grid2D)}
-                {
-                    assert(medium_compressibility.rows() == grid2D->first_coord().mesh_size());
-                    assert(medium_compressibility.cols() == grid2D->second_coord().mesh_size());
                 }
             };
 
