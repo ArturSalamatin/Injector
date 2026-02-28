@@ -11,7 +11,7 @@
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
-#include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
+#include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 
@@ -38,6 +38,8 @@ using namespace GPN;
 using namespace GPN::Grids;
 using namespace GPN::Completion;
 using namespace GPN::Logs;
+using namespace GPN::CrossFlow;
+using namespace GPN::GasWells::ResFlowProfileControl;
 
 const double exact_tol{1e-12};
 
@@ -118,7 +120,6 @@ TEST_CASE("GasFlow_test")
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
-    
     const Logs::Rocks::CoreSampleLogs core_logs{
         is_permeable_stencils,
         is_perforated_stencils,
@@ -130,18 +131,16 @@ TEST_CASE("GasFlow_test")
         core_logs,
         // medium_compressibility_stencils,
         ext_pressure_stencils};
-    
+
     // make fluid
     const PhasePropertiesJT water{make_water(data)};
 
-    
-
-    const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>>
+    const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
-            grid2D};
-            
+            grid2D_rocks};
+
     // const GasLogs::Rocks::HeatLogs heat_logs{
     //     solid_density_stencils,
     //     solid_specific_heatcapacity_stencils,
@@ -162,29 +161,29 @@ TEST_CASE("GasFlow_test")
         make_unique<Logs::Geotherma>(
             make_geotherma(data, grid_z))};
 
-        // const RFP_weights RFP_w{
-        //     RFPFactory::create_from_container<Logs::RFP_weights>(
-        //         StepProperty{RFP_weights_stencils},
-        //         core_logs.is_permeable)};
-        // const CrossFlows cross_flows{
-        //     from_coords, to_layers, RFP_w, core_logs.is_perforated};
+    const RFP_weights RFP_w{
+        RFPFactory::create_from_container<Logs::RFP_weights>(
+            StepProperty{RFP_weights_stencils},
+            core_logs.is_permeable)};
+    const CrossFlows cross_flows{
+        from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
-        // const shared_ptr<History> history{make_shared<History>(make_history(data))};
-        // using Well_t =
-        //     decltype(WellReservoirFlowProfileControl{
-        //         rock_field_props,
-        //         cross_flows,
-        //         history,
-        //         water,
-        //         grid2D_rocks});
+    const shared_ptr<History> history{
+        make_shared<History>(make_history(data))};
 
-        // const ptr<Well_t> well{
-        //     std::make_shared<Well_t>(
-        //         rock_field_props,
-        //         cross_flows,
-        //         history,
-        //         water,
-        //         grid2D_rocks)};
+    using Well_t =
+        decltype(WellReservoirFlowProfileControl{
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks});
 
-
+    const ptr<Well_t> well{
+        std::make_shared<Well_t>(
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks)};
 }
