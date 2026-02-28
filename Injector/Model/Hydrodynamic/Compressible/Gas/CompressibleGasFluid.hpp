@@ -10,7 +10,7 @@
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
-#include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>
+#include <Injector/Model/ReservoirProduction/CompressibleGasSolverFactory.hpp>
 
 #include <Injector/Solver/State2D.hpp>
 #include <Injector/Solver/FullImplicit/Solver.hpp>
@@ -62,7 +62,7 @@ namespace GPN
                   grid2D_rocks{grid2D_rocks}
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
-                        CompressibleFluidSolverFactory::create_solver_ptr(well, *this)
+                        CompressibleGasSolverFactory::create_solver_ptr(well, *this)
                 );
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(

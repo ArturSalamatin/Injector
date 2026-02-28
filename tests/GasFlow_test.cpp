@@ -199,12 +199,12 @@ TEST_CASE("GasFlow_test")
             history,
             grid2D_rocks});
 
-    // auto ptr_pressure_field{
-    //     make_shared<CompressibleGasField_t>(
-    //         start_time,
-    //         water,
-    //         rock_field_props,
-    //         *well,
-    //         history,
-    //         grid2D_rocks)};
+    auto ptr_pressure_field{
+        make_shared<CompressibleGasField_t>(
+            start_time,
+            water,
+            rock_field_props,
+            *well,
+            history,
+            grid2D_rocks)};
 }
