@@ -39,6 +39,7 @@ using namespace std;
 using namespace GPN;
 using namespace GPN::Grids;
 using namespace GPN::Completion;
+using namespace GPN::GasHydrodynamic;
 using namespace GPN::Logs;
 using namespace GPN::CrossFlow;
 using namespace GPN::GasWells::ResFlowProfileControl;
@@ -188,4 +189,22 @@ TEST_CASE("GasFlow_test")
             history,
             water,
             grid2D_rocks)};
+
+    using CompressibleGasField_t =
+        decltype(GasHydrodynamic::CompressibleGasField{
+            start_time,
+            water,
+            rock_field_props,
+            *well,
+            history,
+            grid2D_rocks});
+
+    // auto ptr_pressure_field{
+    //     make_shared<CompressibleGasField_t>(
+    //         start_time,
+    //         water,
+    //         rock_field_props,
+    //         *well,
+    //         history,
+    //         grid2D_rocks)};
 }
