@@ -13,10 +13,10 @@ namespace GPN
     {
         template <typename Grid2D_t, typename Fluid_t, typename Well_t, typename History_t>
         struct IncompressibleFluidField
-            : public SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
+            : public Hydrodynamic::SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_t::OriginalGrid;
-            using Base = SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
+            using Base = Hydrodynamic::SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
             using Base::ext_pressure;
             using Base::P;
             using Base::P_prev;
