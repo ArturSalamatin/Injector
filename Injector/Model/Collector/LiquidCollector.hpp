@@ -55,80 +55,15 @@ namespace GPN
         } // LiquidHydrodynamics
     } // Logs
 
-    namespace Properties
+    namespace LiquidProperties
     {
         namespace Rocks
         {
             template <typename Grid2D_t>
-            struct RocksProps
-            {
-                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
-
-                RocksProps(
-                    const Logs::LiquidHydrodynamics::BaseHydrodynamics<Grid1D_t> &base_hydrodynamics,
-                    const PhaseProperties& fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : RocksProps(
-                          base_hydrodynamics,
-                          base_hydrodynamics.medium_compressibility,
-                          base_hydrodynamics.permeability,
-                          fluid,
-                          grid2D)
-                {
-                }
-
-                Mobility<Grid2D_t>
-                    mobility_axes1,
-                    mobility_axes2;
-                MediumCompressibility<Grid2D_t> medium_compressibility;
-                const cptr<Grid2D_t> grid2D;
-
-                const Logs::LiquidHydrodynamics::BaseHydrodynamics<Grid1D_t> base_hydrodynamics;
- 
-            protected:
-                RocksProps(
-                    const /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/ auto &base_hydrodynamics,
-                    const Logs::MediumCompressibility &a_medium_compressibility,
-                    const Logs::Permeability &a_permeability,
-                    const PhaseProperties& fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : RocksProps{
-                          base_hydrodynamics,
-                          FieldFactory::create(a_medium_compressibility, grid2D),
-                          FieldFactory::create(a_permeability/fluid.viscosity, grid2D),
-                          grid2D}
-                {
-                }
-
-                RocksProps(
-                    const /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/ auto &base_hydrodynamics,
-                    const MediumCompressibility<Grid2D_t> &a_medium_compressibility,
-                    const Mobility<Grid2D_t> &a_mobility,
-                    const cptr<Grid2D_t> grid2D)
-                    : base_hydrodynamics{base_hydrodynamics},
-                      medium_compressibility{a_medium_compressibility},
-                      mobility_axes1{
-                          GridNodeValues2D::Zero(
-                              grid2D->first_coord().mesh_size(),
-                              grid2D->second_coord().mesh_size()),
-                          grid2D},
-                      mobility_axes2{a_mobility},
-                      grid2D{grid2D}
-                {
-                    assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
-                           grid2D->first_coord().dual_size());
-
-                    assert(a_mobility.rows() == grid2D->first_coord().mesh_size());
-                    assert(a_mobility.cols() == grid2D->second_coord().mesh_size());
-                    assert(medium_compressibility.rows() == grid2D->first_coord().mesh_size());
-                    assert(medium_compressibility.cols() == grid2D->second_coord().mesh_size());
-
-                    assert(mobility_axes1.rows() == grid2D->first_coord().mesh_size());
-                    assert(mobility_axes1.cols() == grid2D->second_coord().mesh_size());
-                    assert(mobility_axes1.rows() == grid2D->first_coord().mesh_size());
-                    assert(mobility_axes1.cols() == grid2D->second_coord().mesh_size());
-                }
-            };
+            using RocksProps = Properties::Rocks::RocksProps<Grid2D_t,
+                Logs::LiquidHydrodynamics::BaseHydrodynamics<
+                    std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
+            
         } // Rocks
     } // Properties
 
@@ -140,7 +75,7 @@ namespace GPN
             struct RocksFaceProps
             {
                 RocksFaceProps(
-                    const Properties::Rocks::RocksProps<Grid2D_t> &props,
+                    const LiquidProperties::Rocks::RocksProps<Grid2D_t> &props,
                     const cptr<Grid2D_t> grid2D)
                     : mobility{
                           FaceInterpolatedFieldFactory::create(

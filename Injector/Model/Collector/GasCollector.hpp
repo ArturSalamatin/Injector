@@ -27,4 +27,14 @@ namespace GPN
         } // GasHydrodynamics
     } // Logs
 
+    namespace GasProperties
+    {
+        namespace Rocks
+        {
+            template<typename Grid2D_t>
+            using RocksProps = Properties::Rocks::BaseRocksProps<Grid2D_t,
+                Logs::GasHydrodynamics::BaseHydrodynamics<
+                    std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
+        } // Rocks
+    } // Properties
 } // GPN
