@@ -15,6 +15,8 @@
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 
+#include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasFluid.hpp>
+
 #include <Injector/Properties/Logs.hpp>
 
 #include <nlohmann/json.hpp>

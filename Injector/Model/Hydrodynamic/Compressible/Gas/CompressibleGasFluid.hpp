@@ -9,7 +9,7 @@
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
-#include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluidSolver.hpp>
+#include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
 #include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>
 
 #include <Injector/Solver/State2D.hpp>
@@ -61,7 +61,7 @@ namespace GPN
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
                   grid2D_rocks{grid2D_rocks}
             {
-                solver = std::make_unique<CompressibleFluidSolver<Solver_t>>(
+                solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
                         CompressibleFluidSolverFactory::create_solver_ptr(well, *this)
                 );
                 // solver =
@@ -117,7 +117,7 @@ namespace GPN
             const FaceProperties::Mobility<Grid2D_t> face_mobility;
 
         private:
-            std::unique_ptr<CompressibleFluidSolver<Solver_t>> solver;
+            std::unique_ptr<GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;
             const ptrdiff_t first_size, second_size;
             const cptr<Grid2D_t> grid2D_rocks;
         };
