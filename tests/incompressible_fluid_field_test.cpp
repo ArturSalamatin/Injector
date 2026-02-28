@@ -177,7 +177,7 @@ TEST_CASE("incompressible_fluid_field_test")
             medium_compressibility_stencils,
             ext_pressure_stencils);
 
-    LiquidProperties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,

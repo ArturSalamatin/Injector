@@ -10,6 +10,8 @@
 
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
+#include <Injector/Model/Well/CrossFlow.hpp>
+#include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 
@@ -44,6 +46,7 @@ TEST_CASE("GasFlow_test")
     ifstream f("gasflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
+    data["history"]["control_type"] = "RFP";
 
     /*collector*/
     const auto thickness{data["collector"]["thickness"].get<VR>()};
@@ -131,11 +134,13 @@ TEST_CASE("GasFlow_test")
     // make fluid
     const PhasePropertiesJT water{make_water(data)};
 
-    const GasProperties::Rocks::RocksProps
+    
+
+    const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>>
         rock_field_props{
             base_hydrodynamics,
             water,
-            grid2D_rocks};
+            grid2D};
             
     // const GasLogs::Rocks::HeatLogs heat_logs{
     //     solid_density_stencils,
@@ -157,6 +162,29 @@ TEST_CASE("GasFlow_test")
         make_unique<Logs::Geotherma>(
             make_geotherma(data, grid_z))};
 
+        // const RFP_weights RFP_w{
+        //     RFPFactory::create_from_container<Logs::RFP_weights>(
+        //         StepProperty{RFP_weights_stencils},
+        //         core_logs.is_permeable)};
+        // const CrossFlows cross_flows{
+        //     from_coords, to_layers, RFP_w, core_logs.is_perforated};
+
+        // const shared_ptr<History> history{make_shared<History>(make_history(data))};
+        // using Well_t =
+        //     decltype(WellReservoirFlowProfileControl{
+        //         rock_field_props,
+        //         cross_flows,
+        //         history,
+        //         water,
+        //         grid2D_rocks});
+
+        // const ptr<Well_t> well{
+        //     std::make_shared<Well_t>(
+        //         rock_field_props,
+        //         cross_flows,
+        //         history,
+        //         water,
+        //         grid2D_rocks)};
 
 
 }

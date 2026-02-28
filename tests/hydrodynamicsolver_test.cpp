@@ -71,7 +71,7 @@ TEST_CASE("hydrodynamicsolver_test")
             ext_pressure_stencils,
         };
 
-    const LiquidProperties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>>
         collector_field{
             base_hydrodynamics, water, grid2D};
 

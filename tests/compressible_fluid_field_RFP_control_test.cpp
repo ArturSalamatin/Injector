@@ -160,7 +160,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             ext_pressure_stencils);
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
-    LiquidProperties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
