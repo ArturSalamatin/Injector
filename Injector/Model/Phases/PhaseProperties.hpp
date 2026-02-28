@@ -104,20 +104,20 @@ namespace GPN
         }
     };
 
-    struct Oil : public PhaseProperties
-    {
-        Oil(const PhaseProperties &props) noexcept
-            : PhaseProperties{props}
-        {
-        }
-    };
+    // struct Oil : public PhaseProperties
+    // {
+    //     Oil(const PhaseProperties &props) noexcept
+    //         : PhaseProperties{props}
+    //     {
+    //     }
+    // };
 
-    struct Gas : public PhaseProperties
-    {
-        Gas(const PhaseProperties &props) noexcept
-            : PhaseProperties{props}
-        {
-        }
-    };
+    // struct Gas : public PhaseProperties
+    // {
+    //     Gas(const PhaseProperties &props) noexcept
+    //         : PhaseProperties{props}
+    //     {
+    //     }
+    // };
 
 } // GPN
