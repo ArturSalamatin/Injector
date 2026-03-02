@@ -23,12 +23,12 @@ namespace GPN
         struct GasFieldFactory{
         
             static auto create(
-                const PhaseFieldProperties::SomePhaseTableProperty& viscosity,
-                const PhaseFieldProperties::SomePhaseTableProperty& density)
+                const PhaseFieldProperties::Viscosity& viscosity,
+                const PhaseFieldProperties::Density& density)
             {
                 return PhaseFieldProperties::FieldGas{
-                    PhaseFieldProperties::Viscosity{viscosity},
-                    PhaseFieldProperties::Density{density}
+                    viscosity,
+                    density
                 };
             }
         };
