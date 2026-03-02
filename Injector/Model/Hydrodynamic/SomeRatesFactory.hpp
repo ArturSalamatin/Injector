@@ -31,7 +31,7 @@ namespace GPN
             };
 
             SomeRatesFactory(
-                cptr<Hydrodynamics_t> pressure_field,
+                const cptr<Hydrodynamics_t> pressure_field,
                 const cptr<Grid2D_t> grid2D_rocks,
                 const ptr<Well_t> well,
                 const ptr<History_t> history,
