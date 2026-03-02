@@ -11,11 +11,13 @@ namespace GPN
         {
             static auto create(
                 const PhasePointProperties::Viscosity& viscosity,
-                const PhasePointProperties::Density& density)
+                const PhasePointProperties::Density& density,
+                const PhasePointProperties::SpecificHeatCapacity& specific_heat_capacity)
             {
                 return PhasePointProperties::PointGas{
                     viscosity,
-                    density
+                    density,
+                    specific_heat_capacity
                 };
             }
         };
@@ -24,11 +26,13 @@ namespace GPN
         
             static auto create(
                 const PhaseFieldProperties::Viscosity& viscosity,
-                const PhaseFieldProperties::Density& density)
+                const PhaseFieldProperties::Density& density,
+                const PhaseFieldProperties::SpecificHeatCapacity& specific_heat_capacity)
             {
                 return PhaseFieldProperties::FieldGas{
                     viscosity,
-                    density
+                    density,
+                    specific_heat_capacity
                 };
             }
         };

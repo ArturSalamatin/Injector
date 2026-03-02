@@ -50,15 +50,18 @@ TEST_CASE("thermodynamic_parameters_test")
         }
 
         {
-            const RealType gas_viscosity{2.0};
-            const RealType gas_density{1.0};
+            const RealType viscosity{2.0};
+            const RealType density{1.0};
+            const RealType specific_heat_capacity{1.0};
             const auto gas_point{
                 GasPhase::GasPointFactory::create(
-                    gas_viscosity, gas_density)};
+                    PhasePointProperties::Viscosity{viscosity},
+                    PhasePointProperties::Density{density},
+                    PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity})};
 
-            CHECK(gas_point.viscosity(nullptr, nullptr) == gas_viscosity);
-            CHECK(gas_point.density(nullptr, nullptr) == gas_density);
-            CHECK(gas_point.K(nullptr, nullptr) == gas_density / gas_viscosity);
+            CHECK(gas_point.viscosity(nullptr, nullptr) == viscosity);
+            CHECK(gas_point.density(nullptr, nullptr) == density);
+            CHECK(gas_point.K(nullptr, nullptr) == density / viscosity);
 
             CHECK(gas_point.viscosity.D_DT(nullptr, nullptr) == 0.0);
             CHECK(gas_point.density.D_DT(nullptr, nullptr) == 0.0);
@@ -71,14 +74,18 @@ TEST_CASE("thermodynamic_parameters_test")
         {
             GasPhase::TableLinearPropertyFactory factory{
                 -2.15, 1.0, -7.123351235, 4.4564561346, 1.0, 2.0, 3.0};
-            const auto gas_viscosity{PhaseFieldProperties::Viscosity{
+            const auto viscosity{PhaseFieldProperties::Viscosity{
                 factory.create_linear(15ll, 31ll)}};
-            const auto gas_density{PhaseFieldProperties::Density{
+            const auto density{PhaseFieldProperties::Density{
+                factory.create_linear(35ll, 71ll)}};
+            const auto specific_heat_capacity{PhaseFieldProperties::Density{
                 factory.create_linear(35ll, 71ll)}};
 
             const auto gas_field{
                 GasPhase::GasFieldFactory::create(
-                    gas_viscosity, gas_density)};
+                    PhaseFieldProperties::Viscosity{viscosity},
+                    PhaseFieldProperties::Density{density},
+                    PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity})};
 
             {
                 ptrdiff_t rows{5ll}, cols{14ll};
@@ -89,17 +96,20 @@ TEST_CASE("thermodynamic_parameters_test")
                 const auto a_pres{FieldTD::P{a_prop}};
 
                 const auto calc_visc{gas_field.viscosity(a_temp, a_pres)};
-                std::cout << "viscosity:\n" << calc_visc.transpose() << std::endl;
+                std::cout << "viscosity:\n"
+                          << calc_visc.transpose() << std::endl;
                 const auto calc_dens{gas_field.density(a_temp, a_pres)};
-                std::cout << "density:\n" << calc_dens.transpose() << std::endl;
+                std::cout << "density:\n"
+                          << calc_dens.transpose() << std::endl;
                 const auto calc_K{gas_field.K(a_temp, a_pres)};
-                std::cout << "K:\n" << calc_K.transpose() << std::endl;
+                std::cout << "K:\n"
+                          << calc_K.transpose() << std::endl;
 
-                CHECK(calc_visc(0ll,0ll) == gas_viscosity(a_temp, a_pres)(0ll,0ll));
-                CHECK(calc_dens(0ll,0ll) == gas_density(a_temp, a_pres)(0ll,0ll));
-                CHECK(calc_K(0ll,0ll) == 
-                    gas_density(a_temp, a_pres)(0ll,0ll) / 
-                    gas_viscosity(a_temp, a_pres)(0ll,0ll));
+                CHECK(calc_visc(0ll, 0ll) == viscosity(a_temp, a_pres)(0ll, 0ll));
+                CHECK(calc_dens(0ll, 0ll) == density(a_temp, a_pres)(0ll, 0ll));
+                CHECK(calc_K(0ll, 0ll) ==
+                      density(a_temp, a_pres)(0ll, 0ll) /
+                          viscosity(a_temp, a_pres)(0ll, 0ll));
             }
         }
     }
@@ -113,7 +123,7 @@ TEST_CASE("thermodynamic_parameters_test")
             factory.create_linear(35ll, 71ll)}};
         const auto thermal_conductivity{PhaseFieldProperties::ThermalConductivity{
             factory.create_linear(15ll, 31ll)}};
-        const auto heat_capacity{PhaseFieldProperties::HeatCapacity{
+        const auto heat_capacity{PhaseFieldProperties::SpecificHeatCapacity{
             factory.create_linear(35ll, 71ll)}};
 
         const auto t{0.0}, p{0.0};
