@@ -25,10 +25,6 @@ namespace GPN
     {
         using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
 
-        struct EmptyConvectionField
-        {
-        };
-
         namespace FullImplicit
         {
             template <
