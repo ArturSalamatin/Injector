@@ -94,7 +94,8 @@ TEST_CASE("fields_tests")
             Phases::FluidFactory::create_water(1.0, 1.0),
             grid_z};
 
-        const Properties::Rocks::RocksProps collector_field{
+        const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>> 
+        collector_field{
             hydrodynamics, water, grid2D};
 
         const Properties::Rocks::HeatProps heat_props{

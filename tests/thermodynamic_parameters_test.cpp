@@ -4,6 +4,7 @@
 
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
+#include <Injector/Model/Phases/GasFactory.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -12,55 +13,6 @@ using namespace std;
 using namespace GPN;
 using namespace Catch;
 using namespace Catch::Matchers;
-
-struct TableLinearPropertyFactory
-{
-    TableLinearPropertyFactory(
-        const auto t_min, const auto t_max,
-        const auto p_min, const auto p_max,
-        const auto a, const auto b, const auto c)
-        : a{a}, b{b}, c{c},
-          t_min{t_min}, t_max{t_max},
-          p_min{p_min}, p_max{p_max}
-    {
-    }
-
-    PhaseFieldProperties::SomePhaseTableProperty
-    create_linear(const auto t_size, const auto p_size)
-    {
-        using namespace GPN;
-        Eigen::ArrayX<RealType> T(t_size + 1ll), P(p_size + 1ll);
-        const RealType t_step{(t_max - t_min) / t_size},
-            p_step{(p_max - p_min) / p_size};
-        for (auto row{0ll}; row < T.rows(); ++row)
-            T(row) = t_min + t_step * row;
-        for (auto row{0ll}; row < P.rows(); ++row)
-            P(row) = p_min + p_step * row;
-
-        Eigen::ArrayXX<RealType> table(T.rows(), P.rows());
-        for (auto col{0ll}; col < P.rows(); ++col)
-            for (auto row{0ll}; row < T.rows(); ++row)
-            {
-                table(row, col) = (*this)(T(row), P(col));
-            }
-        return {ColumnTD::T{T}, ColumnTD::P{P}, table};
-    }
-
-    const GPN::RealType operator()(const RealType T, const RealType P)
-    {
-        return c * (1 - T / a - P / b);
-    }
-    const GPN::RealType D_DT(const RealType T, const RealType P)
-    {
-        return -c/a;
-    }
-    const GPN::RealType D_DP(const RealType T, const RealType P)
-    {
-        return -c/b;
-    }
-
-    const GPN::RealType a, b, c, t_min, t_max, p_min, p_max;
-};
 
 const double exact_tol{1e-12};
 
@@ -86,49 +38,110 @@ TEST_CASE("thermodynamic_parameters_test")
 
         CHECK(rows == a_temp.rows());
         CHECK(cols == a_temp.cols());
+        CHECK(rows == a_pres.rows());
+        CHECK(cols == a_pres.cols());
         for (auto col{0ll}; col < a_temp.cols(); ++col)
         {
             for (auto row{0ll}; row < a_temp.rows(); ++row)
             {
                 CHECK(a_temp(row, col) == val);
+                CHECK(a_pres(row, col) == val);
+            }
+        }
+
+        {
+            const RealType gas_viscosity{2.0};
+            const RealType gas_density{1.0};
+            const auto gas_point{
+                GasPhase::GasPointFactory::create(
+                    gas_viscosity, gas_density)};
+
+            CHECK(gas_point.viscosity(nullptr, nullptr) == gas_viscosity);
+            CHECK(gas_point.density(nullptr, nullptr) == gas_density);
+            CHECK(gas_point.K(nullptr, nullptr) == gas_density / gas_viscosity);
+
+            CHECK(gas_point.viscosity.D_DT(nullptr, nullptr) == 0.0);
+            CHECK(gas_point.density.D_DT(nullptr, nullptr) == 0.0);
+            CHECK(gas_point.K.D_DT(nullptr, nullptr) == 0.0);
+
+            CHECK(gas_point.viscosity.D_DP(nullptr, nullptr) == 0.0);
+            CHECK(gas_point.density.D_DP(nullptr, nullptr) == 0.0);
+            CHECK(gas_point.K.D_DP(nullptr, nullptr) == 0.0);
+        }
+        {
+            GasPhase::TableLinearPropertyFactory factory{
+                -2.15, 1.0, -7.123351235, 4.4564561346, 1.0, 2.0, 3.0};
+            const auto gas_viscosity{PhaseFieldProperties::Viscosity{
+                factory.create_linear(15ll, 31ll)}};
+            const auto gas_density{PhaseFieldProperties::Density{
+                factory.create_linear(35ll, 71ll)}};
+
+            const auto gas_field{
+                GasPhase::GasFieldFactory::create(
+                    gas_viscosity, gas_density)};
+
+            {
+                ptrdiff_t rows{5ll}, cols{14ll};
+                RealType val{0.3};
+                const auto a_prop{TDProperty::set_const(val, rows, cols)};
+
+                const auto a_temp{FieldTD::T{a_prop}};
+                const auto a_pres{FieldTD::P{a_prop}};
+
+                const auto calc_visc{gas_field.viscosity(a_temp, a_pres)};
+                std::cout << "viscosity:\n" << calc_visc.transpose() << std::endl;
+                const auto calc_dens{gas_field.density(a_temp, a_pres)};
+                std::cout << "density:\n" << calc_dens.transpose() << std::endl;
+                const auto calc_K{gas_field.K(a_temp, a_pres)};
+                std::cout << "K:\n" << calc_K.transpose() << std::endl;
+
+                CHECK(calc_visc(0ll,0ll) == gas_viscosity(a_temp, a_pres)(0ll,0ll));
+                CHECK(calc_dens(0ll,0ll) == gas_density(a_temp, a_pres)(0ll,0ll));
+                CHECK(calc_K(0ll,0ll) == 
+                    gas_density(a_temp, a_pres)(0ll,0ll) / 
+                    gas_viscosity(a_temp, a_pres)(0ll,0ll));
             }
         }
     }
     {
-        using namespace PhaseFieldProperties;
-        TableLinearPropertyFactory factory{
+        //    using namespace PhaseFieldProperties;
+        GasPhase::TableLinearPropertyFactory factory{
             -2.15, 1.0, -7.123351235, 4.4564561346, 1.0, 2.0, 3.0};
-        const auto viscosity{Viscosity{factory.create_linear(15ll, 31ll)}};
-        const auto density{Density{factory.create_linear(35ll, 71ll)}};
-        const auto thermal_conductivity{ThermalConductivity{factory.create_linear(15ll, 31ll)}};
-        const auto heat_capacity{HeatCapacity{factory.create_linear(35ll, 71ll)}};
+        const auto viscosity{PhaseFieldProperties::Viscosity{
+            factory.create_linear(15ll, 31ll)}};
+        const auto density{PhaseFieldProperties::Density{
+            factory.create_linear(35ll, 71ll)}};
+        const auto thermal_conductivity{PhaseFieldProperties::ThermalConductivity{
+            factory.create_linear(15ll, 31ll)}};
+        const auto heat_capacity{PhaseFieldProperties::HeatCapacity{
+            factory.create_linear(35ll, 71ll)}};
 
         const auto t{0.0}, p{0.0};
         {
-            std::cout
-                << "exact: " << factory(t, p)
-                << ", interp: " << viscosity(PointTD::T{t}, PointTD::P{p})
-                << std::endl;
+            // std::cout
+            //     << "exact: " << factory(t, p)
+            //     << ", interp: " << viscosity(PointTD::T{t}, PointTD::P{p})
+            //     << std::endl;
             CHECK_THAT(factory(t, p),
                        WithinRel(
                            viscosity(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
         }
         {
-            std::cout
-                << "exact: " << factory.D_DP(t, p)
-                << ", interp: " << viscosity.D_DP(PointTD::T{t}, PointTD::P{p})
-                << std::endl;
+            // std::cout
+            //     << "exact: " << factory.D_DP(t, p)
+            //     << ", interp: " << viscosity.D_DP(PointTD::T{t}, PointTD::P{p})
+            //     << std::endl;
             CHECK_THAT(factory.D_DP(t, p),
                        WithinRel(
                            viscosity.D_DP(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
         }
         {
-            std::cout
-                << "exact: " << factory.D_DT(t, p)
-                << ", interp: " << viscosity.D_DT(PointTD::T{t}, PointTD::P{p})
-                << std::endl;
+            // std::cout
+            //     << "exact: " << factory.D_DT(t, p)
+            //     << ", interp: " << viscosity.D_DT(PointTD::T{t}, PointTD::P{p})
+            //     << std::endl;
             CHECK_THAT(factory.D_DT(t, p),
                        WithinRel(
                            viscosity.D_DT(PointTD::T{t}, PointTD::P{p}),

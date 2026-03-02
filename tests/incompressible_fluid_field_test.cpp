@@ -198,7 +198,7 @@ TEST_CASE("incompressible_fluid_field_test")
         }
     }
 
-    FaceProperties::Rocks::RocksFaceProps
+    LiquidFaceProperties::Rocks::RocksFaceProps
         rock_face_props{
             rock_field_props,
             grid2D_rocks};

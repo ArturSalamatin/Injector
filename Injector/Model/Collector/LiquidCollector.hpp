@@ -48,10 +48,10 @@ namespace GPN
                 const Logs::MediumCompressibility medium_compressibility;
             };
         
-            // template<typename Grid1D_t>
-            // using Hydrodynamics = 
-            //     Logs::Hydrodynamics::Hydrodynamics<Grid1D_t,
-            //         LiquidLogs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>>;        
+            template<typename Grid1D_t>
+            using Hydrodynamics = 
+                Logs::Hydrodynamics::Hydrodynamics<Grid1D_t,
+                    LiquidLogs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>>;        
         } // LiquidHydrodynamics
     } // Logs
 
@@ -59,56 +59,67 @@ namespace GPN
     {
         namespace Rocks
         {
+            template <typename Grid2D_t, typename Base_t /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/>
+            struct LiquidRocksProps : public Properties::Rocks::CommonBaseRocksProps<Grid2D_t, Base_t>
+            {
+                using Base = Properties::Rocks::CommonBaseRocksProps<Grid2D_t, Base_t>;
+                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+
+                LiquidRocksProps(
+                    const Base_t &base_hydrodynamics,
+                    const PhaseProperties &fluid,
+                    const cptr<Grid2D_t> grid2D)
+                                    : Base{base_hydrodynamics, grid2D},
+                      medium_compressibility{Properties::FieldFactory::create(base_hydrodynamics.medium_compressibility, grid2D)},
+                      mobility_axes2{Properties::FieldFactory::create(base_hydrodynamics.permeability / fluid.viscosity, grid2D)}
+                {
+                    assert(medium_compressibility.rows() == grid2D->first_coord().mesh_size());
+                    assert(medium_compressibility.cols() == grid2D->second_coord().mesh_size());
+                    assert(mobility_axes2.rows() == grid2D->first_coord().mesh_size());
+                    assert(mobility_axes2.cols() == grid2D->second_coord().mesh_size());
+                }
+
+                Properties::MediumCompressibility<Grid2D_t> 
+                    medium_compressibility;                
+                Properties::Mobility<Grid2D_t>
+                    mobility_axes2;
+            };
+
             template <typename Grid2D_t>
-            using RocksProps = Properties::Rocks::RocksProps<Grid2D_t,
+            using RocksProps = LiquidProperties::Rocks::LiquidRocksProps<Grid2D_t,
                 LiquidLogs::Hydrodynamics::BaseHydrodynamics<
                     std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
             
         } // Rocks
-    } // Properties
+    } // LiquidProperties
 
-    namespace FaceProperties
+    namespace LiquidFaceProperties
     {
         namespace Rocks
         {
             template <typename Grid2D_t>
-            struct HeatFaceProps
+            struct RocksFaceProps
             {
-                HeatFaceProps(
-                    const Properties::Rocks::HeatProps<Grid2D_t> &props,
+                RocksFaceProps(
+                    const auto /*Properties::Rocks::BaseRocksProps<Grid2D_t, Base_t>*/ &props,
                     const cptr<Grid2D_t> grid2D)
-                    : medium_heat_conductivity{
-                          FaceInterpolatedFieldFactory::create(
-                              props.medium_heat_conductivity_axes1,
-                              props.medium_heat_conductivity_axes2,
+                    : mobility{
+                          FaceProperties::FaceInterpolatedFieldFactory::create(
+                              props.mobility_axes1,
+                              props.mobility_axes2,
                               grid2D)},
                       grid2D{grid2D}
                 {
+                    assert(mobility.face_vals_axes1.rows() == grid2D->first_coord().dual_size()-2ll);
+                    assert(mobility.face_vals_axes1.cols() == grid2D->second_coord().mesh_size());
+                    assert(mobility.face_vals_axes2.rows() == grid2D->first_coord().mesh_size());
+                    assert(mobility.face_vals_axes2.cols() == grid2D->second_coord().dual_size()-2ll);
                 }
 
-                template <
-                    typename Completion_t>
-                void apply_well(
-                    const Completion_t &completion)
-                {
-                    using namespace std;
-                    const auto &grid_r{grid2D->second_coord()};
-                    const auto r1{completion.radial_node_position()};
-                    const auto &grid_z{grid2D->first_coord()};
-
-#pragma region SET-HEAT-CONDUCTIVITY
-                    const Eigen::ArrayX<RealType> zeta_0{completion.zeta_0(r1)};
-                    medium_heat_conductivity.face_vals_axes2.col(0ll) =
-                        1 / zeta_0;
-                    const auto zeta_02{completion.zeta_02(grid_r.mesh_nodes(2ll))};
-                    medium_heat_conductivity.face_vals_axes2.col(1ll) =
-                        1 / (zeta_02 - zeta_0);
-#pragma endregion
-                }
-
-                MediumHeatConductivity<Grid2D_t> medium_heat_conductivity;
+                const FaceProperties::Mobility<Grid2D_t> mobility;
                 const cptr<Grid2D_t> grid2D;
             };
         } // Rocks
-    } // FaceProperties
+    } // LiquidFaceProperties
+    
 } // GPN
