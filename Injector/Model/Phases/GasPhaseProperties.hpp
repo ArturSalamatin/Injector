@@ -9,22 +9,58 @@
 
 namespace GPN
 {
+    namespace Phases
+    {
+        template <
+            typename Viscosity_t,
+            typename Density_t>
+        struct BaseGas
+        {
+            BaseGas(const Viscosity_t &viscosity_table,
+                const Density_t &density_table)
+                : viscosity{viscosity_table},
+                  density{density_table}
+            {
+            }
+
+            const Viscosity_t viscosity;
+            const Density_t density;
+        };
+
+        template <
+            typename Viscosity_t,
+            typename Density_t,
+            typename K_t>
+        struct Gas : public BaseGas<Viscosity_t, Density_t>
+        {
+            using Base = BaseGas<Viscosity_t, Density_t>;
+            Gas(const Viscosity_t &viscosity_table,
+                const Density_t &density_table)
+                : Base{viscosity_table, density_table},
+                K{K_t{Base::viscosity, Base::density}}
+            {
+            }
+
+            const K_t K;
+        };
+    } // Phases
+
     namespace PhasePointProperties
     {
         struct SomePhasePointProperty : public PointTD::TDProperty
         {
             using PointTD::TDProperty::TDProperty;
 
-            RealType operator()(const PointTD::T t, const PointTD::P p) const
+            RealType operator()(const auto /*t*/, const auto /*PointTD::P p*/) const
             {
                 return SomePhasePointProperty::val;
             }
 
-            RealType D_DT(const PointTD::T, const PointTD::P) const
+            RealType D_DT(const auto /*PointTD::T*/, const auto /*PointTD::P*/) const
             {
                 return 0.0;
             }
-            RealType D_DP(const PointTD::T, const PointTD::P) const
+            RealType D_DP(const auto /*PointTD::T*/, const auto /*PointTD::P*/) const
             {
                 return 0.0;
             }
@@ -38,6 +74,16 @@ namespace GPN
         {
             using SomePhasePointProperty::SomePhasePointProperty;
         };
+        struct K : public SomePhasePointProperty
+        {
+            K(const Viscosity &viscosity,
+                const Density &density)
+                : SomePhasePointProperty{density/viscosity}
+            {
+            }
+        };
+
+        using PointGas = Phases::Gas<Viscosity, Density, K>;
     } // PhasePointProperties
 
     namespace PhaseFieldProperties
@@ -212,7 +258,7 @@ namespace GPN
                         out(row, col) =
                             top(
                                 PointTD::T(t(row, col)),
-                                PointTD::P(p(row, col)))/
+                                PointTD::P(p(row, col))) /
                             bottom(
                                 PointTD::T(t(row, col)),
                                 PointTD::P(p(row, col)));
@@ -223,19 +269,18 @@ namespace GPN
 
             RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
             {
-                const auto temp{bottom(t,p)};
-                return (top.D_DT(t,p) - top(t,p)*bottom.D_DT(t,p)/temp)/temp;
+                const auto temp{bottom(t, p)};
+                return (top.D_DT(t, p) - top(t, p) * bottom.D_DT(t, p) / temp) / temp;
             }
             RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
-                const auto temp{bottom(t,p)};
-                return (top.D_DP(t,p) - top(t,p)*bottom.D_DP(t,p)/temp)/temp;
+                const auto temp{bottom(t, p)};
+                return (top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp;
             }
 
         protected:
             const SomePhaseTableProperty &top;
             const SomePhaseTableProperty &bottom;
-
         };
 
         struct Viscosity : public SomePhaseTableProperty
@@ -283,6 +328,19 @@ namespace GPN
             {
             }
         };
-    } // PhasePointProperties
+    
+        struct K : public SomeRatioOfPhaseTableProperty
+        {
+            K(const Viscosity &viscosity,
+                const Density &density)
+                : SomeRatioOfPhaseTableProperty{density, viscosity}
+            {
+            }
+
+        };
+    
+        using FieldGas = Phases::Gas<Viscosity, Density, K>;
+    
+    } // PhaseFieldProperties
 
 } // GPN

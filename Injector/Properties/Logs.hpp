@@ -8,8 +8,6 @@
 #include <Injector/Grids/CoordinateTypes.h>
 #include <Injector/Grids/Grids1D.hpp>
 
-#include <Injector/Model/Phases/PhaseProperties.hpp>
-
 namespace GPN
 {
     namespace Logs

@@ -7,7 +7,7 @@
 
 #include <Injector/Properties/Logs.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluidSolver.hpp>
 #include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>
@@ -23,10 +23,10 @@ namespace GPN
             typename Grid2D_t, typename Fluid_t,
             typename Well_t, typename History_t>
         struct CompressibleFluidField
-            : public SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
+            : public Hydrodynamic::SomeFluidField<typename Grid2D_t::OriginalGrid, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_t::OriginalGrid;
-            using Base = SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
+            using Base = Hydrodynamic::SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
             using Base::ext_pressure;
             using Base::grid2D;
             using Base::P;
@@ -44,7 +44,7 @@ namespace GPN
             CompressibleFluidField(
                 const RealType start_time,
                 const Fluid_t &fluid,
-                const Properties::Rocks::RocksProps<Grid2D_t> &
+                const auto /*GasProperties::Rocks::RocksProps<Grid2D_t>*/ &
                     rock_field_props,
                 const Well_t &well,
                 const cptr<History_t> history,
@@ -56,7 +56,7 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
                   face_mobility{
-                    FaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.mobility},
+                    LiquidFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.mobility},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
                   grid2D_rocks{grid2D_rocks}

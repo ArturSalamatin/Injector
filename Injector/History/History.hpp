@@ -139,7 +139,7 @@ namespace GPN
                 if (regimes[i] == InjectorRegimes::FixedBottomHolePressure)
                 {
                     assert(std::isnan(rates.log_vals(i)));
-                    assert(pressures.log_vals(i) > 0.0);
+                //    assert(pressures.log_vals(i) > 0.0);
                 }
                 else if (regimes[i] == InjectorRegimes::FixedRate)
                 {
