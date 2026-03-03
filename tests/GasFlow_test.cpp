@@ -496,7 +496,6 @@ TEST_CASE("GasFlow_test")
                     }
 #pragma endregion
 #pragma region CHECK-RATES
-                    //                 const auto C{water.volumetric_heat_capacity};
                     const auto flux1{rates_factory.get_heat_flow_in_axes1_neg() + rates_factory.get_heat_flow_in_axes1_pos()};
                     CHECK(flux1.rows() == grid_z.dual_size());
                     CHECK(flux1.cols() == grid_r.mesh_size());

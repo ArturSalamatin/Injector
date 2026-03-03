@@ -23,18 +23,18 @@ namespace GPN
             typename History_t,
             typename Fluid_t,
             typename Hydrodynamics_t>
-        struct CompressibleGasRatesFactory 
+        struct CompressibleGasRatesFactory
             : public FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
         {
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
+            using Base::fluid;
             using Base::get_history_record;
             using Base::get_pressure_field;
+            using Base::grid2D_rocks;
             using Base::history;
-            using Base::fluid;
             using Base::second_size;
             using Base::solution;
-            using Base::grid2D_rocks;
 
             CompressibleGasRatesFactory(
                 cptr<Hydrodynamics_t> pressure_field,
@@ -64,14 +64,16 @@ namespace GPN
             /// @brief set the flow field at the next time moment
             /// @param t current time moment
             /// @param t_step step to the next time moment
+            /// @param T temperature at the entire computation domain (well+rocks)
             void set_flow_field(
-                double t, RealType t_step, const auto& T)
+                double t, RealType t_step, const auto &T)
             {
                 const auto &kh{kh_factor};
                 const auto &gas{fluid};
-                const auto margin {grid2D_rocks->l_margin};
+                const auto margin{grid2D_rocks->l_margin};
                 assert(margin == 3ll);
-                const auto sandface_temperature{(T.col(margin)+T.col(margin-1ll)).eval()};
+                const auto sandface_temperature{
+                    (T.col(margin) + T.col(margin - 1ll)).eval()};
 
                 Base::set_flow_field(
                     t, t_step,
@@ -80,7 +82,7 @@ namespace GPN
                     {
                         // K = rho/mu
                         // kh = 2*pi*h*k
-                        const auto K{gas.K((T.col(col - 1ll) + T.col(col))/2, (P.col(col - 1ll) + P.col(col))/2)};
+                        const auto K{gas.K((T.col(col - 1ll) + T.col(col)) / 2, (P.col(col - 1ll) + P.col(col)) / 2)};
                         // const auto out{(kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval()};
                         // std::cout << "rate:\n" << out.transpose() <<  std::endl;
                         return (kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval();
@@ -89,10 +91,20 @@ namespace GPN
                     [&sandface_temperature, this](const auto &record, const auto &collector_pressure)
                     {
                         return this->well->get_pressure_at_sandface(record, sandface_temperature, collector_pressure);
-                    }
-                );
+                    },
+                    // heat_capacity calculator
+                    // FaceProperties::HeatCapacityMultiplier<T1,T2>
+                    FaceProperties::HeatCapacityMultiplier{
+                        [&T, &gas](const auto &collector_pressure, const auto &verticle_flow)
+                        {
+                            return 1.0;
+                        },
+                        [&T, &gas](const auto &collector_pressure, const auto &horizontal_flow)
+                        {
+                            return 1.0;
+                        }});
             }
-            
+
         protected:
             /// @brief for the gas phase it is just permeability,
             /// multiplied by 2*pi*h

@@ -9,6 +9,22 @@ namespace GPN
     namespace FaceProperties
     {
         template <
+            typename Functor_vertical_t,
+            typename Functor_horizontal_t>
+        struct HeatCapacityMultiplier
+        {
+            HeatCapacityMultiplier(
+                Functor_vertical_t &&factor_at_vert_flux, 
+                Functor_horizontal_t &&factor_at_hor_flux)
+                : factor_at_vert_flux{std::move(factor_at_vert_flux)}, 
+                factor_at_hor_flux{std::move(factor_at_hor_flux)}
+            {
+            }
+            Functor_vertical_t factor_at_vert_flux; 
+            Functor_horizontal_t factor_at_hor_flux;
+        };
+
+        template <
             typename Grid2D_t,
             typename Well_t,
             typename History_t,
@@ -57,11 +73,13 @@ namespace GPN
             /// @tparam hydrodynamic_rates is used to calculated rates at the cell surface normal to r-axis
             template <
                 typename Functor1_t,
-                typename Functor2_t>
+                typename Functor2_t,
+                typename Functor3_t >
             void set_flow_field(
                 double t, RealType t_step,
                 Functor1_t &&hydrodynamic_rates,
-                Functor2_t &&sandface_pressure)
+                Functor2_t &&sandface_pressure,
+                Functor3_t &&heat_capacity_multiplier)
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
@@ -70,11 +88,13 @@ namespace GPN
                 // the filed is updated at every time step
                 // non-stationary hydrodynamics is assumed
                 pressure_field->set_pressure_field(
-                    t_step, get_history_record(), 
+                    t_step, get_history_record(),
                     std::move(sandface_pressure));
                 // set the flow in all cells of the well,
                 // taking RFP and WFP into account
-                well->set_well_flow_field(t, t_step, get_history_record(), pressure_field->get_rock_pressure());
+                well->set_well_flow_field(
+                    t, t_step, get_history_record(), 
+                    pressure_field->get_rock_pressure());
 
                 const auto &P{get_pressure_field()};
 
