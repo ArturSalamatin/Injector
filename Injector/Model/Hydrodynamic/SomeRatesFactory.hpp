@@ -54,11 +54,11 @@ namespace GPN
             /// @brief set the flow field at the next time moment
             /// @param t current time moment
             /// @param t_step step to the next time moment
-            /// @tparam collector_rates is used to calculated rates at the cell surface normal to r-axis
+            /// @tparam hydrodynamic_rates is used to calculated rates at the cell surface normal to r-axis
             template <typename Functor_t>
             void set_flow_field(
                 double t, RealType t_step,
-                Functor_t &&collector_rates)
+                Functor_t &&hydrodynamic_rates)
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
@@ -116,7 +116,7 @@ namespace GPN
                 // col loops through grid2D cols (for temperature and pressure)
                 // count loops through grid2D-rocks col (for permeability)
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
-                    axes2_value.col(col) = collector_rates(count, col, P); // = well->rfp
+                    axes2_value.col(col) = hydrodynamic_rates(count, col, P); // = well->rfp
 
                 if ((t < mid_time) && (t + t_step > mid_time))
                 {
@@ -124,6 +124,11 @@ namespace GPN
                     rates.times.push_back(t + t_step / 2.0);
                     rates.states.emplace_back(axes2_value.rightCols(second_size + 1ll - Grid2D_t::l_margin));
                 }
+
+                hydrodynamic_flow_field =
+                    std::make_shared<ReservoirFlowField>(
+                        axes1_value,
+                        axes2_value);
 
                 // volumetric flow field in two directions is calculated,
                 // once the pressure field is calculated
@@ -208,7 +213,7 @@ namespace GPN
             const ptrdiff_t first_size, second_size;
 
             cptr<FaceProperties::HeatFlowField> heat_flow_field;
-            cptr<FaceProperties::ReservoirFlowField> volumetric_flow_field;
+            cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
 
             const auto get_history_record() const
             {

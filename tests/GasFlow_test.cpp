@@ -275,7 +275,7 @@ TEST_CASE("GasFlow_test")
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
-                    // #pragma region VERIFY-PRESSURE-PROBLEM-MATRIX
+                    #pragma region VERIFY-PRESSURE-PROBLEM-MATRIX
                     //                 {
                     //                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
 
@@ -284,10 +284,10 @@ TEST_CASE("GasFlow_test")
                     //                     {
                     //                         bool flag{(is_permeable(row) == 1.0) || (is_permeable(row) == 0.0)};
                     //                         REQUIRE(flag);
-                    // #pragma region VERIFY-PERMEABLE-LAYERS
+                    #pragma region VERIFY-PERMEABLE-LAYERS
                     //                         if (is_permeable(row) == 1.0)
                     //                         {
-                    // #pragma region SANDFACE-BOUNDARY
+                    #pragma region SANDFACE-BOUNDARY
                     //                             {
                     //                                 const auto col{0ll};
                     //                                 const auto l{grid2D_rocks->to_linear(row, col)};
@@ -320,7 +320,7 @@ TEST_CASE("GasFlow_test")
                     //                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
                     //                                     CHECK(A.coeff(l, idx) == 0.0);
                     //                             }
-                    // #pragma endregion
+                    #pragma endregion
                     //                             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
                     //                             {
                     //                                 const auto l{grid2D_rocks->to_linear(row, col)};
@@ -361,7 +361,7 @@ TEST_CASE("GasFlow_test")
                     //                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
                     //                                     CHECK(A.coeff(l, idx) == 0.0);
                     //                             }
-                    // #pragma region EXTERNAL-DOMAIN-BOUNDARY
+                    #pragma region EXTERNAL-DOMAIN-BOUNDARY
                     //                             {
                     //                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
                     //                                 const auto l{grid2D_rocks->to_linear(row, col)};
@@ -371,9 +371,9 @@ TEST_CASE("GasFlow_test")
                     //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
                     //                                     CHECK(A.coeff(l, idx) == 0.0);
                     //                             }
-                    // #pragma endregion
+                    #pragma endregion
                     //                         }
-                    // #pragma endregion
+                    #pragma endregion
                     // #pragma region VERIFY-NON_PERMEABLE-LAYERS
                     //                         else
                     //                         {
@@ -387,7 +387,7 @@ TEST_CASE("GasFlow_test")
                     //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
                     //                                     CHECK(A.coeff(l, idx) == 0.0);
                     //                             }
-                    // #pragma region EXTERNAL-DOMAIN-BOUNDARY
+                    #pragma region EXTERNAL-DOMAIN-BOUNDARY
                     //                             {
                     //                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
                     //                                 const auto l{grid2D_rocks->to_linear(row, col)};
@@ -397,14 +397,14 @@ TEST_CASE("GasFlow_test")
                     //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
                     //                                     CHECK(A.coeff(l, idx) == 0.0);
                     //                             }
-                    // #pragma endregion
+                    #pragma endregion
                     //                         }
-                    // #pragma endregion
+                    #pragma endregion
                     //                     }
                     //                 }
-                    // #pragma endregion
+                    #pragma endregion
 
-                    // #pragma region VERIFY-PRESSURE-PROBLEM-RHS
+                    #pragma region VERIFY-PRESSURE-PROBLEM-RHS
                     //                 {
                     //                     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
                     //                     const auto rfp{well->RFP()};
@@ -448,10 +448,10 @@ TEST_CASE("GasFlow_test")
                     //                         }
                     //                     }
                     //                 }
-                    // #pragma endregion
+                    #pragma endregion
 
                     //                 const auto rfp{well->RFP()};
-                    // #pragma region CHECK-PRESSURE
+                    #pragma region CHECK-PRESSURE
                     //                 const auto &P{pressure_field.current_pressure().values()};
                     //                 CHECK(rfp.rows() == grid_z.mesh_size());
                     //                 for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
@@ -524,23 +524,24 @@ TEST_CASE("GasFlow_test")
                     //                                 P(row, col) == ext_pressure(row));
                     //                     }
                     //                 }
-                    // #pragma endregion
-                    // #pragma region CHECK-RATES
+                    #pragma endregion
+                    #pragma region CHECK-RATES
                     //                 const auto C{water.volumetric_heat_capacity};
-                    //                 const auto flux1{rates_factory.get_heat_flow_in_axes1_neg() + rates_factory.get_heat_flow_in_axes1_pos()};
-                    //                 CHECK(flux1.rows() == grid_z.dual_size());
-                    //                 CHECK(flux1.cols() == grid_r.mesh_size());
-                    //                 const auto flux2{
-                    //                     (rates_factory.get_heat_flow_in_axes2_neg() +
-                    //                      rates_factory.get_heat_flow_in_axes2_pos())
-                    //                         .eval()};
+                                     const auto flux1{rates_factory.get_heat_flow_in_axes1_neg() + rates_factory.get_heat_flow_in_axes1_pos()};
+                                     CHECK(flux1.rows() == grid_z.dual_size());
+                                     CHECK(flux1.cols() == grid_r.mesh_size());
+                                     const auto flux2{
+                                        (rates_factory.get_heat_flow_in_axes2_neg() +
+                                         rates_factory.get_heat_flow_in_axes2_pos())
+                                            .eval()};
+                                //    const auto mass_flux2{};
 
                     //                 // std::cout << "is_perforated:\n" << core_logs.is_perforated.log_vals.transpose() << std::endl;
                     //                 // std::cout << "is_permeable:\n" << core_logs.is_permeable.log_vals.transpose() << std::endl;
                     //                 // std::cout << "flux2:\n" << flux2.leftCols(6ll) << std::endl;
 
-                    //                 CHECK(flux2.rows() == grid_z.mesh_size());
-                    //                 CHECK(flux2.cols() == grid_r.dual_size());
+                                     CHECK(flux2.rows() == grid_z.mesh_size());
+                                     CHECK(flux2.cols() == grid_r.dual_size());
                     //                 const auto &mobility2{pressure_field.face_mobility.face_vals_axes2};
                     //                 const auto wfp{well->WFP()};
                     //                 CHECK(wfp.rows() == grid_z.mesh_size());
@@ -551,104 +552,104 @@ TEST_CASE("GasFlow_test")
                     //                 const auto well_flow{well->verticle_well_flow()};
                     //                 CHECK(well_flow.rows() == grid_z.dual_size());
                     //                 RealType well_loss_cum_sum{0.0};
-                    // #pragma region HORIZONTAL-RATES
-                    //                 for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
-                    //                 {
-                    //                     const auto k{permeability(row)};
-                    //                     const auto h{grid_z.volume(row)};
+                    #pragma region HORIZONTAL-RATES
+                                    // for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                                    // {
+                                    //     const auto k{permeability(row)};
+                                    //     const auto h{grid_z.volume(row)};
 
-                    //                     if (core_logs.is_permeable(row) == 1.0)
-                    //                     { // check horizontal rates in permeable layer
-                    //                         {
-                    //                             const auto col{0ll};
-                    //                             CHECK(flux2(row, col) == 0.0);
-                    //                         }
-                    //                         {
-                    //                             for (auto col{1ll}; col < left_margin; ++col)
-                    //                             {
-                    //                                 CHECK(flux2(row, col) == C * wfp(row));
-                    //                             }
-                    //                         }
-                    //                         {
-                    //                             const auto col{left_margin};
-                    //                             const auto r{grid_r.mesh_nodes(col)};
-                    //                             const auto ref_rate{
-                    //                                 -2.0 * pi * k * h / mu *
-                    //                                 (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
-                    //                             const auto rate{rfp(row)};
-                    //                             CHECK_THAT(ref_rate,
-                    //                                        WithinRel(
-                    //                                            rate /*mobility2(row, col - left_margin)*/,
-                    //                                            1e-4));
-                    //                             CHECK_THAT(flux2(row, col),
-                    //                                        WithinRel(C * rate, tol));
-                    //                         }
-                    //                         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
-                    //                         {
-                    //                             const auto r{grid_r.mesh_nodes(col - 1ll)};
-                    //                             const auto r_next{grid_r.mesh_nodes(col)};
-                    //                             const auto ref_rate{
-                    //                                 -2.0 * C * pi * k * h / mu *
-                    //                                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                    //                             INFO("row: " << row << ", col: " << col);
-                    //                             CHECK_THAT(flux2(row, col),
-                    //                                        WithinRel(ref_rate, 1e-10));
-                    //                         }
-                    //                         {
-                    //                             const auto col{grid_r.dual_size() - 1ll};
-                    //                             CHECK(flux2(row, col) == 0.0);
-                    //                         }
-                    //                         // check rate signs
-                    //                         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
-                    //                         {
-                    //                             const auto r{grid_r.mesh_nodes(col - 1ll)};
-                    //                             const auto r_next{grid_r.mesh_nodes(col)};
-                    //                             const auto ref_rate{
-                    //                                 -2.0 * C * pi * k * h / mu *
-                    //                                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                    //                             CHECK(flux2(row, col) * flux2(row, left_margin) >= 0.0);
-                    //                         }
-                    //                     }
-                    //                     else
-                    //                     { // check horizontal rates in impermeable layers
-                    //                         {
-                    //                             const auto col{0ll};
-                    //                             CHECK(flux2(row, col) == 0.0);
-                    //                         }
-                    //                         for (auto col{1ll}; col < left_margin; ++col)
-                    //                         {
-                    //                             // this comes from cross flow data
-                    //                             INFO("row: " << row << ", col: " << col);
-                    //                             CHECK(flux2(row, col) == C * wfp(row));
-                    //                         }
+                                    //     if (core_logs.is_permeable(row) == 1.0)
+                                    //     { // check horizontal rates in permeable layer
+                                    //         {
+                                    //             const auto col{0ll};
+                                    //             CHECK(flux2(row, col) == 0.0);
+                                    //         }
+                                    //         {
+                                    //             for (auto col{1ll}; col < left_margin; ++col)
+                                    //             {
+                                    //                 CHECK(flux2(row, col) == C * wfp(row));
+                                    //             }
+                                    //         }
+                                    //         {
+                                    //             const auto col{left_margin};
+                                    //             const auto r{grid_r.mesh_nodes(col)};
+                                    //             const auto ref_rate{
+                                    //                 -2.0 * pi * k * h / mu *
+                                    //                 (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
+                                    //             const auto rate{rfp(row)};
+                                    //             CHECK_THAT(ref_rate,
+                                    //                        WithinRel(
+                                    //                            rate /*mobility2(row, col - left_margin)*/,
+                                    //                            1e-4));
+                                    //             CHECK_THAT(flux2(row, col),
+                                    //                        WithinRel(C * rate, tol));
+                                    //         }
+                                    //         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
+                                    //         {
+                                    //             const auto r{grid_r.mesh_nodes(col - 1ll)};
+                                    //             const auto r_next{grid_r.mesh_nodes(col)};
+                                    //             const auto ref_rate{
+                                    //                 -2.0 * C * pi * k * h / mu *
+                                    //                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
+                                    //             INFO("row: " << row << ", col: " << col);
+                                    //             CHECK_THAT(flux2(row, col),
+                                    //                        WithinRel(ref_rate, 1e-10));
+                                    //         }
+                                    //         {
+                                    //             const auto col{grid_r.dual_size() - 1ll};
+                                    //             CHECK(flux2(row, col) == 0.0);
+                                    //         }
+                                    //         // check rate signs
+                                    //         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
+                                    //         {
+                                    //             const auto r{grid_r.mesh_nodes(col - 1ll)};
+                                    //             const auto r_next{grid_r.mesh_nodes(col)};
+                                    //             const auto ref_rate{
+                                    //                 -2.0 * C * pi * k * h / mu *
+                                    //                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
+                                    //             CHECK(flux2(row, col) * flux2(row, left_margin) >= 0.0);
+                                    //         }
+                                    //     }
+                                    //     else
+                                    //     { // check horizontal rates in impermeable layers
+                                    //         {
+                                    //             const auto col{0ll};
+                                    //             CHECK(flux2(row, col) == 0.0);
+                                    //         }
+                                    //         for (auto col{1ll}; col < left_margin; ++col)
+                                    //         {
+                                    //             // this comes from cross flow data
+                                    //             INFO("row: " << row << ", col: " << col);
+                                    //             CHECK(flux2(row, col) == C * wfp(row));
+                                    //         }
 
-                    //                         for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
-                    //                         {
-                    //                             INFO("row: " << row << ", col: " << col);
-                    //                             CHECK(flux2(row, col) == 0.0);
-                    //                         }
-                    //                     }
+                                    //         for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
+                                    //         {
+                                    //             INFO("row: " << row << ", col: " << col);
+                                    //             CHECK(flux2(row, col) == 0.0);
+                                    //         }
+                                    //     }
 
-                    //                     if (core_logs.is_permeable(row) == 1.0)
-                    //                     {
-                    //                         if (base_hydrodynamics.medium_compressibility(row) == 0.0)
-                    //                         {
-                    //                             const auto r_max{grid_r.dual_back()};
-                    //                             const auto thickness{grid2D_rocks->first_coord().volume(row)};
-                    //                             const auto k{permeability(row)};
-                    //                             const auto p_ext{ext_pressure(row)};
-                    //                             for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
-                    //                             {
-                    //                                 const auto r{grid_r.mesh_nodes(col)};
-                    //                                 const RealType ref_p{p_ext -
-                    //                                                      rfp(row) * water.viscosity / (2.0 * pi * thickness * k) * std::log(r / r_max)};
-                    //                                 CHECK_THAT(ref_p, WithinRel(P(row, col), tol));
-                    //                             }
-                    //                         }
-                    //                     }
-                    //                 }
-                    // #pragma endregion
-                    // #pragma region VERTICAL-RATES
+                                    //     if (core_logs.is_permeable(row) == 1.0)
+                                    //     {
+                                    //         if (base_hydrodynamics.medium_compressibility(row) == 0.0)
+                                    //         {
+                                    //             const auto r_max{grid_r.dual_back()};
+                                    //             const auto thickness{grid2D_rocks->first_coord().volume(row)};
+                                    //             const auto k{permeability(row)};
+                                    //             const auto p_ext{ext_pressure(row)};
+                                    //             for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                                    //             {
+                                    //                 const auto r{grid_r.mesh_nodes(col)};
+                                    //                 const RealType ref_p{p_ext -
+                                    //                                      rfp(row) * water.viscosity / (2.0 * pi * thickness * k) * std::log(r / r_max)};
+                                    //                 CHECK_THAT(ref_p, WithinRel(P(row, col), tol));
+                                    //             }
+                                    //         }
+                                    //     }
+                                    // }
+                    #pragma endregion
+                    #pragma region VERTICAL-RATES
 
                     //                 // std::cout << "flux1:\n" << flux1.leftCols(6ll) << std::endl;
 
@@ -674,9 +675,9 @@ TEST_CASE("GasFlow_test")
                     //                     for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
                     //                         CHECK(flux1(row, col) == 0.0);
                     //                 }
-                    // #pragma endregion
-                    // #pragma endregion
-                    // #pragma region CHECK-JT
+                    #pragma endregion
+                    #pragma endregion
+                    #pragma region CHECK-JT
                     //                 const auto &flux2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
                     //                 const auto &flux2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
                     //                 const auto &pressure{P};
@@ -741,7 +742,7 @@ TEST_CASE("GasFlow_test")
                     //                     }
                     //                 }
 
-                    // #pragma endregion
+                    #pragma endregion
                     break;
                 }
             }
