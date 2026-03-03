@@ -55,10 +55,13 @@ namespace GPN
             /// @param t current time moment
             /// @param t_step step to the next time moment
             /// @tparam hydrodynamic_rates is used to calculated rates at the cell surface normal to r-axis
-            template <typename Functor_t>
+            template <
+                typename Functor1_t,
+                typename Functor2_t>
             void set_flow_field(
                 double t, RealType t_step,
-                Functor_t &&hydrodynamic_rates)
+                Functor1_t &&hydrodynamic_rates,
+                Functor2_t &&sandface_pressure)
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
@@ -66,7 +69,9 @@ namespace GPN
 
                 // the filed is updated at every time step
                 // non-stationary hydrodynamics is assumed
-                pressure_field->set_pressure_field(t_step, get_history_record());
+                pressure_field->set_pressure_field(
+                    t_step, get_history_record(), 
+                    std::move(sandface_pressure));
                 // set the flow in all cells of the well,
                 // taking RFP and WFP into account
                 well->set_well_flow_field(t, t_step, get_history_record(), pressure_field->get_rock_pressure());

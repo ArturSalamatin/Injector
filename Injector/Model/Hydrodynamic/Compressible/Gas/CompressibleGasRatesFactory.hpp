@@ -34,6 +34,7 @@ namespace GPN
             using Base::fluid;
             using Base::second_size;
             using Base::solution;
+            using Base::grid2D_rocks;
 
             CompressibleGasRatesFactory(
                 cptr<Hydrodynamics_t> pressure_field,
@@ -68,9 +69,13 @@ namespace GPN
             {
                 const auto &kh{kh_factor};
                 const auto &gas{fluid};
+                const auto margin {grid2D_rocks->l_margin};
+                assert(margin == 3ll);
+                const auto sandface_temperature{(T.col(margin)+T.col(margin-1ll)).eval()};
 
                 Base::set_flow_field(
                     t, t_step,
+                    // rates setter in collector
                     [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
                         // K = rho/mu
@@ -79,7 +84,13 @@ namespace GPN
                         // const auto out{(kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval()};
                         // std::cout << "rate:\n" << out.transpose() <<  std::endl;
                         return (kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval();
-                    });
+                    },
+                    // sandface_pressure setter in well
+                    [&sandface_temperature, this](const auto &record, const auto &collector_pressure)
+                    {
+                        return this->well->get_pressure_at_sandface(record, sandface_temperature, collector_pressure);
+                    }
+                );
             }
             
         protected:

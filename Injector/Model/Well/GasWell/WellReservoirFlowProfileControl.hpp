@@ -156,9 +156,14 @@ namespace GPN
                 template <typename HistoryRecord_t>
                 StepPropertyContainer get_pressure_at_sandface(
                     const HistoryRecord_t &record,
+                    const auto &sandface_temperature,
                     const auto &collector_pressure) const
                 {
-                    return collector_pressure.col(0ll) + record.rate * resistivity;
+                    const auto& gas{fluid};
+                    // calculate rho/mu,
+                    // using collector cell value 
+                    const auto K{gas.K(sandface_temperature, collector_pressure.col(0ll))};
+                    return (collector_pressure.col(0ll) + record.rate * resistivity/K).eval();
                 }
 
                 template <typename HistoryRecord_t>
