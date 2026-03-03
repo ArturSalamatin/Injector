@@ -27,10 +27,11 @@ namespace GPN
         {
             using Base = SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
+            using Base::second_size;
+            using Base::fluid;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::history;
-            using Base::second_size;
             using Base::solution;
 
             CompressibleRatesFactory(
@@ -65,16 +66,33 @@ namespace GPN
             void set_flow_field(
                 double t, RealType t_step)
             {
+                const auto &fluid_{fluid};
                 const auto &mob_factor{mobility_factor};
 
                 Base::set_flow_field(
                     t, t_step,
+                    // rates setter in collector
                     [&mob_factor](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
                         return (mob_factor.col(count) * (P.col(col - 1ll) - P.col(col))).eval();
-                    });
+                    },
+                    // sandface_pressure setter in well
+                    [this](const auto &record, const auto &collector_pressure)
+                    {
+                        return this->well->get_pressure_at_sandface(record, collector_pressure);
+                    },
+                    // heat_capacity calculator
+                    FaceProperties::HeatCapacityMultiplier /*<T1,T2>*/ {
+                        [&fluid_]() 
+                        { // multiier for verticle rates
+                            return fluid_.volumetric_heat_capacity;
+                        },
+                        [&fluid_]()
+                        { // multiier for horizontal rates
+                            return fluid_.volumetric_heat_capacity;
+                        }});
             }
-            
+
         protected:
             const FaceValuesContainer mobility_factor;
 
