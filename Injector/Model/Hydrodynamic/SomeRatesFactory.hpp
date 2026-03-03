@@ -209,11 +209,12 @@ namespace GPN
             Solution solution;
             Solution rates;
 
+            cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
+            
         protected:
             const ptrdiff_t first_size, second_size;
 
             cptr<FaceProperties::HeatFlowField> heat_flow_field;
-            cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
 
             const auto get_history_record() const
             {

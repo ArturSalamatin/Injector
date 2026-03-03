@@ -534,7 +534,7 @@ TEST_CASE("GasFlow_test")
                                         (rates_factory.get_heat_flow_in_axes2_neg() +
                                          rates_factory.get_heat_flow_in_axes2_pos())
                                             .eval()};
-                                //    const auto mass_flux2{};
+                                    const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
                     //                 // std::cout << "is_perforated:\n" << core_logs.is_perforated.log_vals.transpose() << std::endl;
                     //                 // std::cout << "is_permeable:\n" << core_logs.is_permeable.log_vals.transpose() << std::endl;
