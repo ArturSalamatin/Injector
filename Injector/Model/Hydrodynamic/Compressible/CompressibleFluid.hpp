@@ -72,10 +72,13 @@ namespace GPN
                 //         grid2D_rocks));
             }
 
-            template <typename HistoryRecord_t>
+            template <
+                typename HistoryRecord_t,
+                typename Functor2_t>
             void set_pressure_field(
                 const RealType time_step,
-                const HistoryRecord_t &history_record)
+                const HistoryRecord_t &history_record,
+                Functor2_t &&sandface_pressure)
             {
                 solver->advance(time_step);
                 const GridNodeValues2D &rock_P{get_rock_pressure()};
@@ -84,8 +87,7 @@ namespace GPN
                 out.rightCols(second_size - Grid2D_t::l_margin) = rock_P;
                 // get pressure at the sandface
                 out.leftCols(Grid2D_t::l_margin).colwise() = 
-                    well.get_pressure_at_sandface(
-                        history_record, rock_P);
+                    sandface_pressure(history_record, rock_P);
 
                 for (auto row{0ll}; row < out.rows(); ++row)
                     for (auto col{0ll}; col < out.cols(); ++col)

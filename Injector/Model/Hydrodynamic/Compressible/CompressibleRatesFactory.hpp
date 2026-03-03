@@ -69,10 +69,17 @@ namespace GPN
 
                 Base::set_flow_field(
                     t, t_step,
+                    // rates setter in collector
                     [&mob_factor](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
                         return (mob_factor.col(count) * (P.col(col - 1ll) - P.col(col))).eval();
-                    });
+                    },
+                    // sandface_pressure setter in well
+                    [this](const auto &record, const auto &collector_pressure)
+                    {
+                        return this->well->get_pressure_at_sandface(record, collector_pressure);
+                    }
+                );
             }
             
         protected:
