@@ -95,7 +95,7 @@ namespace GPN
             template <typename Grid_t>
             static Field<Grid_t> create(
                 // property is along the FIRST Axes1 == Z
-                const Logs::StepPropertyGrid &property,
+                const auto &property,
                 const cptr<Grid_t> grid)
             {
                 Field<Grid_t> field{interpolate_r(property, grid), grid};
@@ -128,6 +128,19 @@ namespace GPN
             }
 
         protected:
+            template <typename Grid_t>
+            static auto interpolate_r(
+                const StepPropertyContainer &log_vals,
+                const cptr<Grid_t> grid)
+            {
+                assert(log_vals.size() == grid->first_coord().mesh_size());
+                assert(grid->second_coord().mesh_size() > 0ll);
+
+                GridNodeValues2D out(grid->first_coord().mesh_size(), grid->second_coord().mesh_size());
+                out.colwise() = log_vals;
+                return out;
+            }
+
             // extrapolate as const value in the Axes2 direction,
             // though, may be avoided. Element access interface through
             // operator()(i, j) is expected.
@@ -136,13 +149,11 @@ namespace GPN
                 const Logs::StepPropertyGrid &property,
                 const cptr<Grid_t> grid)
             {
-                assert(property.log_vals.size() == grid->first_coord().mesh_size());
-                assert(grid->second_coord().mesh_size() > 0ll);
-
-                GridNodeValues2D out(grid->first_coord().mesh_size(), grid->second_coord().mesh_size());
-                out.colwise() = property.log_vals;
-                return out;
+                return interpolate_r(
+                    property.log_vals,
+                    grid);
             }
+
         };
 
 #pragma region ROCKS-PROPERTIES
@@ -151,7 +162,7 @@ namespace GPN
 
         template <typename Grid2D_t>
         using Permeability = Field<Grid2D_t>;
-        
+
         template <typename Grid2D_t>
         using Mobility = Field<Grid2D_t>;
 #pragma endregion

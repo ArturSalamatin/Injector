@@ -16,12 +16,13 @@
 #include <Injector/History/History.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
+#include <Injector/Model/Well/WellHoles.hpp>
+#include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/WellBottomHolePressureControl.hpp>
 #include <Injector/Model/Well/WellBottomHoleRateControl.hpp>
-#include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleRatesFactory.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluid.hpp>
@@ -105,7 +106,7 @@ TEST_CASE("HeatFlow_test")
     //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
     /*history*/
     const auto t_minor_step{read_minor_step(data)};
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
+    const auto start_time{read_start_time(data)};
     /*temperatures*/
     /*completion*/
     // z-refiner
@@ -178,17 +179,12 @@ TEST_CASE("HeatFlow_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        Logs::Rocks::CoreSampleLogs{
-            is_permeable_stencils,
-            is_perforated_stencils,
-            porosity_stencils,
-            permeability_stencils,
-            grid_z},
+    const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
+        core_logs,
         medium_compressibility_stencils,
         ext_pressure_stencils};
 
-    const Properties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,

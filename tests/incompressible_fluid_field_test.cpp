@@ -12,7 +12,7 @@
 
 #include <Injector/History/History.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -171,13 +171,13 @@ TEST_CASE("incompressible_fluid_field_test")
             grid_z};
     const auto& porosity{core_logs.porosity};
 
-    Logs::Hydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
@@ -198,7 +198,7 @@ TEST_CASE("incompressible_fluid_field_test")
         }
     }
 
-    FaceProperties::Rocks::RocksFaceProps
+    LiquidFaceProperties::Rocks::RocksFaceProps
         rock_face_props{
             rock_field_props,
             grid2D_rocks};
