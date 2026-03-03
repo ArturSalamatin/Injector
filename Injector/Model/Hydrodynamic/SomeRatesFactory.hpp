@@ -54,9 +54,11 @@ namespace GPN
             /// @brief set the flow field at the next time moment
             /// @param t current time moment
             /// @param t_step step to the next time moment
+            /// @tparam collector_rates is used to calculated rates at the cell surface normal to r-axis
             template <typename Functor_t>
             void set_flow_field(
-                double t, RealType t_step, Functor_t &&collector_rates)
+                double t, RealType t_step,
+                Functor_t &&collector_rates)
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
@@ -111,6 +113,8 @@ namespace GPN
                     for (auto col{0ll}; col < axes2_value.leftCols(Grid2D_t::l_margin + 1ll).cols(); ++col)
                         assert(!std::isnan(axes2_value(row, col)) && !std::isinf(axes2_value(row, col)));
 
+                // col loops through grid2D cols (for temperature and pressure)
+                // count loops through grid2D-rocks col (for permeability)
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
                     axes2_value.col(col) = collector_rates(count, col, P); // = well->rfp
 

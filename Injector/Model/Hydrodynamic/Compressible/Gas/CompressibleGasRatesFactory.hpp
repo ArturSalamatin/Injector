@@ -31,6 +31,7 @@ namespace GPN
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::history;
+            using Base::fluid;
             using Base::second_size;
             using Base::solution;
 
@@ -63,15 +64,17 @@ namespace GPN
             /// @param t current time moment
             /// @param t_step step to the next time moment
             void set_flow_field(
-                double t, RealType t_step)
+                double t, RealType t_step, const auto& T)
             {
-                const auto &mob_factor{kh_factor};
+                const auto &kh{kh_factor};
+                const auto &gas{fluid};
 
                 Base::set_flow_field(
                     t, t_step,
-                    [&mob_factor](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
+                    [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
-                        return (mob_factor.col(count) * (P.col(col - 1ll) - P.col(col))).eval();
+                        const auto K{gas.K((T.col(col - 1ll) + T.col(col))/2, (P.col(col - 1ll) + P.col(col))/2)};
+                        return (K * (P.col(col - 1ll) - P.col(col))).eval();
                     });
             }
             
