@@ -513,11 +513,11 @@ TEST_CASE("GasFlow_test")
                     CHECK(wfp.rows() == grid_z.mesh_size());
                     CHECK_THAT(wfp.sum(), WithinRel(Q, exact_tol));
                     CHECK_THAT(rfp.sum(), WithinRel(wfp.sum(), exact_tol));
-//                 const auto cement_flow{well->verticle_cement_flow()};
-//                 CHECK(cement_flow.rows() == grid_z.dual_size());
-//                 const auto well_flow{well->verticle_well_flow()};
-//                 CHECK(well_flow.rows() == grid_z.dual_size());
-//                 RealType well_loss_cum_sum{0.0};
+                    const auto cement_flow{well->verticle_cement_flow()};
+                    CHECK(cement_flow.rows() == grid_z.dual_size());
+                    const auto well_flow{well->verticle_well_flow()};
+                    CHECK(well_flow.rows() == grid_z.dual_size());
+                    RealType well_loss_cum_sum{0.0};
 #pragma region HORIZONTAL-RATES
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
@@ -531,10 +531,10 @@ TEST_CASE("GasFlow_test")
                                 CHECK(mass_flux2(row, col) == 0.0);
                             }
                             {
-                                // for (auto col{1ll}; col < left_margin; ++col)
-                                // {
-                                //     CHECK(mass_flux2(row, col) == wfp(row));
-                                // }
+                                for (auto col{1ll}; col < left_margin; ++col)
+                                {
+                                    CHECK(mass_flux2(row, col) == wfp(row));
+                                }
                             }
                             {
                                 // const auto col{left_margin};
