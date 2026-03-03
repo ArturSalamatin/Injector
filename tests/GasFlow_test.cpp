@@ -50,6 +50,7 @@ using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::State;
 
 const RealType exact_tol{1e-12};
+const RealType tol{1e-8};
 const RealType pi{std::numbers::pi};
 
 TEST_CASE("GasFlow_test")
@@ -144,6 +145,7 @@ TEST_CASE("GasFlow_test")
         core_logs,
         // medium_compressibility_stencils,
         ext_pressure_stencils};
+    const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
 #pragma region POINT-GAS
     {
@@ -452,33 +454,36 @@ TEST_CASE("GasFlow_test")
 //                 }
 #pragma endregion
 
-//                 const auto rfp{well->RFP()};
+                const auto rfp{well->RFP()};
 #pragma region CHECK-PRESSURE
                     const auto &P{pressure_field.current_pressure().values()};
-//                 CHECK(rfp.rows() == grid_z.mesh_size());
-//                 for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
-//                 {
+                 CHECK(rfp.rows() == grid_z.mesh_size());
+                 for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                 {
 //                     const auto rate{rfp(row)};
-//                     const auto p_ex{ext_pressure(row)};
-//                     const auto h{grid_z.control_volumes(row)};
-//                     const auto k{permeability(row)};
-//                     const auto beta{base_hydrodynamics.medium_compressibility(row)};
-//                     // pressure is const inside completion
-//                     for (auto col{0ll}; col < 2ll; ++col)
-//                         CHECK(P(row, col) == P(row, 2ll));
-//                     if (is_permeable(row) == 1.0)
-//                     {     // in permeable layers
-//                         { // in the cement
-//                             auto col{2ll};
-//                             CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
-//                             INFO("col: " << col);
-//                             CHECK_THAT(P(row, col),
-//                                        WithinRel(
-//                                            P(row, col + 1ll) + rfp(row) * mu /
-//                                                                    (2.0 * pi * k * h) *
-//                                                                    std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
-//                                            tol));
-//                         }
+                     const auto p_ex{ext_pressure(row)};
+                     const auto h{grid_z.control_volumes(row)};
+                     const auto k{permeability(row)};
+                     // pressure is const inside completion
+                     for (auto col{0ll}; col < 2ll; ++col)
+                         CHECK(P(row, col) == P(row, 2ll));
+                     if (is_permeable(row) == 1.0)
+                     {     // in permeable layers
+                        { // in the cement
+                            // K = rho/mu
+                            auto col{2ll};
+                            CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                            const RealType temp{(initial_state(row, col)+initial_state(row,col+1ll))/2};
+                            const RealType pres{collector_pressure(row, 0ll)};
+                            const auto K{gas.K(temp, pres)};
+                            INFO("col: " << col);
+                            CHECK_THAT(P(row, col),
+                                       WithinRel(
+                                           P(row, col + 1ll) + rfp(row) /
+                                                                   (2.0 * pi * k * h * K) *
+                                                                   std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                           tol));
+                        }
 //                         // outside the cement
 //                         const auto piezo_cond{k / (mu * beta)};
 //                         CHECK(
@@ -518,14 +523,14 @@ TEST_CASE("GasFlow_test")
 //                                               tol));
 //                             }
 //                         }
-//                     }
-//                     else
-//                     {
-//                         for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
-//                             CHECK(
-//                                 P(row, col) == ext_pressure(row));
-//                     }
-//                 }
+                     }
+                     else
+                     {
+                         for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
+                             CHECK(
+                                 P(row, col) == ext_pressure(row));
+                     }
+                 }
 #pragma endregion
 #pragma region CHECK-RATES
                     //                 const auto C{water.volumetric_heat_capacity};
