@@ -2,16 +2,6 @@
 
 #include <Injector/Grids/Defines.h>
 
-#include <Injector/History/History.hpp>
-
-#include <Injector/Properties/Logs.hpp>
-
-#include <Injector/Model/Phases/PhaseProperties.hpp>
-
-#include <Injector/Solver/InitialCondition.hpp>
-#include <Injector/Solver/BoundaryConditions.hpp>
-#include <Injector/Solver/State2D.hpp>
-
 namespace GPN
 {
     namespace Hydrodynamic
