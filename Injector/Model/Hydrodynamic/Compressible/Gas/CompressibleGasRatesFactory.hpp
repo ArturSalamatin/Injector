@@ -162,6 +162,5 @@ namespace GPN
                 return FaceValuesContainer{mobility.colwise() * (h * 2.0 * pi)};
             }
         };
-
-    } // FaceProperties
+    } // GasFaceProperties
 } // GPN
