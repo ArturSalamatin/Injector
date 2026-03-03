@@ -16,9 +16,9 @@ auto make_point_gas(const json &data)
     /*fluid*/
     RealType
         viscosity{data["fluid"]["viscosity"]},
-        density{data["fluid"]["density"]}
-    //,
-    //   capacity{data["fluid"]["specific_heat_capacity"]},
+        density{data["fluid"]["density"]},
+        specific_heat_capacity{data["fluid"]["specific_heat_capacity"]}
+    //   ,
     //   heat_conductivity{data["fluid"]["heat_conductivity"]},
     //   joule_thomson{data["fluid"]["joule_thomson"]},
     //   adiabatic_weight{data["fluid"]["adiabatic_weight"]}
@@ -26,7 +26,8 @@ auto make_point_gas(const json &data)
 
     return GasPhase::GasPointFactory::create(
         PhasePointProperties::Viscosity{viscosity},
-        PhasePointProperties::Density{density});
+        PhasePointProperties::Density{density},
+        PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity});
 }
 
 auto make_field_gas(const json &data)
@@ -51,8 +52,11 @@ auto make_field_gas(const json &data)
         factory.create_linear(15ll, 31ll)};
     const auto density{
         factory.create_linear(35ll, 71ll)};
+    const auto specific_heat_capacity{
+        factory.create_linear(35ll, 71ll)};
 
     return GasPhase::GasFieldFactory::create(
         PhaseFieldProperties::Viscosity{viscosity},
-        PhaseFieldProperties::Density{density});
+        PhaseFieldProperties::Density{density},
+        PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity});
 }

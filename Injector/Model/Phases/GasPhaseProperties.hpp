@@ -13,35 +13,47 @@ namespace GPN
     {
         template <
             typename Viscosity_t,
-            typename Density_t>
+            typename Density_t,
+            typename SpecificHeatCapacity_t>
         struct BaseGas
         {
             BaseGas(const Viscosity_t &viscosity_table,
-                const Density_t &density_table)
+                    const Density_t &density_table,
+                    const SpecificHeatCapacity_t &specific_heat_capacity_table)
                 : viscosity{viscosity_table},
-                  density{density_table}
+                  density{density_table},
+                  specific_heat_capacity{specific_heat_capacity_table}
             {
             }
 
-            const Viscosity_t viscosity;
             const Density_t density;
+            const Viscosity_t viscosity;
+            const SpecificHeatCapacity_t specific_heat_capacity;
         };
 
         template <
             typename Viscosity_t,
             typename Density_t,
-            typename K_t>
-        struct Gas : public BaseGas<Viscosity_t, Density_t>
+            typename K_t,
+            typename VolumeticHeatCapacity_t,
+            typename SpecificHeatCapacity_t>
+        struct Gas : public BaseGas<Viscosity_t, Density_t, SpecificHeatCapacity_t>
         {
-            using Base = BaseGas<Viscosity_t, Density_t>;
+            using Base = BaseGas<Viscosity_t, Density_t, SpecificHeatCapacity_t>;
             Gas(const Viscosity_t &viscosity_table,
-                const Density_t &density_table)
-                : Base{viscosity_table, density_table},
-                K{K_t{Base::viscosity, Base::density}}
+                const Density_t &density_table,
+                const SpecificHeatCapacity_t &specific_heat_capacity_table)
+                : Base{viscosity_table, density_table, specific_heat_capacity_table},
+                  K{K_t{Base::density, Base::viscosity}},
+                  volumetric_heat_capacity{
+                      VolumeticHeatCapacity_t{
+                          Base::density,
+                          Base::specific_heat_capacity}}
             {
             }
 
             const K_t K;
+            const VolumeticHeatCapacity_t volumetric_heat_capacity;
         };
     } // Phases
 
@@ -76,14 +88,28 @@ namespace GPN
         };
         struct K : public SomePhasePointProperty
         {
-            K(const Viscosity &viscosity,
-                const Density &density)
-                : SomePhasePointProperty{density/viscosity}
+            K(
+                const Density &density,
+                const Viscosity &viscosity)
+                : SomePhasePointProperty{density / viscosity}
+            {
+            }
+        };
+        struct SpecificHeatCapacity : public SomePhasePointProperty
+        {
+            using SomePhasePointProperty::SomePhasePointProperty;
+        };
+        struct VolumetricHeatCapacity : public SomePhasePointProperty
+        {
+            VolumetricHeatCapacity(
+                const Density &density,
+                const SpecificHeatCapacity &specific_heat_capacity)
+                : SomePhasePointProperty{density * specific_heat_capacity}
             {
             }
         };
 
-        using PointGas = Phases::Gas<Viscosity, Density, K>;
+        using PointGas = Phases::Gas<Viscosity, Density, K, VolumetricHeatCapacity, SpecificHeatCapacity>;
     } // PhasePointProperties
 
     namespace PhaseFieldProperties
@@ -144,6 +170,11 @@ namespace GPN
             RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
                 return P_diff(t, p);
+            }
+
+            operator const GridNodeValues2D &() const
+            {
+                return table_values.array();
             }
 
         protected:
@@ -236,11 +267,14 @@ namespace GPN
             }
         };
 
+        template <
+            typename Top_t,
+            typename Bottom_t>
         struct SomeRatioOfPhaseTableProperty
         {
             SomeRatioOfPhaseTableProperty(
-                const SomePhaseTableProperty &top,
-                const SomePhaseTableProperty &bottom)
+                const Top_t &top,
+                const Bottom_t &bottom)
                 : top{top}, bottom{bottom}
             {
             }
@@ -279,8 +313,56 @@ namespace GPN
             }
 
         protected:
-            const SomePhaseTableProperty &top;
-            const SomePhaseTableProperty &bottom;
+            const Top_t &top;
+            const Bottom_t &bottom;
+        };
+
+        template <
+            typename Left_t,
+            typename Right_t>
+        struct SomeProductOfPhaseTableProperty
+        {
+            SomeProductOfPhaseTableProperty(
+                const Left_t &left,
+                const Right_t &right)
+                : left{left}, right{right}
+            {
+            }
+
+            const auto operator()(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                assert(t.rows() == p.rows());
+                assert(t.cols() == p.cols());
+                GridNodeValues2D out(t.rows(), t.cols());
+
+                for (auto col{0ll}; col < out.cols(); ++col)
+                {
+                    for (auto row{0ll}; row < out.rows(); ++row)
+                    {
+                        out(row, col) =
+                            left(
+                                PointTD::T(t(row, col)),
+                                PointTD::P(p(row, col))) *
+                            right(
+                                PointTD::T(t(row, col)),
+                                PointTD::P(p(row, col)));
+                    }
+                }
+                return out;
+            }
+
+            RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
+            {
+                return left.D_DT(t, p) * right(t, p) + left(t, p) * right.D_DT(t, p);
+            }
+            RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
+            {
+                return left.D_DP(t, p) * right(t, p) + left(t, p) * right.D_DP(t, p);
+            }
+
+        protected:
+            const Left_t &left;
+            const Right_t &right;
         };
 
         struct Viscosity : public SomePhaseTableProperty
@@ -306,13 +388,13 @@ namespace GPN
             {
             }
         };
-        struct HeatCapacity : public SomePhaseTableProperty
+        struct SpecificHeatCapacity : public SomePhaseTableProperty
         {
-            HeatCapacity(const SomePhaseTableProperty &v)
+            SpecificHeatCapacity(const SomePhaseTableProperty &v)
                 : SomePhaseTableProperty{v}
             {
             }
-            HeatCapacity(SomePhaseTableProperty &&v)
+            SpecificHeatCapacity(SomePhaseTableProperty &&v)
                 : SomePhaseTableProperty{std::move(v)}
             {
             }
@@ -328,19 +410,32 @@ namespace GPN
             {
             }
         };
-    
-        struct K : public SomeRatioOfPhaseTableProperty
+
+        struct K
+            : public SomeRatioOfPhaseTableProperty<
+                  Density, Viscosity>
         {
-            K(const Viscosity &viscosity,
-                const Density &density)
+            K(
+                const Density &density,
+                const Viscosity &viscosity)
                 : SomeRatioOfPhaseTableProperty{density, viscosity}
             {
             }
-
         };
-    
-        using FieldGas = Phases::Gas<Viscosity, Density, K>;
-    
+        struct VolumetricHeatcapacity
+            : public SomeProductOfPhaseTableProperty<
+                  Density, SpecificHeatCapacity>
+        {
+            VolumetricHeatcapacity(
+                const Density &density,
+                const SpecificHeatCapacity &specific_heat_capacity)
+                : SomeProductOfPhaseTableProperty{density, specific_heat_capacity}
+            {
+            }
+        };
+
+        using FieldGas = Phases::Gas<Viscosity, Density, K, VolumetricHeatcapacity, SpecificHeatCapacity>;
+
     } // PhaseFieldProperties
 
 } // GPN
