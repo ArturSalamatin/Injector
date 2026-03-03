@@ -8,6 +8,10 @@ namespace GPN
 {
     namespace EqSolver
     {
+        struct EmptyConvectionField
+        {
+        };
+        
         template <typename Coefs_t>
         struct EquationView
         {

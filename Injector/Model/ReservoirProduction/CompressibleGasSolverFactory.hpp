@@ -5,6 +5,8 @@
 
 #include <Injector/Grids/Defines.h>
 
+#include <Injector/Model/ReservoirProduction/SolverUtils.hpp>
+
 #include <Injector/Properties/PhysicalField.hpp>
 
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
@@ -12,7 +14,7 @@
 // #include <Injector/Model/Well/WellBottomHoleRateControl.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
 
-#include <Injector/Solver/FullImplicit/Solver.hpp>
+#include <Injector/Solver/FullImplicit/IterativeNewtonSolver.hpp>
 // #include <Injector/Solver/FullImplicit/WellRateControlSolver.hpp>
 #include <Injector/Solver/State2D.hpp>
 
@@ -21,16 +23,6 @@ namespace GPN
     struct CompressibleGasSolverFactory
     {
     protected:
-        template <typename Well_t>
-        const static auto make_corrected_compressibility(const Well_t &well)
-        {
-            using Grid2D_t = Well_t::grid_type;
-            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
-            return Properties::Porosity{
-                Properties::Field<Grid2D_t>{
-                    well.rock_field_props.porosity.values().colwise() + (1.0 - is_permeable.log_vals),
-                    well.grid2D_rocks}};
-        }
         template <typename Well_t>
         const static auto make_initial_state(const Well_t &well)
         {
@@ -137,18 +129,20 @@ namespace GPN
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
-                EqSolver::FullImplicit::Solver<
+                EqSolver::FullImplicit::IterativeNewtonSolver<
                     Grid2D_t, Properties::MediumCompressibility<Grid2D_t>, EqSolver::EmptyConvectionField, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
+            const auto& is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
             const auto initial_state{make_initial_state(well)};
             const auto ptr_rates_factory{std::make_shared<EqSolver::EmptyConvectionField>()};
-            const Properties::Porosity porosity{make_corrected_compressibility(well)};
+            const auto capacity{Utils::Utils::make_corrected_capacity_term(
+                is_permeable, well.grid2D_rocks)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 fluid_field.face_mobility,
                 well.grid2D_rocks,
-                porosity,
+                capacity,
                 ptr_rates_factory, initial_state,
                 bc, well.history->start_time)};
 
