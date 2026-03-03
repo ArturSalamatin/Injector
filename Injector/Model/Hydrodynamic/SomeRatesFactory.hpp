@@ -14,13 +14,13 @@ namespace GPN
         struct HeatCapacityMultiplier
         {
             HeatCapacityMultiplier(
-                Functor_vertical_t &&factor_at_vert_flux, 
+                Functor_vertical_t &&factor_at_vert_flux,
                 Functor_horizontal_t &&factor_at_hor_flux)
-                : factor_at_vert_flux{std::move(factor_at_vert_flux)}, 
-                factor_at_hor_flux{std::move(factor_at_hor_flux)}
+                : factor_at_vert_flux{std::move(factor_at_vert_flux)},
+                  factor_at_hor_flux{std::move(factor_at_hor_flux)}
             {
             }
-            Functor_vertical_t factor_at_vert_flux; 
+            Functor_vertical_t factor_at_vert_flux;
             Functor_horizontal_t factor_at_hor_flux;
         };
 
@@ -74,7 +74,7 @@ namespace GPN
             template <
                 typename Functor1_t,
                 typename Functor2_t,
-                typename Functor3_t >
+                typename Functor3_t>
             void set_flow_field(
                 double t, RealType t_step,
                 Functor1_t &&hydrodynamic_rates,
@@ -93,7 +93,7 @@ namespace GPN
                 // set the flow in all cells of the well,
                 // taking RFP and WFP into account
                 well->set_well_flow_field(
-                    t, t_step, get_history_record(), 
+                    t, t_step, get_history_record(),
                     pressure_field->get_rock_pressure());
 
                 const auto &P{get_pressure_field()};

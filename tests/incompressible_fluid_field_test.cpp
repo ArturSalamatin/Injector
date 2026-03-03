@@ -169,7 +169,7 @@ TEST_CASE("incompressible_fluid_field_test")
             porosity_stencils,
             permeability_stencils,
             grid_z};
-    const auto& porosity{core_logs.porosity};
+    const auto &porosity{core_logs.porosity};
 
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
@@ -247,25 +247,24 @@ TEST_CASE("incompressible_fluid_field_test")
             cross_flows.cross_flow_handler)};
     CHECK(WFP_weights.log_vals.sum() == 1.0);
 
-
     // history
     const shared_ptr<History> history{make_shared<History>(make_history(data))};
 
     using Well_t =
         decltype(WellReservoirFlowProfileControl{
-        rock_field_props,
-        cross_flows,
-        history,
-        water,
-        grid2D_rocks});
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks});
 
     const ptr<Well_t> well{
         std::make_shared<Well_t>(
-        rock_field_props,
-        cross_flows,
-        history,
-        water,
-        grid2D_rocks)};
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks)};
 
     using FluidField_t =
         decltype(IncompressibleFluidField{
@@ -295,7 +294,13 @@ TEST_CASE("incompressible_fluid_field_test")
         const auto r{history->get_record(i)};
         const auto rfp{well->RFP()};
 
-        pressure_field.set_pressure_field(0.0, r);
+        pressure_field.set_pressure_field(
+            0.0, r,
+            // sandface_pressure setter in well
+            [well](const auto &record, const auto &collector_pressure)
+            {
+                return well->get_pressure_at_sandface(record, collector_pressure);
+            });
 
 #pragma region VERIFY-PRESSURE
         const auto &P{pressure_field.current_pressure()};
@@ -447,15 +452,11 @@ TEST_CASE("incompressible_fluid_field_test")
             {
                 for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
                 {
-                    const auto ref{water.adiabatic_factor*grid2D->volume(row, col)*porosity(row) *
+                    const auto ref{water.adiabatic_factor * grid2D->volume(row, col) * porosity(row) *
                                    (rates_factory.pressure_field->P->value(row, col) -
                                     rates_factory.pressure_field->P_prev->value(row, col))};
                     INFO(
-                        "row: " << row << 
-                        ", col: " << col << 
-                        ", t_id: " << t << 
-                        ", rows: " << grid2D_rocks->first_coord().mesh_size() << 
-                        ", cols: " << grid2D->second_coord().mesh_size());
+                        "row: " << row << ", col: " << col << ", t_id: " << t << ", rows: " << grid2D_rocks->first_coord().mesh_size() << ", cols: " << grid2D->second_coord().mesh_size());
                     CHECK(ref == JT_temporal_term.value(row, col));
                 }
             }

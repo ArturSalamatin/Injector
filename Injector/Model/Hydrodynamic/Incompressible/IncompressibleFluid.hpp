@@ -48,10 +48,13 @@ namespace GPN
             {
             }
 
-            template<typename HistoryRecord_t>
+            template<
+                typename HistoryRecord_t,
+                typename Functor2_t>
             void set_pressure_field(
                 const RealType time_step, 
-                const HistoryRecord_t &history_record)
+                const HistoryRecord_t &history_record,
+                Functor2_t &&sandface_pressure)
             {
                 const StepPropertyContainer RFP{well.RFP()};
                 // calculate current pressure in well and cement-sandwich
@@ -61,7 +64,8 @@ namespace GPN
                 out.rightCols(second_size - Grid2D_t::l_margin+1ll) = rock_P;
 
                 const auto left_col{rock_P.col(0ll)};
-                out.leftCols(Grid2D_t::l_margin).colwise() = rock_P.col(0ll);
+                out.leftCols(Grid2D_t::l_margin).colwise() = 
+                    sandface_pressure(history_record, rock_P);
 
                 P_prev = P;
 
