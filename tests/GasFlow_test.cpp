@@ -537,18 +537,24 @@ TEST_CASE("GasFlow_test")
                                 }
                             }
                             {
-                                // const auto col{left_margin};
-                                // const auto r{grid_r.mesh_nodes(col)};
-                                // const auto ref_rate{
-                                //     -2.0 * pi * k * h / mu *
-                                //     (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
-                                // const auto rate{rfp(row)};
-                                // CHECK_THAT(ref_rate,
-                                //            WithinRel(
-                                //                rate /*mobility2(row, col - left_margin)*/,
-                                //                1e-4));
-                                // CHECK_THAT(flux2(row, col),
-                                //            WithinRel(C * rate, tol));
+                                const auto col{left_margin};
+                                // temperature at the face boundary
+                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                // pressure at the face boundary
+                                const auto pres{P(row, col) + P(row, col - 1ll)};
+                                // K = rho/mu
+                                const auto K{gas.K(temp, pres)};
+                                const auto r{grid_r.mesh_nodes(col)};
+                                const auto ref_mass_rate{
+                                    -2.0 * pi * k * h * K *
+                                    (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
+                                const auto rate{rfp(row)};
+                                CHECK_THAT(ref_mass_rate,
+                                           WithinRel(
+                                               rate,
+                                               1e-4));
+                                CHECK_THAT(mass_flux2(row, col),
+                                           WithinRel(rate, tol));
                             }
                             for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
                             {
