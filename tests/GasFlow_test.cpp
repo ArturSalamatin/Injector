@@ -528,11 +528,18 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto col{0ll};
                                 CHECK(mass_flux2(row, col) == 0.0);
+                                CHECK(flux2(row, col) == 0.0);
                             }
                             {
                                 for (auto col{1ll}; col < left_margin; ++col)
                                 {
+                                    // temperature at the face boundary
+                                    const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                    // pressure at the face boundary
+                                    const auto pres{P(row, col) + P(row, col - 1ll)};
+                                    const auto C{gas.specific_heat_capacity(temp, pres)};
                                     CHECK(mass_flux2(row, col) == wfp(row));
+                                    CHECK(flux2(row, col) == C * wfp(row));
                                 }
                             }
                             {
@@ -575,17 +582,6 @@ TEST_CASE("GasFlow_test")
                                 const auto col{grid_r.dual_size() - 1ll};
                                 CHECK(mass_flux2(row, col) == 0.0);
                             }
-
-                            //         {
-                            //             const auto col{0ll};
-                            //             CHECK(flux2(row, col) == 0.0);
-                            //         }
-                            //         {
-                            //             for (auto col{1ll}; col < left_margin; ++col)
-                            //             {
-                            //                 CHECK(flux2(row, col) == C * wfp(row));
-                            //             }
-                            //         }
                             //         {
                             //             const auto col{left_margin};
                             //             const auto r{grid_r.mesh_nodes(col)};
