@@ -275,7 +275,10 @@ TEST_CASE("GasFlow_test")
                     CHECK(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
                     // const auto &P_prev{pressure_field.current_pressure().values()};
                     rates_factory.set_flow_field(cur_time, step,
-                                                 static_cast<GPN::EqSolver::State::State2D::State_Container>(initial_state));
+                                                 static_cast<
+                                                    GPN::EqSolver::State::State2D::State_Container>(
+                                                        initial_state),
+                                                    collector_pressure_prev);
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());

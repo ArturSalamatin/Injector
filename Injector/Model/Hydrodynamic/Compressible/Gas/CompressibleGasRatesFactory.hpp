@@ -2,10 +2,13 @@
 
 #include <cassert>
 #include <vector>
+#include <type_traits>
 
 #include <Injector/Grids/Defines.h>
 
 #include <Injector/History/InjectorRegimes.hpp>
+
+#include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
 #include <Injector/Properties/FlowField.hpp>
 #include <Injector/Properties/FaceProperties.hpp>
@@ -65,8 +68,9 @@ namespace GPN
             /// @param t current time moment
             /// @param t_step step to the next time moment
             /// @param T temperature at the entire computation domain (well+rocks)
+            /// @param P pressure at the entire computation domain (well+rocks)
             void set_flow_field(
-                double t, RealType t_step, const auto &T)
+                double t, RealType t_step, const auto &T, const auto &P)
             {
                 const auto &kh{kh_factor};
                 const auto &gas{fluid};
@@ -74,6 +78,9 @@ namespace GPN
                 assert(margin == 3ll);
                 const auto sandface_temperature{
                     (T.col(margin) + T.col(margin - 1ll)).eval()};
+
+                const auto first_size{this->first_size};
+                const auto second_size{this->second_size};
 
                 Base::set_flow_field(
                     t, t_step,
@@ -93,15 +100,53 @@ namespace GPN
                         return this->well->get_pressure_at_sandface(record, sandface_temperature, collector_pressure);
                     },
                     // heat_capacity calculator
-                    // FaceProperties::HeatCapacityMultiplier<T1,T2>
-                    FaceProperties::HeatCapacityMultiplier{
-                        [&T, &gas](const auto &collector_pressure, const auto &verticle_flow)
-                        {
-                            return 1.0;
+                    FaceProperties::HeatCapacityMultiplier/*<T1,T2>*/{
+                        [&T, &P, &gas, first_size, second_size]()
+                        { // multiier for verticle rates
+                            if constexpr (
+                                std::is_same_v<
+                                    PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)
+                            { // if gat-type == PhasePointProperties::PointGas
+                                // then return a const value
+                                return gas.specific_heat_capacity(nullptr, nullptr);
+                            }
+                            else
+                            { // otherwise gas properties are T,P-dependent,
+                                // calculate the matrix of property value
+                                using namespace Eigen::placeholders;
+                                const auto C{FaceValuesContainer::Zero(first_size + 1ll, second_size)};
+                                C.row(0ll) = gas.specific_heat_capacity(T.row(0ll), P.row(0ll));
+                                C.middleRows(1, first_size - 1ll) =
+                                    gas.specific_heat_capacity(
+                                        (T.topRows(first_size - 1ll) + T.bottomRows(first_size - 1ll)) / 2,
+                                        (P.topRows(first_size - 1ll) + P.bottomRows(first_size - 1ll)) / 2);
+                                C.row(last) = gas.specific_heat_capacity(T.row(last), P.row(last));
+                                return C;
+                            }
                         },
-                        [&T, &gas](const auto &collector_pressure, const auto &horizontal_flow)
-                        {
-                            return 1.0;
+                        [&T, &P, &gas, first_size, second_size]()
+                        { // multiier for horizontal rates
+                            if constexpr (
+                                std::is_same_v<
+                                    PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)
+                            { // if gat-type == PhasePointProperties::PointGas
+                                // then return a const value
+                                return gas.specific_heat_capacity(nullptr, nullptr);
+                            }
+                            else
+                            { // otherwise gas properties are T,P-dependent,
+                                // calculate the matrix of property value
+                                using namespace Eigen::placeholders;
+                                const auto C{FaceValuesContainer::Zero(first_size, second_size + 1ll)};
+                                // left-most col of horizontal flux is never used, assumed zero
+                                // C.col(0ll) = 0.0;
+                                C.middleCols(1, second_size - 1ll) =
+                                    gas.specific_heat_capacity(
+                                        (T.leftCols(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2,
+                                        (P.leftCols(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2);
+                                C.col(last) = gas.specific_heat_capacity(T.col(last), P.col(last));
+                                return C;
+                            }
                         }});
             }
 
