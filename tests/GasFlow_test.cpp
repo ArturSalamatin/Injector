@@ -454,83 +454,46 @@ TEST_CASE("GasFlow_test")
 //                 }
 #pragma endregion
 
-                const auto rfp{well->RFP()};
+                    const auto rfp{well->RFP()};
 #pragma region CHECK-PRESSURE
                     const auto &P{pressure_field.current_pressure().values()};
-                 CHECK(rfp.rows() == grid_z.mesh_size());
-                 for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
-                 {
-//                     const auto rate{rfp(row)};
-                     const auto p_ex{ext_pressure(row)};
-                     const auto h{grid_z.control_volumes(row)};
-                     const auto k{permeability(row)};
-                     // pressure is const inside completion
-                     for (auto col{0ll}; col < 2ll; ++col)
-                         CHECK(P(row, col) == P(row, 2ll));
-                     if (is_permeable(row) == 1.0)
-                     {     // in permeable layers
-                        { // in the cement
-                            // K = rho/mu
-                            auto col{2ll};
-                            CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
-                            const RealType temp{(initial_state(row, col)+initial_state(row,col+1ll))/2};
-                            const RealType pres{collector_pressure(row, 0ll)};
-                            const auto K{gas.K(temp, pres)};
-                            INFO("col: " << col);
-                            CHECK_THAT(P(row, col),
-                                       WithinRel(
-                                           P(row, col + 1ll) + rfp(row) /
-                                                                   (2.0 * pi * k * h * K) *
-                                                                   std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
-                                           tol));
+                    CHECK(rfp.rows() == grid_z.mesh_size());
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        const auto rate{rfp(row)};
+                        const auto p_ex{ext_pressure(row)};
+                        const auto h{grid_z.control_volumes(row)};
+                        const auto k{permeability(row)};
+                        // pressure is const inside completion
+                        for (auto col{0ll}; col < 2ll; ++col)
+                            CHECK(P(row, col) == P(row, 2ll));
+                        if (is_permeable(row) == 1.0)
+                        {     // in permeable layers
+                            { // in the cement
+                                // K = rho/mu
+                                auto col{2ll};
+                                CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                                const RealType temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const auto K{gas.K(temp, pres)};
+                                INFO("col: " << col);
+                                CHECK_THAT(P(row, col),
+                                           WithinRel(
+                                               P(row, col + 1ll) + rfp(row) /
+                                                                       (2.0 * pi * k * h * K) *
+                                                                       std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                               tol));
+                            }
+                            // outside the cement
+                            // multiply A by collector_pressure to obtain rhs vector
                         }
-//                         // outside the cement
-//                         const auto piezo_cond{k / (mu * beta)};
-//                         CHECK(
-//                             std::isnan(piezo_cond) == false);
-//                         // CHECK(
-//                         //     std::isinf(piezo_cond) == false);
-//                         if (r_well * r_well < 0.0001 * piezo_cond * t)
-//                         {
-//                             ++counter;
-//                             for (auto col{left_margin}; col < grid_r.mesh_size() - 1ll; ++col)
-//                             {
-//                                 const auto r{grid_r.mesh_nodes(col)};
-//                                 const auto ei{-std::expint(-r * r / (4.0 * piezo_cond * t))};
-//                                 const auto ref_val{
-//                                     rate * mu /
-//                                     (4.0 * pi * k * h) * ei};
-//                                 const auto calc_val{P(row, col) - p_ex};
-//                                 const auto stationary_p{-rate * mu /
-//                                                         (2.0 * pi * k * h) *
-//                                                         std::log(r / rMax)};
-//                                 // INFO("row: " << row << "; col: " << col
-//                                 // << "; r: " << r <<
-//                                 // "; ratio: " << ref_val / calc_val);
-//                                 // CHECK_THAT(
-//                                 //     calc_val/1e5,
-//                                 //     WithinRel(ref_val/1e5,
-//                                 //               tol));
-//                             }
-//                             {
-//                                 const auto col{grid_r.mesh_size() - 1ll};
-//                                 const auto r{grid_r.mesh_nodes(col)};
-//                                 const auto calc_val{P(row, col) - p_ex};
-//                                 INFO("row: " << row << "; r: " << r);
-//                                 CHECK_THAT(
-//                                     calc_val / 1e5,
-//                                     WithinAbs(0.0,
-//                                               tol));
-//                             }
-//                         }
-                     }
-                     else
-                     {
-                         for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
-                             CHECK(
-                                 P(row, col) == ext_pressure(row));
-                     }
-                 }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
+                                CHECK(
+                                    P(row, col) == ext_pressure(row));
+                        }
+                    }
 #pragma endregion
 #pragma region CHECK-RATES
                     //                 const auto C{water.volumetric_heat_capacity};
@@ -543,17 +506,13 @@ TEST_CASE("GasFlow_test")
                             .eval()};
                     const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-                    //                 // std::cout << "is_perforated:\n" << core_logs.is_perforated.log_vals.transpose() << std::endl;
-                    //                 // std::cout << "is_permeable:\n" << core_logs.is_permeable.log_vals.transpose() << std::endl;
-                    //                 // std::cout << "flux2:\n" << flux2.leftCols(6ll) << std::endl;
-
                     CHECK(flux2.rows() == grid_z.mesh_size());
                     CHECK(flux2.cols() == grid_r.dual_size());
-                    //                 const auto &mobility2{pressure_field.face_mobility.face_vals_axes2};
+                    const auto &permeability2{pressure_field.face_permeability.face_vals_axes2};
                     const auto wfp{well->WFP()};
                     CHECK(wfp.rows() == grid_z.mesh_size());
-//                 CHECK_THAT(wfp.sum(), WithinRel(Q, exact_tol));
-//                 CHECK_THAT(rfp.sum(), WithinRel(wfp.sum(), exact_tol));
+                    CHECK_THAT(wfp.sum(), WithinRel(Q, exact_tol));
+                    CHECK_THAT(rfp.sum(), WithinRel(wfp.sum(), exact_tol));
 //                 const auto cement_flow{well->verticle_cement_flow()};
 //                 CHECK(cement_flow.rows() == grid_z.dual_size());
 //                 const auto well_flow{well->verticle_well_flow()};
