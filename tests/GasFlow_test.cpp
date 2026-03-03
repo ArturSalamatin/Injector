@@ -274,12 +274,13 @@ TEST_CASE("GasFlow_test")
                     CHECK(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
                     // const auto &P_prev{pressure_field.current_pressure().values()};
+                    const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
+                    const auto &overall_pressure{ptr_pressure_field->current_pressure()};
                     rates_factory.set_flow_field(cur_time, step,
                                                  static_cast<
-                                                    GPN::EqSolver::State::State2D::State_Container>(
-                                                        initial_state),
-                                                    collector_pressure_prev);
-                    const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
+                                                     GPN::EqSolver::State::State2D::State_Container>(
+                                                     initial_state),
+                                                 overall_pressure);
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
 #pragma region VERIFY-PRESSURE-PROBLEM-MATRIX
@@ -564,66 +565,34 @@ TEST_CASE("GasFlow_test")
                                                tol));
                                 CHECK_THAT(mass_flux2(row, col),
                                            WithinRel(rate, tol));
+                                const auto C{gas.specific_heat_capacity(temp, pres)};
+                                CHECK_THAT(flux2(row, col),
+                                           WithinRel(C * rate, tol));
                             }
                             for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
                             {
                                 // temperature at the face boundary
-                                const auto Temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
                                 // pressure at the face boundary
-                                const auto Pres{P(row, col) + P(row, col - 1ll)};
+                                const auto pres{P(row, col) + P(row, col - 1ll)};
 
                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
                                 const auto r_next{grid_r.mesh_nodes(col)};
-                                const auto ref_rate{
-                                    -2.0 * pi * k * h * rho(Temp, Pres) / mu(Temp, Pres) *
+                                const auto mass_ref_rate{
+                                    -2.0 * pi * k * h * rho(temp, pres) / mu(temp, pres) *
                                     (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
                                 INFO("row: " << row << ", col: " << col);
                                 CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(ref_rate, 1e-10));
+                                           WithinRel(mass_ref_rate, tol));
+                                const auto C{gas.specific_heat_capacity(temp, pres)};
+                                CHECK_THAT(flux2(row, col),
+                                           WithinRel(C * mass_ref_rate, tol));
                             }
                             {
                                 const auto col{grid_r.dual_size() - 1ll};
                                 CHECK(mass_flux2(row, col) == 0.0);
+                                CHECK(flux2(row, col) == 0.0);
                             }
-                            //         {
-                            //             const auto col{left_margin};
-                            //             const auto r{grid_r.mesh_nodes(col)};
-                            //             const auto ref_rate{
-                            //                 -2.0 * pi * k * h / mu *
-                            //                 (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
-                            //             const auto rate{rfp(row)};
-                            //             CHECK_THAT(ref_rate,
-                            //                        WithinRel(
-                            //                            rate /*mobility2(row, col - left_margin)*/,
-                            //                            1e-4));
-                            //             CHECK_THAT(flux2(row, col),
-                            //                        WithinRel(C * rate, tol));
-                            //         }
-                            //         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
-                            //         {
-                            //             const auto r{grid_r.mesh_nodes(col - 1ll)};
-                            //             const auto r_next{grid_r.mesh_nodes(col)};
-                            //             const auto ref_rate{
-                            //                 -2.0 * C * pi * k * h / mu *
-                            //                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                            //             INFO("row: " << row << ", col: " << col);
-                            //             CHECK_THAT(flux2(row, col),
-                            //                        WithinRel(ref_rate, 1e-10));
-                            //         }
-                            //         {
-                            //             const auto col{grid_r.dual_size() - 1ll};
-                            //             CHECK(flux2(row, col) == 0.0);
-                            //         }
-                            //         // check rate signs
-                            //         for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
-                            //         {
-                            //             const auto r{grid_r.mesh_nodes(col - 1ll)};
-                            //             const auto r_next{grid_r.mesh_nodes(col)};
-                            //             const auto ref_rate{
-                            //                 -2.0 * C * pi * k * h / mu *
-                            //                 (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                            //             CHECK(flux2(row, col) * flux2(row, left_margin) >= 0.0);
-                            //         }
                         }
                         else
                         { // check horizontal rates in impermeable layers

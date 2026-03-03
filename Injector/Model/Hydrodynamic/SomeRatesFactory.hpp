@@ -163,7 +163,7 @@ namespace GPN
                             axes1_value,
                             axes2_value},
                         // multiply by heat capacity
-                        fluid.volumetric_heat_capacity);
+                        std::move(heat_capacity_multiplier));
             }
 
             const auto &get_pressure_field() const
