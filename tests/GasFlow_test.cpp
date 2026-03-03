@@ -501,9 +501,11 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 #pragma region CHECK-RATES
                     const auto flux1{
-                        (rates_factory.get_heat_flow_in_axes1_neg() + 
+                        (rates_factory.get_heat_flow_in_axes1_neg() +
                          rates_factory.get_heat_flow_in_axes1_pos())
                             .eval()};
+                    const auto mass_flux1{
+                        rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
                     CHECK(flux1.rows() == grid_z.dual_size());
                     CHECK(flux1.cols() == grid_r.mesh_size());
                     const auto flux2{
@@ -542,9 +544,9 @@ TEST_CASE("GasFlow_test")
                                 for (auto col{1ll}; col < left_margin; ++col)
                                 {
                                     // temperature at the face boundary
-                                    const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                    const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
                                     // pressure at the face boundary
-                                    const auto pres{P(row, col) + P(row, col - 1ll)};
+                                    const auto pres{(P(row, col) + P(row, col - 1ll))/2};
                                     const auto C{gas.specific_heat_capacity(temp, pres)};
                                     CHECK(mass_flux2(row, col) == wfp(row));
                                     CHECK(flux2(row, col) == C * wfp(row));
@@ -553,9 +555,9 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto col{left_margin};
                                 // temperature at the face boundary
-                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
                                 // pressure at the face boundary
-                                const auto pres{P(row, col) + P(row, col - 1ll)};
+                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
                                 // K = rho/mu
                                 const auto K{gas.K(temp, pres)};
                                 const auto r{grid_r.mesh_nodes(col)};
@@ -577,9 +579,9 @@ TEST_CASE("GasFlow_test")
                             for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
                             {
                                 // temperature at the face boundary
-                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
                                 // pressure at the face boundary
-                                const auto pres{P(row, col) + P(row, col - 1ll)};
+                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
 
                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
                                 const auto r_next{grid_r.mesh_nodes(col)};
@@ -609,9 +611,9 @@ TEST_CASE("GasFlow_test")
                             for (auto col{1ll}; col < left_margin; ++col)
                             {
                                 // temperature at the face boundary
-                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
                                 // pressure at the face boundary
-                                const auto pres{P(row, col) + P(row, col - 1ll)};
+                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 // this comes from cross flow data
@@ -630,31 +632,81 @@ TEST_CASE("GasFlow_test")
                     }
 #pragma endregion
 #pragma region VERTICAL-RATES
+                    for (auto row{0ll}; row < grid_z.dual_size(); ++row)
+                    {
+                        { // flow in the tube
+                            const auto col{0ll};
+                            CHECK_THAT(Q - well_loss_cum_sum,
+                                       WithinRel(well_flow(row), tol));
 
-//                 // std::cout << "flux1:\n" << flux1.leftCols(6ll) << std::endl;
+                            RealType temp, pres;
+                            if (row == 0ll)
+                            {
+                                // temperature at the face boundary
+                                temp = initial_state(row, col);
+                                // pressure at the face boundary
+                                pres = P(row, col);
+                            }
+                            else if (row == grid_z.dual_size() - 1ll)
+                            {
+                                // temperature at the face boundary
+                                temp = initial_state(row - 1ll, col);
+                                // pressure at the face boundary
+                                pres = P(row - 1ll, col);
+                            }
+                            else
+                            {
+                                // temperature at the face boundary
+                                temp = (initial_state(row - 1ll, col) + initial_state(row, col)) / 2;
+                                // pressure at the face boundary
+                                pres = (P(row - 1ll, col) + P(row, col)) / 2;
+                            }
+                            const auto C{gas.specific_heat_capacity(temp, pres)};
 
-//                 for (auto row{0ll}; row < grid_z.dual_size(); ++row)
-//                 {
-//                     { // flow in the tube
-//                         const auto col{0ll};
-//                         CHECK_THAT(Q - well_loss_cum_sum,
-//                                    WithinRel(well_flow(row), tol));
-//                         CHECK_THAT(C * (Q - well_loss_cum_sum),
-//                                    WithinRel(flux1(row, col), tol));
-//                         if (row < grid_z.mesh_size())
-//                             well_loss_cum_sum += wfp(row);
-//                     }
-//                     { // flow in the sandwich
-//                         const auto col{1ll};
-//                         CHECK(flux1(row, col) == 0.0);
-//                     }
-//                     { // flow in the cement
-//                         const auto col{2ll};
-//                         CHECK(flux1(row, col) / C == cement_flow(row));
-//                     }
-//                     for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
-//                         CHECK(flux1(row, col) == 0.0);
-//                 }
+                            CHECK_THAT((Q - well_loss_cum_sum),
+                                       WithinRel(flux1(row, col) / C, tol));
+                            if (row < grid_z.mesh_size())
+                                well_loss_cum_sum += wfp(row);
+                        }
+                        { // flow in the sandwich
+                            const auto col{1ll};
+                            CHECK(flux1(row, col) == 0.0);
+                            CHECK(mass_flux1(row, col) == 0.0);
+                        }
+                        { // flow in the cement
+                            const auto col{2ll};
+                            RealType temp, pres;
+                            if (row == 0ll)
+                            {
+                                // temperature at the face boundary
+                                temp = initial_state(row, col);
+                                // pressure at the face boundary
+                                pres = P(row, col);
+                            }
+                            else if (row == grid_z.dual_size() - 1ll)
+                            {
+                                // temperature at the face boundary
+                                temp = initial_state(row - 1ll, col);
+                                // pressure at the face boundary
+                                pres = P(row - 1ll, col);
+                            }
+                            else
+                            {
+                                // temperature at the face boundary
+                                temp = (initial_state(row - 1ll, col) + initial_state(row, col)) / 2;
+                                // pressure at the face boundary
+                                pres = (P(row - 1ll, col) + P(row, col)) / 2;
+                            }
+                            const auto C{gas.specific_heat_capacity(temp, pres)};
+                            CHECK(flux1(row, col) / C == cement_flow(row));
+                            CHECK(mass_flux1(row, col) == cement_flow(row));
+                        }
+                        for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
+                        {
+                            CHECK(flux1(row, col) == 0.0);
+                            CHECK(mass_flux1(row, col) == 0.0);
+                        }
+                    }
 #pragma endregion
 #pragma endregion
 #pragma region CHECK-JT
