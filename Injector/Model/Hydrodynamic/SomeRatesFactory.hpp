@@ -126,7 +126,7 @@ namespace GPN
                 }
 
                 hydrodynamic_flow_field =
-                    std::make_shared<ReservoirFlowField>(
+                    std::make_shared<FaceProperties::ReservoirFlowField>(
                         axes1_value,
                         axes2_value);
 
@@ -134,7 +134,7 @@ namespace GPN
                 // once the pressure field is calculated
                 heat_flow_field =
                     std::make_shared<FaceProperties::HeatFlowField>(
-                        ReservoirFlowField{
+                        FaceProperties::ReservoirFlowField{
                             axes1_value,
                             axes2_value},
                         // multiply by heat capacity
@@ -210,7 +210,7 @@ namespace GPN
             Solution rates;
 
             cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
-            
+
         protected:
             const ptrdiff_t first_size, second_size;
 
