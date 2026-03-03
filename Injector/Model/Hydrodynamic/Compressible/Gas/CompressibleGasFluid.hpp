@@ -37,7 +37,7 @@ namespace GPN
             using Solver_t =
                 typename Well_t:: template solver_type<
                     Grid2D_t,
-                    Properties::MediumCompressibility<Grid2D_t>,
+                    Properties::Porosity<Grid2D_t>,
                     EqSolver::EmptyConvectionField,
                     hydro_bc_type>;
 
@@ -102,18 +102,18 @@ namespace GPN
                 Base::set_time(time_step, history_record);
             }
 
-            const auto &get_mobility() const
-            {
-                return solver->mobility;
-            }
+            // const auto &get_mobility() const
+            // {
+            //     return solver->mobility;
+            // }
             const auto &get_rock_pressure() const
             {
-                return solver->get_state().cur_state;
+                return get_solver()->get_state().cur_state;
             }
 
-            const auto& get_solver() const
+            const auto get_solver() const
             {
-                return solver;
+                return solver.get();
             }
 
             const FaceProperties::Permeability<Grid2D_t> face_permeability;
