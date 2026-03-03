@@ -73,6 +73,8 @@ namespace GPN
                     t, t_step,
                     [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
+                        // K = rho/mu
+                        // kh = 2*pi*h*k
                         const auto K{gas.K((T.col(col - 1ll) + T.col(col))/2, (P.col(col - 1ll) + P.col(col))/2)};
                         // const auto out{(kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval()};
                         // std::cout << "rate:\n" << out.transpose() <<  std::endl;
