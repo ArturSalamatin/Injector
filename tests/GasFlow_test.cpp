@@ -552,7 +552,7 @@ TEST_CASE("GasFlow_test")
                                 CHECK_THAT(ref_mass_rate,
                                            WithinRel(
                                                rate,
-                                               1e-4));
+                                               tol));
                                 CHECK_THAT(mass_flux2(row, col),
                                            WithinRel(rate, tol));
                             }
