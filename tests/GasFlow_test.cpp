@@ -500,14 +500,18 @@ TEST_CASE("GasFlow_test")
                     }
 #pragma endregion
 #pragma region CHECK-RATES
-                    const auto flux1{rates_factory.get_heat_flow_in_axes1_neg() + rates_factory.get_heat_flow_in_axes1_pos()};
+                    const auto flux1{
+                        (rates_factory.get_heat_flow_in_axes1_neg() + 
+                         rates_factory.get_heat_flow_in_axes1_pos())
+                            .eval()};
                     CHECK(flux1.rows() == grid_z.dual_size());
                     CHECK(flux1.cols() == grid_r.mesh_size());
                     const auto flux2{
                         (rates_factory.get_heat_flow_in_axes2_neg() +
                          rates_factory.get_heat_flow_in_axes2_pos())
                             .eval()};
-                    const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+                    const auto mass_flux2{
+                        rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
                     CHECK(flux2.rows() == grid_z.mesh_size());
                     CHECK(flux2.cols() == grid_r.dual_size());
@@ -565,6 +569,7 @@ TEST_CASE("GasFlow_test")
                                                tol));
                                 CHECK_THAT(mass_flux2(row, col),
                                            WithinRel(rate, tol));
+                                // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 CHECK_THAT(flux2(row, col),
                                            WithinRel(C * rate, tol));
@@ -599,35 +604,28 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto col{0ll};
                                 CHECK(mass_flux2(row, col) == 0.0);
+                                CHECK(flux2(row, col) == 0.0);
                             }
-                            // for (auto col{1ll}; col < left_margin; ++col)
-                            // {
-                            //     // this comes from cross flow data
-                            //     INFO("row: " << row << ", col: " << col);
-                            //     CHECK(mass_flux2(row, col) == wfp(row));
-                            // }
+                            for (auto col{1ll}; col < left_margin; ++col)
+                            {
+                                // temperature at the face boundary
+                                const auto temp{initial_state(row, col) + initial_state(row, col - 1ll)};
+                                // pressure at the face boundary
+                                const auto pres{P(row, col) + P(row, col - 1ll)};
+                                // specific heat capacity of gas
+                                const auto C{gas.specific_heat_capacity(temp, pres)};
+                                // this comes from cross flow data
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK(mass_flux2(row, col) == wfp(row));
+                                CHECK(flux2(row, col) == C * wfp(row));
+                            }
 
                             for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
                             {
                                 INFO("row: " << row << ", col: " << col);
                                 CHECK(mass_flux2(row, col) == 0.0);
+                                CHECK(flux2(row, col) == 0.0);
                             }
-                            // {
-                            //     const auto col{0ll};
-                            //     CHECK(flux2(row, col) == 0.0);
-                            // }
-                            // for (auto col{1ll}; col < left_margin; ++col)
-                            // {
-                            //     // this comes from cross flow data
-                            //     INFO("row: " << row << ", col: " << col);
-                            //     CHECK(lux2(row, col) == C * wfp(row));
-                            // }
-
-                            // for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
-                            // {
-                            //     INFO("row: " << row << ", col: " << col);
-                            //     CHECK(flux2(row, col) == 0.0);
-                            // }
                         }
 
                         //     if (core_logs.is_permeable(row) == 1.0)
