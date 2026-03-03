@@ -55,7 +55,7 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
-                  face_mobility{
+                  face_permeability{
                     GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
@@ -114,7 +114,7 @@ namespace GPN
                 return solver;
             }
 
-            const FaceProperties::Mobility<Grid2D_t> face_mobility;
+            const FaceProperties::Permeability<Grid2D_t> face_permeability;
 
         private:
             std::unique_ptr<GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;

@@ -41,21 +41,21 @@ namespace GPN
                 const ptr<History_t> history,
                 const Fluid_t &fluid)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
-                  mobility_factor{
-                      set_mobility_factor(
-                          pressure_field->face_mobility.face_vals_axes2,
+                  kh_factor{
+                      set_kh_factor(
+                          pressure_field->face_permeability.face_vals_axes2,
                           grid2D_rocks->first_coord().control_volumes)}
             {
-                const auto &face_mobility{pressure_field->face_mobility};
-                assert(face_mobility.face_vals_axes1.rows() == first_size - 1ll);
-                assert(face_mobility.face_vals_axes1.cols() == second_size - Grid2D_t::l_margin);
-                assert(face_mobility.face_vals_axes2.rows() == first_size);
-                assert(face_mobility.face_vals_axes2.cols() == second_size - Grid2D_t::l_margin - 1ll);
+                const auto &face_permeability{pressure_field->face_permeability};
+                assert(face_permeability.face_vals_axes1.rows() == first_size - 1ll);
+                assert(face_permeability.face_vals_axes1.cols() == second_size - Grid2D_t::l_margin);
+                assert(face_permeability.face_vals_axes2.rows() == first_size);
+                assert(face_permeability.face_vals_axes2.cols() == second_size - Grid2D_t::l_margin - 1ll);
 
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
                 {
-                    for (auto row{0ll}; row < mobility_factor.rows(); ++row)
-                        assert(!std::isnan(mobility_factor(row, count)) && !std::isinf(mobility_factor(row, count)));
+                    for (auto row{0ll}; row < kh_factor.rows(); ++row)
+                        assert(!std::isnan(kh_factor(row, count)) && !std::isinf(kh_factor(row, count)));
                 }
             }
 
@@ -65,7 +65,7 @@ namespace GPN
             void set_flow_field(
                 double t, RealType t_step)
             {
-                const auto &mob_factor{mobility_factor};
+                const auto &mob_factor{kh_factor};
 
                 Base::set_flow_field(
                     t, t_step,
@@ -76,10 +76,12 @@ namespace GPN
             }
             
         protected:
-            const FaceValuesContainer mobility_factor;
+            /// @brief for the gas phase it is just permeability,
+            /// multiplied by 2*pi*h
+            const FaceValuesContainer kh_factor;
 
         private:
-            static auto set_mobility_factor(const auto &mobility, const auto &h)
+            static auto set_kh_factor(const auto &mobility, const auto &h)
             {
                 const auto pi{std::numbers::pi_v<RealType>};
                 return FaceValuesContainer{mobility.colwise() * (h * 2.0 * pi)};

@@ -140,7 +140,7 @@ namespace GPN
                 is_permeable, well.grid2D_rocks)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
-                fluid_field.face_mobility,
+                fluid_field.face_permeability,
                 well.grid2D_rocks,
                 capacity,
                 ptr_rates_factory, initial_state,
