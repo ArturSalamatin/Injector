@@ -42,12 +42,11 @@ namespace GPN
                 {
                     const_cast<Field_t&>(capacity_by_dt) = Divide(tau);
                 }
-                
+
                 // multiplied by cell volume
                 const Field_t capacity;
                 // divided by dt by cell volume
                 const Field_t capacity_by_dt;
             };
-
     } // EqSolver
 } // GPN

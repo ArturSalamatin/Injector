@@ -130,13 +130,12 @@ namespace GPN
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
-                EqSolver::FullImplicit::SimpleIterationSolver<
-                    Grid2D_t, Properties::MediumCompressibility<Grid2D_t>, EqSolver::EmptyConvectionField, hydro_bc_type>;
+                EqSolver::IterativeSolvers::SimpleIterationSolver<
+                    Grid2D_t, Properties::Porosity<Grid2D_t>, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto& is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
             const auto initial_state{make_initial_state(well)};
-            const auto ptr_rates_factory{std::make_shared<EqSolver::EmptyConvectionField>()};
             const auto capacity{Utils::Utils::make_corrected_capacity_term(
                 is_permeable, well.grid2D_rocks)};
 
@@ -144,7 +143,7 @@ namespace GPN
                 fluid_field.face_permeability,
                 well.grid2D_rocks,
                 capacity,
-                ptr_rates_factory, initial_state,
+                initial_state,
                 bc, well.history->start_time)};
 
             return solver_ptr;

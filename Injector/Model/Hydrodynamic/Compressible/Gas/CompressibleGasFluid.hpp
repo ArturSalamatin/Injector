@@ -38,7 +38,6 @@ namespace GPN
                 typename Well_t:: template solver_type<
                     Grid2D_t,
                     Properties::Porosity<Grid2D_t>,
-                    EqSolver::EmptyConvectionField,
                     hydro_bc_type>;
 
             CompressibleGasField(

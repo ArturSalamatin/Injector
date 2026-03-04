@@ -23,12 +23,11 @@ namespace GPN
 {
     namespace EqSolver
     {
-        namespace FullImplicit
+        namespace IterativeSolvers
         {
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
-                typename ConvectionTermFactory_t,
                 typename BC_t>
             struct SimpleIterationSolver
             {
@@ -53,7 +52,6 @@ namespace GPN
                     const LaplaceFactor_t &laplace_factor,
                     const cptr<Grid2D_t> grid,
                     const Capacity_t &time_factor,
-                    ptr<ConvectionTermFactory_t> convection_factory,
                     const State::State2D &initial_state,
                     const BC_t &bc,
                     const RealType initial_moment)
@@ -61,7 +59,6 @@ namespace GPN
                       splitY{laplace_factor, grid},
                       time_factor{time_factor, *grid},
                       grid{grid},
-                      convection_factory{convection_factory},
                       first_coord_size{grid->first_coord().mesh_size()},
                       second_coord_size{grid->second_coord().mesh_size()},
                       state{initial_state}, // init with initial condition
@@ -84,7 +81,6 @@ namespace GPN
 
                 void advance(const RealType tau)
                 {
-                    static_assert(std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == true);
                     assert(tau > 0.0);
 
                     // divide capacity temporal factor by dt
@@ -297,8 +293,6 @@ namespace GPN
                 // updated on every time step
                 TemporalTerm time_factor;
                 double cur_time;
-                // by reference!
-                ptr<ConvectionTermFactory_t> convection_factory;
                 // required to keep grid in memory ////
                 const cptr<Grid2D_t> grid; //////////////
                 ///////////////////////////////////////
