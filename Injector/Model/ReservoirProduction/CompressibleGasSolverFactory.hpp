@@ -17,6 +17,7 @@
 #include <Injector/Solver/FullImplicit/IterativeNewtonSolver.hpp>
 // #include <Injector/Solver/FullImplicit/WellRateControlSolver.hpp>
 #include <Injector/Solver/State2D.hpp>
+#include <Injector/Solver/InitialCondition.hpp>
 
 namespace GPN
 {
@@ -26,7 +27,7 @@ namespace GPN
         template <typename Well_t>
         const static auto make_initial_state(const Well_t &well)
         {
-            return GasHydrodynamic::ICFactory(
+            return EqSolver::Problem::ICFactory(
                 well.history->start_time,
                 well.grid2D_rocks,
                 well.rock_field_props.base_hydrodynamics.ext_pressure);
@@ -140,7 +141,7 @@ namespace GPN
                 is_permeable, well.grid2D_rocks)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
-                fluid_field.face_mobility,
+                fluid_field.face_permeability,
                 well.grid2D_rocks,
                 capacity,
                 ptr_rates_factory, initial_state,

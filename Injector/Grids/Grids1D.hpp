@@ -172,7 +172,8 @@ namespace GPN
             }
             auto mesh_back() const
             {
-                return mesh_nodes(mesh_nodes.size() - 1ll);
+                using namespace Eigen::placeholders;
+                return mesh_nodes(last);
             }
             auto dual_front() const
             {
@@ -180,7 +181,8 @@ namespace GPN
             }
             auto dual_back() const
             {
-                return dual_nodes(dual_nodes.size() - 1ll);
+                using namespace Eigen::placeholders;
+                return dual_nodes(last);
             }
 
         public:
