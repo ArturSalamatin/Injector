@@ -30,7 +30,7 @@ namespace GPN
                 typename Capacity_t,
                 typename ConvectionTermFactory_t,
                 typename BC_t>
-            struct IterativeNewtonSolver
+            struct SimpleIterationSolver
             {
                 using SpMatrix = SplittingMethod::SpMatrix;
                 using RHS_t = Eigen::VectorX<RealType>;
@@ -49,7 +49,7 @@ namespace GPN
                 /// @param initial_moment
                 template <
                     typename LaplaceFactor_t>
-                IterativeNewtonSolver(
+                SimpleIterationSolver(
                     const LaplaceFactor_t &laplace_factor,
                     const cptr<Grid2D_t> grid,
                     const Capacity_t &time_factor,

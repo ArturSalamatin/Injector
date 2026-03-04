@@ -14,7 +14,7 @@
 // #include <Injector/Model/Well/WellBottomHoleRateControl.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
 
-#include <Injector/Solver/FullImplicit/IterativeNewtonSolver.hpp>
+#include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
 // #include <Injector/Solver/FullImplicit/WellRateControlSolver.hpp>
 #include <Injector/Solver/State2D.hpp>
 #include <Injector/Solver/InitialCondition.hpp>
@@ -130,7 +130,7 @@ namespace GPN
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
-                EqSolver::FullImplicit::IterativeNewtonSolver<
+                EqSolver::FullImplicit::SimpleIterationSolver<
                     Grid2D_t, Properties::MediumCompressibility<Grid2D_t>, EqSolver::EmptyConvectionField, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};

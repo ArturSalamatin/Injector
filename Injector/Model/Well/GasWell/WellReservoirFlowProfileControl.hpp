@@ -12,7 +12,7 @@
 #include <Injector/Properties/Logs.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
-#include <Injector/Solver/FullImplicit/IterativeNewtonSolver.hpp>
+#include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
 
 namespace GPN
 {
@@ -125,7 +125,7 @@ namespace GPN
                     typename ConvectionTermFactory_t,
                     typename BC_t>
                 using solver_type =
-                    EqSolver::FullImplicit::IterativeNewtonSolver<
+                    EqSolver::FullImplicit::SimpleIterationSolver<
                         Grid2D_t, Capacity_t, ConvectionTermFactory_t, BC_t>;
 
                 const ptr<const hydro_bc_type> hydro_bc;
