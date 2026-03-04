@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Eigen/Dense>
+
 #include <Injector/Grids/Grids1D.hpp>
 
 namespace GPN
@@ -79,7 +81,18 @@ namespace GPN
             }
             auto dual_back() const
             {
-                return dual_nodes(dual_nodes.size() - 1ll);
+                using namespace Eigen::placeholders;
+                return dual_nodes(last);
+            }
+            
+            auto mesh_front() const
+            {
+                return mesh_nodes(0ll);
+            }
+            auto mesh_back() const
+            {
+                using namespace Eigen::placeholders;
+                return mesh_nodes(last);
             }
 
             const cMarginMap1D control_volumes;
