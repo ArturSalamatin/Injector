@@ -34,6 +34,9 @@ namespace GPN
             {
                 using SpMatrix = SplittingMethod::SpMatrix;
                 using RHS_t = Eigen::VectorX<RealType>;
+                
+                Eigen::SparseMatrix<RealType> A;
+                RHS_t rhs;
 
                 /// @brief
                 /// @tparam LaplaceFactor_t
@@ -64,7 +67,6 @@ namespace GPN
                       state{initial_state}, // init with initial condition
                       bc{bc},
                       states(),
-                      tau{0.0},
                       time_moments(),
                       cur_time{initial_moment},
                       A_size{grid->mesh_size()}
@@ -85,7 +87,6 @@ namespace GPN
                     static_assert(std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == true);
                     assert(tau > 0.0);
 
-                    this->tau = tau;
                     // divide capacity temporal factor by dt
                     time_factor.divide_by_time_step(tau);
                     // update types of boundary conditions
@@ -93,11 +94,9 @@ namespace GPN
 
                     assemble_matrix();
                     assemble_RHS();
+                    applyBC();
 
-                    // BC
-                    applyBC(A, rhs);
-
-                    state.cur_state = solve_linear_problem(A, rhs);
+                    state.cur_state = solve_linear_problem();
 
                     cur_time += tau;
                 }
@@ -112,7 +111,7 @@ namespace GPN
                     tripletList.reserve(6ll * A_size);
 
                     // assume that the total nmbr of unknows
-                    // is just a scalav value per mesh cell.
+                    // is just a scalar value per mesh cell.
                     // TODO: add unknows for the well BCs
                     A = Eigen::SparseMatrix<RealType>{
                         // ctor for matrix
@@ -169,10 +168,6 @@ namespace GPN
 
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
                 }
-
-                Eigen::SparseMatrix<RealType> A;
-                RHS_t rhs;
-                RealType tau;
 
                 void assemble_RHS()
                 {
@@ -314,11 +309,7 @@ namespace GPN
                 std::vector<RealType> time_moments;
 
             protected:
-                Eigen::SparseLU<SpMatrix> lu;
-
-                State::State2D::State_Container solve_linear_problem(
-                    const SpMatrix &A,
-                    const Eigen::VectorX<RealType> &b)
+                State::State2D::State_Container solve_linear_problem() const
                 {
                     // A.makeCompressed();
                     Eigen::SparseLU<SpMatrix> lu;
@@ -328,7 +319,7 @@ namespace GPN
                     {
                         throw std::runtime_error("LU decomposition failed!");
                     }
-                    const Eigen::VectorXd out{lu.solve(b)};
+                    const Eigen::VectorXd out{lu.solve(rhs)};
                     assert(std::all_of(
                         out.cbegin(),
                         out.cend(),
@@ -343,7 +334,7 @@ namespace GPN
                 /// @brief Apply boundary conditions of the problem
                 /// @param A NxN sparse matrix of the problem with a row per every node of the 2D mesh
                 /// @param b Nx1 vector of the rhs of the algebraic problem
-                void applyBC(SpMatrix &A, Eigen::VectorX<RealType> &b)
+                void applyBC()
                 {
                     { // west face
                         const auto col{0ll};
@@ -352,7 +343,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_west_val(view, row);
@@ -362,7 +353,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_west_val(view, row);
@@ -372,7 +363,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_west_val(view, row);
@@ -385,7 +376,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l - first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_east_val(view, row);
@@ -395,7 +386,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l - first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_east_val(view, row);
@@ -405,7 +396,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l - first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neibs};
                             bc.set_east_val(view, row);
@@ -419,7 +410,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neib{std::array<ptrdiff_t, 2ll>{l + 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_south_val(view, col);
@@ -429,7 +420,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l + 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_south_val(view, col);
@@ -440,7 +431,7 @@ namespace GPN
                             const auto neib{std::array<ptrdiff_t, 2ll>{l - first_coord_size, l + 1}};
 
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_south_val(view, col);
@@ -453,7 +444,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neib{std::array<ptrdiff_t, 2ll>{l - 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_north_val(view, col);
@@ -463,7 +454,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1, l + first_coord_size}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_north_val(view, col);
@@ -473,7 +464,7 @@ namespace GPN
                             const auto l{grid->to_linear(row, col)};
                             const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1}};
                             EquationView view{
-                                A, b(l),
+                                A, rhs(l),
                                 l,
                                 neib};
                             bc.set_north_val(view, col);
