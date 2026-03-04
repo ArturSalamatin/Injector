@@ -289,9 +289,10 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     RealType cur_time{start_time};
     ptrdiff_t counter{0ll};
     // mock SolverManager::run
-    for (auto t_step{0ll}; t_step < history->time_steps.size(); ++t_step)
+    for (auto t_step{0ll}; t_step < history->size(); ++t_step)
     {
         history->advance();
+        CHECK(history->record_id() == t_step);
         const RealType Q{history->rate()};
 
         const auto internal_step_count{
