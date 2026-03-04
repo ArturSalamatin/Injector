@@ -52,7 +52,7 @@ namespace GPN
                 double t, RealType t_step)
             {
                 const auto &fluid_{fluid};
-                const auto &rfp{well->rfp};
+                const auto &rfp{well->get_RFP(history->get_current_record())};
 
                 Base::set_flow_field(
                     t, t_step,
