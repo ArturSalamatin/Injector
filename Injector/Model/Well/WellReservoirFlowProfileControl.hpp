@@ -160,6 +160,11 @@ namespace GPN
                 {
                     return collector_pressure.col(0ll) + record.rate * resistivity;
                 }
+                template <typename HistoryRecord_t>
+                const auto get_RFP(const HistoryRecord_t &record) const
+                {
+                    return Base::rfp * record.rate;
+                }
 
                 template <typename HistoryRecord_t>
                 void set_well_flow_field(
@@ -187,11 +192,6 @@ namespace GPN
                     hydrostatic_factory;
 
             protected:
-                template <typename HistoryRecord_t>
-                const auto get_RFP(const HistoryRecord_t &record) const
-                {
-                    return Base::rfp * record.rate;
-                }
                 template <typename HistoryRecord_t>
                 const auto get_WFP(const HistoryRecord_t &record) const
                 {
