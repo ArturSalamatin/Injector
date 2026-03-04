@@ -38,8 +38,7 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
                   auxillary_term{set_auxillary_term(
-                    fluid, rock_field_props.base_hydrodynamics.ext_pressure, 
-                    rock_field_props.base_hydrodynamics.permeability, 
+                    fluid, rock_field_props.base_hydrodynamics.permeability, 
                     grid2D_rocks)},
                   first_size{
                     grid2D_rocks->grid2D->first_coord().mesh_size()}, 
@@ -56,12 +55,12 @@ namespace GPN
                 const HistoryRecord_t &history_record,
                 Functor2_t &&sandface_pressure)
             {
-                const StepPropertyContainer RFP{well.RFP()};
+                const StepPropertyContainer RFP{well.get_RFP(history_record)};
                 // calculate current pressure in well and cement-sandwich
                 rock_P = ((auxillary_term.colwise() * RFP).colwise() + ext_pressure.log_vals).eval();
 
                 GridNodeValues2D out{GridNodeValues2D::Zero(first_size, second_size)};
-                out.rightCols(second_size - Grid2D_t::l_margin+1ll) = rock_P;
+                out.rightCols(second_size - Grid2D_t::l_margin) = rock_P;
 
                 const auto left_col{rock_P.col(0ll)};
                 out.leftCols(Grid2D_t::l_margin).colwise() = 
@@ -89,21 +88,20 @@ namespace GPN
 
 
             static CellNodesContainer2D set_auxillary_term(
-                const auto &fluid, const auto &ext_pressure, 
-                const auto &permeability, const auto grid2D_rocks)
+                const auto &fluid,
+                const auto &permeability,
+                const auto grid2D_rocks)
             {
-                const auto thickness{grid2D_rocks->first_coord().volumes()};
-                const auto &r_grid{grid2D_rocks->second_coord()};
-                const auto r_max{r_grid.dual_back()};
-                const auto r_min{r_grid.dual_front()}; // sandface
                 const auto pi{std::numbers::pi_v<RealType>};
+                const auto area{(2.0 * pi)*grid2D_rocks->first_coord().volumes()};
+                const auto &r_grid{grid2D_rocks->second_coord()};
+                const auto r_max{r_grid.mesh_back()};
+                // const auto r_min{r_grid.dual_front()}; // sandface
 
-                MeshNodesContainerT r_nodes{MeshNodesContainerT::Zero(r_grid.dual_size())};
-                r_nodes(0ll) = r_min;
-                r_nodes.rightCols(r_grid.mesh_size()) = r_grid.mesh_nodes;
+                const auto &r_nodes{r_grid.mesh_nodes};
 
                 const StepPropertyContainer temp1{(-fluid.viscosity) * (r_nodes / r_max).log()};
-                StepPropertyContainer temp2{1.0 / ((2.0 * pi) * thickness * permeability.log_vals)};
+                StepPropertyContainer temp2{1.0 / (area * permeability.log_vals)};
 
                 // account for layers with zero permeability
                 for (auto row{0ll}; row < permeability.size(); ++row)
@@ -113,7 +111,7 @@ namespace GPN
                 const CellNodesContainer2D temp{(temp2.matrix() * temp1.transpose().matrix()).array()};
 
                 assert(temp.rows() == grid2D_rocks->first_coord().mesh_size());
-                assert(temp.cols() == grid2D_rocks->second_coord().mesh_size()+1ll); // +1 is for sandface radius
+                assert(temp.cols() == grid2D_rocks->second_coord().mesh_size());
 
                 return temp;
             }
