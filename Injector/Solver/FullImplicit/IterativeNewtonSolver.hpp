@@ -37,6 +37,18 @@ namespace GPN
                 using cRHS_t = const Eigen::VectorX<RealType>;
                 using RHS_t = Eigen::VectorX<RealType>;
 
+                //
+                const std::ptrdiff_t r_shift{1ll};
+
+                /// @brief
+                /// @tparam LaplaceFactor_t
+                /// @param laplace_factor
+                /// @param grid
+                /// @param time_factor
+                /// @param convection_factory
+                /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
+                /// @param bc
+                /// @param initial_moment
                 template <
                     typename LaplaceFactor_t>
                 IterativeNewtonSolver(
@@ -57,6 +69,7 @@ namespace GPN
                       state{initial_state}, // init with initial condition
                       bc{bc},
                       states(),
+                      tau{0.0},
                       time_moments(),
                       cur_time{initial_moment}
                 {
@@ -64,8 +77,6 @@ namespace GPN
                     states.reserve(10ull);
                     save_state();
                 }
-                //        Solver(const Solver &) = default;
-                //        Solver(Solver &&) noexcept = default;
 
                 void save_state()
                 {
@@ -75,75 +86,20 @@ namespace GPN
 
                 void advance(const RealType tau)
                 {
-                    if constexpr (std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == false)
-                    { // there is convection field
-                        // update convection field
-                        convection_factory->set_flow_field(cur_time, tau);
-                    }
+                    static_assert(std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == true);
+                    assert(tau > 0.0);
 
-                    ptrdiff_t A_size{first_coord_size * second_coord_size};
-                    assert(A_size == grid->mesh_size());
-                    A = Eigen::SparseMatrix<RealType>{// ctor for matrix
-                                                    A_size,
-                                                    A_size};
+                    this->tau = tau;
+                    time_factor.divide_by_time_step(tau);
 
-                    A.reserve(A_size * 5ll);
+                    assemble_matrix();
 
-                    TripletContainer tripletList;
-                    tripletList.reserve(6ll * A_size);
-
-                    // tau_factor = capacity/tau multiplies Delta_u at different time moments,
-                    // i.e., t and t+tau
-                    const Eigen::ArrayXX<RealType> tau_factor{
-                        time_factor.Divide(tau).eval()};
-
-                    assert(A_size == tau_factor.size());
-
-                    if constexpr (std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == false)
-                    { // there is convection field
-                        assemble_y(tripletList);
-                        assemble_x(tripletList);
-                    }
-                    else
-                    { // there is no convection field
-                        assemble_y_noconvection(tripletList);
-                        assemble_x_noconvection(tripletList);
-                    }
-
-                    assert(std::all_of(
-                        tripletList.cbegin(),
-                        tripletList.cend(),
-                        [](const auto &v)
-                        {
-                            return !std::isnan(v.value()) && !std::isinf(v.value());
-                        }));
-
-                    A.setFromTriplets(tripletList.begin(), tripletList.end());
-                    A.diagonal() = A.diagonal() + tau_factor.reshaped(A_size, 1ll).matrix();
-
-                    rhs = RHS_t{};
-                    if constexpr (std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == false)
-                    { // there is convection field
-                        rhs = assemble_RHS(state, tau_factor, A_size, tau);
-                    }
-                    else
-                    { // there is no convection field
-                        rhs = assemble_RHS_noconvection(state, tau_factor, A_size);
-                    }
-
-                    assert(std::all_of(
-                        rhs.cbegin(),
-                        rhs.cend(),
-                        [](const auto &v)
-                        {
-                            return !std::isnan(v) && !std::isinf(v);
-                        }));
+                    //        assemble_RHS(state, tau_factor, A_size);
 
                     // BC
                     // update types of boundary conditions
                     bc.set_bc_type(cur_time + tau);
                     applyBC(A, rhs);
-                    
 
                     assert(std::all_of(
                         rhs.cbegin(),
@@ -164,30 +120,79 @@ namespace GPN
                     cur_time += tau;
                 }
 
-                Eigen::SparseMatrix<RealType> A;
-                RHS_t rhs;
-
-                RHS_t assemble_RHS(
-                    const auto state,
-                    const auto tau_factor,
-                    const auto A_size,
-                    const auto tau) const
+                void assemble_matrix()
                 {
-                    return (state.cur_state.array() * tau_factor +
-                            convection_factory->get_spatial_JT_contribution() +
-                            convection_factory->get_temporal_JT_contribution() / tau)
-                        .reshaped(A_size, 1ll)
-                        .matrix();
+                    // total nmbr of cells outside the sandface
+                    const ptrdiff_t A_size{first_coord_size * second_coord_size};
+                    assert(A_size == grid->mesh_size());
+
+                    // vector for the sparse matrix coefficients
+                    TripletContainer tripletList;
+                    tripletList.reserve(6ll * A_size);
+
+                    // assume that the total nmbr of unknows
+                    // is just a scalav value per mesh cell.
+                    // TODO: add unknows for the well BCs
+                    A = Eigen::SparseMatrix<RealType>{
+                        // ctor for matrix
+                        A_size,
+                        A_size};
+
+                    // nmbr of nonzeros in A is less than 5 diagonals
+                    // for pure diffusional equation
+                    A.reserve(A_size * 5ll);
+
+                    // tau_factor = capacity/tau multiplies Delta_u at different time moments,
+                    // i.e., t and t+tau
+                    const auto &tau_factor{time_factor.capacity_by_dt};
+                    assert(A_size == tau_factor.size());
+
+                    // put the capacity term into the tripletList
+                    for (auto row{0ll}; row < tau_factor.rows(); ++row)
+                    {
+                        for (auto col{0ll}; col < tau_factor.cols(); ++col)
+                        {
+                            const ptrdiff_t l{grid->to_linear(row, col)};
+                            tripletList.emplace_back(l, l, tau_factor(row, col));
+                        }
+                    }
+
+                    // put terms due to derivatives in y-direction
+                    assemble_y(tripletList);
+                    // put terms due to derivatives in x-direction
+                    assemble_x(tripletList);
+
+                    assert(std::all_of(
+                        tripletList.cbegin(),
+                        tripletList.cend(),
+                        [](const auto &v)
+                        {
+                            return !std::isnan(v.value()) && !std::isinf(v.value());
+                        }));
+
+                    A.setFromTriplets(tripletList.begin(), tripletList.end());
                 }
 
-                RHS_t assemble_RHS_noconvection(
+                Eigen::SparseMatrix<RealType> A;
+                RHS_t rhs;
+                RealType tau;
+
+                void assemble_RHS(
                     const auto state,
                     const auto tau_factor,
                     const auto A_size) const
                 {
-                    return (state.cur_state.array() * tau_factor)
-                        .reshaped(A_size, 1ll)
-                        .matrix();
+                    rhs = (state.cur_state.array() * tau_factor)
+                              .reshaped(A_size, 1ll)
+                              .matrix();
+
+                    assert(std::all_of(
+                        rhs.cbegin(),
+                        rhs.cend(),
+                        [](const auto &v)
+                        {
+                            return !std::isnan(v) && !std::isinf(v);
+                        }));
                 }
 
                 struct Solution
@@ -219,7 +224,7 @@ namespace GPN
                 }
 
             protected:
-                void assemble_x_noconvection(auto &tripletList)
+                void assemble_x(auto &tripletList)
                 {
                     //  Take every line for a fixed x node.
                     //  It is a row of 2D grid representation
@@ -258,59 +263,7 @@ namespace GPN
                     }
                 }
 
-                void assemble_x(auto &tripletList)
-                {
-                    const auto &split_flow_field_pos{
-                        convection_factory->get_heat_flow_in_axes2_pos()};
-                    const auto &split_flow_field_neg{
-                        convection_factory->get_heat_flow_in_axes2_neg()};
-
-                    const auto &pressure{convection_factory->get_pressure_field()};
-
-                    //  Take every line for a fixed x node.
-                    //  It is a row of 2D grid representation
-                    for (auto row{0ll}; row < first_coord_size; ++row)
-                    {
-                        // copy Laplace term in y-direction for a fixed x
-                        const SpMatrix &A{splitX.LaplaceTerm(row)};
-                        const auto &flow_plus{split_flow_field_pos.row(row)};
-                        const auto &flow_minus{split_flow_field_neg.row(row)};
-
-                        // upper diagonal
-                        for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l + first_coord_size,
-                                                     A.coeff(col, col + 1ll) + flow_minus(col + 1ll));
-                        }
-
-                        // main diagonal
-                        const auto diag{(
-                                            A.diagonal() +
-                                            (flow_plus.matrix().head(second_coord_size) -
-                                             flow_minus.matrix().tail(second_coord_size))
-                                                .transpose())
-                                            .eval()};
-
-                        for (auto col{0ll}; col < second_coord_size; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l, diag(col));
-                        }
-
-                        // lower diagonal
-                        for (auto col{1ll}; col < second_coord_size; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            assert(l >= first_coord_size);
-                            tripletList.emplace_back(
-                                l, l - first_coord_size,
-                                A.coeff(col, col - 1ll) - flow_plus(col));
-                        }
-                    }
-                }
-
-                void assemble_y_noconvection(auto &tripletList)
+                void assemble_y(auto &tripletList)
                 {
                     // take every line for a fixed y-node.
                     // It is a col of 2D grid representation
@@ -348,60 +301,11 @@ namespace GPN
                     }
                 }
 
-                void assemble_y(auto &tripletList)
-                {
-                    const auto &split_flow_field_pos{
-                        convection_factory->get_heat_flow_in_axes1_pos()};
-                    const auto &split_flow_field_neg{
-                        convection_factory->get_heat_flow_in_axes1_neg()};
-
-                    // take every line for a fixed y-node.
-                    // It is a col of 2D grid representation
-                    for (auto col{0ll}; col < second_coord_size; ++col)
-                    {
-                        // Laplace term
-                        const SpMatrix &A{splitY.LaplaceTerm(col)};
-
-                        const auto &flow_plus{split_flow_field_pos.col(col)};
-                        const auto &flow_minus{split_flow_field_neg.col(col)};
-
-                        // upper diagonal
-                        for (auto row{0ll}; row < first_coord_size - 1ll; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(
-                                l, l + 1ll,
-                                A.coeff(row, row + 1ll) + flow_minus(row + 1ll));
-                        }
-
-                        // main diagonal
-                        const auto diag{(
-                                            A.diagonal() +
-                                            flow_plus.matrix().head(first_coord_size) -
-                                            flow_minus.matrix().tail(first_coord_size))
-                                            .eval()};
-                        for (auto row{0ll}; row < first_coord_size; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l, diag(row));
-                        }
-
-                        // lower diagonal
-                        for (auto row{1ll}; row < first_coord_size; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            assert(l >= 1ll);
-                            tripletList.emplace_back(
-                                l, l - 1ll,
-                                A.coeff(row, row - 1ll) - flow_plus(row));
-                        }
-                    }
-                }
-
                 const SplittingMethod::SplitX splitX;
                 const SplittingMethod::SplitY splitY;
                 BC_t bc;
-                const TemporalTerm time_factor;
+                // updated on every time step
+                TemporalTerm time_factor;
                 double cur_time;
                 // by reference!
                 ptr<ConvectionTermFactory_t> convection_factory;
