@@ -33,12 +33,7 @@ namespace GPN
             struct IterativeNewtonSolver
             {
                 using SpMatrix = SplittingMethod::SpMatrix;
-
-                using cRHS_t = const Eigen::VectorX<RealType>;
                 using RHS_t = Eigen::VectorX<RealType>;
-
-                //
-                const std::ptrdiff_t r_shift{1ll};
 
                 /// @brief
                 /// @tparam LaplaceFactor_t
@@ -71,7 +66,8 @@ namespace GPN
                       states(),
                       tau{0.0},
                       time_moments(),
-                      cur_time{initial_moment}
+                      cur_time{initial_moment},
+                      A_size{grid->mesh_size()}
                 {
                     time_moments.reserve(10ull);
                     states.reserve(10ull);
@@ -90,32 +86,18 @@ namespace GPN
                     assert(tau > 0.0);
 
                     this->tau = tau;
+                    // divide capacity temporal factor by dt
                     time_factor.divide_by_time_step(tau);
-
-                    assemble_matrix();
-
-                    //        assemble_RHS(state, tau_factor, A_size);
-
-                    // BC
                     // update types of boundary conditions
                     bc.set_bc_type(cur_time + tau);
+
+                    assemble_matrix();
+                    assemble_RHS();
+
+                    // BC
                     applyBC(A, rhs);
 
-                    assert(std::all_of(
-                        rhs.cbegin(),
-                        rhs.cend(),
-                        [](const auto &v)
-                        {
-                            return !std::isnan(v) && !std::isinf(v);
-                        }));
-
-                    state.cur_state = solve_linear_problem(A, rhs).array().reshaped(first_coord_size, second_coord_size);
-
-                    for (auto col{0ll}; col < state.cur_state.cols(); ++col)
-                        for (auto row{0ll}; row < state.cur_state.rows(); ++row)
-                        {
-                            assert(!std::isnan(state.cur_state(row, col)) && !std::isinf(state.cur_state(row, col)));
-                        }
+                    state.cur_state = solve_linear_problem(A, rhs);
 
                     cur_time += tau;
                 }
@@ -123,7 +105,6 @@ namespace GPN
                 void assemble_matrix()
                 {
                     // total nmbr of cells outside the sandface
-                    const ptrdiff_t A_size{first_coord_size * second_coord_size};
                     assert(A_size == grid->mesh_size());
 
                     // vector for the sparse matrix coefficients
@@ -157,9 +138,11 @@ namespace GPN
                         }
                     }
 
-                    // put terms due to derivatives in y-direction
-                    assemble_y(tripletList);
                     // put terms due to derivatives in x-direction
+                    // for every y
+                    assemble_y(tripletList);
+                    // put terms due to derivatives in y-direction
+                    // for every x
                     assemble_x(tripletList);
 
                     assert(std::all_of(
@@ -169,6 +152,20 @@ namespace GPN
                         {
                             return !std::isnan(v.value()) && !std::isinf(v.value());
                         }));
+                    assert(std::all_of(
+                        tripletList.cbegin(),
+                        tripletList.cend(),
+                        [this](const auto &v)
+                        {
+                            return (v.row() < this->A_size) && (v.row() >= 0ll);
+                        }));
+                    assert(std::all_of(
+                        tripletList.cbegin(),
+                        tripletList.cend(),
+                        [this](const auto &v)
+                        {
+                            return (v.col() < this->A_size) && (v.col() >= 0ll);
+                        }));
 
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
                 }
@@ -177,12 +174,9 @@ namespace GPN
                 RHS_t rhs;
                 RealType tau;
 
-                void assemble_RHS(
-                    const auto state,
-                    const auto tau_factor,
-                    const auto A_size) const
+                void assemble_RHS()
                 {
-                    rhs = (state.cur_state.array() * tau_factor)
+                    rhs = (state.cur_state.array() * time_factor.capacity_by_dt.array())
                               .reshaped(A_size, 1ll)
                               .matrix();
 
@@ -303,6 +297,7 @@ namespace GPN
 
                 const SplittingMethod::SplitX splitX;
                 const SplittingMethod::SplitY splitY;
+                const ptrdiff_t A_size;
                 BC_t bc;
                 // updated on every time step
                 TemporalTerm time_factor;
@@ -321,7 +316,7 @@ namespace GPN
             protected:
                 Eigen::SparseLU<SpMatrix> lu;
 
-                Eigen::VectorXd solve_linear_problem(
+                State::State2D::State_Container solve_linear_problem(
                     const SpMatrix &A,
                     const Eigen::VectorX<RealType> &b)
                 {
@@ -333,7 +328,16 @@ namespace GPN
                     {
                         throw std::runtime_error("LU decomposition failed!");
                     }
-                    return lu.solve(b);
+                    const Eigen::VectorXd out{lu.solve(b)};
+                    assert(std::all_of(
+                        out.cbegin(),
+                        out.cend(),
+                        [](const auto &v)
+                        {
+                            return !std::isnan(v) && !std::isinf(v);
+                        }));
+                        
+                    return out.array().reshaped(first_coord_size, second_coord_size);
                 }
 
                 /// @brief Apply boundary conditions of the problem
