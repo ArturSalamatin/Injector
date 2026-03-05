@@ -33,6 +33,47 @@ namespace GPN
                 well.rock_field_props.base_hydrodynamics.ext_pressure);
         }
 
+        template <
+            typename Grid2D_rocks_t,
+            typename Gas_t,
+            typename Temperature_t>
+        struct Capacity
+        {
+            Capacity(
+                const auto &porosity,
+                const Gas_t &gas,
+                const Temperature_t &temperature,
+                const auto &s_permeable)
+                : porosity{porosity.values()},
+                  gas{gas},
+                  T{temperature},
+                  is_permeable{is_permeable.log_vals}
+            {
+                assert(T.rows() == is_permeable.rows());
+                assert(porosity.rows() == is_permeable.rows());
+                assert(porosity.cols() == is_permeable.rows());
+            }
+
+            /// @brief generates the product porosity*density
+            /// for the given fields of T and P
+            auto capacity(const auto &P) const
+            {
+                return ((porosity.values() * gas.density(T, P).array()).colwise() + (1.0-is_permeable)).eval();
+            }
+
+            /// @brief generates the product porosity*density
+            /// for the given fields of T and P
+            auto D_DP(const auto &P) const
+            {
+                return ((porosity.values() * gas.density.D_DP(T, P).array()).colwise() + (1.0-is_permeable)).eval();
+            }
+
+            const GridNodeValues2D &porosity;
+            const LogValuesContainer &is_permeable;
+            const Gas_t &gas;
+            const Temperature_t &T;
+        };
+
     public:
         // template <
         //     typename History_t,
@@ -122,10 +163,12 @@ namespace GPN
             typename CrossFlow_t,
             typename FluidField_t>
         static auto create_solver_ptr(
-            const GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
+            const GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
+                History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
             const FluidField_t &fluid_field)
         {
-            using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
+            using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
+                History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
 
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
