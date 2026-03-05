@@ -14,7 +14,7 @@ namespace GPN
                 const auto grid2D_rocks)
             {
                 return Properties::FieldFactory::create(
-                    StepPropertyContainer{1.0 - is_permeable.log_vals},
+                    StepPropertyContainer{is_permeable.log_vals},
                     grid2D_rocks);
             }
         };
