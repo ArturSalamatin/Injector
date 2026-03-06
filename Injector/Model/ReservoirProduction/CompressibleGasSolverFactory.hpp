@@ -24,16 +24,6 @@ namespace GPN
 {
     struct CompressibleGasSolverFactory
     {
-    protected:
-        template <typename Well_t>
-        const static auto make_initial_state(const Well_t &well)
-        {
-            return EqSolver::Problem::ICFactory(
-                well.history->start_time,
-                well.grid2D_rocks,
-                well.rock_field_props.base_hydrodynamics.ext_pressure);
-        }
-
     public:
         template <typename Gas_t>
         struct Capacity
@@ -204,7 +194,9 @@ namespace GPN
         static auto create_solver_ptr(
             const GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
-            const FluidField_t &fluid_field)
+            const FluidField_t &fluid_field,
+            const auto &temperature,
+            const auto &pressure)
         {
             using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
@@ -217,14 +209,12 @@ namespace GPN
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
-            const auto initial_pressure_state{make_initial_state(well)};
-            const auto initial_temperature_state{initial_pressure_state};
 
             Capacity capacity(
                 well.rock_field_props.porosity.values(),
                 well.fluid,
-                initial_temperature_state.cur_state,
-                initial_pressure_state.cur_state,
+                temperature,
+                pressure,
                 well.rock_field_props.base_hydrodynamics.is_permeable.log_vals,
                 well.grid2D_rocks->volumes());
 
@@ -232,7 +222,7 @@ namespace GPN
                 fluid_field.face_permeability,
                 well.grid2D_rocks,
                 std::move(capacity),
-                initial_pressure_state,
+                pressure,
                 bc, well.history->start_time)};
 
             return solver_ptr;

@@ -233,7 +233,10 @@ TEST_CASE("GasFlow_test")
             grid2D_rocks, well, history, gas)};
         GasRatesFactory_t &rates_factory{*ptr_rates_factory};
         // initial condition
-        const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
+        const auto initial_temperature_ptr{
+            std::make_shared<EqSolver::State::State2D>(
+                GPN::ICFactory(start_time, grid2D, *geotherma))};
+        const auto initial_state{*initial_temperature_ptr};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -276,10 +279,10 @@ TEST_CASE("GasFlow_test")
                     // const auto &P_prev{pressure_field.current_pressure().values()};
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
                     const auto &overall_pressure{ptr_pressure_field->current_pressure()};
+                    const auto &overall_temperature{initial_state.cur_state};
+                    pressure_field.set_temperature_field(initial_temperature_ptr->cur_state);
                     rates_factory.set_flow_field(cur_time, step,
-                                                 static_cast<
-                                                     GPN::EqSolver::State::State2D::State_Container>(
-                                                     initial_state),
+                                                 overall_temperature,
                                                  overall_pressure);
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
@@ -544,9 +547,9 @@ TEST_CASE("GasFlow_test")
                                 for (auto col{1ll}; col < left_margin; ++col)
                                 {
                                     // temperature at the face boundary
-                                    const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
+                                    const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll)) / 2};
                                     // pressure at the face boundary
-                                    const auto pres{(P(row, col) + P(row, col - 1ll))/2};
+                                    const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                     const auto C{gas.specific_heat_capacity(temp, pres)};
                                     CHECK(mass_flux2(row, col) == wfp(row));
                                     CHECK(flux2(row, col) == C * wfp(row));
@@ -555,9 +558,9 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto col{left_margin};
                                 // temperature at the face boundary
-                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll)) / 2};
                                 // pressure at the face boundary
-                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                 // K = rho/mu
                                 const auto K{gas.K(temp, pres)};
                                 const auto r{grid_r.mesh_nodes(col)};
@@ -579,9 +582,9 @@ TEST_CASE("GasFlow_test")
                             for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
                             {
                                 // temperature at the face boundary
-                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll)) / 2};
                                 // pressure at the face boundary
-                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
 
                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
                                 const auto r_next{grid_r.mesh_nodes(col)};
@@ -611,9 +614,9 @@ TEST_CASE("GasFlow_test")
                             for (auto col{1ll}; col < left_margin; ++col)
                             {
                                 // temperature at the face boundary
-                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll))/2};
+                                const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll)) / 2};
                                 // pressure at the face boundary
-                                const auto pres{(P(row, col) + P(row, col - 1ll))/2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 // this comes from cross flow data
@@ -838,45 +841,45 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks)};
 
-        using CompressibleGasField_t =
-            decltype(GasHydrodynamic::CompressibleGasField{
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
+    //     using CompressibleGasField_t =
+    //         decltype(GasHydrodynamic::CompressibleGasField{
+    //             start_time,
+    //             gas,
+    //             rock_field_props,
+    //             *well,
+    //             history,
+    //             grid2D_rocks});
 
-        auto ptr_pressure_field{
-            make_shared<CompressibleGasField_t>(
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
-        auto &pressure_field{*ptr_pressure_field};
+    //     auto ptr_pressure_field{
+    //         make_shared<CompressibleGasField_t>(
+    //             start_time,
+    //             gas,
+    //             rock_field_props,
+    //             *well,
+    //             history,
+    //             grid2D_rocks)};
+    //     auto &pressure_field{*ptr_pressure_field};
 
-        // rates field factory
-        using GasRatesFactory_t =
-            decltype(GasFaceProperties::CompressibleGasRatesFactory{
-                ptr_pressure_field,
-                grid2D_rocks, well, history, gas});
-        auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, gas)};
-        GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-        // initial condition
-        const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
-        // boundary conditions
-        const GPN::Heat::HeatBC bc{
-            grid2D,
-            std::make_shared<GPN::FunctorBC<
-                History,
-                CompressibleGasField_t,
-                GasRatesFactory_t>>(
-                history, ptr_rates_factory, *geotherma, grid2D),
-            ptr_rates_factory};
+    //     // rates field factory
+    //     using GasRatesFactory_t =
+    //         decltype(GasFaceProperties::CompressibleGasRatesFactory{
+    //             ptr_pressure_field,
+    //             grid2D_rocks, well, history, gas});
+    //     auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
+    //         ptr_pressure_field,
+    //         grid2D_rocks, well, history, gas)};
+    //     GasRatesFactory_t &rates_factory{*ptr_rates_factory};
+    //     // initial condition
+    //     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
+    //     // boundary conditions
+    //     const GPN::Heat::HeatBC bc{
+    //         grid2D,
+    //         std::make_shared<GPN::FunctorBC<
+    //             History,
+    //             CompressibleGasField_t,
+    //             GasRatesFactory_t>>(
+    //             history, ptr_rates_factory, *geotherma, grid2D),
+    //         ptr_rates_factory};
     }
 #pragma endregion
 }

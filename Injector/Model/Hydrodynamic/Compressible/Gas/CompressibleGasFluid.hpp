@@ -21,6 +21,15 @@ namespace GPN
     {
     //    using Temperature_t = EqSolver::State::State2D;
 
+        template <typename Well_t>
+        const static auto make_initial_pressure_state(const Well_t &well)
+        {
+            return EqSolver::Problem::ICFactory(
+                well.history->start_time,
+                well.grid2D_rocks,
+                well.rock_field_props.base_hydrodynamics.ext_pressure);
+        }
+
         template <
             typename Grid2D_t, typename Fluid_t,
             typename Well_t, typename History_t>
@@ -59,11 +68,19 @@ namespace GPN
                   face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability}, 
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
-                  grid2D_rocks{grid2D_rocks}
+                  grid2D_rocks{grid2D_rocks},
+                  current_rock_pressure{make_initial_pressure_state(well).cur_state}
+            {
+            }
+
+            void set_temperature_field(const auto &temperature)
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
-                        CompressibleGasSolverFactory::create_solver_ptr(well, *this)
-                );
+                    CompressibleGasSolverFactory::create_solver_ptr(
+                        well, *this, 
+                        temperature, 
+                        get_rock_pressure()));
+                    
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
                 //         start_time, history,
@@ -81,6 +98,8 @@ namespace GPN
                 const Functor2_t &&sandface_pressure)
             {
                 solver->advance(time_step);
+                const_cast<GridNodeValues2D&>(current_rock_pressure) = 
+                    get_solver()->get_state().cur_state;
                 const GridNodeValues2D &rock_P{get_rock_pressure()};
                 GridNodeValues2D out{GridNodeValues2D::Zero(first_size, second_size)};
                 // set pressure in reservoir as a solution of respective problem
@@ -108,7 +127,7 @@ namespace GPN
             // }
             const auto &get_rock_pressure() const
             {
-                return get_solver()->get_state().cur_state;
+                return current_rock_pressure;
             }
 
             const auto get_solver() const
@@ -124,6 +143,8 @@ namespace GPN
                 solver;
             const ptrdiff_t first_size, second_size;
             const cptr<Grid2D_t> grid2D_rocks;
+
+            const GridNodeValues2D current_rock_pressure;
         };
     } // Hydrodynamic
 } // GPN
