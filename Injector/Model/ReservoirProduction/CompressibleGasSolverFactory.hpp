@@ -31,9 +31,10 @@ namespace GPN
             /// @brief
             /// @param porosity porosity of every cell, 2D ArrayXX
             /// @param gas concrete fluid that flows in layers and well
-            /// @param temperature of every grid cell, 2D ArrayXX
+            /// @param temperature temperature of every grid cell, 2D ArrayXX, outside the sandface
+            /// @param init_P pressure of every grid cell, 2D ArrayXX, outside the sandface
             /// @param is_permeable log-vector indicator of permeable layers
-            /// @param volumes of grid cells, 2D ArrayXX
+            /// @param volumes volumes of grid cells, 2D ArrayXX
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
