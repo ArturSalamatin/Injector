@@ -48,19 +48,23 @@ namespace GPN
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
-                const auto &temperature,
-                const auto &init_P,
+                auto &&temperature,
+                auto &&init_P,
                 const auto &is_permeable,
                 const auto &volumes)
                 : porosity{porosity.array() * volumes.array()},
                   gas{gas},
-                  T{temperature},
-                  init_P{init_P},
+                  T{std::move(temperature)},
+                  init_P{std::move(init_P)},
                   is_permeable{is_permeable}
             {
-                assert(porosity.rows() == is_permeable.rows());
                 assert(porosity.rows() == volumes.rows());
                 assert(porosity.cols() == volumes.cols());
+                assert(is_permeable.rows() == volumes.rows());
+                assert(T.rows() == volumes.rows());
+                assert(T.cols() == volumes.cols());
+                assert(init_P.rows() == volumes.rows());
+                assert(init_P.cols() == volumes.cols());
                 for (auto row{0ll}; row < porosity.rows(); ++row)
                 {
                     if (is_permeable(row) == 0.0)
@@ -86,6 +90,8 @@ namespace GPN
             /// for the given fields of T and P
             auto init_capacity() const
             {
+                assert(T.rows() == init_P.rows());
+                assert(T.cols() == init_P.cols());
                 return operator()(init_P);
             }
 
@@ -93,6 +99,8 @@ namespace GPN
             /// for the given fields of T and P
             auto D_DP(const auto &P) const
             {
+                assert(T.rows() == P.rows());
+                assert(T.cols() == P.cols());
                 return ((porosity.array() * gas.density.D_DP(T, P)).colwise() + (1.0 - is_permeable)).eval();
             }
 
@@ -101,9 +109,9 @@ namespace GPN
             const GridNodeValues2D porosity;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const GridNodeValues2D &T;
+            const GridNodeValues2D T;
             // pressure field to the start of integration step
-            const GridNodeValues2D &init_P;
+            const GridNodeValues2D init_P;
             const LogValuesContainer &is_permeable;
             const Gas_t &gas;
         };
