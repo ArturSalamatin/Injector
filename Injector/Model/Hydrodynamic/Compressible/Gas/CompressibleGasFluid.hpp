@@ -37,7 +37,7 @@ namespace GPN
             using Solver_t =
                 typename Well_t:: template solver_type<
                     Grid2D_t,
-                    Properties::Porosity<Grid2D_t>,
+                    CompressibleGasSolverFactory::Capacity<Fluid_t>,
                     hydro_bc_type>;
 
             CompressibleGasField(
@@ -118,7 +118,8 @@ namespace GPN
             const FaceProperties::Permeability<Grid2D_t> face_permeability;
 
         private:
-            std::unique_ptr<GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;
+            std::unique_ptr<
+                GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;
             const ptrdiff_t first_size, second_size;
             const cptr<Grid2D_t> grid2D_rocks;
         };

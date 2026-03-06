@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <vector>
+#include <iostream>
 
 #include <Injector/Grids/Defines.h>
 
@@ -33,48 +34,80 @@ namespace GPN
                 well.rock_field_props.base_hydrodynamics.ext_pressure);
         }
 
+    public:
         template <
-            typename Grid2D_rocks_t,
-            typename Gas_t,
-            typename Temperature_t>
+            typename Gas_t>
         struct Capacity
         {
+            /// @brief
+            /// @param porosity porosity of every cell, 2D ArrayXX
+            /// @param gas concrete fluid that flows in layers and well
+            /// @param temperature of every grid cell, 2D ArrayXX
+            /// @param is_permeable log-vector indicator of permeable layers
+            /// @param volumes of grid cells, 2D ArrayXX
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
-                const Temperature_t &temperature,
-                const auto &s_permeable)
-                : porosity{porosity.values()},
+                const auto &temperature,
+                const auto &init_P,
+                const auto &is_permeable,
+                const auto &volumes)
+                : porosity{porosity.array() * volumes.array()},
                   gas{gas},
                   T{temperature},
-                  is_permeable{is_permeable.log_vals}
+                  init_P{init_P},
+                  is_permeable{is_permeable}
             {
-                assert(T.rows() == is_permeable.rows());
                 assert(porosity.rows() == is_permeable.rows());
-                assert(porosity.cols() == is_permeable.rows());
+                assert(porosity.rows() == volumes.rows());
+                assert(porosity.cols() == volumes.cols());
+                for (auto row{0ll}; row < porosity.rows(); ++row)
+                {
+                    if (is_permeable(row) == 0.0)
+                    {
+                        for (auto col{0ll}; col < porosity.cols(); ++col)
+                            assert(porosity(row, col) == 0.0);
+                    }
+                }
             }
 
-            /// @brief generates the product porosity*density
+            // only move ctor is allowed to avoid copying of 2D arrays
+            Capacity(Capacity &&) noexcept = default;
+            Capacity(const Capacity &) = delete;
+
+            /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            auto capacity(const auto &P) const
+            const auto operator()(const auto &P) const
             {
-                return ((porosity.values() * gas.density(T, P).array()).colwise() + (1.0-is_permeable)).eval();
+                return ((porosity.array() * gas.density(T, P)).colwise() + (1.0 - is_permeable)).eval();
             }
 
-            /// @brief generates the product porosity*density
+            /// @brief generates the product volume*porosity*rho
+            /// for the given fields of T and P
+            auto init_capacity() const
+            {
+                return operator()(init_P);
+            }
+
+            /// @brief generates the product volume*porosity*D_rho/D_P
             /// for the given fields of T and P
             auto D_DP(const auto &P) const
             {
-                return ((porosity.values() * gas.density.D_DP(T, P).array()).colwise() + (1.0-is_permeable)).eval();
+                return ((porosity.array() * gas.density.D_DP(T, P)).colwise() + (1.0 - is_permeable)).eval();
             }
 
-            const GridNodeValues2D &porosity;
+            // calculated in ctor,
+            // takes volumes into account
+            const GridNodeValues2D porosity;
+            // the stationary temperature field,
+            // initial temperature - to the start of integration step
+            const GridNodeValues2D &T;
+            // pressure field to the start of integration step
+            const GridNodeValues2D &init_P;
             const LogValuesContainer &is_permeable;
             const Gas_t &gas;
-            const Temperature_t &T;
         };
 
-    public:
         // template <
         //     typename History_t,
         //     typename Fluid_t,
@@ -138,7 +171,6 @@ namespace GPN
         //     const auto ptr_rates_factory{std::make_shared<EqSolver::EmptyConvectionField>()};
         //     const Properties::MediumCompressibility corrected_compressibility{make_corrected_compressibility(well)};
 
-            
         //     auto solver_ptr{std::make_shared<Solver_t>(
         //         fluid_field.face_mobility,
         //         well.grid2D_rocks,
@@ -174,19 +206,26 @@ namespace GPN
 
             using Solver_t =
                 EqSolver::IterativeSolvers::SimpleIterationSolver<
-                    Grid2D_t, Properties::Porosity<Grid2D_t>, hydro_bc_type>;
+                    Grid2D_t, Capacity<Fluid_t>, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
-            const auto& is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
-            const auto initial_state{make_initial_state(well)};
-            const auto capacity{Utils::Utils::make_corrected_capacity_term(
-                is_permeable, well.grid2D_rocks)};
+            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
+            const auto initial_pressure_state{make_initial_state(well)};
+            const auto initial_temperature_state{initial_pressure_state};
+
+            Capacity capacity(
+                well.rock_field_props.porosity.values(),
+                well.fluid,
+                initial_temperature_state.cur_state,
+                initial_pressure_state.cur_state,
+                well.rock_field_props.base_hydrodynamics.is_permeable.log_vals,
+                well.grid2D_rocks->volumes());
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 fluid_field.face_permeability,
                 well.grid2D_rocks,
-                capacity,
-                initial_state,
+                std::move(capacity),
+                initial_pressure_state,
                 bc, well.history->start_time)};
 
             return solver_ptr;
@@ -194,7 +233,7 @@ namespace GPN
             // return Solver_t{
             //     fluid_field.face_mobility,
             //     well.grid2D_rocks,
-            //     porosity,
+            //     capacity,
             //     ptr_rates_factory, initial_state,
             //     bc, well.history->start_time};
         }

@@ -5,6 +5,7 @@
 #include <tuple>
 #include <cassert>
 #include <type_traits>
+#include <iostream>
 
 #include <Eigen/Dense>
 #include <Eigen/Core>
@@ -14,10 +15,59 @@
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids1D.hpp>
 
-#include <Injector/Solver/CapacityTerm.hpp>
+// #include <Injector/Solver/CapacityTerm.hpp>
 #include <Injector/Solver/SplittingMethod/SplitX.hpp>
 #include <Injector/Solver/SplittingMethod/SplitY.hpp>
 #include <Injector/Solver/EquationView.hpp>
+
+namespace GPN
+{
+    namespace EqSolver
+    {
+        /// @brief A factor that multiplies the time derivative numerical approximation.
+        /// It takes into account the capacity factor in the differential equation,
+        /// the capacity member of the class,
+        /// as well as the cell volumes in the finite volume approximation.
+        /// Later the user of the class calls the divide_by_time_step method to
+        /// divide the factor by dt for the particular time step of integration.
+        template <typename Capacity_t>
+        struct NonlinearTemporalTerm
+        {
+            using Field_t = Eigen::ArrayXX<RealType>;
+
+            template <typename Capacity_t>
+            NonlinearTemporalTerm(
+                Capacity_t &&factor)
+                : factor{std::move(factor)}
+            {
+                // factor is move-constructed,
+                // so, keep this assignment in ctor body
+                const_cast<Field_t &>(init_capacity) =
+                    factor.init_capacity();
+            }
+
+            auto Divide(const RealType dt, const auto &field) const
+            {
+                assert(dt > 0.0);
+                return (static_cast<RealType>(1.0) / dt) * field;
+            }
+
+            void divide_by_time_step(const RealType dt, const Field_t& guess_P)
+            {
+                const_cast<Field_t &>(init_capacity_by_dt) = Divide(dt, init_capacity);
+                const_cast<Field_t &>(cur_guess_by_dt) = Divide(dt, factor(guess_P));
+                const_cast<Field_t &>(cur_D_guess_DP_by_dt) = Divide(dt, factor.D_DP(guess_P));
+            }
+
+            const Capacity_t factor;
+            const Field_t init_capacity;
+            const Field_t 
+                init_capacity_by_dt, 
+                cur_guess_by_dt, 
+                cur_D_guess_DP_by_dt;
+        };
+    } // EqSolver
+} // GPN
 
 namespace GPN
 {
@@ -33,7 +83,7 @@ namespace GPN
             {
                 using SpMatrix = SplittingMethod::SpMatrix;
                 using RHS_t = Eigen::VectorX<RealType>;
-                
+
                 Eigen::SparseMatrix<RealType> A;
                 RHS_t rhs;
 
@@ -51,13 +101,13 @@ namespace GPN
                 SimpleIterationSolver(
                     const LaplaceFactor_t &laplace_factor,
                     const cptr<Grid2D_t> grid,
-                    const Capacity_t &time_factor,
+                    Capacity_t &&time_factor,
                     const State::State2D &initial_state,
                     const BC_t &bc,
-                    const RealType initial_moment)
+                    const RealType initial_moment = 0.0)
                     : splitX{laplace_factor, grid},
                       splitY{laplace_factor, grid},
-                      time_factor{time_factor, *grid},
+                      time_factor{std::move(time_factor)},
                       grid{grid},
                       first_coord_size{grid->first_coord().mesh_size()},
                       second_coord_size{grid->second_coord().mesh_size()},
@@ -79,20 +129,47 @@ namespace GPN
                     states.emplace_back(state);
                 }
 
-                void advance(const RealType tau)
+                auto iterate_once(const auto &guess)
                 {
-                    assert(tau > 0.0);
-
-                    // divide capacity temporal factor by dt
-                    time_factor.divide_by_time_step(tau);
-                    // update types of boundary conditions
-                    bc.set_bc_type(cur_time + tau);
-
                     assemble_matrix();
                     assemble_RHS();
                     applyBC();
 
-                    state.cur_state = solve_linear_problem();
+                    rhs -= A * guess.reshaped(A_size, 1ll).matrix();
+
+                    return solve_linear_problem();
+                }
+
+                void advance(const RealType tau)
+                {
+                    assert(tau > 0.0);
+                    // update types of boundary conditions
+                    bc.set_bc_type(cur_time + tau);
+
+                    // 2D view
+                    auto guess{state.cur_state};
+
+                    // iterate within a time step
+                    bool is_converged{false};
+                    ptrdiff_t s{0ll};
+                    while ((is_converged == false) && (s < 5))
+                    { // 2D view
+                        // set capacity value and its derivative
+                        // for the current guess.
+                        // divide capacity factors by dt
+                        time_factor.divide_by_time_step(tau, guess);
+                        const auto delta{iterate_once(guess)};
+                        // accumulate guess by adding the delta
+                        guess += delta;
+                        // is converged?
+                        is_converged = delta.abs().maxCoeff() < 1e-10;
+                        ++s;
+
+                        std::cout << "s: " << s << ", mas_delta: " << delta.abs().maxCoeff() << std::endl;
+                    }
+
+                    // save the last guess
+                    state.cur_state = guess;
 
                     cur_time += tau;
                 }
@@ -102,10 +179,6 @@ namespace GPN
                     // total nmbr of cells outside the sandface
                     assert(A_size == grid->mesh_size());
 
-                    // vector for the sparse matrix coefficients
-                    TripletContainer tripletList;
-                    tripletList.reserve(6ll * A_size);
-
                     // assume that the total nmbr of unknows
                     // is just a scalar value per mesh cell.
                     // TODO: add unknows for the well BCs
@@ -113,14 +186,17 @@ namespace GPN
                         // ctor for matrix
                         A_size,
                         A_size};
-
                     // nmbr of nonzeros in A is less than 5 diagonals
                     // for pure diffusional equation
                     A.reserve(A_size * 5ll);
 
+                    // vector for the sparse matrix coefficients
+                    TripletContainer tripletList;
+                    tripletList.reserve(6ll * A_size);
+
                     // tau_factor = capacity/tau multiplies Delta_u at different time moments,
                     // i.e., t and t+tau
-                    const auto &tau_factor{time_factor.capacity_by_dt};
+                    const auto &tau_factor{time_factor.init_capacity_by_dt};
                     assert(A_size == tau_factor.size());
 
                     // put the capacity term into the tripletList
@@ -132,6 +208,9 @@ namespace GPN
                             tripletList.emplace_back(l, l, tau_factor(row, col));
                         }
                     }
+
+                    std::cout << "tau_factor:\n"
+                              << tau_factor << std::endl;
 
                     // put terms due to derivatives in x-direction
                     // for every y
@@ -163,11 +242,14 @@ namespace GPN
                         }));
 
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
+
+                    std::cout << "A:\n"
+                              << Eigen::MatrixXd{A} << std::endl;
                 }
 
                 void assemble_RHS()
                 {
-                    rhs = (state.cur_state.array() * time_factor.capacity_by_dt.array())
+                    rhs = (time_factor.init_capacity_by_dt.array())
                               .reshaped(A_size, 1ll)
                               .matrix();
 
@@ -291,7 +373,7 @@ namespace GPN
                 const ptrdiff_t A_size;
                 BC_t bc;
                 // updated on every time step
-                TemporalTerm time_factor;
+                NonlinearTemporalTerm<Capacity_t> time_factor;
                 double cur_time;
                 // required to keep grid in memory ////
                 const cptr<Grid2D_t> grid; //////////////
@@ -321,7 +403,7 @@ namespace GPN
                         {
                             return !std::isnan(v) && !std::isinf(v);
                         }));
-                        
+
                     return out.array().reshaped(first_coord_size, second_coord_size);
                 }
 
