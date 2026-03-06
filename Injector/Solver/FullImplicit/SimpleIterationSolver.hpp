@@ -183,36 +183,37 @@ namespace GPN
 
                 void assemble_matrix()
                 {
+                    const auto &is_permeable{time_factor.factor.is_permeable};
                     // total nmbr of cells outside the sandface
                     assert(A_size == grid->mesh_size());
-
-                    // assume that the total nmbr of unknows
-                    // is just a scalar value per mesh cell.
-                    // TODO: add unknows for the well BCs
-                    A = Eigen::SparseMatrix<RealType>{
-                        // ctor for matrix
-                        A_size,
-                        A_size};
-                    // nmbr of nonzeros in A is less than 5 diagonals
-                    // for pure diffusional equation
-                    A.reserve(A_size * 5ll);
 
                     // vector for the sparse matrix coefficients
                     TripletContainer tripletList;
                     tripletList.reserve(6ll * A_size);
 
-                    // tau_factor = capacity/tau multiplies Delta_u at different time moments,
+                    // tau_factor = DcapacityDp/tau multiplies Delta_u at different time moments,
                     // i.e., t and t+tau
-                    const auto &tau_factor{time_factor.init_capacity_by_dt};
+                    const auto &tau_factor{time_factor.cur_D_guess_DP_by_dt};
                     assert(A_size == tau_factor.size());
 
                     // put the capacity term into the tripletList
                     for (auto row{0ll}; row < tau_factor.rows(); ++row)
                     {
-                        for (auto col{0ll}; col < tau_factor.cols(); ++col)
+                        if (is_permeable(row) == 1.0)
                         {
-                            const ptrdiff_t l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l, tau_factor(row, col));
+                            for (auto col{0ll}; col < tau_factor.cols(); ++col)
+                            {
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, tau_factor(row, col));
+                            }
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < tau_factor.cols(); ++col)
+                            {
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, 1.0);
+                            }
                         }
                     }
 
@@ -221,7 +222,7 @@ namespace GPN
 
                     // put terms due to derivatives in x-direction
                     // for every y
-                    assemble_y(tripletList);
+                    // assemble_y(tripletList);
                     // put terms due to derivatives in y-direction
                     // for every x
                     assemble_x(tripletList);
@@ -248,6 +249,17 @@ namespace GPN
                             return (v.col() < this->A_size) && (v.col() >= 0ll);
                         }));
 
+                    // assume that the total nmbr of unknows
+                    // is just a scalar value per mesh cell.
+                    // TODO: add unknows for the well BCs
+                    A = Eigen::SparseMatrix<RealType>{
+                        // ctor for matrix
+                        A_size,
+                        A_size};
+                    // nmbr of nonzeros in A is less than 5 diagonals
+                    // for pure diffusional equation
+                    A.reserve(A_size * 5ll);
+
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
 
                     std::cout << "A:\n"
@@ -256,9 +268,9 @@ namespace GPN
 
                 void assemble_RHS()
                 {
-                    rhs = (time_factor.init_capacity_by_dt.array())
-                              .reshaped(A_size, 1ll)
-                              .matrix();
+                    rhs = -(time_factor.init_capacity_by_dt.array())
+                               .reshaped(A_size, 1ll)
+                               .matrix();
 
                     assert(std::all_of(
                         rhs.cbegin(),
@@ -267,6 +279,19 @@ namespace GPN
                         {
                             return !std::isnan(v) && !std::isinf(v);
                         }));
+
+                    const auto &is_permeable{time_factor.factor.is_permeable};
+                    for (auto row{0ll}; row < is_permeable.rows(); ++row)
+                    {
+                        if (is_permeable(row) == 0.0)
+                        {
+                            for (auto col{0ll}; col < second_coord_size; ++col)
+                            {
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                rhs(l) = 0.0;
+                            }
+                        }
+                    }
                 }
 
                 struct Solution
@@ -300,39 +325,46 @@ namespace GPN
             protected:
                 void assemble_x(auto &tripletList)
                 {
+                    const auto &is_permeable{time_factor.factor.is_permeable};
                     //  Take every line for a fixed x node.
                     //  It is a row of 2D grid representation
                     for (auto row{0ll}; row < first_coord_size; ++row)
                     {
-                        // copy Laplace term in y-direction for a fixed x
-                        const SpMatrix &A{splitX.LaplaceTerm(row)};
-
-                        // upper diagonal
-                        for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
+                        if (is_permeable(row) == 1.0)
                         {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l + first_coord_size,
-                                                     A.coeff(col, col + 1ll));
+                            // copy Laplace term in y-direction for a fixed x
+                            const SpMatrix &A{splitX.LaplaceTerm(row)};
+
+                            // upper diagonal
+                            for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
+                            {
+                                const auto l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l + first_coord_size,
+                                                         A.coeff(col, col + 1ll));
+                            }
+
+                            // main diagonal
+                            const auto diag{(A.diagonal()).eval()};
+                            assert(diag.size() == second_coord_size);
+
+                            for (auto col{0ll}; col < second_coord_size; ++col)
+                            {
+                                const auto l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, diag(col));
+                            }
+
+                            // lower diagonal
+                            for (auto col{1ll}; col < second_coord_size; ++col)
+                            {
+                                const auto l{grid->to_linear(row, col)};
+                                assert(l >= first_coord_size);
+                                tripletList.emplace_back(
+                                    l, l - first_coord_size,
+                                    A.coeff(col, col - 1ll));
+                            }
                         }
-
-                        // main diagonal
-                        const auto diag{(A.diagonal()).eval()};
-                        assert(diag.size() == second_coord_size);
-
-                        for (auto col{0ll}; col < second_coord_size; ++col)
+                        else
                         {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l, diag(col));
-                        }
-
-                        // lower diagonal
-                        for (auto col{1ll}; col < second_coord_size; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            assert(l >= first_coord_size);
-                            tripletList.emplace_back(
-                                l, l - first_coord_size,
-                                A.coeff(col, col - 1ll));
                         }
                     }
                 }
