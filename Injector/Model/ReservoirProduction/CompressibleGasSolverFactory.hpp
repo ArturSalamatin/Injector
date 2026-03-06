@@ -91,7 +91,7 @@ namespace GPN
             {
                 assert(T.rows() == P.rows());
                 assert(T.cols() == P.cols());
-                return ((porosity.array() * gas.density.D_DP(T, P)).colwise() + (1.0 - is_permeable)).eval();
+                return (porosity.array() * gas.density.D_DP(T, P)).eval();
             }
 
             // calculated in ctor,
