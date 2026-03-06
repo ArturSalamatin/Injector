@@ -52,18 +52,21 @@ namespace GPN
                 return (static_cast<RealType>(1.0) / dt) * field;
             }
 
-            void divide_by_time_step(const RealType dt, const Field_t& guess_P)
+            void start_divide_by_time_step(const RealType dt)
             {
                 const_cast<Field_t &>(init_capacity_by_dt) = Divide(dt, init_capacity);
+            }
+            void iterative_divide_by_time_step(const RealType dt, const Field_t &guess_P)
+            {
                 const_cast<Field_t &>(cur_guess_by_dt) = Divide(dt, factor(guess_P));
                 const_cast<Field_t &>(cur_D_guess_DP_by_dt) = Divide(dt, factor.D_DP(guess_P));
             }
 
             const Capacity_t factor;
             const Field_t init_capacity;
-            const Field_t 
-                init_capacity_by_dt, 
-                cur_guess_by_dt, 
+            const Field_t
+                init_capacity_by_dt,
+                cur_guess_by_dt,
                 cur_D_guess_DP_by_dt;
         };
     } // EqSolver
@@ -143,6 +146,10 @@ namespace GPN
                 void advance(const RealType tau)
                 {
                     assert(tau > 0.0);
+                    // set capacity value and its derivative
+                    // for the current guess.
+                    // divide capacity factors by dt
+                    time_factor.start_divide_by_time_step(tau);
                     // update types of boundary conditions
                     bc.set_bc_type(cur_time + tau);
 
@@ -157,7 +164,7 @@ namespace GPN
                         // set capacity value and its derivative
                         // for the current guess.
                         // divide capacity factors by dt
-                        time_factor.divide_by_time_step(tau, guess);
+                        time_factor.iterative_divide_by_time_step(tau, guess);
                         const auto delta{iterate_once(guess)};
                         // accumulate guess by adding the delta
                         guess += delta;
