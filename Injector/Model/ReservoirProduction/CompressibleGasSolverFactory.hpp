@@ -39,13 +39,13 @@ namespace GPN
                 const auto &porosity,
                 const Gas_t &gas,
                 cMapGridNodeValues2D &&temperature,
-                auto &&init_P,
+                const cMapGridNodeValues2D &init_P,
                 const auto &is_permeable,
                 const auto &volumes)
                 : porosity{porosity.array() * volumes.array()},
                   gas{gas},
                   T{std::move(temperature)},
-                  init_P{std::move(init_P)},
+                  init_P{init_P},
                   is_permeable{is_permeable}
             {
                 assert(porosity.rows() == volumes.rows());
@@ -101,7 +101,7 @@ namespace GPN
             // initial temperature - to the start of integration step
             const cMapGridNodeValues2D T;
             // pressure field to the start of integration step
-            const GridNodeValues2D init_P;
+            const cMapGridNodeValues2D &init_P;
             const LogValuesContainer &is_permeable;
             const Gas_t &gas;
         };
@@ -197,12 +197,13 @@ namespace GPN
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
             const FluidField_t &fluid_field,
             const auto &temperature,
-            const auto &pressure)
+            const cMapGridNodeValues2D &pressure)
         {
             using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
 
             using hydro_bc_type = typename Well_t::hydro_bc_type;
+            using InitState_t = cMapGridNodeValues2D;
 
             using Solver_t =
                 EqSolver::IterativeSolvers::SimpleIterationSolver<

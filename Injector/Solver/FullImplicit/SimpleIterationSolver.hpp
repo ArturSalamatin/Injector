@@ -105,7 +105,7 @@ namespace GPN
                     const LaplaceFactor_t &laplace_factor,
                     const cptr<Grid2D_t> grid,
                     Capacity_t &&time_factor,
-                    const State::State2D &initial_state,
+                    const auto &initial_state,
                     const BC_t &bc,
                     const RealType initial_moment = 0.0)
                     : splitX{laplace_factor, grid},
@@ -114,7 +114,7 @@ namespace GPN
                       grid{grid},
                       first_coord_size{grid->first_coord().mesh_size()},
                       second_coord_size{grid->second_coord().mesh_size()},
-                      state{initial_state}, // init with initial condition
+                      state{State::State2D{initial_state}}, // init with initial condition
                       bc{bc},
                       states(),
                       time_moments(),
