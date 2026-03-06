@@ -55,9 +55,10 @@ namespace GPN
             };
 
             template <typename Grid2D_t>
-            using RocksProps = GasProperties::Rocks::GasRocksProps<Grid2D_t,
-                                                                   GasLogs::Hydrodynamics::BaseHydrodynamics<
-                                                                       std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
+            using RocksProps = GasProperties::Rocks::GasRocksProps<
+                Grid2D_t,
+                GasLogs::Hydrodynamics::BaseHydrodynamics<
+                    std::decay_t<typename Grid2D_t::Axes1Coordinate_t>>>;
         } // Rocks
     } // GasProperties
 

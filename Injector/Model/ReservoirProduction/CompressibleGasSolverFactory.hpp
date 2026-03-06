@@ -38,13 +38,13 @@ namespace GPN
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
-                cMapGridNodeValues2D &&temperature,
+                const cMapGridNodeValues2D &temperature,
                 const cMapGridNodeValues2D &init_P,
                 const auto &is_permeable,
                 const auto &volumes)
                 : porosity{porosity.array() * volumes.array()},
                   gas{gas},
-                  T{std::move(temperature)},
+                  T{temperature},
                   init_P{init_P},
                   is_permeable{is_permeable}
             {
@@ -99,11 +99,99 @@ namespace GPN
             const GridNodeValues2D porosity;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const cMapGridNodeValues2D T;
+            const cMapGridNodeValues2D &T;
             // pressure field to the start of integration step
             const cMapGridNodeValues2D &init_P;
             const LogValuesContainer &is_permeable;
             const Gas_t &gas;
+        };
+
+        template <typename Gas_t>
+        struct Diffusion
+        {
+            Diffusion(
+                const auto &face_permeability,
+                const Gas_t &gas,
+                const cMapGridNodeValues2D &temperature,
+                const cMapGridNodeValues2D &init_P,
+                const auto &is_permeable,
+                const auto &face_area)
+                : face_permeability{face_permeability.array() * face_area.array()},
+                  gas{gas},
+                  face_T{face_value(temperature)},
+                  face_init_P{face_value(init_P)}
+            {
+                assert(face_permeability.rows() == face_area.rows());
+                assert(face_permeability.cols() == face_area.cols());
+                assert(is_permeable.rows() == face_area.rows());
+                assert(face_T.rows() == face_area.rows());
+                assert(face_T.cols() == face_area.cols());
+                assert(face_init_P.rows() == face_area.rows());
+                assert(face_init_P.cols() == face_area.cols());
+                assert(is_permeable.rows() == face_area.rows());
+                for (auto row{0ll}; row < face_permeability.rows(); ++row)
+                {
+                    if (is_permeable(row) == 0.0)
+                    {
+                        for (auto col{0ll}; col < face_permeability.cols(); ++col)
+                            assert(face_permeability(row, col) == 0.0);
+                    }
+                }
+            }
+            
+            // only move ctor is allowed to avoid copying of 2D arrays
+            Diffusion(Diffusion &&) noexcept = default;
+            Diffusion(const Diffusion &) = delete;
+
+            /// @brief generates the product volume*porosity*rho
+            /// for the given fields of T and P
+            const auto operator()(const auto &P) const
+            {
+                return init_diffusion_impl(face_value(P));
+            }
+
+            /// @brief generates the product volume*porosity*rho
+            /// for the given fields of T and P
+            const auto init_diffusion() const
+            {
+                assert(face_T.rows() == face_init_P.rows());
+                assert(face_T.cols() == face_init_P.cols());
+                return init_diffusion_impl(face_init_P);
+            }
+
+            /// @brief generates the product volume*porosity*D_rho/D_P
+            /// for the given fields of T and P
+            const auto D_DP(const auto &P) const
+            {
+                const auto face_P{face_value(P)};
+                assert(face_T.rows() == face_P.rows());
+                assert(face_T.cols() == face_P.cols());
+                return (face_permeability.array() * gas.K.D_DP(face_T, face_P)).eval();
+            }
+
+            // calculated in ctor,
+            // takes volumes into account
+            const FaceValuesContainer face_permeability;
+            // the stationary temperature field,
+            // initial temperature - to the start of integration step
+            const FaceValuesContainer face_T;
+            // pressure field to the start of integration step
+            const FaceValuesContainer face_init_P;
+            const Gas_t &gas;
+
+            private:
+            static auto face_value(const auto& field)
+            {
+                const ptrdiff_t size{field.cols()-1ll};
+                return ((field.leftCols(size) + field.rightCols(size))/2.0).eval();
+            }
+            
+            const auto init_diffusion_impl(const auto &face_P) const
+            {
+                assert(face_T.rows() == face_P.rows());
+                assert(face_T.cols() == face_P.cols());
+                return (face_permeability.array() * gas.K(face_T, face_P)).eval();
+            }
         };
 
         // template <
@@ -213,11 +301,20 @@ namespace GPN
             const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
             const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
+            const auto mapped_temperature{grid2D_rocks.map(temperature)};
 
             Capacity capacity(
                 well.rock_field_props.porosity.values(),
                 well.fluid,
-                grid2D_rocks.map(temperature),
+                mapped_temperature,
+                pressure,
+                is_permeable,
+                grid2D_rocks.volumes());
+                
+            Diffusion diffusion(
+                fluid_field.face_permeability.face_vals_axes2,
+                well.fluid,
+                mapped_temperature,
                 pressure,
                 is_permeable,
                 grid2D_rocks.volumes());

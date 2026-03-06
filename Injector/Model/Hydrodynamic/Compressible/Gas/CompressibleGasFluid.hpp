@@ -81,8 +81,8 @@ namespace GPN
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
                     CompressibleGasSolverFactory::create_solver_ptr(
-                        well, *this, 
-                        temperature, 
+                        well, *this,
+                        temperature,
                         get_rock_pressure(),
                         cur_time));
                     
