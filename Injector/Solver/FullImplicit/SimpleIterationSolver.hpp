@@ -98,7 +98,7 @@ namespace GPN
                 /// @param convection_factory
                 /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
                 /// @param bc
-                /// @param initial_moment
+                /// @param current_moment time moment at the beginning of the current temporal integration step
                 template <
                     typename LaplaceFactor_t>
                 SimpleIterationSolver(
@@ -107,7 +107,7 @@ namespace GPN
                     Capacity_t &&time_factor,
                     const auto &initial_state,
                     const BC_t &bc,
-                    const RealType initial_moment = 0.0)
+                    const RealType current_moment)
                     : splitX{laplace_factor, grid},
                       splitY{laplace_factor, grid},
                       time_factor{std::move(time_factor)},
@@ -118,7 +118,7 @@ namespace GPN
                       bc{bc},
                       states(),
                       time_moments(),
-                      cur_time{initial_moment},
+                      cur_time{current_moment},
                       A_size{grid->mesh_size()}
                 {
                     time_moments.reserve(10ull);
@@ -172,7 +172,7 @@ namespace GPN
                         is_converged = delta.abs().maxCoeff() < 1e-10;
                         ++s;
 
-                        std::cout << "s: " << s << ", mas_delta: " << delta.abs().maxCoeff() << std::endl;
+                        std::cout << "s: " << s << ", max_delta: " << delta.abs().maxCoeff() << std::endl;
                     }
 
                     // save the last guess

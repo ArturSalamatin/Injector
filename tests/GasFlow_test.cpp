@@ -280,7 +280,7 @@ TEST_CASE("GasFlow_test")
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
                     const auto &overall_pressure{ptr_pressure_field->current_pressure()};
                     const auto &overall_temperature{initial_state.cur_state};
-                    pressure_field.set_temperature_field(initial_temperature_ptr->cur_state);
+                    pressure_field.set_temperature_field(cur_time, initial_temperature_ptr->cur_state);
                     rates_factory.set_flow_field(cur_time, step,
                                                  overall_temperature,
                                                  overall_pressure);

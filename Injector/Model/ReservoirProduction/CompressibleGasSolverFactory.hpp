@@ -197,7 +197,8 @@ namespace GPN
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
             const FluidField_t &fluid_field,
             const auto &temperature,
-            const cMapGridNodeValues2D &pressure)
+            const cMapGridNodeValues2D &pressure,
+            const RealType cur_time)
         {
             using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
                 History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
@@ -211,17 +212,14 @@ namespace GPN
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
-            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
-
-            const auto left_margin{grid2D_rocks.l_margin};
-            cMapGridNodeValues2D mapped_temperature{grid2D_rocks.map(temperature)};
+            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
 
             Capacity capacity(
                 well.rock_field_props.porosity.values(),
                 well.fluid,
                 grid2D_rocks.map(temperature),
                 pressure,
-                well.rock_field_props.base_hydrodynamics.is_permeable.log_vals,
+                is_permeable,
                 grid2D_rocks.volumes());
 
             auto solver_ptr{std::make_shared<Solver_t>(
@@ -229,7 +227,7 @@ namespace GPN
                 well.grid2D_rocks,
                 std::move(capacity),
                 pressure,
-                bc, well.history->start_time)};
+                bc, cur_time)};
 
             return solver_ptr;
 

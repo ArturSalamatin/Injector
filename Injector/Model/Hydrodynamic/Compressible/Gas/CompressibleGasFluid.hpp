@@ -77,13 +77,14 @@ namespace GPN
             /// temporal integration step. So, every property of colelctor must be
             /// recalculated, and the solver is expected to be reinitialized.
             /// @param temperature temperature at the beginning of the temporal integration step
-            void set_temperature_field(const auto &temperature)
+            void set_temperature_field(const RealType cur_time, const auto &temperature)
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
                     CompressibleGasSolverFactory::create_solver_ptr(
                         well, *this, 
                         temperature, 
-                        get_rock_pressure()));
+                        get_rock_pressure(),
+                        cur_time));
                     
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
