@@ -37,7 +37,7 @@ namespace GPN
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
-                auto &&temperature,
+                cMapGridNodeValues2D &&temperature,
                 auto &&init_P,
                 const auto &is_permeable,
                 const auto &volumes)
@@ -98,7 +98,7 @@ namespace GPN
             const GridNodeValues2D porosity;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const GridNodeValues2D T;
+            const cMapGridNodeValues2D T;
             // pressure field to the start of integration step
             const GridNodeValues2D init_P;
             const LogValuesContainer &is_permeable;
@@ -208,15 +208,19 @@ namespace GPN
                     Grid2D_t, Capacity<Fluid_t>, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
+            const auto &grid2D_rocks{*(well.grid2D_rocks)};
             const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
+
+            const auto left_margin{grid2D_rocks.l_margin};
+            cMapGridNodeValues2D mapped_temperature{grid2D_rocks.map(temperature)};
 
             Capacity capacity(
                 well.rock_field_props.porosity.values(),
                 well.fluid,
-                temperature,
+                grid2D_rocks.map(temperature),
                 pressure,
                 well.rock_field_props.base_hydrodynamics.is_permeable.log_vals,
-                well.grid2D_rocks->volumes());
+                grid2D_rocks.volumes());
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 fluid_field.face_permeability,
