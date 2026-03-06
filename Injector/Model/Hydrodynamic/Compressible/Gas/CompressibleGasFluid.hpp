@@ -19,6 +19,8 @@ namespace GPN
 {
     namespace GasHydrodynamic
     {
+    //    using Temperature_t = EqSolver::State::State2D;
+
         template <
             typename Grid2D_t, typename Fluid_t,
             typename Well_t, typename History_t>
@@ -35,7 +37,7 @@ namespace GPN
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
-                typename Well_t:: template solver_type<
+                typename Well_t::template solver_type<
                     Grid2D_t,
                     CompressibleGasSolverFactory::Capacity<Fluid_t>,
                     hydro_bc_type>;
@@ -54,10 +56,9 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
-                  face_permeability{
-                    GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
-                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
+                  face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability}, 
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
+                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
                   grid2D_rocks{grid2D_rocks}
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
@@ -85,7 +86,7 @@ namespace GPN
                 // set pressure in reservoir as a solution of respective problem
                 out.rightCols(second_size - Grid2D_t::l_margin) = rock_P;
                 // get pressure at the sandface
-                out.leftCols(Grid2D_t::l_margin).colwise() = 
+                out.leftCols(Grid2D_t::l_margin).colwise() =
                     sandface_pressure(history_record, rock_P);
 
                 for (auto row{0ll}; row < out.rows(); ++row)
@@ -119,7 +120,8 @@ namespace GPN
 
         private:
             std::unique_ptr<
-                GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;
+                GasHydrodynamic::CompressibleGasSolver<Solver_t>>
+                solver;
             const ptrdiff_t first_size, second_size;
             const cptr<Grid2D_t> grid2D_rocks;
         };

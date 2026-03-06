@@ -35,8 +35,7 @@ namespace GPN
         }
 
     public:
-        template <
-            typename Gas_t>
+        template <typename Gas_t>
         struct Capacity
         {
             /// @brief
