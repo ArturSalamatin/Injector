@@ -268,7 +268,7 @@ namespace GPN
 
                 void assemble_RHS()
                 {
-                    rhs = -(time_factor.init_capacity_by_dt.array())
+                    rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_capacity_by_dt.array())
                                .reshaped(A_size, 1ll)
                                .matrix();
 
