@@ -193,11 +193,11 @@ namespace GPN
             const RealType bilinear_interpolator(const PointTD::T &t, const PointTD::P &p) const
             {
                 const ptrdiff_t t_l_id{
-                    std::min(T.rows() - 1ll,
+                    std::min(T.rows() - 2ll,
                              std::max(0ll,
                                       static_cast<ptrdiff_t>(std::floor((t - T(0ll)) / t_step))))};
                 const ptrdiff_t p_l_id{
-                    std::min(P.rows() - 1ll,
+                    std::min(P.rows() - 2ll,
                              std::max(0ll,
                                       static_cast<ptrdiff_t>(std::floor((p - P(0ll)) / p_step))))};
                 const ptrdiff_t t_r_id{t_l_id + 1ll};
