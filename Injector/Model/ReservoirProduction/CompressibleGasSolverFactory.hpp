@@ -107,9 +107,9 @@ namespace GPN
         };
 
         template <typename Gas_t>
-        struct Diffusion
+        struct Laplace
         {
-            Diffusion(
+            Laplace(
                 const auto &face_permeability,
                 const Gas_t &gas,
                 const cMapGridNodeValues2D &temperature,
@@ -137,8 +137,8 @@ namespace GPN
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
-            Diffusion(Diffusion &&) noexcept = default;
-            Diffusion(const Diffusion &) = delete;
+            Laplace(Laplace &&) noexcept = default;
+            Laplace(const Laplace &) = delete;
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
@@ -295,7 +295,7 @@ namespace GPN
 
             using Solver_t =
                 EqSolver::IterativeSolvers::SimpleIterationSolver<
-                    Grid2D_t, Capacity<Fluid_t>, hydro_bc_type>;
+                    Grid2D_t, Capacity<Fluid_t>, Laplace<Fluid_t>, hydro_bc_type>;
 
             const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
@@ -310,7 +310,7 @@ namespace GPN
                 is_permeable,
                 grid2D_rocks.volumes());
 
-            Diffusion diffusion(
+            Laplace laplace(
                 fluid_field.face_permeability.face_vals_axes2,
                 well.fluid,
                 mapped_temperature,
@@ -318,9 +318,9 @@ namespace GPN
                 is_permeable);
 
             auto solver_ptr{std::make_shared<Solver_t>(
-                fluid_field.face_permeability,
-                well.grid2D_rocks,
                 std::move(capacity),
+                std::move(laplace),
+                well.grid2D_rocks,
                 pressure,
                 bc, cur_time)};
 

@@ -122,10 +122,11 @@ namespace GPN
                 template <
                     typename Grid2D_t,
                     typename Capacity_t,
+                    typename Laplace_t,
                     typename BC_t>
                 using solver_type =
                     EqSolver::IterativeSolvers::SimpleIterationSolver<
-                        Grid2D_t, Capacity_t, BC_t>;
+                        Grid2D_t, Capacity_t, Laplace_t, BC_t>;
 
                 const ptr<const hydro_bc_type> hydro_bc;
 

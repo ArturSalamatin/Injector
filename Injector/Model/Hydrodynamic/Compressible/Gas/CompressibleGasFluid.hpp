@@ -49,6 +49,7 @@ namespace GPN
                 typename Well_t::template solver_type<
                     Grid2D_t,
                     CompressibleGasSolverFactory::Capacity<Fluid_t>,
+                    CompressibleGasSolverFactory::Laplace<Fluid_t>,
                     hydro_bc_type>;
 
             CompressibleGasField(

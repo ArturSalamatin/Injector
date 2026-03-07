@@ -13,8 +13,6 @@ namespace GPN
     {
         namespace SplittingMethod
         {
-            // single sparse matrix
-            using SpMatrix = Eigen::SparseMatrix<RealType>;
             // container of such sparse matricies
             using VectSpMatrix = std::vector<SpMatrix>;
 

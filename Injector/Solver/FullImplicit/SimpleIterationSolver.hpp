@@ -14,10 +14,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids1D.hpp>
-
-// #include <Injector/Solver/CapacityTerm.hpp>
-#include <Injector/Solver/SplittingMethod/SplitX.hpp>
-#include <Injector/Solver/SplittingMethod/SplitY.hpp>
+#include <Injector/Solver/State2D.hpp>
 #include <Injector/Solver/EquationView.hpp>
 
 namespace GPN
@@ -69,6 +66,28 @@ namespace GPN
                 cur_guess_by_dt,
                 cur_D_guess_DP_by_dt;
         };
+
+        template <typename Laplace_t>
+        struct NonlinearLaplaceTerm
+        {
+            using Field_t = Eigen::ArrayXX<RealType>;
+
+            template <typename Laplace_t>
+            NonlinearLaplaceTerm(
+                Laplace_t &&factor)
+                : factor{std::move(factor)}
+            {
+            }
+
+            void set_cur_guess(const Field_t &guess_P)
+            {
+                const_cast<Field_t &>(cur_guess) = factor(guess_P);
+                const_cast<Field_t &>(cur_D_guess_DP) = factor.D_DP(guess_P);
+            }
+
+            const Laplace_t factor;
+            const Field_t cur_guess, cur_D_guess_DP;
+        };
     } // EqSolver
 } // GPN
 
@@ -81,17 +100,16 @@ namespace GPN
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
+                typename Laplace_t,
                 typename BC_t>
             struct SimpleIterationSolver
             {
-                using SpMatrix = SplittingMethod::SpMatrix;
                 using RHS_t = Eigen::VectorX<RealType>;
 
                 Eigen::SparseMatrix<RealType> A;
                 RHS_t rhs;
 
                 /// @brief
-                /// @tparam LaplaceFactor_t
                 /// @param laplace_factor
                 /// @param grid
                 /// @param time_factor
@@ -99,18 +117,15 @@ namespace GPN
                 /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
                 /// @param bc
                 /// @param current_moment time moment at the beginning of the current temporal integration step
-                template <
-                    typename LaplaceFactor_t>
                 SimpleIterationSolver(
-                    const LaplaceFactor_t &laplace_factor,
-                    const cptr<Grid2D_t> grid,
                     Capacity_t &&time_factor,
+                    Laplace_t &&laplace_factor,
+                    const cptr<Grid2D_t> grid,
                     const auto &initial_state,
                     const BC_t &bc,
                     const RealType current_moment)
-                    : splitX{laplace_factor, grid},
-                      splitY{laplace_factor, grid},
-                      time_factor{std::move(time_factor)},
+                    : time_factor{std::move(time_factor)},
+                      laplace_factor{std::move(laplace_factor)},
                       grid{grid},
                       first_coord_size{grid->first_coord().mesh_size()},
                       second_coord_size{grid->second_coord().mesh_size()},
@@ -225,7 +240,7 @@ namespace GPN
                     // assemble_y(tripletList);
                     // put terms due to derivatives in y-direction
                     // for every x
-                    assemble_x(tripletList);
+        //            assemble_x(tripletList);
 
                     assert(std::all_of(
                         tripletList.cbegin(),
@@ -323,96 +338,95 @@ namespace GPN
                 }
 
             protected:
-                void assemble_x(auto &tripletList)
-                {
-                    const auto &is_permeable{time_factor.factor.is_permeable};
-                    //  Take every line for a fixed x node.
-                    //  It is a row of 2D grid representation
-                    for (auto row{0ll}; row < first_coord_size; ++row)
-                    {
-                        if (is_permeable(row) == 1.0)
-                        {
-                            // copy Laplace term in y-direction for a fixed x
-                            const SpMatrix &A{splitX.LaplaceTerm(row)};
+                // void assemble_x(auto &tripletList)
+                // {
+                //     const auto &is_permeable{time_factor.factor.is_permeable};
+                //     //  Take every line for a fixed x node.
+                //     //  It is a row of 2D grid representation
+                //     for (auto row{0ll}; row < first_coord_size; ++row)
+                //     {
+                //         if (is_permeable(row) == 1.0)
+                //         {
+                //             // copy Laplace term in y-direction for a fixed x
+                //             const SpMatrix &A{splitX.LaplaceTerm(row)};
 
-                            // upper diagonal
-                            for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                tripletList.emplace_back(l, l + first_coord_size,
-                                                         A.coeff(col, col + 1ll));
-                            }
+                //             // upper diagonal
+                //             for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
+                //             {
+                //                 const auto l{grid->to_linear(row, col)};
+                //                 tripletList.emplace_back(l, l + first_coord_size,
+                //                                          A.coeff(col, col + 1ll));
+                //             }
 
-                            // main diagonal
-                            const auto diag{(A.diagonal()).eval()};
-                            assert(diag.size() == second_coord_size);
+                //             // main diagonal
+                //             const auto diag{(A.diagonal()).eval()};
+                //             assert(diag.size() == second_coord_size);
 
-                            for (auto col{0ll}; col < second_coord_size; ++col)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                tripletList.emplace_back(l, l, diag(col));
-                            }
+                //             for (auto col{0ll}; col < second_coord_size; ++col)
+                //             {
+                //                 const auto l{grid->to_linear(row, col)};
+                //                 tripletList.emplace_back(l, l, diag(col));
+                //             }
 
-                            // lower diagonal
-                            for (auto col{1ll}; col < second_coord_size; ++col)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                assert(l >= first_coord_size);
-                                tripletList.emplace_back(
-                                    l, l - first_coord_size,
-                                    A.coeff(col, col - 1ll));
-                            }
-                        }
-                        else
-                        {
-                        }
-                    }
-                }
+                //             // lower diagonal
+                //             for (auto col{1ll}; col < second_coord_size; ++col)
+                //             {
+                //                 const auto l{grid->to_linear(row, col)};
+                //                 assert(l >= first_coord_size);
+                //                 tripletList.emplace_back(
+                //                     l, l - first_coord_size,
+                //                     A.coeff(col, col - 1ll));
+                //             }
+                //         }
+                //         else
+                //         {
+                //         }
+                //     }
+                // }
 
-                void assemble_y(auto &tripletList)
-                {
-                    // take every line for a fixed y-node.
-                    // It is a col of 2D grid representation
-                    for (auto col{0ll}; col < second_coord_size; ++col)
-                    {
-                        // Laplace term
-                        const SpMatrix &A{splitY.LaplaceTerm(col)};
+                // void assemble_y(auto &tripletList)
+                // {
+                //     // take every line for a fixed y-node.
+                //     // It is a col of 2D grid representation
+                //     for (auto col{0ll}; col < second_coord_size; ++col)
+                //     {
+                //         // Laplace term
+                //         const SpMatrix &A{splitY.LaplaceTerm(col)};
 
-                        // upper diagonal
-                        for (auto row{0ll}; row < first_coord_size - 1ll; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l + 1ll,
-                                                     A.coeff(row, row + 1ll));
-                        }
+                //         // upper diagonal
+                //         for (auto row{0ll}; row < first_coord_size - 1ll; ++row)
+                //         {
+                //             const auto l{grid->to_linear(row, col)};
+                //             tripletList.emplace_back(l, l + 1ll,
+                //                                      A.coeff(row, row + 1ll));
+                //         }
 
-                        // main diagonal
-                        const auto diag{(A.diagonal()).eval()};
-                        assert(diag.size() == first_coord_size);
-                        for (auto row{0ll}; row < first_coord_size; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            tripletList.emplace_back(l, l, diag(row));
-                        }
+                //         // main diagonal
+                //         const auto diag{(A.diagonal()).eval()};
+                //         assert(diag.size() == first_coord_size);
+                //         for (auto row{0ll}; row < first_coord_size; ++row)
+                //         {
+                //             const auto l{grid->to_linear(row, col)};
+                //             tripletList.emplace_back(l, l, diag(row));
+                //         }
 
-                        // lower diagonal
-                        for (auto row{1ll}; row < first_coord_size; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            assert(l >= 1ll);
-                            tripletList.emplace_back(
-                                l, l - 1ll,
-                                A.coeff(row, row - 1ll));
-                        }
-                    }
-                }
+                //         // lower diagonal
+                //         for (auto row{1ll}; row < first_coord_size; ++row)
+                //         {
+                //             const auto l{grid->to_linear(row, col)};
+                //             assert(l >= 1ll);
+                //             tripletList.emplace_back(
+                //                 l, l - 1ll,
+                //                 A.coeff(row, row - 1ll));
+                //         }
+                //     }
+                // }
 
-                const SplittingMethod::SplitX splitX;
-                const SplittingMethod::SplitY splitY;
                 const ptrdiff_t A_size;
                 BC_t bc;
                 // updated on every time step
                 NonlinearTemporalTerm<Capacity_t> time_factor;
+                NonlinearLaplaceTerm<Laplace_t> laplace_factor;
                 double cur_time;
                 // required to keep grid in memory ////
                 const cptr<Grid2D_t> grid; //////////////
