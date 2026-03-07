@@ -87,6 +87,77 @@ namespace GPN
                 const ptr<const History_t> history;
             };
 
+            template <typename History_t, typename Grid2D_t>
+            struct RFPControlFunctorBC2 : public BoundaryConditions::GeneralBC::BCFunctorBase
+            {
+                /// @brief
+                /// @param history
+                /// @param ext_pressure
+                /// @param rfp log_vals of Logs::RFP_weights container
+                /// @param grid_ptr Grid in collector, outside the sandface
+                RFPControlFunctorBC2(
+                    const ptr<const History_t> history,
+                    const Logs::ExternalPressure &ext_pressure,
+                    const StepPropertyContainer &rfp,
+                    const Logs::IsPermeable &is_permeable,
+                    const ptr<const Grid2D_t> grid_ptr,
+                    const GridNodeValues2D &guess_pressure)
+                    : BoundaryConditions::GeneralBC::BCFunctorBase{},
+                      history{history},
+                      ext_pressure{ext_pressure},
+                      grid_ptr{grid_ptr},
+                      rfp{Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
+                          rfp, is_permeable)},
+                      guess_pressure{guess_pressure}
+                {
+                    static_assert(Grid2D_t::l_margin == 3ll);
+                    assert(std::abs(this->rfp.log_vals.sum() - 1.0) < 1e-12);
+                }
+
+                BC_descriptor operator()(const ptrdiff_t z_id, const RealType r, const RealType,
+                                         const BCType bc_type) const override
+                {
+                    // sandface
+                    if (r == grid_ptr->second_coord().dual_front())
+                    {
+                        assert(bc_type == BCType::second);
+                        const auto out{rfp(z_id) * history->rate()};
+                        return BC_descriptor::BC_II(out);
+                        //    return out;
+                    }
+                    // external contour
+                    if (r == grid_ptr->second_coord().dual_back())
+                    {
+                        using namespace Eigen::placeholders;
+
+                        assert(bc_type == BCType::first);
+                        return BC_descriptor::BC_I(ext_pressure(z_id) - guess_pressure(z_id, last));
+                        //    return ext_pressure(z_id);
+                    }
+
+                    assert(false);
+                    throw std::runtime_error("Wrong radial coordinate in BC.");
+                }
+
+                BC_descriptor operator()(const RealType z, const ptrdiff_t, const RealType,
+                                         const BCType bc_type) const override
+                {
+                    // boundary conditions are set exactly at domain boundaries
+                    assert((z == grid_ptr->first_coord().dual_front()) || (z == grid_ptr->first_coord().dual_back()));
+                    // assume zero diffusion flux in hydrodynamic equation
+                    assert(bc_type == BCType::second);
+                    return BC_descriptor::BC_II(0.0);
+                    //    return 0.0;
+                }
+
+            protected:
+                const Logs::ExternalPressure &ext_pressure;
+                const GridNodeValues2D &guess_pressure;
+                const ptr<const Grid2D_t> grid_ptr;
+                const Logs::RFP_weights rfp;
+                const ptr<const History_t> history;
+            };
+
             struct RFPControlBC : public BoundaryConditions::GeneralBC
             {
                 template <typename Grid2D_t>
@@ -116,6 +187,7 @@ namespace GPN
                 using Base = GasWells::SomeWell<History_t, Grid2D_t, CrossFlow_t>;
 
                 using functor_type = RFPControlFunctorBC<History_t, Grid2D_t>;
+                using functor2_type = RFPControlFunctorBC2<History_t, Grid2D_t>;
                 using hydro_bc_type = RFPControlBC;
                 using grid_type = Grid2D_t;
 
@@ -153,22 +225,32 @@ namespace GPN
                     assert(std::abs(well_base.wfp.sum() - 1.0) < 1e-12);
                 }
 
+                auto boundary_condition_factory(const auto &guess) const
+                {
+                    return hydro_bc_type(
+                              Base::grid2D_rocks,
+                              std::make_shared<const functor2_type>(
+                                  Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
+                                  Base::rfp, Base::rock_field_props.base_hydrodynamics.is_permeable,
+                                  Base::grid2D_rocks, guess));
+                }
+
                 template <typename HistoryRecord_t>
                 StepPropertyContainer get_pressure_at_sandface(
                     const HistoryRecord_t &record,
                     const auto &sandface_temperature,
                     const auto &collector_pressure) const
                 {
-                    const auto& gas{fluid};
+                    const auto &gas{fluid};
                     // calculate rho/mu,
-                    // using collector cell value 
+                    // using collector cell value
                     const auto K{gas.K(sandface_temperature, collector_pressure.col(0ll))};
-                    return (collector_pressure.col(0ll) + record.rate * resistivity/K).eval();
+                    return (collector_pressure.col(0ll) + record.rate * resistivity / K).eval();
                 }
 
                 template <typename HistoryRecord_t>
                 void set_well_flow_field(
-                    double t, RealType t_step, 
+                    double t, RealType t_step,
                     const HistoryRecord_t &record,
                     const auto &collector_pressure)
                 {
@@ -181,8 +263,8 @@ namespace GPN
                         t, t_step,
                         vert_well_flow_,
                         vert_cem_flow_,
-                        wfp_, rfp_, 
-                        std::numeric_limits<RealType>::quiet_NaN(), 
+                        wfp_, rfp_,
+                        std::numeric_limits<RealType>::quiet_NaN(),
                         get_total_bottomhole_rate(record, collector_pressure),
                         well_p.log_vals);
                 }

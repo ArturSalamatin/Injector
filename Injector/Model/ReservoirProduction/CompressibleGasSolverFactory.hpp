@@ -297,7 +297,6 @@ namespace GPN
                 EqSolver::IterativeSolvers::SimpleIterationSolver<
                     Grid2D_t, Capacity<Fluid_t>, Laplace<Fluid_t>, hydro_bc_type>;
 
-            const hydro_bc_type &bc{*(well.hydro_bc)};
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
             const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
             const auto mapped_temperature{grid2D_rocks.map(temperature)};
@@ -322,7 +321,7 @@ namespace GPN
                 std::move(laplace),
                 well.grid2D_rocks,
                 pressure,
-                bc, cur_time)};
+                well, cur_time)};
 
             return solver_ptr;
 

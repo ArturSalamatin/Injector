@@ -114,6 +114,7 @@ namespace GPN
             struct SimpleIterationSolver : public BaseNonlinearSolver
             {
                 using RHS_t = Eigen::VectorX<RealType>;
+                using Base = BaseNonlinearSolver;
 
                 Eigen::SparseMatrix<RealType> A;
                 RHS_t rhs;
@@ -131,16 +132,16 @@ namespace GPN
                     Laplace_t &&laplace_factor,
                     const cptr<Grid2D_t> grid,
                     const auto &initial_state,
-                    const BC_t &bc,
+                    const auto &bc_factory,
                     const RealType current_moment)
-                    : BaseNonlinearSolver{initial_state},
+                    : Base{initial_state},
                       time_factor{std::move(time_factor)},
                       laplace_factor{std::move(laplace_factor)},
                       grid{grid},
                       first_coord_size{grid->first_coord().mesh_size()},
                       second_coord_size{grid->second_coord().mesh_size()},
                       state{State::State2D{initial_state}}, // init with initial condition
-                      bc{bc},
+                      bc{bc_factory.boundary_condition_factory(Base::guess)},
                       states(),
                       time_moments(),
                       cur_time{current_moment},
@@ -157,15 +158,20 @@ namespace GPN
                     states.emplace_back(state);
                 }
 
-                auto iterate_once(const auto &guess)
+                auto iterate_once()
                 {
                     // set permeability*rho/mu value and its derivative
                     // for the current guess.
-                    laplace_factor.set_cur_guess(guess);
+                    laplace_factor.set_cur_guess(Base::guess);
 
-                    assemble_matrix(guess);
-                    assemble_RHS(guess);
-                    applyBC(guess);
+                    assemble_matrix();
+                    assemble_RHS();
+                    applyBC();
+
+                    std::cout << "A:\n"
+                              << Eigen::MatrixXd{A} << std::endl;
+                    std::cout << "rhs:\n"
+                              << rhs.transpose() << std::endl;
 
                     return solve_linear_problem();
                 }
@@ -180,9 +186,6 @@ namespace GPN
                     // update types of boundary conditions
                     bc.set_bc_type(cur_time + tau);
 
-                    // 2D view
-                    auto guess{state.cur_state};
-
                     // iterate within a time step
                     bool is_converged{false};
                     ptrdiff_t s{0ll};
@@ -191,12 +194,12 @@ namespace GPN
                         // set capacity value and its derivative
                         // for the current guess.
                         // divide capacity factors by dt
-                        time_factor.iterative_divide_by_time_step(tau, guess);
-                        const auto delta{iterate_once(guess)};
+                        time_factor.iterative_divide_by_time_step(tau, Base::guess);
+                        const auto delta{iterate_once()};
                         // accumulate guess by adding the delta
-                        guess += delta;
+                        Base::guess += delta;
                         // is converged?
-                        is_converged = delta.abs().maxCoeff() < 1e-10;
+                        is_converged = delta.abs().maxCoeff() < 1e-10*Base::guess.abs().maxCoeff();
                         ++s;
 
                         std::cout << "s: " << s << ", max_delta: " << delta.abs().maxCoeff() << std::endl;
@@ -208,7 +211,7 @@ namespace GPN
                     cur_time += tau;
                 }
 
-                void assemble_matrix(const auto &guess)
+                void assemble_matrix()
                 {
                     const auto &is_permeable{time_factor.factor.is_permeable};
                     // total nmbr of cells outside the sandface
@@ -227,7 +230,7 @@ namespace GPN
                     assert(A_size - first_coord_size == K.size());
 
                     const auto sz{second_coord_size - 1ll};
-                    const auto temp{(((guess.rightCols(sz) - guess.leftCols(sz)) * DKDP) / 2.0).eval()};
+                    const auto temp{(((Base::guess.rightCols(sz) - Base::guess.leftCols(sz)) * DKDP) / 2.0).eval()};
 
                     auto main_diag_coeffs{tau_factor};
                     main_diag_coeffs.rightCols(sz) += K + temp;
@@ -243,22 +246,22 @@ namespace GPN
                                 const auto col{0ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (guess(row, col) - guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
+                                tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (Base::guess(row, col) - Base::guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
                             }
                             { // internal cols
                                 for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                 {
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (guess(row, col) - guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
-                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
+                                    tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (Base::guess(row, col) - Base::guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
+                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (Base::guess(row, col) - Base::guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
                                 }
                             }
                             { // rightmost col
                                 const auto col{tau_factor.cols() - 1ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
+                                tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (Base::guess(row, col) - Base::guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
                             }
                         }
                         else
@@ -305,12 +308,9 @@ namespace GPN
                     A.reserve(A_size * 5ll);
 
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
-
-                    std::cout << "A:\n"
-                              << Eigen::MatrixXd{A} << std::endl;
                 }
 
-                void assemble_RHS(const auto &guess)
+                void assemble_RHS()
                 {
                     rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_guess_by_dt.array())
                                .reshaped(A_size, 1ll)
@@ -320,8 +320,8 @@ namespace GPN
 
                     // view as a single column
                     const RHS_t temp{
-                        (guess.leftCols(second_coord_size - 1ll).array() * K.array() -
-                         guess.rightCols(second_coord_size - 1ll).array() * K.array())
+                        (Base::guess.leftCols(second_coord_size - 1ll).array() * K.array() -
+                         Base::guess.rightCols(second_coord_size - 1ll).array() * K.array())
                             .reshaped()
                             .matrix()};
 
@@ -350,9 +350,6 @@ namespace GPN
                             }
                         }
                     }
-
-                    std::cout << "rhs:\n"
-                              << rhs.transpose() << std::endl;
                 }
 
                 struct Solution
@@ -424,7 +421,7 @@ namespace GPN
 
                 /// @brief Apply boundary conditions of the problem
                 /// @param guess current guess for the searched-for field of unknowns
-                void applyBC(const auto &guess)
+                void applyBC()
                 {
                     { // west face
                         const auto col{0ll};
