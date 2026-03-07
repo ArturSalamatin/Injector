@@ -149,6 +149,10 @@ namespace GPN
 
                 auto iterate_once(const auto &guess)
                 {
+                    // set permeability*rho/mu value and its derivative
+                    // for the current guess.
+                    laplace_factor.set_cur_guess(guess);
+
                     assemble_matrix();
                     assemble_RHS();
                     applyBC();
@@ -240,7 +244,7 @@ namespace GPN
                     // assemble_y(tripletList);
                     // put terms due to derivatives in y-direction
                     // for every x
-        //            assemble_x(tripletList);
+                    assemble_x(tripletList);
 
                     assert(std::all_of(
                         tripletList.cbegin(),
@@ -338,51 +342,51 @@ namespace GPN
                 }
 
             protected:
-                // void assemble_x(auto &tripletList)
-                // {
-                //     const auto &is_permeable{time_factor.factor.is_permeable};
-                //     //  Take every line for a fixed x node.
-                //     //  It is a row of 2D grid representation
-                //     for (auto row{0ll}; row < first_coord_size; ++row)
-                //     {
-                //         if (is_permeable(row) == 1.0)
-                //         {
-                //             // copy Laplace term in y-direction for a fixed x
-                //             const SpMatrix &A{splitX.LaplaceTerm(row)};
+                void assemble_x(auto &tripletList)
+                {
+                    const auto &is_permeable{time_factor.factor.is_permeable};
+                    //  Take every line for a fixed x node.
+                    //  It is a row of 2D grid representation
+                    for (auto row{0ll}; row < first_coord_size; ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+                            // // copy Laplace term in y-direction for a fixed x
+                            // const SpMatrix &A{splitX.LaplaceTerm(row)};
 
-                //             // upper diagonal
-                //             for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
-                //             {
-                //                 const auto l{grid->to_linear(row, col)};
-                //                 tripletList.emplace_back(l, l + first_coord_size,
-                //                                          A.coeff(col, col + 1ll));
-                //             }
+                            // // upper diagonal
+                            // for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
+                            // {
+                            //     const auto l{grid->to_linear(row, col)};
+                            //     tripletList.emplace_back(l, l + first_coord_size,
+                            //                              A.coeff(col, col + 1ll));
+                            // }
 
-                //             // main diagonal
-                //             const auto diag{(A.diagonal()).eval()};
-                //             assert(diag.size() == second_coord_size);
+                            // // main diagonal
+                            // const auto diag{(A.diagonal()).eval()};
+                            // assert(diag.size() == second_coord_size);
 
-                //             for (auto col{0ll}; col < second_coord_size; ++col)
-                //             {
-                //                 const auto l{grid->to_linear(row, col)};
-                //                 tripletList.emplace_back(l, l, diag(col));
-                //             }
+                            // for (auto col{0ll}; col < second_coord_size; ++col)
+                            // {
+                            //     const auto l{grid->to_linear(row, col)};
+                            //     tripletList.emplace_back(l, l, diag(col));
+                            // }
 
-                //             // lower diagonal
-                //             for (auto col{1ll}; col < second_coord_size; ++col)
-                //             {
-                //                 const auto l{grid->to_linear(row, col)};
-                //                 assert(l >= first_coord_size);
-                //                 tripletList.emplace_back(
-                //                     l, l - first_coord_size,
-                //                     A.coeff(col, col - 1ll));
-                //             }
-                //         }
-                //         else
-                //         {
-                //         }
-                //     }
-                // }
+                            // // lower diagonal
+                            // for (auto col{1ll}; col < second_coord_size; ++col)
+                            // {
+                            //     const auto l{grid->to_linear(row, col)};
+                            //     assert(l >= first_coord_size);
+                            //     tripletList.emplace_back(
+                            //         l, l - first_coord_size,
+                            //         A.coeff(col, col - 1ll));
+                            // }
+                        }
+                        else
+                        {
+                        }
+                    }
+                }
 
                 // void assemble_y(auto &tripletList)
                 // {
