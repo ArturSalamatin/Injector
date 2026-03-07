@@ -153,11 +153,9 @@ namespace GPN
                     // for the current guess.
                     laplace_factor.set_cur_guess(guess);
 
-                    assemble_matrix();
+                    assemble_matrix(guess);
                     assemble_RHS(guess);
                     applyBC();
-
-                    rhs -= A * guess.reshaped(A_size, 1ll).matrix();
 
                     return solve_linear_problem();
                 }
@@ -200,7 +198,7 @@ namespace GPN
                     cur_time += tau;
                 }
 
-                void assemble_matrix()
+                void assemble_matrix(const auto &guess)
                 {
                     const auto &is_permeable{time_factor.factor.is_permeable};
                     // total nmbr of cells outside the sandface
@@ -215,11 +213,12 @@ namespace GPN
                     const auto &tau_factor{time_factor.cur_D_guess_DP_by_dt};
                     const auto &K{laplace_factor.cur_guess};
                     const auto &DKDP{laplace_factor.cur_D_guess_DP};
-                    const auto temp{(((guess.rightCols(sz) - guess.leftCols(sz)) * DKDP) / 2.0).eval()};
                     assert(A_size == tau_factor.size());
                     assert(A_size - first_coord_size == K.size());
 
                     const auto sz{second_coord_size - 1ll};
+                    const auto temp{(((guess.rightCols(sz) - guess.leftCols(sz)) * DKDP) / 2.0).eval()};
+
 
                     auto main_diag_coeffs{tau_factor};
                     main_diag_coeffs.rightCols(sz) += K + temp;
@@ -262,16 +261,6 @@ namespace GPN
                             }
                         }
                     }
-
-                    std::cout << "tau_factor:\n"
-                              << tau_factor << std::endl;
-
-                    // put terms due to derivatives in x-direction
-                    // for every y
-                    // assemble_y(tripletList);
-                    // put terms due to derivatives in y-direction
-                    // for every x
-                    assemble_x(tripletList);
 
                     assert(std::all_of(
                         tripletList.cbegin(),
@@ -383,90 +372,6 @@ namespace GPN
                 }
 
             protected:
-                void assemble_x(auto &tripletList)
-                {
-                    const auto &is_permeable{time_factor.factor.is_permeable};
-                    //  Take every line for a fixed x node.
-                    //  It is a row of 2D grid representation
-                    for (auto row{0ll}; row < first_coord_size; ++row)
-                    {
-                        if (is_permeable(row) == 1.0)
-                        {
-                            // // copy Laplace term in y-direction for a fixed x
-                            // const SpMatrix &A{splitX.LaplaceTerm(row)};
-
-                            // // upper diagonal
-                            // for (auto col{0ll}; col < second_coord_size - 1ll; ++col)
-                            // {
-                            //     const auto l{grid->to_linear(row, col)};
-                            //     tripletList.emplace_back(l, l + first_coord_size,
-                            //                              A.coeff(col, col + 1ll));
-                            // }
-
-                            // // main diagonal
-                            // const auto diag{(A.diagonal()).eval()};
-                            // assert(diag.size() == second_coord_size);
-
-                            // for (auto col{0ll}; col < second_coord_size; ++col)
-                            // {
-                            //     const auto l{grid->to_linear(row, col)};
-                            //     tripletList.emplace_back(l, l, diag(col));
-                            // }
-
-                            // // lower diagonal
-                            // for (auto col{1ll}; col < second_coord_size; ++col)
-                            // {
-                            //     const auto l{grid->to_linear(row, col)};
-                            //     assert(l >= first_coord_size);
-                            //     tripletList.emplace_back(
-                            //         l, l - first_coord_size,
-                            //         A.coeff(col, col - 1ll));
-                            // }
-                        }
-                        else
-                        {
-                        }
-                    }
-                }
-
-                // void assemble_y(auto &tripletList)
-                // {
-                //     // take every line for a fixed y-node.
-                //     // It is a col of 2D grid representation
-                //     for (auto col{0ll}; col < second_coord_size; ++col)
-                //     {
-                //         // Laplace term
-                //         const SpMatrix &A{splitY.LaplaceTerm(col)};
-
-                //         // upper diagonal
-                //         for (auto row{0ll}; row < first_coord_size - 1ll; ++row)
-                //         {
-                //             const auto l{grid->to_linear(row, col)};
-                //             tripletList.emplace_back(l, l + 1ll,
-                //                                      A.coeff(row, row + 1ll));
-                //         }
-
-                //         // main diagonal
-                //         const auto diag{(A.diagonal()).eval()};
-                //         assert(diag.size() == first_coord_size);
-                //         for (auto row{0ll}; row < first_coord_size; ++row)
-                //         {
-                //             const auto l{grid->to_linear(row, col)};
-                //             tripletList.emplace_back(l, l, diag(row));
-                //         }
-
-                //         // lower diagonal
-                //         for (auto row{1ll}; row < first_coord_size; ++row)
-                //         {
-                //             const auto l{grid->to_linear(row, col)};
-                //             assert(l >= 1ll);
-                //             tripletList.emplace_back(
-                //                 l, l - 1ll,
-                //                 A.coeff(row, row - 1ll));
-                //         }
-                //     }
-                // }
-
                 const ptrdiff_t A_size;
                 BC_t bc;
                 // updated on every time step
