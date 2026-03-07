@@ -114,21 +114,18 @@ namespace GPN
                 const Gas_t &gas,
                 const cMapGridNodeValues2D &temperature,
                 const cMapGridNodeValues2D &init_P,
-                const auto &is_permeable,
-                const auto &face_area)
-                : face_permeability{face_permeability.array() * face_area.array()},
+                const auto &is_permeable)
+                : face_permeability{face_permeability.array()},
                   gas{gas},
                   face_T{face_value(temperature)},
                   face_init_P{face_value(init_P)}
             {
-                assert(face_permeability.rows() == face_area.rows());
-                assert(face_permeability.cols() == face_area.cols());
-                assert(is_permeable.rows() == face_area.rows());
-                assert(face_T.rows() == face_area.rows());
-                assert(face_T.cols() == face_area.cols());
-                assert(face_init_P.rows() == face_area.rows());
-                assert(face_init_P.cols() == face_area.cols());
-                assert(is_permeable.rows() == face_area.rows());
+                assert(is_permeable.rows() == face_permeability.rows());
+                assert(face_T.rows() == face_permeability.rows());
+                assert(face_T.cols() == face_permeability.cols());
+                assert(face_init_P.rows() == face_permeability.rows());
+                assert(face_init_P.cols() == face_permeability.cols());
+                assert(is_permeable.rows() == face_permeability.rows());
                 for (auto row{0ll}; row < face_permeability.rows(); ++row)
                 {
                     if (is_permeable(row) == 0.0)
@@ -138,7 +135,7 @@ namespace GPN
                     }
                 }
             }
-            
+
             // only move ctor is allowed to avoid copying of 2D arrays
             Diffusion(Diffusion &&) noexcept = default;
             Diffusion(const Diffusion &) = delete;
@@ -147,6 +144,8 @@ namespace GPN
             /// for the given fields of T and P
             const auto operator()(const auto &P) const
             {
+                assert(face_T.rows() == P.rows());
+                assert(face_T.cols() + 1ll == P.cols());
                 return init_diffusion_impl(face_value(P));
             }
 
@@ -179,13 +178,13 @@ namespace GPN
             const FaceValuesContainer face_init_P;
             const Gas_t &gas;
 
-            private:
-            static auto face_value(const auto& field)
+        private:
+            static auto face_value(const auto &field)
             {
-                const ptrdiff_t size{field.cols()-1ll};
-                return ((field.leftCols(size) + field.rightCols(size))/2.0).eval();
+                const ptrdiff_t size{field.cols() - 1ll};
+                return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
             }
-            
+
             const auto init_diffusion_impl(const auto &face_P) const
             {
                 assert(face_T.rows() == face_P.rows());
@@ -310,14 +309,13 @@ namespace GPN
                 pressure,
                 is_permeable,
                 grid2D_rocks.volumes());
-                
+
             Diffusion diffusion(
                 fluid_field.face_permeability.face_vals_axes2,
                 well.fluid,
                 mapped_temperature,
                 pressure,
-                is_permeable,
-                grid2D_rocks.volumes());
+                is_permeable);
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 fluid_field.face_permeability,
