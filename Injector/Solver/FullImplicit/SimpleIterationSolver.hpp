@@ -213,17 +213,44 @@ namespace GPN
                     // tau_factor = DcapacityDp/tau multiplies Delta_u at different time moments,
                     // i.e., t and t+tau
                     const auto &tau_factor{time_factor.cur_D_guess_DP_by_dt};
+                    const auto &K{laplace_factor.cur_guess};
+                    const auto &DKDP{laplace_factor.cur_D_guess_DP};
+                    const auto temp{(((guess.rightCols(sz) - guess.leftCols(sz)) * DKDP) / 2.0).eval()};
                     assert(A_size == tau_factor.size());
+                    assert(A_size - first_coord_size == K.size());
+
+                    const auto sz{second_coord_size - 1ll};
+
+                    auto main_diag_coeffs{tau_factor};
+                    main_diag_coeffs.rightCols(sz) += K + temp;
+                    main_diag_coeffs.leftCols(sz) += K - temp;
 
                     // put the capacity term into the tripletList
                     for (auto row{0ll}; row < tau_factor.rows(); ++row)
                     {
                         if (is_permeable(row) == 1.0)
                         {
-                            for (auto col{0ll}; col < tau_factor.cols(); ++col)
-                            {
+
+                            { // leftmost col
+                                const auto col{0ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
-                                tripletList.emplace_back(l, l, tau_factor(row, col));
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (guess(row, col) - guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
+                            }
+                            { // internal cols
+                                for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
+                                {
+                                    const ptrdiff_t l{grid->to_linear(row, col)};
+                                    tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                    tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (guess(row, col) - guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
+                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 11) / 2.0);
+                                }
+                            }
+                            { // rightmost col
+                                const auto col{tau_factor.cols() - 1ll};
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 11) / 2.0);
                             }
                         }
                         else
@@ -296,7 +323,9 @@ namespace GPN
                     // view as a single column
                     const RHS_t temp{
                         (guess.leftCols(second_coord_size - 1ll).array() * K.array() -
-                        guess.rightCols(second_coord_size - 1ll).array() * K.array()).reshaped().matrix()};
+                         guess.rightCols(second_coord_size - 1ll).array() * K.array())
+                            .reshaped()
+                            .matrix()};
 
                     rhs.head(first_coord_size * (second_coord_size - 1ll)) -=
                         temp;
