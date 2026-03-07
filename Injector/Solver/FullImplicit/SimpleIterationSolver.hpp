@@ -154,7 +154,7 @@ namespace GPN
                     laplace_factor.set_cur_guess(guess);
 
                     assemble_matrix();
-                    assemble_RHS();
+                    assemble_RHS(guess);
                     applyBC();
 
                     rhs -= A * guess.reshaped(A_size, 1ll).matrix();
@@ -285,11 +285,23 @@ namespace GPN
                               << Eigen::MatrixXd{A} << std::endl;
                 }
 
-                void assemble_RHS()
+                void assemble_RHS(const auto &guess)
                 {
                     rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_guess_by_dt.array())
                                .reshaped(A_size, 1ll)
                                .matrix();
+
+                    const auto &K{laplace_factor.cur_guess};
+
+                    // view as a single column
+                    const RHS_t temp{
+                        (guess.leftCols(second_coord_size - 1ll).array() * K.array() -
+                        guess.rightCols(second_coord_size - 1ll).array() * K.array()).reshaped().matrix()};
+
+                    rhs.head(first_coord_size * (second_coord_size - 1ll)) -=
+                        temp;
+                    rhs.tail(first_coord_size * (second_coord_size - 1ll)) -=
+                        -temp;
 
                     assert(std::all_of(
                         rhs.cbegin(),
