@@ -196,8 +196,6 @@ namespace GPN
                         // is converged?
                         is_converged = delta.abs().maxCoeff() < 1e-10*Base::guess.abs().maxCoeff();
                         ++s;
-
-                        std::cout << "s: " << s << ", max_delta: " << delta.abs().maxCoeff() << std::endl;
                     }
 
                     // save the last guess
