@@ -32,8 +32,6 @@ namespace GPN
                 typename BC_t>
             struct Solver
             {
-                using SpMatrix = SplittingMethod::SpMatrix;
-
                 using cRHS_t = const Eigen::VectorX<RealType>;
                 using RHS_t = Eigen::VectorX<RealType>;
 

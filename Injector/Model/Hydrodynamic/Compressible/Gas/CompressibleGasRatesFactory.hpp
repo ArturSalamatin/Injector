@@ -31,12 +31,12 @@ namespace GPN
         {
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
-            using Base::second_size;
             using Base::fluid;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::grid2D_rocks;
             using Base::history;
+            using Base::second_size;
             using Base::solution;
 
             CompressibleGasRatesFactory(
@@ -97,12 +97,25 @@ namespace GPN
                     // sandface_pressure setter in well
                     [&sandface_temperature, this](const auto &record, const auto &collector_pressure)
                     {
-                        return this->well->get_pressure_at_sandface(record, sandface_temperature, collector_pressure);
+                        const auto out{
+                            this->well->get_pressure_at_sandface(
+                                record, 
+                                sandface_temperature, 
+                                collector_pressure)};
+                                
+                        assert(std::all_of(
+                            out.cbegin(),
+                            out.cend(),
+                            [](const auto &v)
+                            {
+                                return !std::isnan(v) && !std::isinf(v);
+                            }));
+
+                        return out;
                     },
                     // heat_capacity calculator
-                    FaceProperties::HeatCapacityMultiplier/*<T1,T2>*/{
-                        [&T, &P, &gas, first_size, second_size]()
-                        { // multiier for verticle rates
+                    FaceProperties::HeatCapacityMultiplier /*<T1,T2>*/ {
+                        [&T, &P, &gas, first_size, second_size]() { // multiier for verticle rates
                             if constexpr (
                                 std::is_same_v<
                                     PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)
@@ -124,8 +137,7 @@ namespace GPN
                                 return C;
                             }
                         },
-                        [&T, &P, &gas, first_size, second_size]()
-                        { // multiier for horizontal rates
+                        [&T, &P, &gas, first_size, second_size]() { // multiier for horizontal rates
                             if constexpr (
                                 std::is_same_v<
                                     PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)

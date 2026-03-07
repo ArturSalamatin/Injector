@@ -12,7 +12,7 @@
 #include <Injector/Properties/Logs.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
-#include <Injector/Solver/FullImplicit/IterativeNewtonSolver.hpp>
+#include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
 
 namespace GPN
 {
@@ -34,13 +34,15 @@ namespace GPN
                     const Logs::ExternalPressure &ext_pressure,
                     const StepPropertyContainer &rfp,
                     const Logs::IsPermeable &is_permeable,
-                    const ptr<const Grid2D_t> grid_ptr)
+                    const ptr<const Grid2D_t> grid_ptr,
+                    const GridNodeValues2D &guess_pressure)
                     : BoundaryConditions::GeneralBC::BCFunctorBase{},
                       history{history},
                       ext_pressure{ext_pressure},
                       grid_ptr{grid_ptr},
                       rfp{Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
-                          rfp, is_permeable)}
+                          rfp, is_permeable)},
+                      guess_pressure{guess_pressure}
                 {
                     static_assert(Grid2D_t::l_margin == 3ll);
                     assert(std::abs(this->rfp.log_vals.sum() - 1.0) < 1e-12);
@@ -60,8 +62,10 @@ namespace GPN
                     // external contour
                     if (r == grid_ptr->second_coord().dual_back())
                     {
+                        using namespace Eigen::placeholders;
+
                         assert(bc_type == BCType::first);
-                        return BC_descriptor::BC_I(ext_pressure(z_id));
+                        return BC_descriptor::BC_I(ext_pressure(z_id) - guess_pressure(z_id, last));
                         //    return ext_pressure(z_id);
                     }
 
@@ -82,6 +86,7 @@ namespace GPN
 
             protected:
                 const Logs::ExternalPressure &ext_pressure;
+                const GridNodeValues2D &guess_pressure;
                 const ptr<const Grid2D_t> grid_ptr;
                 const Logs::RFP_weights rfp;
                 const ptr<const History_t> history;
@@ -122,13 +127,11 @@ namespace GPN
                 template <
                     typename Grid2D_t,
                     typename Capacity_t,
-                    typename ConvectionTermFactory_t,
+                    typename Laplace_t,
                     typename BC_t>
                 using solver_type =
-                    EqSolver::FullImplicit::IterativeNewtonSolver<
-                        Grid2D_t, Capacity_t, ConvectionTermFactory_t, BC_t>;
-
-                const ptr<const hydro_bc_type> hydro_bc;
+                    EqSolver::IterativeSolvers::SimpleIterationSolver<
+                        Grid2D_t, Capacity_t, Laplace_t, BC_t>;
 
                 WellReservoirFlowProfileControl(
                     const GasProperties::Rocks::RocksProps<Grid2D_t> &
@@ -139,18 +142,21 @@ namespace GPN
                     const cptr<Grid2D_t> grid2D_rocks)
                     : Base{rock_field_props, well_base, history, grid2D_rocks},
                       resistivity{set_resistivity(rock_field_props, well_base, grid2D_rocks)},
-                      hydro_bc{
-                          std::make_shared<const hydro_bc_type>(
-                              grid2D_rocks,
-                              std::make_shared<const functor_type>(
-                                  history, rock_field_props.base_hydrodynamics.ext_pressure,
-                                  well_base.rfp, rock_field_props.base_hydrodynamics.is_permeable,
-                                  grid2D_rocks))},
                       hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
                       fluid{fluid}
                 {
                     assert(std::abs(well_base.rfp.sum() - 1.0) < 1e-12);
                     assert(std::abs(well_base.wfp.sum() - 1.0) < 1e-12);
+                }
+
+                auto boundary_condition_factory(const auto &guess) const
+                {
+                    return hydro_bc_type(
+                              Base::grid2D_rocks,
+                              std::make_shared<const functor_type>(
+                                  Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
+                                  Base::rfp, Base::rock_field_props.base_hydrodynamics.is_permeable,
+                                  Base::grid2D_rocks, guess));
                 }
 
                 template <typename HistoryRecord_t>
@@ -159,16 +165,16 @@ namespace GPN
                     const auto &sandface_temperature,
                     const auto &collector_pressure) const
                 {
-                    const auto& gas{fluid};
+                    const auto &gas{fluid};
                     // calculate rho/mu,
-                    // using collector cell value 
+                    // using collector cell value
                     const auto K{gas.K(sandface_temperature, collector_pressure.col(0ll))};
-                    return (collector_pressure.col(0ll) + record.rate * resistivity/K).eval();
+                    return (collector_pressure.col(0ll) + record.rate * resistivity / K).eval();
                 }
 
                 template <typename HistoryRecord_t>
                 void set_well_flow_field(
-                    double t, RealType t_step, 
+                    double t, RealType t_step,
                     const HistoryRecord_t &record,
                     const auto &collector_pressure)
                 {
@@ -181,8 +187,8 @@ namespace GPN
                         t, t_step,
                         vert_well_flow_,
                         vert_cem_flow_,
-                        wfp_, rfp_, 
-                        std::numeric_limits<RealType>::quiet_NaN(), 
+                        wfp_, rfp_,
+                        std::numeric_limits<RealType>::quiet_NaN(),
                         get_total_bottomhole_rate(record, collector_pressure),
                         well_p.log_vals);
                 }
