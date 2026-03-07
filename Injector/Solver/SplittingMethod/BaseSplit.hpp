@@ -6,6 +6,7 @@
 #include <Eigen/SparseCore>
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Solver/EquationView.hpp>
 
 namespace GPN
 {
@@ -13,8 +14,6 @@ namespace GPN
     {
         namespace SplittingMethod
         {
-            // single sparse matrix
-            using SpMatrix = Eigen::SparseMatrix<RealType>;
             // container of such sparse matricies
             using VectSpMatrix = std::vector<SpMatrix>;
 

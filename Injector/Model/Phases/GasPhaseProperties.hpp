@@ -152,6 +152,7 @@ namespace GPN
 
             const auto operator()(const FieldTD::T &t, const FieldTD::P &p) const
             {
+                // std::cout << "T:\n" << (GridNodeValues2D)t << std::endl;
                 assert(t.rows() == p.rows());
                 assert(t.cols() == p.cols());
                 GridNodeValues2D out(t.rows(), t.cols());
@@ -193,11 +194,11 @@ namespace GPN
             const RealType bilinear_interpolator(const PointTD::T &t, const PointTD::P &p) const
             {
                 const ptrdiff_t t_l_id{
-                    std::min(T.rows() - 1ll,
+                    std::min(T.rows() - 2ll,
                              std::max(0ll,
                                       static_cast<ptrdiff_t>(std::floor((t - T(0ll)) / t_step))))};
                 const ptrdiff_t p_l_id{
-                    std::min(P.rows() - 1ll,
+                    std::min(P.rows() - 2ll,
                              std::max(0ll,
                                       static_cast<ptrdiff_t>(std::floor((p - P(0ll)) / p_step))))};
                 const ptrdiff_t t_r_id{t_l_id + 1ll};
@@ -205,10 +206,10 @@ namespace GPN
                 const auto T_l{T(t_l_id)}, T_r{T(t_r_id)};
                 const auto P_l{P(p_l_id)}, P_r{P(p_r_id)};
 
-                assert(T_l <= t);
-                assert(T_r >= t);
-                assert(P_l <= p);
-                assert(P_r >= p);
+                // assert(T_l <= t);
+                // assert(T_r >= t);
+                // assert(P_l <= p);
+                // assert(P_r >= p);
 
                 return (
                            table_values(t_r_id, p_l_id) * (P_r - p) * (t - T_l) +

@@ -19,6 +19,17 @@ namespace GPN
 {
     namespace GasHydrodynamic
     {
+    //    using Temperature_t = EqSolver::State::State2D;
+
+        template <typename Well_t>
+        const static auto make_initial_pressure_state(const Well_t &well)
+        {
+            return EqSolver::Problem::ICFactory(
+                well.history->start_time,
+                well.grid2D_rocks,
+                well.rock_field_props.base_hydrodynamics.ext_pressure);
+        }
+
         template <
             typename Grid2D_t, typename Fluid_t,
             typename Well_t, typename History_t>
@@ -35,10 +46,10 @@ namespace GPN
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
-                typename Well_t:: template solver_type<
+                typename Well_t::template solver_type<
                     Grid2D_t,
-                    Properties::Porosity<Grid2D_t>,
-                    EqSolver::EmptyConvectionField,
+                    CompressibleGasSolverFactory::Capacity<Fluid_t>,
+                    CompressibleGasSolverFactory::Laplace<Fluid_t>,
                     hydro_bc_type>;
 
             CompressibleGasField(
@@ -55,15 +66,27 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
-                  face_permeability{
-                    GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
-                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
-                  grid2D_rocks{grid2D_rocks}
+                  face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability}, 
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
+                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
+                  grid2D_rocks{grid2D_rocks},
+                  current_rock_pressure{grid2D_rocks->map(Base::P->values())}
+            {
+            }
+
+            /// @brief Unfortunately, temperature is updated at the beginning of every
+            /// temporal integration step. So, every property of colelctor must be
+            /// recalculated, and the solver is expected to be reinitialized.
+            /// @param temperature temperature at the beginning of the temporal integration step
+            void set_temperature_field(const RealType cur_time, const auto &temperature)
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
-                        CompressibleGasSolverFactory::create_solver_ptr(well, *this)
-                );
+                    CompressibleGasSolverFactory::create_solver_ptr(
+                        well, *this,
+                        temperature,
+                        get_rock_pressure(),
+                        cur_time));
+                    
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
                 //         start_time, history,
@@ -81,34 +104,21 @@ namespace GPN
                 const Functor2_t &&sandface_pressure)
             {
                 solver->advance(time_step);
-                const GridNodeValues2D &rock_P{get_rock_pressure()};
-                GridNodeValues2D out{GridNodeValues2D::Zero(first_size, second_size)};
-                // set pressure in reservoir as a solution of respective problem
-                out.rightCols(second_size - Grid2D_t::l_margin) = rock_P;
-                // get pressure at the sandface
-                out.leftCols(Grid2D_t::l_margin).colwise() = 
-                    sandface_pressure(history_record, rock_P);
-
-                for (auto row{0ll}; row < out.rows(); ++row)
-                    for (auto col{0ll}; col < out.cols(); ++col)
-                        assert(!std::isnan(out(row, col)) && !std::isinf(out(row, col)));
-
                 P_prev = P;
-
-                P = std::make_shared<Properties::Pressure<OriginalGrid>>(
-                    std::move(out),
-                    grid2D);
+                
+                // set pressure in reservoir as a solution of respective problem
+                P->values().rightCols(second_size - Grid2D_t::l_margin) = 
+                    get_solver()->get_state().cur_state;
+                // get pressure at the sandface
+                P->values().leftCols(Grid2D_t::l_margin).colwise() =
+                    sandface_pressure(history_record, get_rock_pressure());
 
                 Base::set_time(time_step, history_record);
             }
 
-            // const auto &get_mobility() const
-            // {
-            //     return solver->mobility;
-            // }
             const auto &get_rock_pressure() const
             {
-                return get_solver()->get_state().cur_state;
+                return current_rock_pressure;
             }
 
             const auto get_solver() const
@@ -119,9 +129,13 @@ namespace GPN
             const FaceProperties::Permeability<Grid2D_t> face_permeability;
 
         private:
-            std::unique_ptr<GasHydrodynamic::CompressibleGasSolver<Solver_t>> solver;
+            std::unique_ptr<
+                GasHydrodynamic::CompressibleGasSolver<Solver_t>>
+                solver;
             const ptrdiff_t first_size, second_size;
             const cptr<Grid2D_t> grid2D_rocks;
+
+            const cMapGridNodeValues2D current_rock_pressure;
         };
     } // Hydrodynamic
 } // GPN

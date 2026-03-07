@@ -350,6 +350,4 @@ namespace GPN
             };
         } // Rocks
     } // FaceProperties
-
-
 } // GPN

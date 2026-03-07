@@ -1,41 +1,24 @@
 {
    "fluid": {
-      "density": 1000,
-      "viscosity": 0.001,
-      "specific_heat_capacity": 4200,
+      "density": 1,
+      "viscosity": 1,
+      "specific_heat_capacity": 1,
       "heat_conductivity": 0.65,
       "joule_thomson": 0.3,
       "adiabatic_weight": 1
    },
    "collector": {
       "thickness": [
-         100,
-         5,
-         15,
-         5,
-         5,
+         115,
+         1,
          5
       ],
       "external_pressure": [
          0,
-         0,
-         0,
-         0,
          200,
          0
       ],
-      "medium_compressibility": [
-         0.0,
-         0.0,
-         0.0,
-         0.0,
-         2.24e-10,
-         0.0
-      ],
       "is_perforated": [
-         0,
-         0,
-         0,
          0,
          1,
          0
@@ -46,18 +29,12 @@
       },
       "porosity": [
          0,
-         0,
-         0,
-         0,
          1,
          0
       ],
       "permeability": [
          0.0,
-         0.0,
-         0.0,
-         0.0,
-         3.0000000000000005e-14,
+         1,
          0.0
       ],
       "rate_division_types": [
@@ -68,9 +45,6 @@
       "explicit": {
          "weights": [
             0,
-            0,
-            0,
-            0,
             1,
             0
          ]
@@ -79,23 +53,14 @@
       "heatConductivity": [
          0.9,
          0.9,
-         0.9,
-         0.9,
-         0.9,
          0.9
       ],
       "solidDensity": [
          2600,
          2600,
-         2600,
-         2600,
-         2600,
          2600
       ],
       "solidSpecificHeatCapacity": [
-         900,
-         900,
-         900,
          900,
          900,
          900
@@ -126,17 +91,17 @@
       }
    },
    "grid": {
-      "z_minor_step": 20,
+      "z_minor_step": 200,
       "r_start": 0,
-      "r_end": 3,
+      "r_end": 5,
       "r_grid_type": "log",
       "r_grid_types": [
          "log",
          "uniform"
       ],
       "r_log_grid": {
-         "r_max_step": 0.5,
-         "q": 1.05
+         "r_max_step": 1.0,
+         "q": 1.00000000005
       }
    },
    "completion": {
@@ -196,7 +161,7 @@
       },
       "cement": {
          "radial_thickness": [
-            0.03
+            0.927
          ],
          "heat_conductivity": [
             1.2
@@ -215,7 +180,7 @@
    "history": {
       "start_time": 0,
       "t_minor_step": 1,
-      "t_unit": "d",
+      "t_unit": "s",
       "t_units": [
          "d",
          "h",

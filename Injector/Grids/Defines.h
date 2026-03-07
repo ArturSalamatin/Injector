@@ -89,6 +89,8 @@ namespace GPN
     using FluxComponentContainer = Eigen::ArrayXX<RealType>;
 
     using GridNodeValues2D = Eigen::ArrayXX<RealType>;
+
+    using cMapGridNodeValues2D = Eigen::Map<const GridNodeValues2D>;
     using FaceValuesContainer = GridNodeValues2D;
 
 
