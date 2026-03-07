@@ -51,7 +51,7 @@ namespace GPN
 
             void start_divide_by_time_step(const RealType dt)
             {
-                const_cast<Field_t &>(init_capacity_by_dt) = Divide(dt, init_capacity);
+                const_cast<Field_t &>(init_guess_by_dt) = Divide(dt, init_capacity);
             }
             void iterative_divide_by_time_step(const RealType dt, const Field_t &guess_P)
             {
@@ -62,7 +62,7 @@ namespace GPN
             const Capacity_t factor;
             const Field_t init_capacity;
             const Field_t
-                init_capacity_by_dt,
+                init_guess_by_dt,
                 cur_guess_by_dt,
                 cur_D_guess_DP_by_dt;
         };
@@ -287,7 +287,7 @@ namespace GPN
 
                 void assemble_RHS()
                 {
-                    rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_capacity_by_dt.array())
+                    rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_guess_by_dt.array())
                                .reshaped(A_size, 1ll)
                                .matrix();
 
