@@ -6,6 +6,7 @@
 #include <Eigen/SparseCore>
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Solver/EquationView.hpp>
 
 namespace GPN
 {

@@ -168,11 +168,6 @@ namespace GPN
                     assemble_RHS();
                     applyBC();
 
-                    std::cout << "A:\n"
-                              << Eigen::MatrixXd{A} << std::endl;
-                    std::cout << "rhs:\n"
-                              << rhs.transpose() << std::endl;
-
                     return solve_linear_problem();
                 }
 
@@ -207,7 +202,6 @@ namespace GPN
 
                     // save the last guess
                     state.cur_state = guess;
-
                     cur_time += tau;
                 }
 
