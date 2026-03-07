@@ -99,9 +99,9 @@ namespace GPN
             const GridNodeValues2D porosity;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const cMapGridNodeValues2D &T;
+            const cMapGridNodeValues2D T;
             // pressure field to the start of integration step
-            const cMapGridNodeValues2D &init_P;
+            const cMapGridNodeValues2D init_P;
             const LogValuesContainer &is_permeable;
             const Gas_t &gas;
         };

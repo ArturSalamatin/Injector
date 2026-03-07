@@ -242,14 +242,14 @@ namespace GPN
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
                                     tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (guess(row, col) - guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
-                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 11) / 2.0);
+                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
                                 }
                             }
                             { // rightmost col
                                 const auto col{tau_factor.cols() - 1ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 11) / 2.0);
+                                tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (guess(row, col) - guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
                             }
                         }
                         else
