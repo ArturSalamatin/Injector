@@ -97,12 +97,21 @@ namespace GPN
     {
         namespace IterativeSolvers
         {
+            struct BaseNonlinearSolver
+            {
+                BaseNonlinearSolver(GridNodeValues2D guess)
+                    : guess{guess}
+                {
+                }
+                GridNodeValues2D guess;
+            };
+
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
                 typename Laplace_t,
                 typename BC_t>
-            struct SimpleIterationSolver
+            struct SimpleIterationSolver : public BaseNonlinearSolver
             {
                 using RHS_t = Eigen::VectorX<RealType>;
 
@@ -124,7 +133,8 @@ namespace GPN
                     const auto &initial_state,
                     const BC_t &bc,
                     const RealType current_moment)
-                    : time_factor{std::move(time_factor)},
+                    : BaseNonlinearSolver{initial_state},
+                      time_factor{std::move(time_factor)},
                       laplace_factor{std::move(laplace_factor)},
                       grid{grid},
                       first_coord_size{grid->first_coord().mesh_size()},
@@ -155,7 +165,7 @@ namespace GPN
 
                     assemble_matrix(guess);
                     assemble_RHS(guess);
-                    applyBC();
+                    applyBC(guess);
 
                     return solve_linear_problem();
                 }
@@ -218,7 +228,6 @@ namespace GPN
 
                     const auto sz{second_coord_size - 1ll};
                     const auto temp{(((guess.rightCols(sz) - guess.leftCols(sz)) * DKDP) / 2.0).eval()};
-
 
                     auto main_diag_coeffs{tau_factor};
                     main_diag_coeffs.rightCols(sz) += K + temp;
@@ -341,6 +350,9 @@ namespace GPN
                             }
                         }
                     }
+
+                    std::cout << "rhs:\n"
+                              << rhs.transpose() << std::endl;
                 }
 
                 struct Solution
@@ -411,9 +423,8 @@ namespace GPN
                 }
 
                 /// @brief Apply boundary conditions of the problem
-                /// @param A NxN sparse matrix of the problem with a row per every node of the 2D mesh
-                /// @param b Nx1 vector of the rhs of the algebraic problem
-                void applyBC()
+                /// @param guess current guess for the searched-for field of unknowns
+                void applyBC(const auto &guess)
                 {
                     { // west face
                         const auto col{0ll};
