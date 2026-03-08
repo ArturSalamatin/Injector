@@ -5,19 +5,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
-# find_package(OpenMP)
-# if(OPENMP_FOUND)
-#     message(STATUS "OpenMP Found")
-#     if(NOT ${TBFMM_ENABLE_OPENMP})
-#         message(STATUS "OpenMP Disabled")
-#     else()
-#         set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-#         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-#         set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}")
-#         list(APPEND GPN_USE_LIST OPENMP) # GPN_USE_LIST may be required...
-#     endif()
-# endif()
-
 # Add the source files to the project
 set(SOURCE_FILES
     Wrapper.cpp

@@ -57,7 +57,6 @@ include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
 add_subdirectory(InjectorDLL)
 add_subdirectory(InjectorUser)
 
-
 install(TARGETS InjectorUser
     # copy *.exe file
     DESTINATION ${PROJECT_BINARY_DIR}/bin
@@ -68,7 +67,7 @@ install(TARGETS InjectorGPNDLL
     # copy public header(s)
     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
     )
-    # message(PROJECT_BINARY_DIR=${PROJECT_BINARY_DIR})
+# message(PROJECT_BINARY_DIR=${PROJECT_BINARY_DIR})
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
     DESTINATION ${PROJECT_BINARY_DIR}/bin)
 install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
@@ -86,19 +85,5 @@ install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
 
 
-# install section
-# to copy generated binaries
-# install(TARGETS dll_user
-#     # copy *.exe file
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     )
     
-# install(TARGETS TestDLL
-#     # copy *.dll file
-#     RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     # copy public header(s)
-#     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     )
-# install(FILES ${PROJECT_BINARY_DIR}/dll_src/Debug/TestDLL.lib
-#     # copy *.lib file
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin)
+add_subdirectory(GasProducer)
