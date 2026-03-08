@@ -6,7 +6,7 @@
 #include <Injector/Properties/FlowField.hpp>
 #include <Injector/History/ZeroRatesFactory.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/InitialCondition.hpp>
@@ -37,7 +37,7 @@ const LogValuesContainer solid_heatconductivity_stencils(LogValuesContainer::Con
 const LogValuesContainer solid_density_stencils{LogValuesContainer::Constant(nLayers - 1ll, 3.9 /*should be 2600 in SI*/)};
 const LogValuesContainer solid_specific_heatcapacity_stencils{LogValuesContainer::Constant(nLayers - 1ll, 1.0 /*should be 770 in SI*/)};
 
-TEST_CASE("Solver")
+TEST_CASE("splitting_solver_constvalProblem")
 {
   const double tol = 4E-11;
 

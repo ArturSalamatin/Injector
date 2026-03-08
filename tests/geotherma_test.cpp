@@ -33,7 +33,7 @@ const auto geotherma_vals{
     Logs::RawDataFactory::generate_geotherma_vals_linear(
         geotherma_nodes, ref_node, ref_val, slope)};
 
-TEST_CASE("GeothermaTest")
+TEST_CASE("geotherma_test")
 {
     {
         const auto grid{Grids::Factory::create_axes<CoordinateTypes::Z>(z_grid_stencils)};

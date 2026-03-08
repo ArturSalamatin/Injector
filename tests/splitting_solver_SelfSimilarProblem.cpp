@@ -11,7 +11,7 @@
 #include <Injector/Properties/FlowField.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/InitialCondition.hpp>
@@ -162,7 +162,7 @@ const VR time_intervals(time_steps_nmbr, time_step);
 const RealType well_rate{0.0};
 /*END*/
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("splitting_solver_SelfSimilarProblem")
 {
   const auto z_stencils(
       Grids::Factory::generate_dual_grid_stencils_from_steps(

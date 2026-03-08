@@ -2,7 +2,7 @@
 #include <memory>
 
 #include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Properties/FaceProperties.hpp>
@@ -32,7 +32,7 @@ const auto r_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
-TEST_CASE("Solver", "splitY")
+TEST_CASE("splity_test", "[splitting_method]")
 {
     const auto grid2D{Grids::CylinderGridFactory::create(z_stencils, r_stencils)};
     const auto &grid_z{grid2D->first_coord()};

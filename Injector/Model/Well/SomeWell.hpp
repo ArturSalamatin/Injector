@@ -6,7 +6,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/Logs.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/State1D.hpp>
 
@@ -71,7 +71,7 @@ namespace GPN
             SolutionPoint solutionPoint;
 
             SomeWell(
-                const Properties::Rocks::RocksProps<Grid2D_t> &
+                const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
                     rock_field_props,
                 const CrossFlow_t &well_base,
                 const cptr<History_t> history,
@@ -177,13 +177,13 @@ namespace GPN
             const cptr<Grid2D_t> grid2D_rocks;
             const StepPropertyContainer PI;
             const cptr<History_t> history;
-            const Properties::Rocks::RocksProps<Grid2D_t> &
+            const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
                 rock_field_props;
             const Logs::IsPermeable &is_permeable;
 
         protected:
             static auto set_productivity_index(
-                const Properties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
+                const LiquidProperties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
                 const ptr<const Grid2D_t> grid2D_rocks)
             {
                 // center of cell next to the well

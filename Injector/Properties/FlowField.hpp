@@ -121,6 +121,11 @@ namespace GPN
             flow.axes1_as_face_normal *= fluid_vol_heatcapacity;
             flow.axes2_as_face_normal *= fluid_vol_heatcapacity;
         }
+        void multiply(ReservoirFlowField &flow, auto &&heat_capacity_calculator)
+        {
+            flow.axes1_as_face_normal *= heat_capacity_calculator.factor_at_vert_flux();
+            flow.axes2_as_face_normal *= heat_capacity_calculator.factor_at_hor_flux();
+        }
 
         struct FlowFactory
         {
@@ -223,18 +228,29 @@ namespace GPN
                 axes1_as_face_normal_neg = (axes1_as_face_normal - axes1_as_face_normal.abs()) / 2.0;
                 {
                     assert(axes2_as_face_normal_pos.cols() == axes2_as_face_normal.cols());
-                    // assert(std::all_of(axes2_as_face_normal_pos.cbegin(), axes2_as_face_normal_pos.cend(), [](const RealType v)
-                    //                    { return v >= 0.0; }));
                     assert(axes2_as_face_normal_neg.cols() == axes2_as_face_normal.cols());
-                    // assert(std::all_of(axes2_as_face_normal_neg.cbegin(), axes2_as_face_normal_neg.cend(), [](const RealType v)
-                    //                    { return v <= 0.0; }));
-
                     assert(axes1_as_face_normal_pos.cols() == axes1_as_face_normal.cols());
-                    // assert(std::all_of(axes1_as_face_normal_pos.cbegin(), axes1_as_face_normal_pos.cend(), [](const RealType v)
-                    //                    { return v >= 0.0; }));
                     assert(axes1_as_face_normal_neg.cols() == axes1_as_face_normal.cols());
-                    // assert(std::all_of(axes1_as_face_normal_neg.cbegin(), axes1_as_face_normal_neg.cend(), [](const RealType v)
-                    //                    { return v <= 0.0; }));
+                }
+            }
+            
+            HeatFlowField(
+                ReservoirFlowField &&flow_field,
+                const auto&& heat_capacity_functor)
+                : ReservoirFlowField{std::move(flow_field)}
+            {
+                multiply(*this, std::move(heat_capacity_functor));
+
+                axes2_as_face_normal_pos = (axes2_as_face_normal + axes2_as_face_normal.abs()) / 2.0;
+                axes2_as_face_normal_neg = (axes2_as_face_normal - axes2_as_face_normal.abs()) / 2.0;
+
+                axes1_as_face_normal_pos = (axes1_as_face_normal + axes1_as_face_normal.abs()) / 2.0;
+                axes1_as_face_normal_neg = (axes1_as_face_normal - axes1_as_face_normal.abs()) / 2.0;
+                {
+                    assert(axes2_as_face_normal_pos.cols() == axes2_as_face_normal.cols());
+                    assert(axes2_as_face_normal_neg.cols() == axes2_as_face_normal.cols());
+                    assert(axes1_as_face_normal_pos.cols() == axes1_as_face_normal.cols());
+                    assert(axes1_as_face_normal_neg.cols() == axes1_as_face_normal.cols());
                 }
             }
 

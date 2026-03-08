@@ -16,7 +16,7 @@
 #include <Injector/History/History.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -179,17 +179,12 @@ TEST_CASE("HeatFlow_test")
         permeability_stencils,
         grid_z};
 
-    const Logs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        Logs::Rocks::CoreSampleLogs{
-            is_permeable_stencils,
-            is_perforated_stencils,
-            porosity_stencils,
-            permeability_stencils,
-            grid_z},
+    const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
+        core_logs,
         medium_compressibility_stencils,
         ext_pressure_stencils};
 
-    const Properties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
@@ -213,10 +208,11 @@ TEST_CASE("HeatFlow_test")
 
     std::unique_ptr<const Logs::Geotherma> geotherma{
         make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid2D))};
+            make_geotherma(data, grid_z))};
 
     SECTION("WellReservoirFlowProfileControl")
     {
+        data["history"]["control_type"] = "RFP";
         const RFP_weights RFP_w{
             RFPFactory::create_from_container<Logs::RFP_weights>(
                 StepProperty{RFP_weights_stencils},

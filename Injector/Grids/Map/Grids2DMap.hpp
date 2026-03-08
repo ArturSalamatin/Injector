@@ -41,6 +41,17 @@ namespace GPN
             {
             }
 
+            auto map(const CellVolumeContainer2D &field) const
+            {
+                assert(field.rows() == grid2D->first_coord().mesh_size());
+                assert(field.cols() == grid2D->second_coord().mesh_size());
+
+                return Eigen::Map<const CellVolumeContainer2D>{
+                    field.data() + left_margin * grid2D->first_coord().mesh_size(),
+                    grid2D->first_coord().mesh_size(),
+                    grid2D->second_coord().mesh_size() - left_margin};
+            }
+
             auto volume(const auto id1, const auto id2) const
             {
                 return volumes()(id1, id2);
@@ -59,7 +70,7 @@ namespace GPN
                 if constexpr (std::is_same<Axes_t, Axes2>::value)
                     return second_coord();
             }
-            
+
             /// @brief Rowmajor linear enumeration of mesh nodes
             /// @param first Node index along the first coordinate
             /// @param second Node index along the second coordinate
@@ -81,7 +92,7 @@ namespace GPN
             {
                 return its_second_coord;
             }
-            
+
             auto mesh_size() const
             {
                 return first_coord().mesh_size() * second_coord().mesh_size();
@@ -97,6 +108,7 @@ namespace GPN
             const AxesGrid<Axes1> &its_first_coord;
             const AxesGridMap<Axes2, left_margin> its_second_coord;
             const cMarginMap2D its_volumes;
+
         public:
             using Axes1Coordinate_t = decltype(its_first_coord);
             using Axes2Coordinate_t = decltype(its_second_coord);

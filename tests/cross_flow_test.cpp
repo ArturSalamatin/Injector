@@ -32,7 +32,7 @@ using namespace GPN::Phases;
 using namespace GPN::Logs;
 using namespace GPN::CrossFlow;
 
-TEST_CASE("CrossFlow", "")
+TEST_CASE("cross_flow_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());

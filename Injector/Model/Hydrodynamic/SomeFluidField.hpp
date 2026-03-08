@@ -28,7 +28,6 @@ namespace GPN
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D)
                 : fluid{fluid},
-                  base_hydrodynamics{base_hydrodynamics},
                   permeability{permeability},
                   porosity{porosity},
                   ext_pressure{ext_pressure},
@@ -59,7 +58,6 @@ namespace GPN
             const Well_t &well;
             const cptr<Grid2D_t> grid2D;
             const ControlVolumesContainer &thickness_log;
-            const Logs::Hydrodynamics::BaseHydrodynamics<Axes1>& base_hydrodynamics;
             const Logs::Permeability &permeability;
             const Logs::Porosity &porosity;
             const Logs::ExternalPressure &ext_pressure;

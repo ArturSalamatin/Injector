@@ -10,7 +10,7 @@
 #include <Injector/History/ZeroRatesFactory.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/InitialCondition.hpp>
@@ -139,7 +139,7 @@ protected:
 
 using VR = std::vector<RealType>;
 
-TEST_CASE("SolverManager", "SelfSimilarCyl")
+TEST_CASE("solvermanager_test")
 {
   /*START*/
   // input parameters

@@ -9,7 +9,7 @@ using namespace std;
 using namespace Eigen;
 
 // Tests Cartesian grid
-TEST_CASE("EigenStride")
+TEST_CASE("stride_test")
 {
     int array[30ull];
     for (int i = 0; i < 30; ++i)
