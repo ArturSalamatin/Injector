@@ -4,8 +4,8 @@
 #include <array>
 #include <chrono>
 
-#include <InjectorDLL/Defines.h>
-#include <InjectorDLL/Wrapper.h>
+#include <LowCompressible/Defines.h>
+#include <LowCompressible/Wrapper.h>
 
 // #include "parse_completion.hpp"
 

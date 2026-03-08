@@ -10,7 +10,7 @@
 #endif
 
 #include <vector>
-#include <InjectorDLL/Defines.h>
+#include <LowCompressible/Defines.h>
 #include <nlohmann/json.hpp>
 
 using VR = std::vector<RealType>;

@@ -58,9 +58,7 @@ target_include_directories(GasProducer PUBLIC
                           "${PROJECT_BINARY_DIR}"
                           )
 
-                          
-
-
+# install section
 install(TARGETS GasProducer
     # copy *.exe file
     DESTINATION ${PROJECT_BINARY_DIR}/bin/GasProducer
@@ -77,3 +75,11 @@ install(TARGETS GasProducerGPN
     # copy public header(s)
     PUBLIC_HEADER DESTINATION $<TARGET_FILE_DIR:GasProducer>
     )
+    
+install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/gas_launch.json
+    DESTINATION ${PROJECT_BINARY_DIR}/bin/GasProducer)
+install(FILES ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
+    DESTINATION ${PROJECT_BINARY_DIR}/bin/GasProducer)
+    
+install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/gas_launch.json
+    DESTINATION $<TARGET_FILE_DIR:GasProducer>)

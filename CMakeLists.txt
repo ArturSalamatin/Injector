@@ -49,41 +49,11 @@ find_package(OpenMP)
 # Include nlohmann_json::nlohmann_json
 include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
 
+add_subdirectory(LowCompressible)
+add_subdirectory(GasProducer)
+
 # enable testing
 # enable_testing()
 # process tests/CMakeLists.txt
 # add_subdirectory(tests)
-
-add_subdirectory(InjectorDLL)
-add_subdirectory(InjectorUser)
-
-install(TARGETS InjectorUser
-    # copy *.exe file
-    DESTINATION ${PROJECT_BINARY_DIR}/bin
-    )
-install(TARGETS InjectorGPNDLL
-    # copy *.dll file
-    RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin
-    # copy public header(s)
-    PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
-    )
-# message(PROJECT_BINARY_DIR=${PROJECT_BINARY_DIR})
-install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
-    DESTINATION ${PROJECT_BINARY_DIR}/bin)
-install(FILES ${PROJECT_SOURCE_DIR}/InjectorUser/separators.json
-    DESTINATION ${PROJECT_BINARY_DIR}/bin) 
     
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/injector_launch.json
-#     DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
-install(TARGETS InjectorGPNDLL
-    # copy *.dll file
-    RUNTIME DESTINATION $<TARGET_FILE_DIR:InjectorUser>
-    # copy public header(s)
-    PUBLIC_HEADER DESTINATION $<TARGET_FILE_DIR:InjectorUser>
-    )
-install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
-    DESTINATION $<TARGET_FILE_DIR:InjectorUser>)
-
-
-    
-add_subdirectory(GasProducer)

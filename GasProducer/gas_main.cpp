@@ -18,7 +18,7 @@ using json = nlohmann::json;
 
 int main()
 {
-    ifstream f("injector_launch.json");
+    ifstream f("gas_launch.json");
     json data = json::parse(f);
 
     cout << "Simulation is started." << endl;

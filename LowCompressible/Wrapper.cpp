@@ -6,7 +6,7 @@
 #include <iostream>
 #include <filesystem>
 
-#include <InjectorDLL/Wrapper.h>
+#include <LowCompressible/Wrapper.h>
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids2D.hpp>
