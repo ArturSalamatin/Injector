@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 
+#include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Grids/GridsFactory.hpp>
 #include <Injector/Grids/GridRefiners.hpp>
@@ -143,7 +144,6 @@ TEST_CASE("GasFlow_test")
     // medium compressibility is not included in the logs set for the Gas
     const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
-        // medium_compressibility_stencils,
         ext_pressure_stencils};
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 

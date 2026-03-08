@@ -10,10 +10,8 @@
   "collector": {
     "external_pressure": 
                  [   0.0, 260,  260,  0.0],
-    "medium_compressibility": 
-                 [   0.0, 0, 1e-11, 0.0],
     "thickness": [   100, 2,   3,    21 ],
-    "is_perforated":[0.0, 0.0, 1.0,  0.0],
+    "is_perforated":[0.0, 1.0, 1.0,  0.0],
     "cross_flow":{
       "__comment": "from_coord is in meters; to_layers is in the layer of <collector> section starting from Zero",
       "from_coord": [103.5],
@@ -97,11 +95,11 @@
     "t_units": ["d", "h", "m", "s"],
     "history_type": "dynamic",
     "history_types": ["static", "dynamic"],
-    "control_type": "bottomhole_pressure",
+    "control_type": "RFP",
     "control types": ["RFP", "bottomhole_pressure", "bottomhole_rate"],
     "dynamic": {
       "t_major_step": [0.1, 1.0, 1.0],
-      "well_rate": [0.005, 0.005, 0.005],
+      "well_rate": [-0.005, -0.005, -0.005],
       "bottomhole_pressure": [500, 500, 500],
       "inlet_temperature": [20, 20, 20]
     }

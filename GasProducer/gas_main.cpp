@@ -7,8 +7,6 @@
 #include <GasProducer/Defines.h>
 #include <GasProducer/GasWrapper.h>
 
-// #include "parse_completion.hpp"
-
 #include <nlohmann/json.hpp>
 
 using VR = std::vector<RealType>;
@@ -21,10 +19,10 @@ int main()
     ifstream f("gas_launch.json");
     json data = json::parse(f);
 
-    cout << "Simulation is started." << endl;
+    cout << "GasProducer Simulator is started." << endl;
     cout << "Please wait..." << endl;
     const auto t_start{chrono::high_resolution_clock::now()};
-     Wrapper *instance = new Wrapper(data);
+    GasProducer::Wrapper *instance = new GasProducer::Wrapper(data);
     const auto t_end{chrono::high_resolution_clock::now()};
     cout << "Elapsed time:                       " << (t_end - t_start).count() * 1E-9 << " seconds\n";
 
