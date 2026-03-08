@@ -26,8 +26,12 @@ namespace GPN
                 }
                 IsPermeable is_permeable;
             };
-            
-            template<typename Grid1D_t>
+
+            /// @brief Aggregates logs, relative to the solid core sample (керн).
+            /// They are is_permeable, is_perforated, porosity, and permeability.
+            /// External pressure log may also be included in this set.
+            /// @tparam Grid1D_t Grid in the z-direction.
+            template <typename Grid1D_t>
             struct CoreSampleLogs
             {
                 CoreSampleLogs(
@@ -68,7 +72,7 @@ namespace GPN
                 const Grid1D_t &grid;
             };
 
-            template<typename Grid1D_t>
+            template <typename Grid1D_t>
             struct HeatLogs
             {
                 HeatLogs(
@@ -80,13 +84,7 @@ namespace GPN
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{
-                        SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, 
-                        medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, 
-                        solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, 
-                        solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, 
-                        medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)},
-                      grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)}, grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -113,55 +111,51 @@ namespace GPN
 
         namespace Hydrodynamics
         {
-            template<typename Grid1D_t>
+            /// @brief This class extends the CoreSampleLogs class with the external pressure log.
+            /// @tparam Grid1D_t Grid in the z-direction.
+            template <typename Grid1D_t>
             struct BaseHydrodynamics
                 : public Rocks::CoreSampleLogs<Grid1D_t>
             {
                 using Base = Rocks::CoreSampleLogs<Grid1D_t>;
                 using Base::is_permeable;
                 BaseHydrodynamics(
-                    const Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-                    const auto &medium_compressibility_stencils,
+                    const Base &core_logs,
                     const auto &ext_pressure_stencils)
                     : Base{core_logs},
                       ext_pressure{ExtPressureFactory::create(
                           ext_pressure_stencils, core_logs.is_permeable_stencils, core_logs.grid)},
-                      medium_compressibility{MediumCompressibilityFactory::create(
-                          medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid)},
-                          grid{core_logs.grid}
+                      grid{core_logs.grid}
                 {
                     assert(ext_pressure_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(ext_pressure.size() == grid.dual_nodes.size() - 1ll);
-                    assert(medium_compressibility_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
-                    assert(medium_compressibility.size() == grid.dual_nodes.size() - 1ll);
                     for (auto i{0ll}; i < is_permeable.size(); ++i)
                     {
                         assert(
                             (is_permeable(i) == 1.0) ||
                             ((is_permeable(i) == 0.0) && (ext_pressure(i) == 0.0)));
-                        assert(
-                            (is_permeable(i) == 1.0) ||
-                            ((is_permeable(i) == 0.0) && (medium_compressibility(i) == 0.0)));
                     }
                 }
 
                 const ExternalPressure ext_pressure;
-                const MediumCompressibility medium_compressibility;
                 // respective grid in z-direction
                 const Grid1D_t &grid;
             };
 
-            template<typename Grid1D_t>
+            /// @brief Extends a set of logs given in Base_t-class with a skin factor log.
+            /// @tparam Grid1D_t Grid in the z-direction.
+            /// @tparam Base_t Base class. Its set of logs is extended with the skin-factor log.
+            template <typename Grid1D_t, typename Base_t>
             struct Hydrodynamics
-                : public BaseHydrodynamics<Grid1D_t>
+                : public Base_t /*BaseHydrodynamics<Grid1D_t>*/
             {
-                using Base = BaseHydrodynamics<Grid1D_t>;
+                using Base = Base_t /*BaseHydrodynamics<Grid1D_t>*/;
                 using Base::is_permeable_stencils;
 
                 Hydrodynamics(
-                    const BaseHydrodynamics<Grid1D_t> &base_hydrodynamics,
+                    const Base &base_hydrodynamics,
                     const auto &skin_stencils)
-                    : BaseHydrodynamics{base_hydrodynamics},
+                    : Base{base_hydrodynamics},
                       skin{SkinFactory::create(skin_stencils, base_hydrodynamics.is_permeable_stencils, base_hydrodynamics.grid)},
                       grid{base_hydrodynamics.grid}
                 {
@@ -181,69 +175,34 @@ namespace GPN
     {
         namespace Rocks
         {
-            template <typename Grid2D_t>
-            struct RocksProps
+            template <typename Grid2D_t, typename Base_t>
+            struct CommonBaseRocksProps
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
-                RocksProps(
-                    const Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t> &base_hydrodynamics,
-                    const PhaseProperties& fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : RocksProps(
-                          base_hydrodynamics,
-                          base_hydrodynamics.medium_compressibility,
-                          base_hydrodynamics.permeability,
-                          fluid,
-                          grid2D)
-                {
-                }
+                Properties::Mobility<Grid2D_t>
+                    mobility_axes1;
 
-                Mobility<Grid2D_t>
-                    mobility_axes1,
-                    mobility_axes2;
-                MediumCompressibility<Grid2D_t> medium_compressibility;
+                Properties::Porosity<Grid2D_t> porosity;
+
                 const cptr<Grid2D_t> grid2D;
 
-                const Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t> base_hydrodynamics;
- 
-            protected:
-                RocksProps(
-                    const /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/ auto &base_hydrodynamics,
-                    const Logs::MediumCompressibility &a_medium_compressibility,
-                    const Logs::Permeability &a_permeability,
-                    const PhaseProperties& fluid,
-                    const cptr<Grid2D_t> grid2D)
-                    : RocksProps{
-                          base_hydrodynamics,
-                          FieldFactory::create(a_medium_compressibility, grid2D),
-                          FieldFactory::create(a_permeability/fluid.viscosity, grid2D),
-                          grid2D}
-                {
-                }
+                const Base_t base_hydrodynamics;
 
-                RocksProps(
-                    const /*Logs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>*/ auto &base_hydrodynamics,
-                    const MediumCompressibility<Grid2D_t> &a_medium_compressibility,
-                    const Mobility<Grid2D_t> &a_mobility,
+                CommonBaseRocksProps(
+                    const Base_t &base_hydrodynamics,
                     const cptr<Grid2D_t> grid2D)
                     : base_hydrodynamics{base_hydrodynamics},
-                      medium_compressibility{a_medium_compressibility},
-                      mobility_axes1{
+                    mobility_axes1{
                           GridNodeValues2D::Zero(
                               grid2D->first_coord().mesh_size(),
                               grid2D->second_coord().mesh_size()),
                           grid2D},
-                      mobility_axes2{a_mobility},
+                      porosity{FieldFactory::create(base_hydrodynamics.porosity, grid2D)},
                       grid2D{grid2D}
                 {
                     assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
                            grid2D->first_coord().dual_size());
-
-                    assert(a_mobility.rows() == grid2D->first_coord().mesh_size());
-                    assert(a_mobility.cols() == grid2D->second_coord().mesh_size());
-                    assert(medium_compressibility.rows() == grid2D->first_coord().mesh_size());
-                    assert(medium_compressibility.cols() == grid2D->second_coord().mesh_size());
 
                     assert(mobility_axes1.rows() == grid2D->first_coord().mesh_size());
                     assert(mobility_axes1.cols() == grid2D->second_coord().mesh_size());
@@ -350,29 +309,7 @@ namespace GPN
     {
         namespace Rocks
         {
-            template <typename Grid2D_t>
-            struct RocksFaceProps
-            {
-                RocksFaceProps(
-                    const Properties::Rocks::RocksProps<Grid2D_t> &props,
-                    const cptr<Grid2D_t> grid2D)
-                    : mobility{
-                          FaceInterpolatedFieldFactory::create(
-                              props.mobility_axes1,
-                              props.mobility_axes2,
-                              grid2D)},
-                      grid2D{grid2D}
-                {
-                    assert(mobility.face_vals_axes1.rows() == grid2D->first_coord().dual_size()-2ll);
-                    assert(mobility.face_vals_axes1.cols() == grid2D->second_coord().mesh_size());
-                    assert(mobility.face_vals_axes2.rows() == grid2D->first_coord().mesh_size());
-                    assert(mobility.face_vals_axes2.cols() == grid2D->second_coord().dual_size()-2ll);
-                }
-
-                const Mobility<Grid2D_t> mobility;
-                const cptr<Grid2D_t> grid2D;
-            };
-
+        
             template <typename Grid2D_t>
             struct HeatFaceProps
             {
@@ -380,7 +317,7 @@ namespace GPN
                     const Properties::Rocks::HeatProps<Grid2D_t> &props,
                     const cptr<Grid2D_t> grid2D)
                     : medium_heat_conductivity{
-                          FaceInterpolatedFieldFactory::create(
+                          FaceProperties::FaceInterpolatedFieldFactory::create(
                               props.medium_heat_conductivity_axes1,
                               props.medium_heat_conductivity_axes2,
                               grid2D)},
@@ -408,10 +345,9 @@ namespace GPN
 #pragma endregion
                 }
 
-                MediumHeatConductivity<Grid2D_t> medium_heat_conductivity;
+                FaceProperties::MediumHeatConductivity<Grid2D_t> medium_heat_conductivity;
                 const cptr<Grid2D_t> grid2D;
             };
         } // Rocks
-
     } // FaceProperties
 } // GPN

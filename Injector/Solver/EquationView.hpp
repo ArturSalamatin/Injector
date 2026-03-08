@@ -2,12 +2,22 @@
 
 #include <cassert>
 
+#include <Eigen/SparseCore>
+
 #include <Injector/Grids/Defines.h>
 
 namespace GPN
 {
     namespace EqSolver
     {
+        // single sparse matrix
+        using SpMatrix = Eigen::SparseMatrix<RealType>;
+        using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
+
+        struct EmptyConvectionField
+        {
+        };
+
         template <typename Coefs_t>
         struct EquationView
         {

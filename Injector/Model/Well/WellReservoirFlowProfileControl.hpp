@@ -8,7 +8,7 @@
 #include <Injector/Model/Well/DefaultWellNmerics.hpp>
 #include <Injector/Model/Well/SomeWell.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
@@ -131,7 +131,7 @@ namespace GPN
                 const ptr<const hydro_bc_type> hydro_bc;
 
                 WellReservoirFlowProfileControl(
-                    const Properties::Rocks::RocksProps<Grid2D_t> &
+                    const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
                         rock_field_props,
                     const CrossFlow_t &well_base,
                     const cptr<History_t> history,
@@ -159,6 +159,11 @@ namespace GPN
                     const auto &collector_pressure) const
                 {
                     return collector_pressure.col(0ll) + record.rate * resistivity;
+                }
+                template <typename HistoryRecord_t>
+                const auto get_RFP(const HistoryRecord_t &record) const
+                {
+                    return Base::rfp * record.rate;
                 }
 
                 template <typename HistoryRecord_t>
@@ -188,11 +193,6 @@ namespace GPN
 
             protected:
                 template <typename HistoryRecord_t>
-                const auto get_RFP(const HistoryRecord_t &record) const
-                {
-                    return Base::rfp * record.rate;
-                }
-                template <typename HistoryRecord_t>
                 const auto get_WFP(const HistoryRecord_t &record) const
                 {
                     return Base::wfp * record.rate;
@@ -220,7 +220,7 @@ namespace GPN
 
             private:
                 static auto set_resistivity(
-                    const Properties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
+                    const LiquidProperties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
                     const CrossFlow_t &well,
                     cptr<Grid2D_t> grid2D_rocks)
                 {

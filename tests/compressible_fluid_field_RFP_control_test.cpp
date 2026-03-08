@@ -11,7 +11,7 @@
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 #include <Injector/Grids/GridRefiners.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -153,14 +153,14 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    Logs::Hydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
@@ -289,9 +289,10 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     RealType cur_time{start_time};
     ptrdiff_t counter{0ll};
     // mock SolverManager::run
-    for (auto t_step{0ll}; t_step < history->time_steps.size(); ++t_step)
+    for (auto t_step{0ll}; t_step < history->size(); ++t_step)
     {
         history->advance();
+        CHECK(history->record_id() == t_step);
         const RealType Q{history->rate()};
 
         const auto internal_step_count{

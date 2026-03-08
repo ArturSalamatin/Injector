@@ -9,6 +9,22 @@ namespace GPN
     namespace FaceProperties
     {
         template <
+            typename Functor_vertical_t,
+            typename Functor_horizontal_t>
+        struct HeatCapacityMultiplier
+        {
+            HeatCapacityMultiplier(
+                Functor_vertical_t &&factor_at_vert_flux,
+                Functor_horizontal_t &&factor_at_hor_flux)
+                : factor_at_vert_flux{std::move(factor_at_vert_flux)},
+                  factor_at_hor_flux{std::move(factor_at_hor_flux)}
+            {
+            }
+            Functor_vertical_t factor_at_vert_flux;
+            Functor_horizontal_t factor_at_hor_flux;
+        };
+
+        template <
             typename Grid2D_t,
             typename Well_t,
             typename History_t,
@@ -31,7 +47,7 @@ namespace GPN
             };
 
             SomeRatesFactory(
-                cptr<Hydrodynamics_t> pressure_field,
+                const cptr<Hydrodynamics_t> pressure_field,
                 const cptr<Grid2D_t> grid2D_rocks,
                 const ptr<Well_t> well,
                 const ptr<History_t> history,
@@ -54,9 +70,16 @@ namespace GPN
             /// @brief set the flow field at the next time moment
             /// @param t current time moment
             /// @param t_step step to the next time moment
-            template <typename Functor_t>
+            /// @tparam hydrodynamic_rates is used to calculated rates at the cell surface normal to r-axis
+            template <
+                typename Functor1_t,
+                typename Functor2_t,
+                typename Functor3_t>
             void set_flow_field(
-                double t, RealType t_step, Functor_t &&collector_rates)
+                double t, RealType t_step,
+                Functor1_t &&hydrodynamic_rates,
+                Functor2_t &&sandface_pressure,
+                Functor3_t &&heat_capacity_multiplier)
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
@@ -64,10 +87,14 @@ namespace GPN
 
                 // the filed is updated at every time step
                 // non-stationary hydrodynamics is assumed
-                pressure_field->set_pressure_field(t_step, get_history_record());
+                pressure_field->set_pressure_field(
+                    t_step, get_history_record(),
+                    std::move(sandface_pressure));
                 // set the flow in all cells of the well,
                 // taking RFP and WFP into account
-                well->set_well_flow_field(t, t_step, get_history_record(), pressure_field->get_rock_pressure());
+                well->set_well_flow_field(
+                    t, t_step, get_history_record(),
+                    pressure_field->get_rock_pressure());
 
                 const auto &P{get_pressure_field()};
 
@@ -111,8 +138,10 @@ namespace GPN
                     for (auto col{0ll}; col < axes2_value.leftCols(Grid2D_t::l_margin + 1ll).cols(); ++col)
                         assert(!std::isnan(axes2_value(row, col)) && !std::isinf(axes2_value(row, col)));
 
+                // col loops through grid2D cols (for temperature and pressure)
+                // count loops through grid2D-rocks col (for permeability)
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
-                    axes2_value.col(col) = collector_rates(count, col, P); // = well->rfp
+                    axes2_value.col(col) = hydrodynamic_rates(count, col, P); // = well->rfp
 
                 if ((t < mid_time) && (t + t_step > mid_time))
                 {
@@ -121,15 +150,20 @@ namespace GPN
                     rates.states.emplace_back(axes2_value.rightCols(second_size + 1ll - Grid2D_t::l_margin));
                 }
 
+                hydrodynamic_flow_field =
+                    std::make_shared<FaceProperties::ReservoirFlowField>(
+                        axes1_value,
+                        axes2_value);
+
                 // volumetric flow field in two directions is calculated,
                 // once the pressure field is calculated
                 heat_flow_field =
                     std::make_shared<FaceProperties::HeatFlowField>(
-                        ReservoirFlowField{
+                        FaceProperties::ReservoirFlowField{
                             axes1_value,
                             axes2_value},
                         // multiply by heat capacity
-                        fluid.volumetric_heat_capacity);
+                        std::move(heat_capacity_multiplier));
             }
 
             const auto &get_pressure_field() const
@@ -192,7 +226,7 @@ namespace GPN
         public:
             const ptr<History_t> history;
             const Fluid_t &fluid;
-            ptr<Hydrodynamics_t> pressure_field;
+            const ptr<Hydrodynamics_t> pressure_field;
             const ptr<Well_t> well;
             const cptr<Grid2D_t> grid2D_rocks;
             const cptr<OriginalGrid> grid2D;
@@ -200,11 +234,12 @@ namespace GPN
             Solution solution;
             Solution rates;
 
+            cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
+
         protected:
             const ptrdiff_t first_size, second_size;
 
             cptr<FaceProperties::HeatFlowField> heat_flow_field;
-            cptr<FaceProperties::ReservoirFlowField> volumetric_flow_field;
 
             const auto get_history_record() const
             {
