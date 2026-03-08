@@ -7,7 +7,7 @@
 
 #include <Injector/History/ZeroRatesFactory.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/InitialCondition.hpp>
@@ -59,7 +59,7 @@ const auto solid_specific_heatcapacity_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
-TEST_CASE("Solver")
+TEST_CASE("solver_full_implicit_test")
 {
     auto it = std::ranges::find_if(
         is_perforated_stencils,

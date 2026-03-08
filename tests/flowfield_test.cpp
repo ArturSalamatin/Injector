@@ -47,7 +47,7 @@ struct Record
     const RealType rate, pressure;
 } history_record{well_rate, std::numeric_limits<double>::quiet_NaN()};
 
-TEST_CASE("RFP_reservoir")
+TEST_CASE("flowfield_test")
 {
     is_permeable_stencils[0] = 0.0;
     is_permeable_stencils[2] = 0.0;

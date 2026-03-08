@@ -23,12 +23,6 @@ namespace GPN
 {
     namespace EqSolver
     {
-        using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
-
-        struct EmptyConvectionField
-        {
-        };
-
         namespace FullImplicit
         {
             template <
@@ -38,8 +32,6 @@ namespace GPN
                 typename BC_t>
             struct Solver
             {
-                using SpMatrix = SplittingMethod::SpMatrix;
-
                 using cRHS_t = const Eigen::VectorX<RealType>;
                 using RHS_t = Eigen::VectorX<RealType>;
 

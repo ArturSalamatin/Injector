@@ -25,9 +25,11 @@ namespace GPN
             typename History_t,
             typename Fluid_t,
             typename Hydrodynamics_t>
-        struct IncompressibleRatesFactory : public SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
+        struct IncompressibleRatesFactory
+            : public SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
         {
             using Base = SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
+            using Base::fluid;
             using Base::get_history_record;
             using Base::history;
             using Base::solution;
@@ -49,13 +51,29 @@ namespace GPN
             void set_flow_field(
                 double t, RealType t_step)
             {
-                const auto& rfp{well->rfp};
+                const auto &fluid_{fluid};
+                const auto &rfp{well->get_RFP(history->get_current_record())};
+
                 Base::set_flow_field(
                     t, t_step,
-                    [&rfp](const ptrdiff_t /*count*/, const ptrdiff_t /*col*/, const auto &/*P*/)
+                    // rates setter in collector
+                    [&rfp](const ptrdiff_t /*count*/, const ptrdiff_t /*col*/, const auto & /*P*/)
                     {
                         return rfp;
-                    });
+                    },
+                    // sandface_pressure setter in well
+                    [this](const auto &record, const auto &collector_pressure)
+                    {
+                        return this->well->get_pressure_at_sandface(record, collector_pressure);
+                    },
+                    // heat_capacity calculator
+                    FaceProperties::HeatCapacityMultiplier /*<T1,T2>*/ {
+                        [&fluid_]() { // multiier for verticle rates
+                            return fluid_.volumetric_heat_capacity;
+                        },
+                        [&fluid_]() { // multiier for horizontal rates
+                            return fluid_.volumetric_heat_capacity;
+                        }});
             }
         };
 

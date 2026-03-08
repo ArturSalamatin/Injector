@@ -11,7 +11,7 @@
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 #include <Injector/Grids/GridRefiners.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -63,7 +63,7 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("compressible_fluid_field_rate_control_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());
@@ -150,14 +150,14 @@ TEST_CASE("Solver", "SelfSimilarCyl")
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    Logs::Hydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
@@ -186,7 +186,7 @@ TEST_CASE("Solver", "SelfSimilarCyl")
 
     std::unique_ptr<const Logs::Geotherma> geotherma{
         make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid2D))};
+            make_geotherma(data, grid_z))};
 #pragma endregion
 
 #pragma region MAKE-HISTORY

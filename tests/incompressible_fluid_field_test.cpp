@@ -12,7 +12,7 @@
 
 #include <Injector/History/History.hpp>
 
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
@@ -50,13 +50,15 @@ using namespace GPN::Completion;
 using namespace GPN::Hydrodynamic;
 using namespace GPN::Wells::ResFlowProfileControl;
 
-const RealType tol{1e-12};
+const RealType pi{std::numbers::pi_v<RealType>};
+const RealType tol{1e-10};
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("incompressible_fluid_field_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
+    data["history"]["control_type"] = "RFP";
 
     /*collector*/
     const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
@@ -67,14 +69,14 @@ TEST_CASE("Solver", "SelfSimilarCyl")
         z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
     const auto thickness{data["collector"]["thickness"].get<VR>()};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>(), 1e-12)};
+    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
     const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
 
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
+    const auto start_time{read_start_time(data)};
 
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
@@ -168,15 +170,15 @@ TEST_CASE("Solver", "SelfSimilarCyl")
             porosity_stencils,
             permeability_stencils,
             grid_z};
-    const auto& porosity{core_logs.porosity};
+    const auto &porosity{core_logs.porosity};
 
-    Logs::Hydrodynamics::BaseHydrodynamics
+    LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils,
             ext_pressure_stencils);
 
-    Properties::Rocks::RocksProps
+    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
             base_hydrodynamics,
             water,
@@ -197,7 +199,7 @@ TEST_CASE("Solver", "SelfSimilarCyl")
         }
     }
 
-    FaceProperties::Rocks::RocksFaceProps
+    LiquidFaceProperties::Rocks::RocksFaceProps
         rock_face_props{
             rock_field_props,
             grid2D_rocks};
@@ -228,8 +230,7 @@ TEST_CASE("Solver", "SelfSimilarCyl")
 
 #pragma endregion
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
+    const auto rMax{grid_r.mesh_back()};
 
     const Logs::RFP_weights RFP_w{
         RFPFactory::create_from_container<Logs::RFP_weights>(
@@ -246,25 +247,24 @@ TEST_CASE("Solver", "SelfSimilarCyl")
             cross_flows.cross_flow_handler)};
     CHECK(WFP_weights.log_vals.sum() == 1.0);
 
-
     // history
     const shared_ptr<History> history{make_shared<History>(make_history(data))};
 
     using Well_t =
         decltype(WellReservoirFlowProfileControl{
-        rock_field_props,
-        cross_flows,
-        history,
-        water,
-        grid2D_rocks});
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks});
 
     const ptr<Well_t> well{
         std::make_shared<Well_t>(
-        rock_field_props,
-        cross_flows,
-        history,
-        water,
-        grid2D_rocks)};
+            rock_field_props,
+            cross_flows,
+            history,
+            water,
+            grid2D_rocks)};
 
     using FluidField_t =
         decltype(IncompressibleFluidField{
@@ -286,15 +286,21 @@ TEST_CASE("Solver", "SelfSimilarCyl")
 
     auto &pressure_field{*ptr_pressure_field};
 
-    const RealType pi{std::numbers::pi_v<RealType>};
-    const RealType tol{1e-10};
+    // rates field factory
+    FaceProperties::IncompressibleRatesFactory rates_factory{
+        ptr_pressure_field,
+        grid2D_rocks, well, history, water};
 
-    for (auto i{0ll}; i < history->size(); ++i)
+    // mock SolverManaer behavior
+    for (auto t{0ll}; t < history->size(); ++t)
     {
-        const auto r{history->get_record(i)};
+        history->advance();
+        CHECK(history->record_id() == t);
+        rates_factory.set_flow_field(
+            history->time_moments[t],
+            history->time_steps[t]);
+        const auto r{history->get_current_record()};
         const auto rfp{well->RFP()};
-
-        pressure_field.set_pressure_field(0.0, r);
 
 #pragma region VERIFY-PRESSURE
         const auto &P{pressure_field.current_pressure()};
@@ -304,9 +310,17 @@ TEST_CASE("Solver", "SelfSimilarCyl")
                 CHECK(P.value(row, col) == P.value(row, 2ll));
             if (core_logs.is_permeable(row) == 1.0)
             {
-                {
+                { // pressure in cement
                     auto col{2ll};
                     CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                    INFO(
+                        "row: " << row << ", col: " << col << ", t_id: " << t
+                                << ", rfp:\n"
+                                << rfp(row) << ", perm: " << core_logs.permeability(row)
+                                << ", viscosity: " << water.viscosity
+                                << ", h: " << grid_z.control_volumes(row)
+                                << ",\npressure:\n"
+                                << P.values().leftCols(5ll));
                     CHECK_THAT(
                         P.value(row, col),
                         WithinRel(
@@ -318,6 +332,13 @@ TEST_CASE("Solver", "SelfSimilarCyl")
                 }
 
                 for (auto col{left_margin}; col < grid_r.mesh_size(); ++col)
+                {
+                    INFO(
+                        "row: " << row << ", col: " << col << ", t_id: " << t
+                                << ", rfp:\n"
+                                << rfp(row) << ", perm: " << core_logs.permeability(row)
+                                << ",\npressure:\n"
+                                << P.values().leftCols(5ll));
                     CHECK_THAT(
                         P.value(row, col),
                         WithinRel(
@@ -326,6 +347,7 @@ TEST_CASE("Solver", "SelfSimilarCyl")
                                     (2.0 * pi * core_logs.permeability(row) * grid_z.control_volumes(row)) *
                                     std::log(grid_r.mesh_nodes(col) / rMax),
                             tol));
+                }
             }
             else
             {
@@ -335,72 +357,6 @@ TEST_CASE("Solver", "SelfSimilarCyl")
             }
         }
 #pragma endregion
-#pragma region VERIFY-RATES
-        {
-#pragma region CHECKS
-
-            // TODO: fix volumetric balance of fluid flow in reservoir, and in the well (if possible)
-
-            //     const auto rate{history->rate()};
-            //     const auto pressure{history->pressure()};
-            //     // verify flow field
-            //     const auto v1{rates_factory.get_heat_flow_in_axes1()}; // verticle flow
-            //     for (auto row{0ll}; row < v1.rows(); ++row)
-            //     {
-            //         CHECK(v1(row, 0ll) * rate >= 0.0); // flow in tube
-            //         CHECK(v1(row, 1ll) == 0.0);        // flow in tube-wall::annulus::column-wall
-            //         // CHECK(col == 2ll) // flow in cement is pretty much complex
-            //         for (auto col{3ll}; col < v1.cols(); ++col)
-            //             CHECK(v1(row, col) == 0.0);
-            //     }
-            //     const auto v2{rates_factory.get_heat_flow_in_axes2()}; // horizontal flow
-            //     // boundary conditions at r = 0.0
-            //     for (auto row{0ll}, col{0ll}; row < v2.rows(); ++row)
-            //     {
-            //         CHECK(v2(row, col) == 0.0);
-            //         CHECK_THAT(v1(row, col), WithinRel(v1(row + 1, col) + v2(row, col + 1ll), tol));
-            //     }
-            //     // compare against WFP
-            //     const auto WFP{(water.volumetric_heat_capacity * well.get_WFP(history->get_current_record())).eval()};
-            //     for (auto row{0ll}, col{1ll}; row < v2.rows(); ++row)
-            //     {
-            //         CHECK(v2(row, col) == v2(row, 2ll));
-            //         CHECK(v2(row, col) == WFP(row));
-            //     }
-            //     // compare against RFP
-            //     const auto RFP{(water.volumetric_heat_capacity * well.get_RFP(history->get_current_record())).eval()};
-            //     for (auto row{0ll}; row < v2.rows(); ++row)
-            //     {
-            //         CHECK(v2(row, 3ll) == RFP(row));
-            //         for (auto col{4ll}; col < v2.cols(); ++col)
-            //             CHECK(v2(row, col) == v2(row, 3ll));
-            //     }
-
-            //     // flow volume balance
-            //     for (auto row{0ll}; row < grid2D->first_coord().mesh_size(); ++row)
-            //     {
-            //         for (auto col{0ll}; col < grid2D->second_coord().mesh_size(); ++col)
-            //         {
-            //             INFO("" << "col: " << col << ", row: " << row << ", bottom: " << -v1(row + 1ll, col) << ", top: " << v1(row, col) << ", right: " << v2(row, col + 1ll) << ", left: " << -v2(row, col));
-            //             CHECK_THAT(-v1(row + 1ll, col) + v1(row, col), WithinRel(v2(row, col + 1ll) - v2(row, col), tol));
-            //         }
-            //     }
-            // }
-#pragma endregion
-        }
-#pragma endregion
-    }
-
-    // rates field factory
-    FaceProperties::IncompressibleRatesFactory rates_factory{
-        ptr_pressure_field,
-        grid2D_rocks, well, history, water};
-
-    // mock SolverManaer behavior
-    for (auto t{0ll}; t < history->size(); ++t)
-    {
-        history->advance();
-        rates_factory.set_flow_field(history->time_moments[t], history->time_steps[t]);
 
         const auto &flux2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
         const auto &flux2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
@@ -446,15 +402,11 @@ TEST_CASE("Solver", "SelfSimilarCyl")
             {
                 for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
                 {
-                    const auto ref{water.adiabatic_factor*grid2D->volume(row, col)*porosity(row) *
+                    const auto ref{water.adiabatic_factor * grid2D->volume(row, col) * porosity(row) *
                                    (rates_factory.pressure_field->P->value(row, col) -
                                     rates_factory.pressure_field->P_prev->value(row, col))};
                     INFO(
-                        "row: " << row << 
-                        ", col: " << col << 
-                        ", t_id: " << t << 
-                        ", rows: " << grid2D_rocks->first_coord().mesh_size() << 
-                        ", cols: " << grid2D->second_coord().mesh_size());
+                        "row: " << row << ", col: " << col << ", t_id: " << t << ", rows: " << grid2D_rocks->first_coord().mesh_size() << ", cols: " << grid2D->second_coord().mesh_size());
                     CHECK(ref == JT_temporal_term.value(row, col));
                 }
             }

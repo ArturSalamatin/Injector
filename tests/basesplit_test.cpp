@@ -1,5 +1,5 @@
 #include <Injector/Grids/Grids2D.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 #include <Injector/Solver/SplittingMethod/BaseSplit.hpp>
 
@@ -18,7 +18,7 @@ const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
 // Tests Cylinder grid, (r; z)
-TEST_CASE("BaseSplitTest")
+TEST_CASE("basesplit_test", "[splitting_method]")
 {
     const auto grid2D{Grids::CylinderGridFactory::create(z_stencils, r_stencils)};
     const auto &grid{grid2D->first_coord()};

@@ -32,7 +32,7 @@ using VR = vector<RealType>;
 
 const RealType tol{1e-12};
 
-TEST_CASE("Well_Test")
+TEST_CASE("casing_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());

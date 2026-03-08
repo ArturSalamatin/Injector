@@ -7,7 +7,7 @@
 
 #include <Injector/Grids/GridsFactory.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Hydrodynamic/Incompressible/IncompressibleRatesFactory.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
@@ -139,7 +139,7 @@ const RealType initial_temperature{0.0};
 const RealType inlet_temperature{1.0};
 /*END*/
 
-TEST_CASE("Solver", "SelfSimilarCyl")
+TEST_CASE("horizontalflow_test")
 {
   // make grid2D
   const auto grid2D{

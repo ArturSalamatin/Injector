@@ -7,7 +7,7 @@
 #include <Injector/Grids/GridRefiners.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Completion.hpp>
@@ -38,7 +38,7 @@ using namespace GPN::Completion;
 
 const RealType tol = 1e-12;
 
-TEST_CASE("apply_well_test", "apply_well_test")
+TEST_CASE("apply_well_test")
 {
   ifstream f("apply_well_test_data.json");
   REQUIRE(f.is_open());

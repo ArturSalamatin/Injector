@@ -27,7 +27,7 @@ LogValuesContainer transfer_to_eigen(const VR &data)
 }
 
 // Tests Cylinder grid, (r; z)
-TEST_CASE("GridTest", "GeneralCoordinate")
+TEST_CASE("grid_test")
 {
     const RealType tol = 1e-11;
 

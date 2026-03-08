@@ -37,8 +37,6 @@ namespace GPN
 {
     namespace EqSolver
     {
-        using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
-
         namespace FullImplicit
         {
             template <
@@ -49,8 +47,6 @@ namespace GPN
                 typename Well_t>
             struct WellRateControlSolver
             {
-                using SpMatrix = SplittingMethod::SpMatrix;
-
                 using cRHS_t = const Eigen::VectorX<RealType>;
                 using RHS_t = Eigen::VectorX<RealType>;
 

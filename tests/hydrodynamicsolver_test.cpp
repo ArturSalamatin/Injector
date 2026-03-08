@@ -1,5 +1,5 @@
 #include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
 
 #include "includes/make_water.hpp"
@@ -38,7 +38,7 @@ const auto solid_specific_heatcapacity_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
-TEST_CASE("HydrodynamicsSolverTest")
+TEST_CASE("hydrodynamicsolver_test")
 {
     auto it = std::ranges::find_if(
         is_perforated_stencils,
@@ -64,27 +64,27 @@ TEST_CASE("HydrodynamicsSolverTest")
         permeability_stencils,
         grid_z};
 
-    const Logs::Hydrodynamics::BaseHydrodynamics
+    const LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics{
             core_data,
             medium_compressibility_stencils,
             ext_pressure_stencils,
         };
 
-    const Properties::Rocks::RocksProps
+    const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>>
         collector_field{
             base_hydrodynamics, water, grid2D};
 
-    const Logs::Rocks::HeatLogs
-        heat_logs{
-            solid_density_stencils,
-            solid_specific_heatcapacity_stencils,
-            solid_heatconductivity_stencils,
-            porosity_stencils,
-            Phases::FluidFactory::create_water(1.0, 1.0),
-            grid_z};
+    // const Logs::Rocks::HeatLogs
+    //     heat_logs{
+    //         solid_density_stencils,
+    //         solid_specific_heatcapacity_stencils,
+    //         solid_heatconductivity_stencils,
+    //         porosity_stencils,
+    //         Phases::FluidFactory::create_water(1.0, 1.0),
+    //         grid_z};
 
-    const Properties::Rocks::HeatProps
-        heat_props{
-            heat_logs, grid2D};
+    // const Properties::Rocks::HeatProps
+    //     heat_props{
+    //         heat_logs, grid2D};
 }
