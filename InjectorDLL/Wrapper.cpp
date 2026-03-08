@@ -17,7 +17,7 @@
 #include <Injector/History/History.hpp>
 
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
 #include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/WellBottomHolePressureControl.hpp>
@@ -175,18 +175,13 @@ struct WrapperFactory
             permeability_stencils,
             grid_z};
 
-        const Logs::Hydrodynamics::BaseHydrodynamics
+        const LiquidLogs::Hydrodynamics::BaseHydrodynamics
             base_hydrodynamics{
-                Logs::Rocks::CoreSampleLogs{
-                    is_permeable_stencils,
-                    is_perforated_stencils,
-                    porosity_stencils,
-                    permeability_stencils,
-                    grid_z},
+                core_logs,
                 medium_compressibility_stencils,
                 ext_pressure_stencils};
 
-        const Properties::Rocks::RocksProps
+        const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
                 base_hydrodynamics,
                 water,
