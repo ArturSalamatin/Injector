@@ -491,6 +491,36 @@ TEST_CASE("GasFlow_test")
                                                                        std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
                                                tol));
                             }
+                            { // in layers for incompressible fluid
+                                // K = rho/mu
+                                for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                                {
+                                    const auto r_ext{grid_r.mesh_back()};
+                                    const auto r{grid_r.mesh_nodes(col)};
+                                    const RealType temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
+                                    const RealType pres{collector_pressure(row, 0ll)};
+                                    const auto K{gas.K(temp, pres)};
+                                    INFO("col: " << col);
+                                    if (std::abs(P(row, col)) < 1e-10)
+                                        CHECK_THAT(P(row, col),
+                                                   WithinAbs(
+                                                       ext_pressure(row) - rfp(row) /
+                                                                               (2.0 * pi * k * h * K) *
+                                                                               std::log(r / r_ext),
+                                                       tol));
+                                    else
+                                        CHECK_THAT(P(row, col),
+                                                   WithinRel(
+                                                       ext_pressure(row) - rfp(row) /
+                                                                               (2.0 * pi * k * h * K) *
+                                                                               std::log(r / r_ext),
+                                                       tol));
+                                }
+                            }
+                            {
+                                auto col{grid_r.mesh_size() - 1ll};
+                                CHECK(P(row, col) == ext_pressure(row));
+                            }
                             // outside the cement
                             // multiply A by collector_pressure to obtain rhs vector
                         }
@@ -579,24 +609,43 @@ TEST_CASE("GasFlow_test")
                                 CHECK_THAT(flux2(row, col),
                                            WithinRel(C * rate, tol));
                             }
-                            for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
+                            for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
                             {
                                 // temperature at the face boundary
                                 const auto temp{(initial_state(row, col) + initial_state(row, col - 1ll)) / 2};
                                 // pressure at the face boundary
                                 const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
-
+                                const auto K{gas.K(temp, pres)};
+                                CHECK(K == rho(temp, pres) / mu(temp, pres));
                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
                                 const auto r_next{grid_r.mesh_nodes(col)};
-                                const auto mass_ref_rate{
-                                    -2.0 * pi * k * h * rho(temp, pres) / mu(temp, pres) *
-                                    (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                                INFO("row: " << row << ", col: " << col);
-                                CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(mass_ref_rate, tol));
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
-                                CHECK_THAT(flux2(row, col),
-                                           WithinRel(C * mass_ref_rate, tol));
+                                const auto mass_ref_rate{
+                                    -2.0 * pi * k * h * K *
+                                    (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
+
+                                if (std::abs(mass_ref_rate) < tol)
+                                {
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinAbs(mass_ref_rate, tol));
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinAbs(rfp(row), tol));
+                                    CHECK_THAT(flux2(row, col),
+                                               WithinAbs(C * mass_ref_rate, tol));
+                                }
+                                else
+                                {
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinRel(mass_ref_rate, tol));
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinRel(rfp(row), tol));
+                                    CHECK_THAT(flux2(row, col),
+                                               WithinRel(C * mass_ref_rate, tol));
+                                }
                             }
                             {
                                 const auto col{grid_r.dual_size() - 1ll};
@@ -841,45 +890,45 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks)};
 
-    //     using CompressibleGasField_t =
-    //         decltype(GasHydrodynamic::CompressibleGasField{
-    //             start_time,
-    //             gas,
-    //             rock_field_props,
-    //             *well,
-    //             history,
-    //             grid2D_rocks});
+        //     using CompressibleGasField_t =
+        //         decltype(GasHydrodynamic::CompressibleGasField{
+        //             start_time,
+        //             gas,
+        //             rock_field_props,
+        //             *well,
+        //             history,
+        //             grid2D_rocks});
 
-    //     auto ptr_pressure_field{
-    //         make_shared<CompressibleGasField_t>(
-    //             start_time,
-    //             gas,
-    //             rock_field_props,
-    //             *well,
-    //             history,
-    //             grid2D_rocks)};
-    //     auto &pressure_field{*ptr_pressure_field};
+        //     auto ptr_pressure_field{
+        //         make_shared<CompressibleGasField_t>(
+        //             start_time,
+        //             gas,
+        //             rock_field_props,
+        //             *well,
+        //             history,
+        //             grid2D_rocks)};
+        //     auto &pressure_field{*ptr_pressure_field};
 
-    //     // rates field factory
-    //     using GasRatesFactory_t =
-    //         decltype(GasFaceProperties::CompressibleGasRatesFactory{
-    //             ptr_pressure_field,
-    //             grid2D_rocks, well, history, gas});
-    //     auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-    //         ptr_pressure_field,
-    //         grid2D_rocks, well, history, gas)};
-    //     GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-    //     // initial condition
-    //     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
-    //     // boundary conditions
-    //     const GPN::Heat::HeatBC bc{
-    //         grid2D,
-    //         std::make_shared<GPN::FunctorBC<
-    //             History,
-    //             CompressibleGasField_t,
-    //             GasRatesFactory_t>>(
-    //             history, ptr_rates_factory, *geotherma, grid2D),
-    //         ptr_rates_factory};
+        //     // rates field factory
+        //     using GasRatesFactory_t =
+        //         decltype(GasFaceProperties::CompressibleGasRatesFactory{
+        //             ptr_pressure_field,
+        //             grid2D_rocks, well, history, gas});
+        //     auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
+        //         ptr_pressure_field,
+        //         grid2D_rocks, well, history, gas)};
+        //     GasRatesFactory_t &rates_factory{*ptr_rates_factory};
+        //     // initial condition
+        //     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
+        //     // boundary conditions
+        //     const GPN::Heat::HeatBC bc{
+        //         grid2D,
+        //         std::make_shared<GPN::FunctorBC<
+        //             History,
+        //             CompressibleGasField_t,
+        //             GasRatesFactory_t>>(
+        //             history, ptr_rates_factory, *geotherma, grid2D),
+        //         ptr_rates_factory};
     }
 #pragma endregion
 }
