@@ -5,7 +5,6 @@
 #include <tuple>
 #include <cassert>
 #include <type_traits>
-#include <iostream>
 
 #include <Eigen/Dense>
 #include <Eigen/Core>
