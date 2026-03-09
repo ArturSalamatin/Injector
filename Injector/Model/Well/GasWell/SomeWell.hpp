@@ -206,17 +206,17 @@ namespace GPN
                 return out;
             }
 
-            const auto set_RFP(
-                const auto &well_pres_prof,
-                const auto &collector_pressure) const
-            {
-                return Logs::RFPFactory::create_from_container<Logs::RFP>(
-                    StepPropertyContainer{(
-                                              PI * (well_pres_prof -
-                                                    collector_pressure.col(0ll)))
-                                              .eval()},
-                    is_permeable);
-            }
+            // const auto set_RFP(
+            //     const auto &well_pres_prof,
+            //     const auto &collector_pressure) const
+            // {
+            //     return Logs::RFPFactory::create_from_container<Logs::RFP>(
+            //         StepPropertyContainer{(
+            //                                   PI * (well_pres_prof -
+            //                                         collector_pressure.col(0ll)))
+            //                                   .eval()},
+            //         is_permeable);
+            // }
 
             template <typename HistoryRecord_t>
             const auto &get_RFP(const HistoryRecord_t &record) const
