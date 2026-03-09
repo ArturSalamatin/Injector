@@ -168,10 +168,10 @@ namespace GPN
             const FaceValuesContainer kh_factor;
 
         private:
-            static auto set_kh_factor(const auto &mobility, const auto &h)
+            static auto set_kh_factor(const auto &permeability, const auto &h)
             {
                 const auto pi{std::numbers::pi_v<RealType>};
-                return FaceValuesContainer{mobility.colwise() * (h * 2.0 * pi)};
+                return FaceValuesContainer{permeability.colwise() * (h * 2.0 * pi)};
             }
         };
     } // GasFaceProperties

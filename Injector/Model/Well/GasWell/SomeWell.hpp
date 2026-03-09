@@ -193,7 +193,6 @@ namespace GPN
                 const auto two_pi{2.0 * std::numbers::pi_v<RealType>};
                 const auto is_permeable{rock_field_props.base_hydrodynamics.is_permeable.log_vals};
 
-                static_assert("set correct permeability for the gas phase");
                 Eigen::ArrayX<RealType> out{
                     two_pi / std::log(r3 / r2_face) *
                     rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
@@ -207,17 +206,17 @@ namespace GPN
                 return out;
             }
 
-            const auto set_RFP(
-                const auto &well_pres_prof,
-                const auto &collector_pressure) const
-            {
-                return Logs::RFPFactory::create_from_container<Logs::RFP>(
-                    StepPropertyContainer{(
-                                              PI * (well_pres_prof -
-                                                    collector_pressure.col(0ll)))
-                                              .eval()},
-                    is_permeable);
-            }
+            // const auto set_RFP(
+            //     const auto &well_pres_prof,
+            //     const auto &collector_pressure) const
+            // {
+            //     return Logs::RFPFactory::create_from_container<Logs::RFP>(
+            //         StepPropertyContainer{(
+            //                                   PI * (well_pres_prof -
+            //                                         collector_pressure.col(0ll)))
+            //                                   .eval()},
+            //         is_permeable);
+            // }
 
             template <typename HistoryRecord_t>
             const auto &get_RFP(const HistoryRecord_t &record) const
