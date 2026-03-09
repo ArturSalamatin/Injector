@@ -11,8 +11,8 @@
 #include <Injector/Properties/PhysicalField.hpp>
 
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
-// #include <Injector/Model/Well/WellBottomHolePressureControl.hpp>
-// #include <Injector/Model/Well/WellBottomHoleRateControl.hpp>
+// #include <Injector/Model/GasWell/WellBottomHolePressureControl.hpp>
+// #include <Injector/Model/GasWell/WellBottomHoleRateControl.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
 
 #include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
@@ -114,8 +114,9 @@ namespace GPN
                 const Gas_t &gas,
                 const cMapGridNodeValues2D &temperature,
                 const cMapGridNodeValues2D &init_P,
-                const auto &is_permeable)
-                : face_permeability{face_permeability.array()},
+                const auto &is_permeable,
+                const auto &face_area_axes2)
+                : face_permeability{face_permeability.array().colwise() * face_area_axes2.array()},
                   gas{gas},
                   face_T{face_value(temperature)},
                   face_init_P{face_value(init_P)}
@@ -314,7 +315,8 @@ namespace GPN
                 well.fluid,
                 mapped_temperature,
                 pressure,
-                is_permeable);
+                is_permeable,
+                grid2D_rocks.face_area_axes2.transpose());
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 std::move(capacity),
