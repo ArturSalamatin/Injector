@@ -413,7 +413,6 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 //                     }
 //                 }
-#pragma endregion
 
 #pragma region VERIFY-PRESSURE-PROBLEM-RHS
 //                 {
@@ -833,6 +832,7 @@ TEST_CASE("GasFlow_test")
         }
     }
 #pragma endregion
+
 #pragma region FIELD-GAS
     {
         // make fluid
@@ -890,45 +890,45 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks)};
 
-        //     using CompressibleGasField_t =
-        //         decltype(GasHydrodynamic::CompressibleGasField{
-        //             start_time,
-        //             gas,
-        //             rock_field_props,
-        //             *well,
-        //             history,
-        //             grid2D_rocks});
+            using CompressibleGasField_t =
+                decltype(GasHydrodynamic::CompressibleGasField{
+                    start_time,
+                    gas,
+                    rock_field_props,
+                    *well,
+                    history,
+                    grid2D_rocks});
 
-        //     auto ptr_pressure_field{
-        //         make_shared<CompressibleGasField_t>(
-        //             start_time,
-        //             gas,
-        //             rock_field_props,
-        //             *well,
-        //             history,
-        //             grid2D_rocks)};
-        //     auto &pressure_field{*ptr_pressure_field};
+            auto ptr_pressure_field{
+                make_shared<CompressibleGasField_t>(
+                    start_time,
+                    gas,
+                    rock_field_props,
+                    *well,
+                    history,
+                    grid2D_rocks)};
+            auto &pressure_field{*ptr_pressure_field};
 
-        //     // rates field factory
-        //     using GasRatesFactory_t =
-        //         decltype(GasFaceProperties::CompressibleGasRatesFactory{
-        //             ptr_pressure_field,
-        //             grid2D_rocks, well, history, gas});
-        //     auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-        //         ptr_pressure_field,
-        //         grid2D_rocks, well, history, gas)};
-        //     GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-        //     // initial condition
-        //     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
-        //     // boundary conditions
-        //     const GPN::Heat::HeatBC bc{
-        //         grid2D,
-        //         std::make_shared<GPN::FunctorBC<
-        //             History,
-        //             CompressibleGasField_t,
-        //             GasRatesFactory_t>>(
-        //             history, ptr_rates_factory, *geotherma, grid2D),
-        //         ptr_rates_factory};
+            // rates field factory
+            using GasRatesFactory_t =
+                decltype(GasFaceProperties::CompressibleGasRatesFactory{
+                    ptr_pressure_field,
+                    grid2D_rocks, well, history, gas});
+            auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
+                ptr_pressure_field,
+                grid2D_rocks, well, history, gas)};
+            GasRatesFactory_t &rates_factory{*ptr_rates_factory};
+            // initial condition
+            const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
+            // boundary conditions
+            const GPN::Heat::HeatBC bc{
+                grid2D,
+                std::make_shared<GPN::FunctorBC<
+                    History,
+                    CompressibleGasField_t,
+                    GasRatesFactory_t>>(
+                    history, ptr_rates_factory, *geotherma, grid2D),
+                ptr_rates_factory};
     }
 #pragma endregion
 }
