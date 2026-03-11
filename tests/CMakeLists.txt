@@ -78,7 +78,13 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
         ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMENT "Copying gasflow_test_data.json to output directory of GasFlow_test.\n"
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+        $<TARGET_FILE_DIR:GasFlow_test>/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+        ${PROJECT_BINARY_DIR}/input/viscosity.csv
+    COMMENT "Copying gasflow_test_data.json and tables to output directory of GasFlow_test.\n"
 )
 
 
