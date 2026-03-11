@@ -126,15 +126,19 @@ namespace GPN
                             else
                             { // otherwise gas properties are T,P-dependent,
                                 // calculate the matrix of property value
-                                using namespace Eigen::placeholders;
-                                auto C{FaceValuesContainer::Zero(first_size + 1ll, second_size)};
-                                C.row(0ll) = gas.specific_heat_capacity(T.row(0ll), P.row(0ll));
-                                C.middleRows(1, first_size - 1ll) =
-                                    gas.specific_heat_capacity(
-                                        (T.topRows(first_size - 1ll) + T.bottomRows(first_size - 1ll)) / 2,
-                                        (P.topRows(first_size - 1ll) + P.bottomRows(first_size - 1ll)) / 2);
-                                C.bottomRows<1ll>() = gas.specific_heat_capacity(T.bottomRows<1ll>(), P.bottomRows<1ll>());
-                                return C;
+                                // using namespace Eigen::placeholders;
+                                FaceValuesContainer local_T(first_size + 1ll, second_size),
+                                local_P(first_size + 1ll, second_size);
+
+                                local_T.row(0ll) = T.row(0ll);
+                                local_T.middleRows(1, first_size - 1ll) = (T.topRows(first_size - 1ll) + T.bottomRows(first_size - 1ll)) / 2;
+                                local_T.bottomRows<1ll>() = T.bottomRows<1ll>();
+                                
+                                local_P.row(0ll) = P.row(0ll);
+                                local_P.middleRows(1, first_size - 1ll) = (P.topRows(first_size - 1ll) + P.bottomRows(first_size - 1ll)) / 2;
+                                local_P.bottomRows<1ll>() = P.bottomRows<1ll>();
+
+                                return gas.specific_heat_capacity(FieldTD::T{local_T}, FieldTD::P{local_P});
                             }
                         },
                         [&T, &P, &gas, first_size, second_size]() { // multiier for horizontal rates
@@ -148,16 +152,19 @@ namespace GPN
                             else
                             { // otherwise gas properties are T,P-dependent,
                                 // calculate the matrix of property value
-                                using namespace Eigen::placeholders;
-                                auto C{FaceValuesContainer::Zero(first_size, second_size + 1ll)};
-                                // left-most col of horizontal flux is never used, assumed zero
-                                // C.col(0ll) = 0.0;
-                                C.middleCols(1, second_size - 1ll) =
-                                    gas.specific_heat_capacity(
-                                        (T.leftCols(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2,
-                                        (P.leftCols(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2);
-                                C.rightCols<1ll>() = gas.specific_heat_capacity(T.rightCols<1ll>(), P.rightCols<1l>());
-                                return C;
+                                //using namespace Eigen::placeholders;                                
+                                FaceValuesContainer local_T(first_size, second_size + 1ll),
+                                local_P(first_size, second_size + 1ll);
+
+                                local_T.col(0ll) = T.col(0ll);
+                                local_T.middleCols(1, second_size - 1ll) = (T.topRows(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2;
+                                local_T.rightCols<1ll>() = T.rightCols<1ll>();
+                                
+                                local_P.col(0ll) = P.col(0ll);
+                                local_P.middleCols(1, second_size - 1ll) = (P.topRows(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2;
+                                local_P.rightCols<1ll>() = P.rightCols<1ll>();
+
+                                return gas.specific_heat_capacity(FieldTD::T{local_T}, FieldTD::P{local_P});
                             }
                         }});
             }
