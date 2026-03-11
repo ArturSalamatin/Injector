@@ -310,6 +310,11 @@ namespace GPN
                 return out;
             }
 
+            const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
+            {
+                return top(t, p) / bottom(t, p);
+            }
+
             RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
             {
                 const auto temp{bottom(t, p)};
@@ -358,6 +363,11 @@ namespace GPN
                     }
                 }
                 return out;
+            }
+
+            const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
+            {
+                return left(t, p) * right(t, p);
             }
 
             RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
