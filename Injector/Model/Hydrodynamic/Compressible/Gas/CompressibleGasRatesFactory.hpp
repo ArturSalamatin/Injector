@@ -127,13 +127,13 @@ namespace GPN
                             { // otherwise gas properties are T,P-dependent,
                                 // calculate the matrix of property value
                                 using namespace Eigen::placeholders;
-                                const auto C{FaceValuesContainer::Zero(first_size + 1ll, second_size)};
+                                auto C{FaceValuesContainer::Zero(first_size + 1ll, second_size)};
                                 C.row(0ll) = gas.specific_heat_capacity(T.row(0ll), P.row(0ll));
                                 C.middleRows(1, first_size - 1ll) =
                                     gas.specific_heat_capacity(
                                         (T.topRows(first_size - 1ll) + T.bottomRows(first_size - 1ll)) / 2,
                                         (P.topRows(first_size - 1ll) + P.bottomRows(first_size - 1ll)) / 2);
-                                C.row(last) = gas.specific_heat_capacity(T.row(last), P.row(last));
+                                C.bottomRows<1ll>() = gas.specific_heat_capacity(T.bottomRows<1ll>(), P.bottomRows<1ll>());
                                 return C;
                             }
                         },
@@ -149,14 +149,14 @@ namespace GPN
                             { // otherwise gas properties are T,P-dependent,
                                 // calculate the matrix of property value
                                 using namespace Eigen::placeholders;
-                                const auto C{FaceValuesContainer::Zero(first_size, second_size + 1ll)};
+                                auto C{FaceValuesContainer::Zero(first_size, second_size + 1ll)};
                                 // left-most col of horizontal flux is never used, assumed zero
                                 // C.col(0ll) = 0.0;
                                 C.middleCols(1, second_size - 1ll) =
                                     gas.specific_heat_capacity(
                                         (T.leftCols(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2,
                                         (P.leftCols(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2);
-                                C.col(last) = gas.specific_heat_capacity(T.col(last), P.col(last));
+                                C.rightCols<1ll>() = gas.specific_heat_capacity(T.rightCols<1ll>(), P.rightCols<1l>());
                                 return C;
                             }
                         }});
