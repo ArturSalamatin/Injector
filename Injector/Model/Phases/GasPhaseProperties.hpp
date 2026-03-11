@@ -64,20 +64,20 @@ namespace GPN
             using PointTD::TDProperty::TDProperty;
 
             RealType operator()(
-                [[maybe_unused]] const auto& /*PointTD::T t*/, 
-                [[maybe_unused]] const auto& /*PointTD::P p*/) const
+                [[maybe_unused]] const auto & /*PointTD::T t*/,
+                [[maybe_unused]] const auto & /*PointTD::P p*/) const
             {
                 return SomePhasePointProperty::val;
             }
 
             RealType D_DT(
-                [[maybe_unused]] const auto /*PointTD::T*/, 
+                [[maybe_unused]] const auto /*PointTD::T*/,
                 [[maybe_unused]] const auto /*PointTD::P*/) const
             {
                 return 0.0;
             }
             RealType D_DP(
-                [[maybe_unused]] const auto /*PointTD::T*/, 
+                [[maybe_unused]] const auto /*PointTD::T*/,
                 [[maybe_unused]] const auto /*PointTD::P*/) const
             {
                 return 0.0;
