@@ -18,8 +18,24 @@ namespace GPN
             const RealType val;
         };
 
-        struct T : public TDProperty{};
-        struct P : public TDProperty{};
+        struct T : public TDProperty
+        {
+            // Overloaded assignment operator
+            T &operator=(RealType b)
+            {
+                const_cast<RealType&>(val) = b; // Copy the data
+                return *this;      // Return a reference to the current object
+            }
+        };
+        struct P : public TDProperty
+        {
+            // Overloaded assignment operator
+            P &operator=(RealType b)
+            {
+                const_cast<RealType&>(val) = b; // Copy the data
+                return *this;      // Return a reference to the current object
+            }
+        };
 
     } // PointTD
     namespace ColumnTD
