@@ -1,5 +1,8 @@
 #pragma once
 
+#include <fstream>
+#include <sstream>
+
 #include <Injector/Grids/Defines.h>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
@@ -10,31 +13,107 @@ namespace GPN
         struct GasPointFactory
         {
             static auto create(
-                const PhasePointProperties::Viscosity& viscosity,
-                const PhasePointProperties::Density& density,
-                const PhasePointProperties::SpecificHeatCapacity& specific_heat_capacity)
+                const PhasePointProperties::Viscosity &viscosity,
+                const PhasePointProperties::Density &density,
+                const PhasePointProperties::SpecificHeatCapacity &specific_heat_capacity)
             {
                 return PhasePointProperties::PointGas{
                     viscosity,
                     density,
-                    specific_heat_capacity
-                };
+                    specific_heat_capacity};
             }
         };
 
-        struct GasFieldFactory{
-        
+        struct GasFieldFactory
+        {
+
             static auto create(
-                const PhaseFieldProperties::Viscosity& viscosity,
-                const PhaseFieldProperties::Density& density,
-                const PhaseFieldProperties::SpecificHeatCapacity& specific_heat_capacity)
+                const PhaseFieldProperties::Viscosity &viscosity,
+                const PhaseFieldProperties::Density &density,
+                const PhaseFieldProperties::SpecificHeatCapacity &specific_heat_capacity)
             {
                 return PhaseFieldProperties::FieldGas{
                     viscosity,
                     density,
-                    specific_heat_capacity
-                };
+                    specific_heat_capacity};
             }
+
+        private:
+            static auto parse_file(const auto &path)
+            {
+                std::ifstream f{path};
+                if (f.is_open())
+                {
+                    std::string line;
+                    std::vector<RealType> values;
+                    size_t rows{0ull};
+                    size_t cols{0ull};
+
+                    // read a line from file f
+                    while (std::getline(f, line))
+                    {
+                        // assign line to string stream
+                        std::stringstream lineStream(line);
+                        std::string cell;
+                        size_t current_cols{0ull};
+                        // split a line into strings of numbers separated by comma
+                        while (std::getline(lineStream, cell, ','))
+                        {
+                            try
+                            {
+                                values.push_back(std::stod(cell));
+                                ++current_cols;
+                            }
+                            catch (const std::exception &e)
+                            {
+                                // Handle non-numeric data or other parsing errors if necessary
+                                std::cerr << "Error converting value: " << cell << " in row " << rows + 1 << std::endl;
+                            }
+                        }
+
+                        if (rows == 0)
+                        {
+                            cols = current_cols;
+                        }
+                        else if (cols != current_cols)
+                        {
+                            throw std::runtime_error("Inconsistent number of columns in file: " + path);
+                        }
+                        ++rows;
+                    }
+                    f.close();
+
+                    const Eigen::MatrixX<RealType> out{
+                        Eigen::Map<const Eigen::MatrixX<RealType>>{
+                            values.data(), rows, cols}};
+
+                    return out;
+                }
+                else
+                {
+                    throw std::runtime_error("File with table property is not found: " + path);
+                }
+            }
+        
+            static auto make_property(const auto &path)
+            {
+                const auto table{parse_file(path)};
+                const ColumnTD::T T{table.col(0ll).tail(table.rows()-1ll)};
+                const ColumnTD::P P{table.row(0ll).tail(table.cols()-1ll)};
+                const Eigen::MatrixX<RealType> data{table.bottomRightCorner(table.rows()-1ll, table.cols()-1ll)};
+                return PhaseFieldProperties::SomePhaseTableProperty{T, P, data};
+            }
+
+            static auto make_viscosity(const auto &path)
+            {
+                return PhaseFieldProperties::Viscosity{make_property(path)};
+            }
+            static auto make_density(const auto &path)
+            {
+                return PhaseFieldProperties::Density{make_property(path)};
+            }
+        
+        
         };
 
         struct TableLinearPropertyFactory
