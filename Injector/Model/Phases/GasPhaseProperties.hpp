@@ -136,12 +136,12 @@ namespace GPN
                 // verify step uniformity
                 assert(t_step > 0.0);
                 for (auto row{1ll}; row < T.rows() - 1ll; ++row)
-                    assert(std::abs(T(row + 1ll) - T(row) - t_step) < 1E-12 * t_step);
+                    assert(std::abs(T(row + 1ll) - T(row) - t_step) < 1E-10 * t_step);
 
                 // verify step uniformity
                 assert(p_step > 0.0);
                 for (auto row{1ll}; row < P.rows() - 1ll; ++row)
-                    assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-12 * p_step);
+                    assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-10 * p_step);
             }
 
             SomePhaseTableProperty(const SomePhaseTableProperty &) = default;

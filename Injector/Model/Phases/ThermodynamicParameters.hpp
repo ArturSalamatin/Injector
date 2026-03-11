@@ -59,6 +59,11 @@ namespace GPN
                 return val(row);
             }
 
+            const auto& operator()() const
+            {
+                return val;
+            }
+
             const auto rows() const
             {
                 return val.rows();
