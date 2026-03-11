@@ -492,35 +492,35 @@ namespace GPN
     } // PhaseFieldProperties
 
 
-    template<typename Gas_t>
-    struct T_type;
-    template<typename Gas_t>
-    struct P_type;
+    // template<typename Gas_t>
+    // struct T_type;
+    // template<typename Gas_t>
+    // struct P_type;
 
-    template<>
-    struct T_type<PhasePointProperties::PointGas>
-    {
-        using T = PointTD::T;
-    };
-    template<>
-    struct T_type<PhaseFieldProperties::FieldGas>
-    {
-        using T = FieldTD::T;
-    };
-    template<>
-    struct P_type<PhasePointProperties::PointGas>
-    {
-        using P = PointTD::P;
-    };
-    template<>
-    struct P_type<PhaseFieldProperties::FieldGas>
-    {
-        using P = FieldTD::P;
-    };
+    // template<>
+    // struct T_type<PhasePointProperties::PointGas>
+    // {
+    //     using T = PointTD::T;
+    // };
+    // template<>
+    // struct T_type<PhaseFieldProperties::FieldGas>
+    // {
+    //     using T = FieldTD::T;
+    // };
+    // template<>
+    // struct P_type<PhasePointProperties::PointGas>
+    // {
+    //     using P = PointTD::P;
+    // };
+    // template<>
+    // struct P_type<PhaseFieldProperties::FieldGas>
+    // {
+    //     using P = FieldTD::P;
+    // };
 
-    template<typename Gas_t>
-    using T_t = T_type<Gas_t>::T;
-    template<typename Gas_t>
-    using P_t = P_type<Gas_t>::P;
+    // template<typename Gas_t>
+    // using T_t = T_type<Gas_t>::T;
+    // template<typename Gas_t>
+    // using P_t = P_type<Gas_t>::P;
 
 } // GPN
