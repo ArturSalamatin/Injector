@@ -26,6 +26,16 @@ namespace GPN
 
         struct GasFieldFactory
         {
+            static auto create(
+                const std::string &viscosity_path,
+                const std::string &density_path,
+                const std::string &specific_heat_capacity_path)
+            {
+                return PhaseFieldProperties::FieldGas{
+                    make_viscosity(viscosity_path),
+                    make_density(density_path),
+                    make_specific_heat_capacity(specific_heat_capacity_path)};
+            }
 
             static auto create(
                 const PhaseFieldProperties::Viscosity &viscosity,
@@ -46,8 +56,8 @@ namespace GPN
                 {
                     std::string line;
                     std::vector<RealType> values;
-                    size_t rows{0ull};
-                    size_t cols{0ull};
+                    ptrdiff_t rows{0ull};
+                    ptrdiff_t cols{0ull};
 
                     // read a line from file f
                     while (std::getline(f, line))
@@ -55,7 +65,7 @@ namespace GPN
                         // assign line to string stream
                         std::stringstream lineStream(line);
                         std::string cell;
-                        size_t current_cols{0ull};
+                        ptrdiff_t current_cols{0ull};
                         // split a line into strings of numbers separated by comma
                         while (std::getline(lineStream, cell, ','))
                         {
@@ -64,7 +74,7 @@ namespace GPN
                                 values.push_back(std::stod(cell));
                                 ++current_cols;
                             }
-                            catch (const std::exception &e)
+                            catch ([[maybe_unused]] const std::exception &e)
                             {
                                 // Handle non-numeric data or other parsing errors if necessary
                                 std::cerr << "Error converting value: " << cell << " in row " << rows + 1 << std::endl;
@@ -94,13 +104,13 @@ namespace GPN
                     throw std::runtime_error("File with table property is not found: " + path);
                 }
             }
-        
+
             static auto make_property(const auto &path)
             {
                 const auto table{parse_file(path)};
-                const ColumnTD::T T{table.col(0ll).tail(table.rows()-1ll)};
-                const ColumnTD::P P{table.row(0ll).tail(table.cols()-1ll)};
-                const Eigen::MatrixX<RealType> data{table.bottomRightCorner(table.rows()-1ll, table.cols()-1ll)};
+                const ColumnTD::T T{table.col(0ll).tail(table.rows() - 1ll)};
+                const ColumnTD::P P{table.row(0ll).tail(table.cols() - 1ll)};
+                const Eigen::MatrixX<RealType> data{table.bottomRightCorner(table.rows() - 1ll, table.cols() - 1ll)};
                 return PhaseFieldProperties::SomePhaseTableProperty{T, P, data};
             }
 
@@ -112,8 +122,10 @@ namespace GPN
             {
                 return PhaseFieldProperties::Density{make_property(path)};
             }
-        
-        
+            static auto make_specific_heat_capacity(const auto &path)
+            {
+                return PhaseFieldProperties::SpecificHeatCapacity{make_property(path)};
+            }
         };
 
         struct TableLinearPropertyFactory
