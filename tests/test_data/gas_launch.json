@@ -1,11 +1,8 @@
 {
   "fluid": {
-    "density": 1000,
-    "viscosity": 6e-4,
-    "specific_heat_capacity": 4200,
-    "heat_conductivity": 1.00000,
-    "joule_thomson": -0.02,
-    "adiabatic_weight": 0.0
+      "density_path": "input/density.csv",
+      "viscosity_path": "input/viscosity.csv",
+      "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
   },
   "collector": {
     "external_pressure": 
