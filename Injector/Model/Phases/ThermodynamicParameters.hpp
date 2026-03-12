@@ -9,47 +9,76 @@ namespace GPN
         struct TDProperty
         {
             TDProperty(const RealType val)
-            : val{val}
-            {}
+                : val{val}
+            {
+            }
 
             operator const RealType() const
-            {return val;}
+            {
+                return val;
+            }
+
+            // Overloaded assignment operator
+            TDProperty &operator=(RealType b)
+            {
+                const_cast<RealType&>(val) = b; // Copy the data
+                return *this;      // Return a reference to the current object
+            }
 
             const RealType val;
         };
 
-        struct T : public TDProperty{};
-        struct P : public TDProperty{};
+        struct T : public TDProperty
+        {
+            // Overloaded assignment operator
+            T &operator=(RealType b)
+            {
+                const_cast<RealType&>(val) = b; // Copy the data
+                return *this;      // Return a reference to the current object
+            }
+        };
+        struct P : public TDProperty
+        {
+            // Overloaded assignment operator
+            P &operator=(RealType b)
+            {
+                const_cast<RealType&>(val) = b; // Copy the data
+                return *this;      // Return a reference to the current object
+            }
+        };
 
     } // PointTD
     namespace ColumnTD
     {
-        struct TDProperty 
+        struct TDProperty
         {
-        //    template<typename Container2D_t>
-            TDProperty(const auto& val)
-            : val{val}
-            {}
-            TDProperty(const MeshNodesContainer& val)
-            : val{val}
-            {}
-            
-            TDProperty(MeshNodesContainer&& val)
-            : val{std::move(val)}
-            {}
+            //    template<typename Container2D_t>
+            TDProperty(const auto &val)
+                : val{val}
+            {
+            }
+            TDProperty(const MeshNodesContainer &val)
+                : val{val}
+            {
+            }
 
-            TDProperty(const TDProperty&) = default;
-            TDProperty(TDProperty&&) = default;
+            TDProperty(MeshNodesContainer &&val)
+                : val{std::move(val)}
+            {
+            }
+
+            TDProperty(const TDProperty &) = default;
+            TDProperty(TDProperty &&) = default;
 
             static TDProperty set_const(
-                const RealType val, const ptrdiff_t rows) 
+                const RealType val, const ptrdiff_t rows)
             {
                 MeshNodesContainer out(rows);
                 out.fill(val);
                 return TDProperty(std::move(out));
             }
 
-            operator const MeshNodesContainer&() const
+            operator const MeshNodesContainer &() const
             {
                 return val;
             }
@@ -57,6 +86,11 @@ namespace GPN
             RealType operator()(auto row) const
             {
                 return val(row);
+            }
+
+            const auto &operator()() const
+            {
+                return val;
             }
 
             const auto rows() const
@@ -82,35 +116,38 @@ namespace GPN
             using TDProperty::TDProperty;
         };
     } // ColumnTD
-    
+
     namespace FieldTD
     {
-        struct TDProperty 
+        struct TDProperty
         {
-        //    template<typename Container2D_t>
-            TDProperty(const auto& val)
-            : val{val}
-            {}
-            TDProperty(const GridNodeValues2D& val)
-            : val{val}
-            {}
-            
-            TDProperty(GridNodeValues2D&& val)
-            : val{std::move(val)}
-            {}
+            //    template<typename Container2D_t>
+            TDProperty(const auto &val)
+                : val{val}
+            {
+            }
+            TDProperty(const GridNodeValues2D &val)
+                : val{val}
+            {
+            }
 
-            TDProperty(const TDProperty&) = default;
-            TDProperty(TDProperty&&) = default;
+            TDProperty(GridNodeValues2D &&val)
+                : val{std::move(val)}
+            {
+            }
+
+            TDProperty(const TDProperty &) = default;
+            TDProperty(TDProperty &&) = default;
 
             static TDProperty set_const(
-                const RealType val, const ptrdiff_t row, const ptrdiff_t col) 
+                const RealType val, const ptrdiff_t row, const ptrdiff_t col)
             {
                 GridNodeValues2D out(row, col);
                 out.fill(val);
                 return TDProperty(std::move(out));
             }
 
-            operator const GridNodeValues2D&() const
+            operator const GridNodeValues2D &() const
             {
                 return val;
             }
@@ -149,15 +186,16 @@ namespace GPN
         struct TDProperty
         {
             TDProperty(const RealType val)
-            : val{val}
-            {}
+                : val{val}
+            {
+            }
 
             operator RealType() const
             {
                 return val;
             }
-            
-            const RealType operator()(auto , auto ) const
+
+            const RealType operator()(auto, auto) const
             {
                 return val;
             }
