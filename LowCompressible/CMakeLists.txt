@@ -44,10 +44,6 @@ target_include_directories(
       "${CMAKE_CURRENT_SOURCE_DIR}/../deps/eigen"
   )
 
-message(STATUS PROJECT_SOURCE_DIR=${PROJECT_SOURCE_DIR})
-
-
-
 ################################################################
 ### create executable
 add_executable(LowCompressible main.cpp)
