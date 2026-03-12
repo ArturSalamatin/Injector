@@ -163,7 +163,7 @@ namespace GPN
             /// for the given fields of T and P
             const auto D_DP(const auto &P) const
             {
-                const auto face_P{face_value(P)};
+                const FieldTD::P face_P{face_value(P)};
                 assert(face_T.rows() == face_P.rows());
                 assert(face_T.cols() == face_P.cols());
                 return (face_permeability.array() * gas.K.D_DP(face_T, face_P)).eval();
@@ -174,9 +174,9 @@ namespace GPN
             const FaceValuesContainer face_permeability;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const FaceValuesContainer face_T;
+            const FieldTD::T/*FaceValuesContainer*/ face_T;
             // pressure field to the start of integration step
-            const FaceValuesContainer face_init_P;
+            const FieldTD::P/*FaceValuesContainer*/ face_init_P;
             const Gas_t &gas;
 
         private:
