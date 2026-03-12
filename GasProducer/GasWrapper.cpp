@@ -174,7 +174,7 @@ namespace GasProducer
                     ext_pressure_stencils};
 
             // make fluid
-            const auto gas{make_field_gas(data)};
+            const PhaseFieldProperties::FieldGas gas{make_field_gas(data)};
 
             const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
                 rock_field_props{
@@ -730,25 +730,19 @@ namespace GasProducer
         {
             std::cout << "Reservoir flow profile is used as well control condition...\n";
             using Well_t = GPN::GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
-                History, PhasePointProperties::PointGas, Grids::CylinderGridRock, CrossFlows>;
+                History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
             WrapperFactory<Well_t>::choose_well(data);
         }
         // else if (control_type == "bottomhole_pressure")
         // {
         //     std::cout << "Bottomhole pressure is used as well control condition...\n";
-        //     using Well_t = GPN::Wells::BotHolePresControl::WellBottomHolePressureControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
+        //     using Well_t = GPN::GasWells::BotHolePresControl::WellBottomHolePressureControl<History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
         //     WrapperFactory<Well_t>::choose_well(data);
         // }
         // else if (control_type == "bottomhole_rate")
         // {
         //     std::cout << "Bottomhole rate is used as well control condition...\n";
-        //     using Well_t = GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
-        //     WrapperFactory<Well_t>::choose_well(data);
-        // }
-        // else if (control_type == "bottomhole_rate")
-        // {
-        //     std::cout << "Bottomhole rate is used as well control condition...\n";
-        //     using Well_t = GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
+        //     using Well_t = GPN::GasWells::BotHoleRateControl::WellBottomHoleRateControl<History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
         //     WrapperFactory<Well_t>::choose_well(data);
         // }
         else
