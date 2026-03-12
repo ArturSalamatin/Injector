@@ -310,7 +310,7 @@ namespace GasProducer
                 {
                     const auto t{cur_time + step};
                     // const auto &P_prev{pressure_field.current_pressure().values()};
-                    const auto &overall_pressure{ptr_pressure_field->current_pressure()};
+                    const auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
                     const auto &overall_temperature{initial_state.cur_state};
                     pressure_field.set_temperature_field(cur_time, initial_temperature_ptr->cur_state);
                     rates_factory.set_flow_field(cur_time, step,
