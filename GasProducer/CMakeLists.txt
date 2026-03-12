@@ -79,3 +79,28 @@ install(FILES ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
     
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/gas_launch.json
     DESTINATION $<TARGET_FILE_DIR:GasProducer>)
+
+# copy tables for viscosity, density and specific_heat_capacity
+add_custom_command(
+    TARGET GasProducer
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/density.csv
+        $<TARGET_FILE_DIR:GasProducer>/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/density.csv
+        ${PROJECT_BINARY_DIR}/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/viscosity.csv
+        $<TARGET_FILE_DIR:GasProducer>/input/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/viscosity.csv
+        ${PROJECT_BINARY_DIR}/input/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/specific_heat_capacity.csv
+        $<TARGET_FILE_DIR:GasProducer>/input/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/specific_heat_capacity.csv
+        ${PROJECT_BINARY_DIR}/input/specific_heat_capacity.csv
+    COMMENT "Copying tables to output directory of GasProducer.\n"
+)
