@@ -1,8 +1,11 @@
 {
   "fluid": {
-      "density_path": "input/density.csv",
-      "viscosity_path": "input/viscosity.csv",
-      "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
+    "density_path": "input/density.csv",
+    "viscosity_path": "input/viscosity.csv",
+    "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
+    "density": 1000,
+    "specific_heat_capacity": 4200,
+    "heat_conductivity": 1.00000
   },
   "collector": {
     "external_pressure": 
