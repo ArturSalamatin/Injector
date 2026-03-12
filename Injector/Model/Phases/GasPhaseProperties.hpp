@@ -349,13 +349,13 @@ namespace GPN
             }
             const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
             {
-                const auto temp{bottom(t, p)};
-                return (top.D_DT(t, p) - top(t, p) * bottom.D_DT(t, p) / temp) / temp;
+                const GridNodeValues2D temp{bottom(t, p)};
+                return GridNodeValues2D{(top.D_DT(t, p) - top(t, p) * bottom.D_DT(t, p) / temp) / temp};
             }
             const auto D_DP(const FieldTD::T &t, const FieldTD::P &p) const
             {
-                const auto temp{bottom(t, p)};
-                return (top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp;
+                const GridNodeValues2D temp{bottom(t, p)};
+                return GridNodeValues2D{(top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp};
             }
 
         protected:
@@ -409,6 +409,14 @@ namespace GPN
             RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
                 return left.D_DP(t, p) * right(t, p) + left(t, p) * right.D_DP(t, p);
+            }
+            const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                return GridNodeValues2D{left.D_DT(t, p) * right(t, p) + left(t, p) * right.D_DT(t, p)};
+            }
+            const auto D_DP(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                return GridNodeValues2D{left.D_DP(t, p) * right(t, p) + left(t, p) * right.D_DP(t, p)};
             }
 
         protected:
