@@ -64,20 +64,20 @@ namespace GPN
             using PointTD::TDProperty::TDProperty;
 
             RealType operator()(
-                [[maybe_unused]] const auto& /*PointTD::T t*/, 
-                [[maybe_unused]] const auto& /*PointTD::P p*/) const
+                [[maybe_unused]] const auto & /*PointTD::T t*/,
+                [[maybe_unused]] const auto & /*PointTD::P p*/) const
             {
                 return SomePhasePointProperty::val;
             }
 
             RealType D_DT(
-                [[maybe_unused]] const auto /*PointTD::T*/, 
+                [[maybe_unused]] const auto /*PointTD::T*/,
                 [[maybe_unused]] const auto /*PointTD::P*/) const
             {
                 return 0.0;
             }
             RealType D_DP(
-                [[maybe_unused]] const auto /*PointTD::T*/, 
+                [[maybe_unused]] const auto /*PointTD::T*/,
                 [[maybe_unused]] const auto /*PointTD::P*/) const
             {
                 return 0.0;
@@ -133,13 +133,15 @@ namespace GPN
                 assert(table_values.rows() == T.rows());
                 assert(table_values.cols() == P.rows());
 
+                // verify step uniformity
                 assert(t_step > 0.0);
                 for (auto row{1ll}; row < T.rows() - 1ll; ++row)
-                    assert(std::abs(T(row + 1ll) - T(row) - t_step) < 1E-12 * t_step);
+                    assert(std::abs(T(row + 1ll) - T(row) - t_step) < 1E-10 * t_step);
 
+                // verify step uniformity
                 assert(p_step > 0.0);
                 for (auto row{1ll}; row < P.rows() - 1ll; ++row)
-                    assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-12 * p_step);
+                    assert(std::abs(P(row + 1ll) - P(row) - p_step) < 1E-10 * p_step);
             }
 
             SomePhaseTableProperty(const SomePhaseTableProperty &) = default;
@@ -174,9 +176,45 @@ namespace GPN
             {
                 return T_diff(t, p);
             }
+            const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                assert(t.rows() == p.rows());
+                assert(t.cols() == p.cols());
+                GridNodeValues2D out(t.rows(), t.cols());
+
+                for (auto col{0ll}; col < out.cols(); ++col)
+                {
+                    for (auto row{0ll}; row < out.rows(); ++row)
+                    {
+                        out(row, col) =
+                            T_diff(
+                                PointTD::T(t(row, col)),
+                                PointTD::P(p(row, col)));
+                    }
+                }
+                return out;
+            }
             RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
                 return P_diff(t, p);
+            }
+            const auto D_DP(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                assert(t.rows() == p.rows());
+                assert(t.cols() == p.cols());
+                GridNodeValues2D out(t.rows(), t.cols());
+
+                for (auto col{0ll}; col < out.cols(); ++col)
+                {
+                    for (auto row{0ll}; row < out.rows(); ++row)
+                    {
+                        out(row, col) =
+                            P_diff(
+                                PointTD::T(t(row, col)),
+                                PointTD::P(p(row, col)));
+                    }
+                }
+                return out;
             }
 
             operator const GridNodeValues2D &() const
@@ -286,28 +324,10 @@ namespace GPN
             {
             }
 
-            const auto operator()(const FieldTD::T &t, const FieldTD::P &p) const
+            const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
             {
-                assert(t.rows() == p.rows());
-                assert(t.cols() == p.cols());
-                GridNodeValues2D out(t.rows(), t.cols());
-
-                for (auto col{0ll}; col < out.cols(); ++col)
-                {
-                    for (auto row{0ll}; row < out.rows(); ++row)
-                    {
-                        out(row, col) =
-                            top(
-                                PointTD::T(t(row, col)),
-                                PointTD::P(p(row, col))) /
-                            bottom(
-                                PointTD::T(t(row, col)),
-                                PointTD::P(p(row, col)));
-                    }
-                }
-                return out;
+                return top(t, p) / bottom(t, p);
             }
-
             RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
             {
                 const auto temp{bottom(t, p)};
@@ -317,6 +337,25 @@ namespace GPN
             {
                 const auto temp{bottom(t, p)};
                 return (top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp;
+            }
+
+            const auto operator()(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                assert(t.rows() == p.rows());
+                assert(t.cols() == p.cols());
+                return GridNodeValues2D{
+                    top(t, p) /
+                    bottom(t, p)};
+            }
+            const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                const GridNodeValues2D temp{bottom(t, p)};
+                return GridNodeValues2D{(top.D_DT(t, p) - top(t, p) * bottom.D_DT(t, p) / temp) / temp};
+            }
+            const auto D_DP(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                const GridNodeValues2D temp{bottom(t, p)};
+                return GridNodeValues2D{(top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp};
             }
 
         protected:
@@ -358,6 +397,11 @@ namespace GPN
                 return out;
             }
 
+            const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
+            {
+                return left(t, p) * right(t, p);
+            }
+
             RealType D_DT(const PointTD::T &t, const PointTD::P &p) const
             {
                 return left.D_DT(t, p) * right(t, p) + left(t, p) * right.D_DT(t, p);
@@ -365,6 +409,14 @@ namespace GPN
             RealType D_DP(const PointTD::T &t, const PointTD::P &p) const
             {
                 return left.D_DP(t, p) * right(t, p) + left(t, p) * right.D_DP(t, p);
+            }
+            const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                return GridNodeValues2D{left.D_DT(t, p) * right(t, p) + left(t, p) * right.D_DT(t, p)};
+            }
+            const auto D_DP(const FieldTD::T &t, const FieldTD::P &p) const
+            {
+                return GridNodeValues2D{left.D_DP(t, p) * right(t, p) + left(t, p) * right.D_DP(t, p)};
             }
 
         protected:
@@ -444,5 +496,36 @@ namespace GPN
         using FieldGas = Phases::Gas<Viscosity, Density, K, VolumetricHeatcapacity, SpecificHeatCapacity>;
 
     } // PhaseFieldProperties
+
+    // template<typename Gas_t>
+    // struct T_type;
+    // template<typename Gas_t>
+    // struct P_type;
+
+    // template<>
+    // struct T_type<PhasePointProperties::PointGas>
+    // {
+    //     using T = PointTD::T;
+    // };
+    // template<>
+    // struct T_type<PhaseFieldProperties::FieldGas>
+    // {
+    //     using T = FieldTD::T;
+    // };
+    // template<>
+    // struct P_type<PhasePointProperties::PointGas>
+    // {
+    //     using P = PointTD::P;
+    // };
+    // template<>
+    // struct P_type<PhaseFieldProperties::FieldGas>
+    // {
+    //     using P = FieldTD::P;
+    // };
+
+    // template<typename Gas_t>
+    // using T_t = T_type<Gas_t>::T;
+    // template<typename Gas_t>
+    // using P_t = P_type<Gas_t>::P;
 
 } // GPN

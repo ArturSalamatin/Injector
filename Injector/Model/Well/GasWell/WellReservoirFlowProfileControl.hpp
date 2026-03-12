@@ -182,7 +182,7 @@ namespace GPN
                     const auto wfp_{get_WFP(record)};
                     const auto vert_cem_flow_{get_verticle_cement_flow(record)};
                     const auto vert_well_flow_{get_verticle_well_flow(record)};
-                    const auto well_p{hydrostatic_factory.create(std::numeric_limits<RealType>::quiet_NaN())};
+                    const auto well_p{hydrostatic_factory.create_const(std::numeric_limits<RealType>::quiet_NaN())};
                     Base::set_well_flow_field(
                         t, t_step,
                         vert_well_flow_,
