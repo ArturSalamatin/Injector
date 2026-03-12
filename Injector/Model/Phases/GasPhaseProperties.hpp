@@ -186,9 +186,9 @@ namespace GPN
                 {
                     for (auto row{0ll}; row < out.rows(); ++row)
                     {
-                        out(row, col) = 
+                        out(row, col) =
                             T_diff(
-                                PointTD::T(t(row, col)), 
+                                PointTD::T(t(row, col)),
                                 PointTD::P(p(row, col)));
                     }
                 }
@@ -208,9 +208,9 @@ namespace GPN
                 {
                     for (auto row{0ll}; row < out.rows(); ++row)
                     {
-                        out(row, col) = 
+                        out(row, col) =
                             P_diff(
-                                PointTD::T(t(row, col)), 
+                                PointTD::T(t(row, col)),
                                 PointTD::P(p(row, col)));
                     }
                 }
@@ -323,7 +323,7 @@ namespace GPN
                 : top{top}, bottom{bottom}
             {
             }
-            
+
             const RealType operator()(const PointTD::T &t, const PointTD::P &p) const
             {
                 return top(t, p) / bottom(t, p);
@@ -344,8 +344,8 @@ namespace GPN
                 assert(t.rows() == p.rows());
                 assert(t.cols() == p.cols());
                 return GridNodeValues2D{
-                    top(t,p) /
-                    bottom(t,p)};
+                    top(t, p) /
+                    bottom(t, p)};
             }
             const auto D_DT(const FieldTD::T &t, const FieldTD::P &p) const
             {
@@ -357,8 +357,6 @@ namespace GPN
                 const auto temp{bottom(t, p)};
                 return (top.D_DP(t, p) - top(t, p) * bottom.D_DP(t, p) / temp) / temp;
             }
-
-
 
         protected:
             const Top_t &top;
@@ -490,7 +488,6 @@ namespace GPN
         using FieldGas = Phases::Gas<Viscosity, Density, K, VolumetricHeatcapacity, SpecificHeatCapacity>;
 
     } // PhaseFieldProperties
-
 
     // template<typename Gas_t>
     // struct T_type;
