@@ -157,11 +157,11 @@ namespace GPN
                                 local_P(first_size, second_size + 1ll);
 
                                 local_T.col(0ll) = T.col(0ll);
-                                local_T.middleCols(1, second_size - 1ll) = (T.topRows(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2;
+                                local_T.middleCols(1, second_size - 1ll) = (T.leftCols(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2;
                                 local_T.rightCols<1ll>() = T.rightCols<1ll>();
                                 
                                 local_P.col(0ll) = P.col(0ll);
-                                local_P.middleCols(1, second_size - 1ll) = (P.topRows(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2;
+                                local_P.middleCols(1, second_size - 1ll) = (P.leftCols(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2;
                                 local_P.rightCols<1ll>() = P.rightCols<1ll>();
 
                                 return gas.specific_heat_capacity(FieldTD::T{local_T}, FieldTD::P{local_P});
