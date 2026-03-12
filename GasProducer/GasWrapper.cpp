@@ -174,7 +174,7 @@ namespace GasProducer
                     ext_pressure_stencils};
 
             // make fluid
-            const auto gas{make_point_gas(data)};
+            const auto gas{make_field_gas(data)};
 
             const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
                 rock_field_props{
