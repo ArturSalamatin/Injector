@@ -1,27 +1,92 @@
 {
    "fluid": {
-      "density": 1,
-      "viscosity": 1,
-      "specific_heat_capacity": 1,
       "density_path": "input/density.csv",
       "viscosity_path": "input/viscosity.csv",
       "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
+      "density": 1000.0,
+      "viscosity": 0.001,
+      "specific_heat_capacity": 4200.0,
       "heat_conductivity": 0.65,
       "joule_thomson": 0.3,
       "adiabatic_weight": 1
    },
    "collector": {
       "thickness": [
-         115,
-         1,
-         5
+         500,
+         100,
+         5,
+         10,
+         50,
+         5,
+         50,
+         5,
+         60,
+         5,
+         100,
+         5,
+         50,
+         10,
+         5,
+         20,
+         5,
+         15
       ],
       "external_pressure": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         500,
+         0,
+         200,
+         0,
+         0,
+         0,
          0,
          200,
          0
       ],
+      "medium_compressibility": [
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         2.24e-10,
+         0.0,
+         2.24e-10,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         2.24e-10,
+         0.0
+      ],
       "is_perforated": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         0,
          0,
          1,
          0
@@ -31,13 +96,43 @@
          "to_layers": []
       },
       "porosity": [
-         0,
-         1,
-         0
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.21,
+         0.0,
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.13,
+         0.0
       ],
       "permeability": [
          0.0,
-         1,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.5000000000000002e-14,
+         0.0,
+         3.0000000000000005e-14,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.7e-14,
          0.0
       ],
       "rate_division_types": [
@@ -47,18 +142,63 @@
       "rate_division_type": "KH",
       "explicit": {
          "weights": [
-            0,
-            1,
-            0
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.2,
+            0.0,
+            0.6,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.2,
+            0.0
          ]
       },
       "KH": {},
       "heatConductivity": [
          0.9,
          0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.0,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.9,
+         0.0,
          0.9
       ],
       "solidDensity": [
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
+         2600,
          2600,
          2600,
          2600
@@ -66,8 +206,26 @@
       "solidSpecificHeatCapacity": [
          900,
          900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
+         900,
          900
       ],
+      "hydrostat": {
+         "z_ref": 100
+      },
       "geotherma": {
          "type": "interpolate",
          "types": [
@@ -84,27 +242,24 @@
                2500
             ],
             "t_vals": [
-               20,
-               80
+               293,
+               353
             ]
          }
-      },
-      "hydrostat": {
-         "z_ref": 115
       }
    },
    "grid": {
-      "z_minor_step": 200,
+      "z_minor_step": 20,
       "r_start": 0,
-      "r_end": 5,
+      "r_end": 20,
       "r_grid_type": "log",
       "r_grid_types": [
          "log",
          "uniform"
       ],
       "r_log_grid": {
-         "r_max_step": 1.0,
-         "q": 1.00000000005
+         "r_max_step": 0.5,
+         "q": 1.05
       }
    },
    "completion": {
@@ -125,7 +280,7 @@
             470
          ],
          "depth_interval": [
-            110
+            700
          ]
       },
       "annulus": {
@@ -139,7 +294,7 @@
             1005
          ],
          "depth_interval": [
-            110
+            700
          ]
       },
       "column": {
@@ -159,12 +314,12 @@
             470
          ],
          "depth_interval": [
-            135
+            1000
          ]
       },
       "cement": {
          "radial_thickness": [
-            0.927
+            0.03
          ],
          "heat_conductivity": [
             1.2
@@ -176,14 +331,14 @@
             800
          ],
          "depth_interval": [
-            135
+            1000
          ]
       }
    },
    "history": {
       "start_time": 0,
       "t_minor_step": 1,
-      "t_unit": "s",
+      "t_unit": "d",
       "t_units": [
          "d",
          "h",
@@ -198,8 +353,7 @@
       "control_type": "RFP",
       "control types": [
          "RFP",
-         "bottomhole_pressure",
-         "bottomhole_rate"
+         "bottomhole_pressure"
       ],
       "dynamic": {
          "t_major_step": [
@@ -213,10 +367,10 @@
             1.7
          ],
          "well_rate": [
-            -0.005,
-            -0.005,
-            -0.005,
-            -0.005,
+            0.002314814814814815,
+            0.002314814814814815,
+            0.002314814814814815,
+            0.002314814814814815,
             0.0,
             0.0,
             0.0,
@@ -233,14 +387,14 @@
             350
          ],
          "inlet_temperature": [
-            20,
-            20,
-            20,
-            20,
-            20,
-            20,
-            20,
-            20
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293
          ]
       }
    }
