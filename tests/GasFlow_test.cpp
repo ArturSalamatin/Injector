@@ -65,7 +65,7 @@ TEST_CASE("GasFlow_test")
     // hydrodynamic logs
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>(), 1e-12)};
+    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
     const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
     const auto from_coords{std::vector<RealType>{}};
     const auto to_layers{std::vector<std::ptrdiff_t>{}};
