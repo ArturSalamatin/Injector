@@ -63,7 +63,7 @@ namespace GPN
                     assert(desc.factor <= 0.0);
                     rhs += desc.value;
                     // also take into account possible variation of BC for Jacobi matrix
-                    matrix.coeffRef(diag_id, diag_id) -= desc.factor;
+                    matrix.coeffRef(diag_id, diag_id) += desc.factor;
                 }
             }
             void set_type_III(const auto desc)
