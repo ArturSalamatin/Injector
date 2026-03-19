@@ -43,7 +43,7 @@ namespace GPN
                 /// III: flux = factor*(T - value); prescribe both factor and value
                 struct BC_descriptor
                 {
-                    // I:   factor*T = value; factor = 1, prescribe value
+                    // I:   factor*T = value; factor = 1, prescribed value
                     static BC_descriptor BC_I(const RealType value)
                     {
                         return BC_descriptor{value, 1.0};
