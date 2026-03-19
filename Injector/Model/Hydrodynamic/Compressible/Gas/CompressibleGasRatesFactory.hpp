@@ -84,7 +84,7 @@ namespace GPN
 
                 Base::set_flow_field(
                     t, t_step,
-                    // rates setter in collector
+                    // MASS rates setter in collector
                     [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
                         // K = rho/mu
@@ -99,8 +99,8 @@ namespace GPN
                     {
                         const auto out{
                             this->well->get_pressure_at_sandface(
-                                record, 
-                                sandface_temperature, 
+                                record,
+                                sandface_temperature,
                                 collector_pressure)};
                                 
                         assert(std::all_of(
