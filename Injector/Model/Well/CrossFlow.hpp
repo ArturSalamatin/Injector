@@ -14,7 +14,8 @@ namespace GPN
     namespace CrossFlow
     {
         /// @brief Descriptor of a single cross flow flux,
-        /// from a single hole in the column vertically along the cement towards a permeable layer
+        /// from a single hole in the column vertically along the cement towards a permeable layer.
+        /// It implements quasi-stationary mass balance, i.e., div(rho*v) = 0
         struct SingleCrossFlow
         {
             /// @brief Container for verticle flux in the cement due to a singel hole in the column
@@ -68,6 +69,8 @@ namespace GPN
 #pragma endregion
         };
 
+        /// @brief Handker for a set of cross-flows, when multiple
+        /// holes are present
         struct CrossFlowsHandler
         {
             CrossFlowsHandler(
@@ -79,7 +82,7 @@ namespace GPN
                           some_log, from_coords, to_layers)}
             {
                 // verify that the holes in the column
-                // are separated by a sufficient space, e.g. 1 m
+                // are separated by a sufficient space, e.g., min_spacing = 1 m
                 auto this_coord{from_coords};
                 std::sort(this_coord.begin(), this_coord.end());
 
@@ -176,25 +179,23 @@ namespace GPN
         /// @brief Assumption: multiple flows can start from the same well node,
         /// but they have to come to different layers of the reservoir.
         /// This allows to assemble the WFP from the RFP
-        /// @param is_permeable
-        /// @param is_perforated
-        /// @param RFP_weights
-        /// @param cross_flows
-        /// @return
+        /// @param is_perforated indicator of perforated layers
+        /// @param RFP_w verticle distribution of horizontal mass flux along the sandface surface
+        /// @param cross_flow_handler contaainer of cross-flow links
+        /// @return verticle distribution of horizontal mass flux along the internal tube wall surface.
         Logs::WFP create_WFP_weights(
             const Logs::IsPerforated &is_perforated,
             const Logs::RFP &RFP_w,
             const CrossFlowsHandler &cross_flow_handler)
         {
+            assert(is_perforated.size() == RFP_w.size());
             // first, account for true perforations
             StepPropertyContainer wfp_step_prop_grid{(is_perforated * RFP_w).log_vals};
-
+            // then, account for cross-flows, if any
             for (const auto &cf : cross_flow_handler.cross_flow_data)
                 wfp_step_prop_grid(cf.from_id) += RFP_w(cf.to_id);
-
+            // total mass must conserve
             assert(wfp_step_prop_grid.sum() == RFP_w.log_vals.sum());
-
-            assert(is_perforated.size() == wfp_step_prop_grid.size());
             
             const auto is_damaged{Logs::IsDamagedFactory::create(
                 cross_flow_handler,
@@ -239,20 +240,27 @@ namespace GPN
             {
             }
 
+            /// @brief Set distribution of verticle fluxes in cement, 
+            /// and horizontal fluxes at sandface and tube walls
+            /// @param RFP_w verticle distribution of horizontal mass flux along the sandface surface
             void set_flux(const Logs::RFP &RFP_w)
             {
+                // save the rfp data
                 const_cast<StepPropertyContainer&>(rfp) = RFP_w.log_vals;
+                // set the cross-flows in cement
                 for (auto id{0ull}; id < cross_flow_handler.size(); ++id)
                     const_cast<CrossFlowsHandler &>(cross_flow_handler)[id].set_flux(RFP_w);
-
+                // use cross-flows to set the verticle mass fluxes in cement
                 const_cast<StepPropertyContainer &>(verticle_flux_in_cement) = get_cement_verticle_flux(RFP_w);
-
+                // set wfp mass fluxes into the tube at its internal surface
                 const_cast<StepPropertyContainer&>(wfp) = 
                     create_WFP_weights(
                         is_perforated,
                         RFP_w,
                         cross_flow_handler).log_vals;
-                
+                // set the verticle flux in well.
+                // Incompressible flow is assumed.
+                // Take Adamov equation into account
                 const_cast<StepPropertyContainer&>(verticle_flux_in_well) = get_well_verticle_flux(wfp);
             }
 
@@ -276,6 +284,10 @@ namespace GPN
                 return out;
             }
             
+
+            /// @brief It should take Adamov equation into account as well
+            /// @param wfp verticle distribution of horizontal mass flux at the tube internal wall surface
+            /// @return 
             const StepPropertyContainer get_well_verticle_flux(
                 StepPropertyContainer wfp) const
             {

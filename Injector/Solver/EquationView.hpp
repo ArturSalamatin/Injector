@@ -59,7 +59,12 @@ namespace GPN
                 // if type_I BC was not applied
                 // from the other face
                 if (is_type_I() == false)
+                {
+                    assert(desc.factor <= 0.0);
                     rhs += desc.value;
+                    // also take into account possible variation of BC for Jacobi matrix
+                    matrix.coeffRef(diag_id, diag_id) += desc.factor;
+                }
             }
             void set_type_III(const auto desc)
             {
@@ -79,5 +84,6 @@ namespace GPN
                 return flag;
             }
         };
+
     } // EqSolver
 } // GPN
