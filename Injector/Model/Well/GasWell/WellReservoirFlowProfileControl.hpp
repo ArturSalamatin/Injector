@@ -103,6 +103,14 @@ namespace GPN
                     //    return 0.0;
                 }
 
+                void update_state(const RealType cur_time, const RealType step) const override
+                {
+                    const_cast<Well_t&>(well).set_well_flow_field(
+                        cur_time, step,
+                        history->get_current_record(),
+                        pressure);
+                }
+
             protected:
                 const Logs::ExternalPressure &ext_pressure;
                 const GridNodeValues2D &pressure;
@@ -124,9 +132,10 @@ namespace GPN
                     bc_types[east_id] = BoundaryCondition::BCType::first;
                     east_bc_type = std::vector<BoundaryCondition::BCType>(grid->first_coord().mesh_size(), bc_types[east_id]);
                 }
-                void set_bc_type(const RealType t)
+                void set_bc_type(const RealType cur_time, const RealType step)
                 {
-                    this->t = t;
+                    this->t = cur_time + step;
+                    functor->update_state(cur_time, step);
                 }
             };
 #pragma endregion

@@ -177,14 +177,18 @@ namespace GPN
                     // for the current guess.
                     // divide capacity factors by dt
                     time_factor.start_divide_by_time_step(tau);
-                    // update types of boundary conditions
-                    bc.set_bc_type(cur_time + tau);
 
                     // iterate within a time step
                     bool is_converged{false};
+                    const auto s_max{15ll};
                     ptrdiff_t s{0ll};
-                    while ((is_converged == false) && (s < 5))
-                    { // 2D view
+                    auto max_delta{0.0};
+                    auto max_guess{0.0};
+                    while ((is_converged == false) && (s < s_max))
+                    { 
+                        // update nonlinear boundary conditions
+                        bc.set_bc_type(cur_time, tau);
+                        // 2D view
                         // set capacity value and its derivative
                         // for the current guess.
                         // divide capacity factors by dt
