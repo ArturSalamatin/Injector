@@ -48,7 +48,7 @@ namespace GPN
                     {
                         return BC_descriptor{value, 1.0};
                     }
-                    // II:  flux = factor*T + value; factor = 0; prescribe value
+                    // II:  flux = factor*T + value; factor = 0; prescribed value
                     static BC_descriptor BC_II(const RealType value)
                     {
                         return BC_descriptor{value, 0.0};
