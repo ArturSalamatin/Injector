@@ -135,9 +135,9 @@ namespace GPN
                 typename CrossFlow_t>
             struct WellReservoirFlowProfileControl
                 : public Wells::DefaultWellNumerics<0ll>,
-                  public GasWells::SomeWell<History_t, Grid2D_t, CrossFlow_t>
+                  public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
             {
-                using Base = GasWells::SomeWell<History_t, Grid2D_t, CrossFlow_t>;
+                using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
                 using Base::grid2D_rocks;
 
                 using functor_type = RFPControlFunctorBC<History_t, Fluid_t, Grid2D_t>;
@@ -161,17 +161,13 @@ namespace GPN
                     const Fluid_t &fluid,
                     const cptr<Grid2D_t> grid2D_rocks,
                     const GridNodeValues2D &overall_temperature)
-                    : Base{rock_field_props, well_base, history, grid2D_rocks},
+                    : Base{rock_field_props, well_base, history, grid2D_rocks, overall_temperature, fluid},
                       resistivity{set_resistivity(rock_field_props, well_base, grid2D_rocks)},
-                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
-                      fluid{fluid},
-                      collector_temperature{grid2D_rocks->map(overall_temperature)}
+                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()}
                 {
                     assert(std::abs(well_base.rfp.sum() - 1.0) < 1e-12);
                     assert(std::abs(well_base.wfp.sum() - 1.0) < 1e-12);
                 }
-
-                const cMapGridNodeValues2D collector_temperature;
 
                 auto boundary_condition_factory(const auto &guess) const
                 {
@@ -180,7 +176,7 @@ namespace GPN
                         std::make_shared<const functor_type>(
                             Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
                             Base::rfp, Base::rock_field_props.base_hydrodynamics.is_permeable,
-                            Base::grid2D_rocks, guess, fluid, collector_temperature));
+                            Base::grid2D_rocks, guess, Base::fluid, Base::collector_temperature));
                 }
 
                 template <typename HistoryRecord_t>
@@ -189,7 +185,7 @@ namespace GPN
                     const auto &sandface_temperature,
                     const auto &collector_pressure) const
                 {
-                    const auto &gas{fluid};
+                    const auto &gas{Base::fluid};
                     // calculate rho/mu,
                     // using collector cell value
                     const auto K{gas.K(sandface_temperature, collector_pressure.col(0ll))};
@@ -202,10 +198,20 @@ namespace GPN
                     const HistoryRecord_t &record,
                     const auto &collector_pressure)
                 {
-                    const auto rfp_{get_RFP(record)};
-                    const auto wfp_{get_WFP(record)};
-                    const auto vert_cem_flow_{get_verticle_cement_flow(record)};
-                    const auto vert_well_flow_{get_verticle_well_flow(record)};
+                    const auto well_pres_prof{
+                        get_pressure_at_sandface(
+                            record, Base::get_sandface_temperature(), 
+                            collector_pressure)};
+                    // set cross-flow fluxes in cement
+                    // and wfp inside the tube
+                    Base::set_flux(
+                        Base::set_RFP(
+                            well_pres_prof, collector_pressure));
+
+                    const auto rfp_{Base::get_RFP(record)};
+                    const auto wfp_{Base::get_WFP(record)};
+                    const auto vert_cem_flow_{Base::get_verticle_cement_flow(record)};
+                    const auto vert_well_flow_{Base::get_verticle_well_flow(record)};
                     const auto well_p{hydrostatic_factory.create_const(std::numeric_limits<RealType>::quiet_NaN())};
                     Base::set_well_flow_field(
                         t, t_step,
@@ -217,38 +223,37 @@ namespace GPN
                         well_p.log_vals);
                 }
 
-                const Fluid_t &fluid;
                 const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     hydrostatic_factory;
 
             private:
-                template <typename HistoryRecord_t>
-                const auto get_RFP(const HistoryRecord_t &record) const
-                {
-                    return Base::rfp * record.rate;
-                }
-                template <typename HistoryRecord_t>
-                const auto get_WFP(const HistoryRecord_t &record) const
-                {
-                    return Base::wfp * record.rate;
-                }
-                template <typename HistoryRecord_t>
-                const auto get_verticle_cement_flow(const HistoryRecord_t &record) const
-                {
-                    return Base::verticle_flux_in_cement * record.rate;
-                }
-                template <typename HistoryRecord_t>
-                const auto get_verticle_well_flow(const HistoryRecord_t &record) const
-                {
-                    return Base::verticle_flux_in_well * record.rate;
-                }
+            //     template <typename HistoryRecord_t>
+            //     const auto get_RFP(const HistoryRecord_t &record) const
+            //     {
+            //         return Base::rfp * record.rate;
+            //     }
+            //     template <typename HistoryRecord_t>
+            //     const auto get_WFP(const HistoryRecord_t &record) const
+            //     {
+            //         return Base::wfp * record.rate;
+            //     }
+            //     template <typename HistoryRecord_t>
+            //     const auto get_verticle_cement_flow(const HistoryRecord_t &record) const
+            //     {
+            //         return Base::verticle_flux_in_cement * record.rate;
+            //     }
+            //     template <typename HistoryRecord_t>
+            //     const auto get_verticle_well_flow(const HistoryRecord_t &record) const
+            //     {
+            //         return Base::verticle_flux_in_well * record.rate;
+            //     }
 
                 template <typename HistoryRecord_t>
                 RealType get_total_bottomhole_rate(
                     const HistoryRecord_t &record,
                     const auto & /*collector_pressure*/) const
                 {
-                    return record.rate;
+                    return Base::rfp.sum();
                 }
 
             private:

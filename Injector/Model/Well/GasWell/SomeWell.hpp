@@ -15,6 +15,7 @@ namespace GPN
     namespace GasWells
     {
         template <
+            typename Fluid_t,
             typename History_t,
             typename Grid2D_t,
             typename CrossFlow_t>
@@ -75,7 +76,9 @@ namespace GPN
                     rock_field_props,
                 const CrossFlow_t &well_base,
                 const cptr<History_t> history,
-                const cptr<Grid2D_t> grid2D_rocks)
+                const cptr<Grid2D_t> grid2D_rocks,
+                const GridNodeValues2D &overall_temperature,
+                const Fluid_t &fluid)
                 : Base{well_base},
                   grid2D_rocks{grid2D_rocks},
                   flow_axes1_value{
@@ -94,7 +97,11 @@ namespace GPN
                   bottom_rate{0.0},
                   solution1D{history},
                   solutionPoint{history},
-                  well_pressure{StepPropertyContainer::Constant(grid2D_rocks->first_coord().mesh_size(), 0.0)}
+                  well_pressure{StepPropertyContainer::Constant(grid2D_rocks->first_coord().mesh_size(), 0.0)},
+                  overall_temperature{overall_temperature},
+                  collector_temperature{
+                      grid2D_rocks->map(overall_temperature)},
+                      fluid{fluid}
             {
                 static_assert(Grid2D_t::l_margin == 3ll);
 
@@ -181,6 +188,17 @@ namespace GPN
                 rock_field_props;
             const Logs::IsPermeable &is_permeable;
 
+            const GridNodeValues2D &overall_temperature;
+            const cMapGridNodeValues2D collector_temperature;
+            const Fluid_t &fluid;
+
+            const auto get_sandface_temperature() const
+            {
+                const auto margin{grid2D_rocks->l_margin};
+                return
+                    ((overall_temperature.col(margin) + overall_temperature.col(margin - 1ll))/2.0).eval();
+            }
+
         protected:
             /// @brief Sets constant part of productivity index, i.e., 2*pi*k*h/log(r_collector/r_sandface)
             /// @param rock_field_props
@@ -210,17 +228,20 @@ namespace GPN
                 return out;
             }
 
-            // const auto set_RFP(
-            //     const auto &well_pres_prof,
-            //     const auto &collector_pressure) const
-            // {
-            //     return Logs::RFPFactory::create_from_container<Logs::RFP>(
-            //         StepPropertyContainer{(
-            //                                   PI * (well_pres_prof -
-            //                                         collector_pressure.col(0ll)))
-            //                                   .eval()},
-            //         is_permeable);
-            // }
+            const auto set_RFP(
+                const auto &well_pres_prof,
+                const auto &collector_pressure) const
+            {
+                // take the ratio rho/mu into account in
+                // the mass flux calculations
+                const auto K{fluid.K(FieldTD::T{collector_temperature.col(0ll)}, FieldTD::P{collector_pressure.col(0ll)})};
+
+                return Logs::RFPFactory::create_from_container<Logs::RFP>(
+                    StepPropertyContainer{(
+                                              K * PI * (well_pres_prof - collector_pressure.col(0ll)))
+                                              .eval()},
+                    is_permeable);
+            }
 
             template <typename HistoryRecord_t>
             const auto &get_RFP(const HistoryRecord_t &record) const

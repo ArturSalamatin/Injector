@@ -77,8 +77,7 @@ namespace GPN
                 const auto &gas{fluid};
                 const auto margin{grid2D_rocks->l_margin};
                 assert(margin == 3ll);
-                const auto sandface_temperature{
-                    (T.col(margin) + T.col(margin - 1ll)).eval()};
+                const auto sandface_temperature{Base::well->get_sandface_temperature()};
 
                 const auto first_size{this->first_size};
                 const auto second_size{this->second_size};
