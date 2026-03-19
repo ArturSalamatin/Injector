@@ -236,10 +236,15 @@ namespace GPN
                 // the mass flux calculations
                 const auto K{fluid.K(FieldTD::T{collector_temperature.col(0ll)}, FieldTD::P{collector_pressure.col(0ll)})};
 
+                return set_RFP((K * PI * (well_pres_prof - collector_pressure.col(0ll)))
+                                              .eval());
+            }
+            
+            const auto set_RFP(
+                const StepPropertyContainer &mass_rfp) const
+            {
                 return Logs::RFPFactory::create_from_container<Logs::RFP>(
-                    StepPropertyContainer{(
-                                              K * PI * (well_pres_prof - collector_pressure.col(0ll)))
-                                              .eval()},
+                    mass_rfp,
                     is_permeable);
             }
 
