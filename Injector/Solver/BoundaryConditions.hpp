@@ -80,6 +80,11 @@ namespace GPN
                 virtual BC_descriptor operator()(
                     RealType x, const ptrdiff_t y, const RealType t,
                     const BoundaryCondition::BCType bc_type = BoundaryCondition::BCType::second) const = 0;
+                
+                virtual void update_state(const RealType /*cur_time*/, const RealType /*step*/) const
+                {
+
+                }
             };
 
             template <typename Grid2D_t>
