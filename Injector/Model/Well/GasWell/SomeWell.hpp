@@ -182,6 +182,10 @@ namespace GPN
             const Logs::IsPermeable &is_permeable;
 
         protected:
+            /// @brief Sets constant part of productivity index, i.e., 2*pi*k*h/log(r_collector/r_sandface)
+            /// @param rock_field_props
+            /// @param grid2D_rocks
+            /// @return
             static auto set_productivity_index(
                 const GasProperties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
                 const ptr<const Grid2D_t> grid2D_rocks)

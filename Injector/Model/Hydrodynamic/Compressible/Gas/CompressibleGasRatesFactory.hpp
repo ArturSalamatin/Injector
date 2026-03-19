@@ -32,6 +32,7 @@ namespace GPN
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
             using Base::fluid;
+            using Base::well;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::grid2D_rocks;
