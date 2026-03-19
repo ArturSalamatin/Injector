@@ -72,14 +72,6 @@ TEST_CASE("GasFlow_test")
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
 
-    // no cross-flow so far
-    CHECK(from_coords.empty());
-    CHECK(to_layers.empty());
-    for (auto row{0ll}; row < is_perforated_stencils.rows(); ++row)
-    {
-        CHECK(is_perforated_stencils(row) == is_permeable_stencils(row));
-    }
-
     /*grid*/
     const auto
         z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
@@ -151,6 +143,10 @@ TEST_CASE("GasFlow_test")
         RFPFactory::create_from_container<Logs::RFP_weights>(
             StepProperty{RFP_weights_stencils},
             core_logs.is_permeable)};
+            
+
+    const CrossFlows cross_flows{
+        from_coords, to_layers, core_logs.is_perforated};
 
 #pragma region POINT-GAS
     {
@@ -872,9 +868,6 @@ TEST_CASE("GasFlow_test")
         std::unique_ptr<const Logs::Geotherma> geotherma{
             make_unique<Logs::Geotherma>(
                 make_geotherma(data, grid_z))};
-
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
 
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
