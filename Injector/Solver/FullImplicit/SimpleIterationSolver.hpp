@@ -197,7 +197,12 @@ namespace GPN
                         // accumulate guess by adding the delta
                         Base::guess += delta;
                         // is converged?
-                        is_converged = delta.abs().maxCoeff() < 1e-10*Base::guess.abs().maxCoeff();
+                        max_delta = delta.abs().maxCoeff();
+                        const GridNodeValues2D temp{Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)};
+                        // take diffs from external contour pressure as ref values
+                        max_guess = (Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)).abs().maxCoeff();
+                        is_converged = (max_delta < 1e-9 * max_guess) || (max_delta < 1e-11);
+
                         ++s;
                     }
 

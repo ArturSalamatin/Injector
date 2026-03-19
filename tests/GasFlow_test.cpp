@@ -488,14 +488,14 @@ TEST_CASE("GasFlow_test")
                                 CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
                                 const RealType temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                 const RealType pres{collector_pressure(row, 0ll)};
-                                const auto viscosity{gas.viscosity(temp, pres)};
-                                // INFO("col: " << col);
-                                // CHECK_THAT(P(row, col),
-                                //            WithinRel(
-                                //                P(row, col + 1ll) + mass_rfp(row) * viscosity /
-                                //                                        (2.0 * pi * k * h) *
-                                //                                        std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
-                                //                tol));
+                                const RealType K{gas.K(temp, pres)};
+                                INFO("col: " << col);
+                                CHECK_THAT(P(row, col),
+                                           WithinRel(
+                                               P(row, col + 1ll) + mass_rfp(row) /
+                                                                       (2.0 * pi * k * h * K) *
+                                                                       std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                               tol));
                             }
                             { // in layers for incompressible fluid
                                 // K = rho/mu
@@ -505,22 +505,22 @@ TEST_CASE("GasFlow_test")
                                     const auto r{grid_r.mesh_nodes(col)};
                                     const RealType temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                     const RealType pres{collector_pressure(row, 0ll)};
-                                    const auto viscosity{gas.viscosity(temp, pres)};
+                                    const RealType K{gas.K(temp, pres)};
                                     INFO("col: " << col);
                                     if (std::abs(P(row, col)) < 1e-10)
                                         CHECK_THAT(P(row, col),
                                                    WithinAbs(
-                                                       ext_pressure(row) - mass_rfp(row) * viscosity /
-                                                                               (2.0 * pi * k * h) *
+                                                       ext_pressure(row) - mass_rfp(row) /
+                                                                               (2.0 * pi * k * h * K) *
                                                                                std::log(r / r_ext),
                                                        tol));
-                                    // else
-                                    //     CHECK_THAT(P(row, col),
-                                    //                WithinRel(
-                                    //                    ext_pressure(row) - mass_rfp(row) * viscosity /
-                                    //                                            (2.0 * pi * k * h) *
-                                    //                                            std::log(r / r_ext),
-                                    //                    tol));
+                                    else
+                                        CHECK_THAT(P(row, col),
+                                                   WithinRel(
+                                                       ext_pressure(row) - mass_rfp(row) /
+                                                                               (2.0 * pi * k * h * K) *
+                                                                               std::log(r / r_ext),
+                                                       tol));
                                 }
                             }
                             {
