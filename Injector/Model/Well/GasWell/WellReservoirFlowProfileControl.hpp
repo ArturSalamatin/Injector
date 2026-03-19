@@ -63,17 +63,18 @@ namespace GPN
                     {
                         assert(bc_type == BCType::second);
                         const auto rfp{well.RFP()(z_id)};
-                        const auto out{rfp * 
-                                       fluid.density(
-                                           PointTD::T{temperature(z_id, 0ll)},
-                                           PointTD::P{pressure(z_id, 0ll)})};
+                        const auto out{rfp};
                         // take into account BC in the rhs,
                         // and its derivative on the main diagonal of Jacobi matrix
                         return BC_descriptor::BC_II_Newton(
-                            out, -rfp * 
-                                     fluid.density.D_DP(
-                                         PointTD::T{temperature(z_id, 0ll)},
-                                         PointTD::P{pressure(z_id, 0ll)}));
+                            rfp, // mass flux
+                            -rfp / // volumetric_flux * drho/dp
+                                fluid.density(
+                                    PointTD::T{temperature(z_id, 0ll)},
+                                    PointTD::P{pressure(z_id, 0ll)}) *
+                                fluid.density.D_DP(
+                                    PointTD::T{temperature(z_id, 0ll)},
+                                    PointTD::P{pressure(z_id, 0ll)}));
                     }
                     // external contour
                     if (r == grid_ptr->second_coord().dual_back())
@@ -100,7 +101,7 @@ namespace GPN
 
                 void update_state(const RealType cur_time, const RealType step) const override
                 {
-                    const_cast<Well_t&>(well).set_well_flow_field(
+                    const_cast<Well_t &>(well).set_well_flow_field(
                         cur_time, step,
                         history->get_current_record(),
                         pressure);
@@ -209,7 +210,7 @@ namespace GPN
                     // set cross-flow fluxes in cement
                     // and wfp inside the tube
                     Base::set_flux(
-                        Base::set_RFP(rho*record.rate*volume_rfp_w));
+                        Base::set_RFP(rho * record.rate * volume_rfp_w));
 
                     const auto rfp_{Base::get_RFP(record)};
                     const auto wfp_{Base::get_WFP(record)};
