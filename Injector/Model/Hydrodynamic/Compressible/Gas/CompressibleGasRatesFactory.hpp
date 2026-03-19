@@ -32,6 +32,7 @@ namespace GPN
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
             using Base::fluid;
+            using Base::well;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::grid2D_rocks;
@@ -76,15 +77,14 @@ namespace GPN
                 const auto &gas{fluid};
                 const auto margin{grid2D_rocks->l_margin};
                 assert(margin == 3ll);
-                const auto sandface_temperature{
-                    (T.col(margin) + T.col(margin - 1ll)).eval()};
+                const auto sandface_temperature{Base::well->get_sandface_temperature()};
 
                 const auto first_size{this->first_size};
                 const auto second_size{this->second_size};
 
                 Base::set_flow_field(
                     t, t_step,
-                    // rates setter in collector
+                    // MASS rates setter in collector
                     [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
                     {
                         // K = rho/mu
@@ -99,8 +99,8 @@ namespace GPN
                     {
                         const auto out{
                             this->well->get_pressure_at_sandface(
-                                record, 
-                                sandface_temperature, 
+                                record,
+                                sandface_temperature,
                                 collector_pressure)};
                                 
                         assert(std::all_of(

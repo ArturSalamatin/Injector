@@ -104,7 +104,8 @@ namespace GPN
                 const Functor2_t &&sandface_pressure)
             {
                 solver->advance(time_step);
-                P_prev = P;
+                // copy by value, rather then by reference
+                P_prev->values() = P->values();
                 
                 // set pressure in reservoir as a solution of respective problem
                 P->values().rightCols(second_size - Grid2D_t::l_margin) = 
