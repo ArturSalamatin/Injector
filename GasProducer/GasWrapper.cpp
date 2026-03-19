@@ -186,24 +186,33 @@ namespace GasProducer
                 make_unique<Logs::Geotherma>(
                     make_geotherma(data, grid_z))};
 
-            const Logs::RFP_weights RFP_w{
-                Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
-                    Logs::StepProperty{RFP_weights_stencils},
-                    core_logs.is_permeable)};
             const CrossFlows cross_flows{
-                from_coords, to_layers, RFP_w, core_logs.is_perforated};
+                from_coords, to_layers, core_logs.is_perforated};
 
             // history
             const ptr<History> history{
                 make_shared<History>(make_history(data))};
+                
+            // initial condition
+            const auto initial_temperature_ptr{
+                std::make_shared<EqSolver::State::State2D>(
+                    GPN::ICFactory(start_time, grid2D, *geotherma))};
+            const auto initial_state{*initial_temperature_ptr};
+
+            const Logs::RFP_weights RFP_w{
+                Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
+                    Logs::StepProperty{RFP_weights_stencils},
+                    core_logs.is_permeable)};
 
             const ptr<Well_t> well{
                 std::make_shared<Well_t>(
+                    RFP_w,
                     rock_field_props,
                     cross_flows,
                     history,
                     gas,
-                    grid2D_rocks)};
+                    grid2D_rocks,
+                    initial_state.cur_state)};
 
             // const Logs::Rocks::HeatLogs heat_logs{
             //     solid_density_stencils,
@@ -256,11 +265,6 @@ namespace GasProducer
                 ptr_pressure_field,
                 grid2D_rocks, well, history, gas)};
             GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-            // initial condition
-            const auto initial_temperature_ptr{
-                std::make_shared<EqSolver::State::State2D>(
-                    GPN::ICFactory(start_time, grid2D, *geotherma))};
-            const auto initial_state{*initial_temperature_ptr};
             // boundary conditions
             const GPN::Heat::HeatBC bc{
                 grid2D,
