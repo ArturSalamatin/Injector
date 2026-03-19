@@ -147,6 +147,11 @@ TEST_CASE("GasFlow_test")
         ext_pressure_stencils};
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
+    const RFP_weights RFP_w{
+        RFPFactory::create_from_container<Logs::RFP_weights>(
+            StepProperty{RFP_weights_stencils},
+            core_logs.is_permeable)};
+
 #pragma region POINT-GAS
     {
         // make fluid
@@ -193,6 +198,7 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
+                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -202,6 +208,7 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
+                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -510,7 +517,7 @@ TEST_CASE("GasFlow_test")
                                     else
                                         CHECK_THAT(P(row, col),
                                                    WithinRel(
-                                                       ext_pressure(row) - volume_rfp(row)* viscosity /
+                                                       ext_pressure(row) - volume_rfp(row) * viscosity /
                                                                                (2.0 * pi * k * h) *
                                                                                std::log(r / r_ext),
                                                        tol));
@@ -552,7 +559,7 @@ TEST_CASE("GasFlow_test")
                     const auto &permeability2{pressure_field.face_permeability.face_vals_axes2};
                     const auto volume_wfp{well->WFP()};
                     CHECK(volume_wfp.rows() == grid_z.mesh_size());
-                    CHECK_THAT(volume_wfp.sum(), WithinRel(Q*rho(nullptr, nullptr), exact_tol));
+                    CHECK_THAT(volume_wfp.sum(), WithinRel(Q * rho(nullptr, nullptr), exact_tol));
                     CHECK_THAT(volume_rfp.sum(), WithinRel(volume_wfp.sum(), exact_tol));
                     const auto cement_flow{well->verticle_cement_flow()};
                     CHECK(cement_flow.rows() == grid_z.dual_size());
@@ -582,7 +589,7 @@ TEST_CASE("GasFlow_test")
                                     const auto density{gas.density(temp, pres)};
                                     const auto C{gas.specific_heat_capacity(temp, pres)};
                                     CHECK(mass_flux2(row, col) == volume_wfp(row) * density);
-                                    CHECK(heat_flux2(row, col) == density* C * volume_wfp(row));
+                                    CHECK(heat_flux2(row, col) == density * C * volume_wfp(row));
                                 }
                             }
                             {
@@ -599,17 +606,17 @@ TEST_CASE("GasFlow_test")
                                     -2.0 * pi * k * h * K *
                                     (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
                                 const auto volume_rate{volume_rfp(row)};
-                                INFO("row: " << row << ", col: " << col << ", volume_rate: " << volume_rate << ", density: " << density << "\npressure: " << P.row(row).leftCols(5ll)-ext_pressure(row));
+                                INFO("row: " << row << ", col: " << col << ", volume_rate: " << volume_rate << ", density: " << density << "\npressure: " << P.row(row).leftCols(5ll) - ext_pressure(row));
                                 CHECK_THAT(ref_mass_rate,
                                            WithinRel(
-                                               volume_rate*density,
+                                               volume_rate * density,
                                                tol));
                                 CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(volume_rate*density, tol));
+                                           WithinRel(volume_rate * density, tol));
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 CHECK_THAT(heat_flux2(row, col),
-                                           WithinRel(density*C * volume_rate, tol));
+                                           WithinRel(density * C * volume_rate, tol));
                             }
                             for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
                             {
@@ -634,9 +641,9 @@ TEST_CASE("GasFlow_test")
                                                WithinAbs(mass_ref_rate, tol));
                                     INFO("row: " << row << ", col: " << col);
                                     CHECK_THAT(mass_flux2(row, col),
-                                               WithinAbs(density*volume_rfp(row), tol));
+                                               WithinAbs(density * volume_rfp(row), tol));
                                     CHECK_THAT(heat_flux2(row, col),
-                                               WithinAbs(density*C * mass_ref_rate, tol));
+                                               WithinAbs(density * C * mass_ref_rate, tol));
                                 }
                                 else
                                 {
@@ -646,7 +653,7 @@ TEST_CASE("GasFlow_test")
                                     INFO("row: " << row << ", col: " << col);
                                     INFO("row: " << row << ", col: " << col << "volume_rfp: " << volume_rfp(row) << ", density: " << density);
                                     CHECK_THAT(mass_flux2(row, col),
-                                               WithinRel(density*volume_rfp(row), tol));
+                                               WithinRel(density * volume_rfp(row), tol));
                                     CHECK_THAT(heat_flux2(row, col),
                                                WithinRel(C * mass_ref_rate, tol));
                                 }
@@ -676,8 +683,8 @@ TEST_CASE("GasFlow_test")
                                 const auto density{gas.density(temp, pres)};
                                 // this comes from cross flow data
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK(mass_flux2(row, col) == density*volume_wfp(row));
-                                CHECK(heat_flux2(row, col) == density*C * volume_wfp(row));
+                                CHECK(mass_flux2(row, col) == density * volume_wfp(row));
+                                CHECK(heat_flux2(row, col) == density * C * volume_wfp(row));
                             }
 
                             for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
@@ -759,7 +766,7 @@ TEST_CASE("GasFlow_test")
                             const auto C{gas.specific_heat_capacity(temp, pres)};
                             const auto density{gas.density(temp, pres)};
                             CHECK(heat_flux1(row, col) / C / density == cement_flow(row));
-                            CHECK(mass_flux1(row, col) == density*cement_flow(row));
+                            CHECK(mass_flux1(row, col) == density * cement_flow(row));
                         }
                         for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
                         {
@@ -873,12 +880,8 @@ TEST_CASE("GasFlow_test")
             make_unique<Logs::Geotherma>(
                 make_geotherma(data, grid_z))};
 
-        const RFP_weights RFP_w{
-            RFPFactory::create_from_container<Logs::RFP_weights>(
-                StepProperty{RFP_weights_stencils},
-                core_logs.is_permeable)};
         const CrossFlows cross_flows{
-            from_coords, to_layers, RFP_w, core_logs.is_perforated};
+            from_coords, to_layers, core_logs.is_perforated};
 
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
@@ -891,6 +894,7 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
+                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -900,6 +904,7 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
+                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -1181,11 +1186,11 @@ TEST_CASE("GasFlow_test")
                                 const PointTD::P pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
                                 const RealType density{gas.density(temp, pres)};
-                                CHECK(K == density/mu(temp, pres));
+                                CHECK(K == density / mu(temp, pres));
                                 INFO("col: " << col);
                                 CHECK_THAT(P(row, col),
                                            WithinRel(
-                                               P(row, col + 1ll) + density*volume_rfp(row) /
+                                               P(row, col + 1ll) + density * volume_rfp(row) /
                                                                        (2.0 * pi * k * h * K) *
                                                                        std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
                                                tol));
@@ -1204,14 +1209,14 @@ TEST_CASE("GasFlow_test")
                                     if (std::abs(P(row, col)) < 1e-10)
                                         CHECK_THAT(P(row, col),
                                                    WithinAbs(
-                                                       ext_pressure(row) - density*volume_rfp(row) /
+                                                       ext_pressure(row) - density * volume_rfp(row) /
                                                                                (2.0 * pi * k * h * K) *
                                                                                std::log(r / r_ext),
                                                        tol));
                                     else
                                         CHECK_THAT(P(row, col),
                                                    WithinRel(
-                                                       ext_pressure(row) - density*volume_rfp(row) /
+                                                       ext_pressure(row) - density * volume_rfp(row) /
                                                                                (2.0 * pi * k * h * K) *
                                                                                std::log(r / r_ext),
                                                        tol));
@@ -1283,7 +1288,7 @@ TEST_CASE("GasFlow_test")
                                     const auto density{gas.density(temp, pres)};
                                     const auto C{gas.specific_heat_capacity(temp, pres)};
                                     CHECK(mass_flux2(row, col) == volume_wfp(row) * density);
-                                    CHECK(heat_flux2(row, col) == density*C * volume_wfp(row));
+                                    CHECK(heat_flux2(row, col) == density * C * volume_wfp(row));
                                 }
                             }
                             {
@@ -1302,14 +1307,14 @@ TEST_CASE("GasFlow_test")
                                 const auto rate{volume_rfp(row)};
                                 CHECK_THAT(ref_mass_rate,
                                            WithinRel(
-                                               density*rate,
+                                               density * rate,
                                                tol));
                                 CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(density*rate, tol));
+                                           WithinRel(density * rate, tol));
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 CHECK_THAT(heat_flux2(row, col),
-                                           WithinRel(density*C * rate, tol));
+                                           WithinRel(density * C * rate, tol));
                             }
                             for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
                             {
@@ -1334,9 +1339,9 @@ TEST_CASE("GasFlow_test")
                                                WithinAbs(mass_ref_rate, tol));
                                     INFO("row: " << row << ", col: " << col);
                                     CHECK_THAT(mass_flux2(row, col),
-                                               WithinAbs(density*volume_rfp(row), tol));
+                                               WithinAbs(density * volume_rfp(row), tol));
                                     CHECK_THAT(heat_flux2(row, col),
-                                               WithinAbs(density*C * mass_ref_rate, tol));
+                                               WithinAbs(density * C * mass_ref_rate, tol));
                                 }
                                 else
                                 {
@@ -1345,9 +1350,9 @@ TEST_CASE("GasFlow_test")
                                                WithinRel(mass_ref_rate, tol));
                                     INFO("row: " << row << ", col: " << col);
                                     CHECK_THAT(mass_flux2(row, col),
-                                               WithinRel(density*volume_rfp(row), tol));
+                                               WithinRel(density * volume_rfp(row), tol));
                                     CHECK_THAT(heat_flux2(row, col),
-                                               WithinRel(density*C * mass_ref_rate, tol));
+                                               WithinRel(density * C * mass_ref_rate, tol));
                                 }
                             }
                             {
@@ -1375,8 +1380,8 @@ TEST_CASE("GasFlow_test")
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 // this comes from cross flow data
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK(mass_flux2(row, col) == density*volume_wfp(row));
-                                CHECK(heat_flux2(row, col) == density*C * volume_wfp(row));
+                                CHECK(mass_flux2(row, col) == density * volume_wfp(row));
+                                CHECK(heat_flux2(row, col) == density * C * volume_wfp(row));
                             }
 
                             for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
@@ -1460,7 +1465,7 @@ TEST_CASE("GasFlow_test")
                             const auto density{gas.density(temp, pres)};
                             const auto C{gas.specific_heat_capacity(temp, pres)};
                             CHECK(heat_flux1(row, col) / C / density == cement_flow(row));
-                            CHECK(mass_flux1(row, col) == cement_flow(row)*density);
+                            CHECK(mass_flux1(row, col) == cement_flow(row) * density);
                         }
                         for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
                         {
