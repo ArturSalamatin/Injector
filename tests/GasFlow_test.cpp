@@ -143,7 +143,6 @@ TEST_CASE("GasFlow_test")
         RFPFactory::create_from_container<Logs::RFP_weights>(
             StepProperty{RFP_weights_stencils},
             core_logs.is_permeable)};
-            
 
     const CrossFlows cross_flows{
         from_coords, to_layers, core_logs.is_perforated};
@@ -263,7 +262,7 @@ TEST_CASE("GasFlow_test")
         for (auto t_step{0ll}; t_step < history->time_steps.size(); ++t_step)
         {
             history->advance();
-            const RealType mass_Q{history->rate()*rho(nullptr, nullptr)};
+            const RealType mass_Q{history->rate() * rho(nullptr, nullptr)};
 
             const auto internal_step_count{
                 static_cast<size_t>(
@@ -600,13 +599,17 @@ TEST_CASE("GasFlow_test")
                                     -2.0 * pi * k * h * K *
                                     (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
                                 const auto mass_rate{mass_rfp(row)};
-                                INFO("row: " << row << ", col: " << col << ", volume_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ext_pressure(row));
-                                CHECK_THAT(ref_mass_rate,
-                                           WithinRel(
-                                               mass_rate,
-                                               tol));
-                                CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(mass_rate, tol));
+                                {
+                                    INFO("row: " << row << ", col: " << col << ", volume_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ext_pressure(row));
+                                    CHECK_THAT(ref_mass_rate,
+                                               WithinRel(
+                                                   mass_rate,
+                                                   tol));
+                                }
+                                {
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinRel(mass_rate, tol));
+                                }
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 CHECK_THAT(heat_flux2(row, col),
@@ -972,7 +975,7 @@ TEST_CASE("GasFlow_test")
                     rates_factory.set_flow_field(cur_time, step,
                                                  overall_temperature,
                                                  overall_pressure);
-                                                 
+
                     const RealType mass_Q{well->RFP().sum()};
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
@@ -1289,12 +1292,18 @@ TEST_CASE("GasFlow_test")
                                     -2.0 * pi * k * h * K *
                                     (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
                                 const auto mass_rate{mass_rfp(row)};
-                                CHECK_THAT(ref_mass_rate,
-                                           WithinRel(
-                                               mass_rate,
-                                               tol));
-                                CHECK_THAT(mass_flux2(row, col),
-                                           WithinRel(mass_rate, tol));
+                                {
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(ref_mass_rate,
+                                               WithinRel(
+                                                   mass_rate,
+                                                   tol));
+                                }
+                                {
+                                    INFO("row: " << row << ", col: " << col);
+                                    CHECK_THAT(mass_flux2(row, col),
+                                               WithinRel(mass_rate, tol));
+                                }
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 CHECK_THAT(heat_flux2(row, col),
@@ -1328,14 +1337,21 @@ TEST_CASE("GasFlow_test")
                                 }
                                 else
                                 {
-                                    INFO("row: " << row << ", col: " << col);
-                                    CHECK_THAT(mass_flux2(row, col),
-                                               WithinRel(mass_ref_rate, tol));
-                                    INFO("row: " << row << ", col: " << col);
-                                    CHECK_THAT(mass_flux2(row, col),
-                                               WithinRel(mass_rfp(row), tol));
-                                    CHECK_THAT(heat_flux2(row, col),
-                                               WithinRel(C * mass_ref_rate, tol));
+                                    {
+                                        INFO("row: " << row << ", col: " << col);
+                                        CHECK_THAT(mass_flux2(row, col),
+                                                   WithinRel(mass_ref_rate, tol));
+                                    }
+                                    {
+                                        INFO("row: " << row << ", col: " << col);
+                                        CHECK_THAT(mass_flux2(row, col),
+                                                   WithinRel(mass_rfp(row), tol));
+                                    }
+                                    {
+                                        INFO("row: " << row << ", col: " << col);
+                                        CHECK_THAT(heat_flux2(row, col),
+                                                   WithinRel(C * mass_ref_rate, tol));
+                                    }
                                 }
                             }
                             {
