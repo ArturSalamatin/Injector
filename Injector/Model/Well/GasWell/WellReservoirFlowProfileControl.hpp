@@ -221,7 +221,7 @@ namespace GPN
                 const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     hydrostatic_factory;
 
-            protected:
+            private:
                 template <typename HistoryRecord_t>
                 const auto get_RFP(const HistoryRecord_t &record) const
                 {
