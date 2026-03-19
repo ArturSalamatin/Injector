@@ -57,10 +57,10 @@ namespace GPN
                 const auto output() const
                 {
                     Eigen::ArrayXX<RealType> out(static_cast<ptrdiff_t>(times.size()), 3ll);
-                    for(auto row{0ll}; row < out.rows(); ++row)
+                    for (auto row{0ll}; row < out.rows(); ++row)
                     {
                         out(row, 0ll) = times[row];
-                        out(row, 1ll) = bottom_pressure[row]/1E5;
+                        out(row, 1ll) = bottom_pressure[row] / 1E5;
                         out(row, 2ll) = bottom_rate[row];
                     }
                     return out;

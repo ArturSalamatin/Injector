@@ -21,7 +21,11 @@ namespace GPN
         namespace ResFlowProfileControl
         {
 #pragma region BOUNDARY-CONDITION
-            template <typename History_t, typename Grid2D_t>
+            /// @brief Functor that calculates and sets boundary conditions according to the well control type
+            /// @tparam History_t History class
+            /// @tparam Grid2D_t Map of grid that only takes into account collector cells outside the well
+            /// @tparam Fluid_t Fluid class, i.e., a gas implementation
+            template <typename History_t, typename Fluid_t, typename Grid2D_t>
             struct RFPControlFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
                 /// @brief
@@ -29,20 +33,25 @@ namespace GPN
                 /// @param ext_pressure
                 /// @param rfp log_vals of Logs::RFP_weights container
                 /// @param grid_ptr Grid in collector, outside the sandface
+                /// @param collector_pressure pressure, outside sandface
                 RFPControlFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
                     const StepPropertyContainer &rfp,
                     const Logs::IsPermeable &is_permeable,
                     const ptr<const Grid2D_t> grid_ptr,
-                    const GridNodeValues2D &guess_pressure)
+                    const GridNodeValues2D &collector_pressure,
+                    const Fluid_t &fluid,
+                    const cMapGridNodeValues2D collector_temperature)
                     : BoundaryConditions::GeneralBC::BCFunctorBase{},
                       history{history},
                       ext_pressure{ext_pressure},
                       grid_ptr{grid_ptr},
                       rfp{Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
                           rfp, is_permeable)},
-                      guess_pressure{guess_pressure}
+                      pressure{collector_pressure},
+                      temperature{collector_temperature},
+                      fluid{fluid}
                 {
                     static_assert(Grid2D_t::l_margin == 3ll);
                     assert(std::abs(this->rfp.log_vals.sum() - 1.0) < 1e-12);
@@ -55,7 +64,9 @@ namespace GPN
                     if (r == grid_ptr->second_coord().dual_front())
                     {
                         assert(bc_type == BCType::second);
-                        const auto out{rfp(z_id) * history->rate()};
+                        const auto out{rfp(z_id) * history->rate() * fluid.density(
+                            PointTD::T{temperature(z_id, 0ll)}, 
+                            PointTD::P{pressure(z_id, 0ll)})};
                         return BC_descriptor::BC_II(out);
                         //    return out;
                     }
@@ -65,7 +76,7 @@ namespace GPN
                         using namespace Eigen::placeholders;
 
                         assert(bc_type == BCType::first);
-                        return BC_descriptor::BC_I(ext_pressure(z_id) - guess_pressure(z_id, last));
+                        return BC_descriptor::BC_I(ext_pressure(z_id) - pressure(z_id, last));
                         //    return ext_pressure(z_id);
                     }
 
@@ -86,10 +97,12 @@ namespace GPN
 
             protected:
                 const Logs::ExternalPressure &ext_pressure;
-                const GridNodeValues2D &guess_pressure;
+                const GridNodeValues2D &pressure;
                 const ptr<const Grid2D_t> grid_ptr;
                 const Logs::RFP_weights rfp;
                 const ptr<const History_t> history;
+                const Fluid_t &fluid;
+                const cMapGridNodeValues2D temperature;
             };
 
             struct RFPControlBC : public BoundaryConditions::GeneralBC
@@ -119,8 +132,9 @@ namespace GPN
                   public GasWells::SomeWell<History_t, Grid2D_t, CrossFlow_t>
             {
                 using Base = GasWells::SomeWell<History_t, Grid2D_t, CrossFlow_t>;
+                using Base::grid2D_rocks;
 
-                using functor_type = RFPControlFunctorBC<History_t, Grid2D_t>;
+                using functor_type = RFPControlFunctorBC<History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = RFPControlBC;
                 using grid_type = Grid2D_t;
 
@@ -139,24 +153,28 @@ namespace GPN
                     const CrossFlow_t &well_base,
                     const cptr<History_t> history,
                     const Fluid_t &fluid,
-                    const cptr<Grid2D_t> grid2D_rocks)
+                    const cptr<Grid2D_t> grid2D_rocks,
+                    const GridNodeValues2D &overall_temperature)
                     : Base{rock_field_props, well_base, history, grid2D_rocks},
                       resistivity{set_resistivity(rock_field_props, well_base, grid2D_rocks)},
                       hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
-                      fluid{fluid}
+                      fluid{fluid},
+                      collector_temperature{grid2D_rocks->map(overall_temperature)}
                 {
                     assert(std::abs(well_base.rfp.sum() - 1.0) < 1e-12);
                     assert(std::abs(well_base.wfp.sum() - 1.0) < 1e-12);
                 }
 
+                const cMapGridNodeValues2D collector_temperature;
+
                 auto boundary_condition_factory(const auto &guess) const
                 {
                     return hydro_bc_type(
-                              Base::grid2D_rocks,
-                              std::make_shared<const functor_type>(
-                                  Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
-                                  Base::rfp, Base::rock_field_props.base_hydrodynamics.is_permeable,
-                                  Base::grid2D_rocks, guess));
+                        Base::grid2D_rocks,
+                        std::make_shared<const functor_type>(
+                            Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
+                            Base::rfp, Base::rock_field_props.base_hydrodynamics.is_permeable,
+                            Base::grid2D_rocks, guess, fluid, collector_temperature));
                 }
 
                 template <typename HistoryRecord_t>

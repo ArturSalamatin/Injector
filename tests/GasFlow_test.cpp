@@ -188,13 +188,20 @@ TEST_CASE("GasFlow_test")
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
 
+        // initial condition
+        const auto initial_temperature_ptr{
+            std::make_shared<EqSolver::State::State2D>(
+                GPN::ICFactory(start_time, grid2D, *geotherma))};
+        const auto initial_state{*initial_temperature_ptr};
+
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
                 rock_field_props,
                 cross_flows,
                 history,
                 gas,
-                grid2D_rocks});
+                grid2D_rocks,
+                initial_state.cur_state});
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
@@ -202,7 +209,8 @@ TEST_CASE("GasFlow_test")
                 cross_flows,
                 history,
                 gas,
-                grid2D_rocks)};
+                grid2D_rocks,
+                initial_state.cur_state)};
 
         using CompressibleGasField_t =
             decltype(GasHydrodynamic::CompressibleGasField{
@@ -232,11 +240,6 @@ TEST_CASE("GasFlow_test")
             ptr_pressure_field,
             grid2D_rocks, well, history, gas)};
         GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-        // initial condition
-        const auto initial_temperature_ptr{
-            std::make_shared<EqSolver::State::State2D>(
-                GPN::ICFactory(start_time, grid2D, *geotherma))};
-        const auto initial_state{*initial_temperature_ptr};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -874,13 +877,20 @@ TEST_CASE("GasFlow_test")
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
 
+        // initial condition
+        const auto initial_temperature_ptr{
+            std::make_shared<EqSolver::State::State2D>(
+                GPN::ICFactory(start_time, grid2D, *geotherma))};
+        const auto initial_state{*initial_temperature_ptr};
+
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
                 rock_field_props,
                 cross_flows,
                 history,
                 gas,
-                grid2D_rocks});
+                grid2D_rocks,
+                initial_state.cur_state});
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
@@ -888,7 +898,8 @@ TEST_CASE("GasFlow_test")
                 cross_flows,
                 history,
                 gas,
-                grid2D_rocks)};
+                grid2D_rocks,
+                initial_state.cur_state)};
 
         using CompressibleGasField_t =
             decltype(GasHydrodynamic::CompressibleGasField{
@@ -918,11 +929,6 @@ TEST_CASE("GasFlow_test")
             ptr_pressure_field,
             grid2D_rocks, well, history, gas)};
         GasRatesFactory_t &rates_factory{*ptr_rates_factory};
-        // initial condition
-        const auto initial_temperature_ptr{
-            std::make_shared<EqSolver::State::State2D>(
-                GPN::ICFactory(start_time, grid2D, *geotherma))};
-        const auto initial_state{*initial_temperature_ptr};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -966,7 +972,7 @@ TEST_CASE("GasFlow_test")
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
                     const auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
                     const auto &overall_temperature{initial_state.cur_state};
-                    pressure_field.set_temperature_field(cur_time, initial_temperature_ptr->cur_state);
+                    pressure_field.set_temperature_field(cur_time, overall_temperature);
                     rates_factory.set_flow_field(cur_time, step,
                                                  overall_temperature,
                                                  overall_pressure);
@@ -1165,8 +1171,8 @@ TEST_CASE("GasFlow_test")
                                 // K = rho/mu
                                 auto col{2ll};
                                 CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
-                                const PointTD::T  temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
-                                const PointTD::P  pres{collector_pressure(row, 0ll)};
+                                const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
+                                const PointTD::P pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
                                 INFO("col: " << col);
                                 CHECK_THAT(P(row, col),
@@ -1183,7 +1189,7 @@ TEST_CASE("GasFlow_test")
                                     const auto r_ext{grid_r.mesh_back()};
                                     const auto r{grid_r.mesh_nodes(col)};
                                     const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
-                                    const PointTD::P  pres{collector_pressure(row, 0ll)};
+                                    const PointTD::P pres{collector_pressure(row, 0ll)};
                                     const auto K{gas.K(temp, pres)};
                                     INFO("col: " << col);
                                     if (std::abs(P(row, col)) < 1e-10)
