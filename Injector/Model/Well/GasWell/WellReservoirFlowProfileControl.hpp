@@ -204,7 +204,7 @@ namespace GPN
                 {
                     const auto well_pres_prof{
                         get_pressure_at_sandface(
-                            record, Base::get_sandface_temperature(), 
+                            record, Base::get_sandface_temperature(),
                             collector_pressure)};
                     // set cross-flow fluxes in cement
                     // and wfp inside the tube
@@ -252,8 +252,8 @@ namespace GPN
                     const auto is_permeable{rock_field_props.base_hydrodynamics.is_permeable.log_vals};
 
                     Eigen::ArrayX<RealType> out{rfp_w / (two_pi / std::log(r3 / r2_face) *
-                                                            rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
-                                                            grid2D_rocks->first_coord().volumes())};
+                                                         rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
+                                                         grid2D_rocks->first_coord().volumes())};
 
                     for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                     {
