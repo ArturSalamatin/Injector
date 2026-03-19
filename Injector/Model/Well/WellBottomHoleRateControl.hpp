@@ -194,7 +194,7 @@ namespace GPN
                     const auto &collector_pressure) const
                 {
                     // Pressure at the level of NON-permeable layers is assumed zero.
-                    // Pressure at permeable layers is equal to history->pressure()
+                    // Pressure at permeable layers is calculated according to hydrostatic pressure
                     return well_pressure_profile(record, collector_pressure).log_vals * Base::is_permeable.log_vals;
                 }
 

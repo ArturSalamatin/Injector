@@ -48,6 +48,7 @@ namespace GPN
         };
 
     } // PointTD
+    
     namespace ColumnTD
     {
         struct TDProperty
