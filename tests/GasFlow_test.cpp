@@ -833,6 +833,9 @@ TEST_CASE("GasFlow_test")
     }
 #pragma endregion
 
+
+std::cout << "\n\nFIELD-GAS" << std::endl;
+
 #pragma region FIELD-GAS
     {
         // make fluid
@@ -953,6 +956,8 @@ TEST_CASE("GasFlow_test")
                     std::abs(std::ceil(time_intervals[t_step] / numerical_step)))};
             const RealType step{time_intervals[t_step] / internal_step_count};
             const auto record{history->get_current_record()};
+
+            std::cout << "internal_step_count: " << internal_step_count << std::endl;
 
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
@@ -1185,7 +1190,7 @@ TEST_CASE("GasFlow_test")
                                     const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                     const PointTD::P  pres{collector_pressure(row, 0ll)};
                                     const auto K{gas.K(temp, pres)};
-                                    INFO("col: " << col);
+                                    INFO("row: " << row << ", col: " << col);
                                     if (std::abs(P(row, col)) < 1e-10)
                                         CHECK_THAT(P(row, col),
                                                    WithinAbs(

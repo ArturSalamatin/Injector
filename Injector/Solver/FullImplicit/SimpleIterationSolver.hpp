@@ -5,6 +5,7 @@
 #include <tuple>
 #include <cassert>
 #include <type_traits>
+#include <iostream>
 
 #include <Eigen/Dense>
 #include <Eigen/Core>
@@ -182,8 +183,11 @@ namespace GPN
 
                     // iterate within a time step
                     bool is_converged{false};
+                    const auto s_max{15ll};
                     ptrdiff_t s{0ll};
-                    while ((is_converged == false) && (s < 5))
+                    auto max_delta{0.0};
+                    auto max_guess{0.0};
+                    while ((is_converged == false) && (s < s_max))
                     { // 2D view
                         // set capacity value and its derivative
                         // for the current guess.
@@ -193,7 +197,13 @@ namespace GPN
                         // accumulate guess by adding the delta
                         Base::guess += delta;
                         // is converged?
-                        is_converged = delta.abs().maxCoeff() < 1e-10*Base::guess.abs().maxCoeff();
+                        max_delta = delta.abs().maxCoeff();
+                        max_guess = Base::guess.abs().maxCoeff();
+                        is_converged = (delta.abs().maxCoeff() < 1e-10 * Base::guess.abs().maxCoeff());
+
+                        std::cout << "s: " << s << std::endl;
+                        std::cout << "max_delta: " << max_delta << ", max_guess: " << max_guess << std::endl;
+
                         ++s;
                     }
 
