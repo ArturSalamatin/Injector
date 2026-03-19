@@ -64,11 +64,17 @@ namespace GPN
                     if (r == grid_ptr->second_coord().dual_front())
                     {
                         assert(bc_type == BCType::second);
-                        const auto out{rfp(z_id) * history->rate() * fluid.density(
-                            PointTD::T{temperature(z_id, 0ll)}, 
-                            PointTD::P{pressure(z_id, 0ll)})};
-                        return BC_descriptor::BC_II(out);
-                        //    return out;
+                        const auto out{rfp(z_id) * history->rate() *
+                                       fluid.density(
+                                           PointTD::T{temperature(z_id, 0ll)},
+                                           PointTD::P{pressure(z_id, 0ll)})};
+                        // take into account BC in the rhs,
+                        // and its derivative on the main diagonal of Jacobi matrix
+                        return BC_descriptor::BC_II_Newton(
+                            out, rfp(z_id) * history->rate() *
+                                     fluid.density.D_DP(
+                                         PointTD::T{temperature(z_id, 0ll)},
+                                         PointTD::P{pressure(z_id, 0ll)}));
                     }
                     // external contour
                     if (r == grid_ptr->second_coord().dual_back())
