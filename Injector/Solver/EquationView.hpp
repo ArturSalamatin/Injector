@@ -20,11 +20,30 @@ namespace GPN
 
         struct BaseNonlinearSolver
         {
-            BaseNonlinearSolver(GridNodeValues2D guess)
-                : guess{guess}
+            BaseNonlinearSolver(
+                const GridNodeValues2D &guess,
+                const std::ptrdiff_t A_size,
+                const std::ptrdiff_t first_coord_size,
+                const std::ptrdiff_t second_coord_size)
+                : guess{guess},
+                  A_size{A_size},
+                  first_coord_size{first_coord_size},
+                  second_coord_size{second_coord_size}
             {
             }
+
             GridNodeValues2D guess;
+
+            using RHS_t = Eigen::VectorX<RealType>;
+            using Base = BaseNonlinearSolver;
+
+            Eigen::SparseMatrix<RealType> A;
+            RHS_t rhs;
+
+        protected:
+            const std::ptrdiff_t A_size;
+            const std::ptrdiff_t first_coord_size;
+            const std::ptrdiff_t second_coord_size;
         };
 
         template <typename Coefs_t>

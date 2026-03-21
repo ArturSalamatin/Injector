@@ -103,11 +103,10 @@ namespace GPN
                 typename BC_t>
             struct SimpleIterationSolver : public GPN::EqSolver::BaseNonlinearSolver
             {
-                using RHS_t = Eigen::VectorX<RealType>;
-                using Base = BaseNonlinearSolver;
+                using Base = GPN::EqSolver::BaseNonlinearSolver;
 
-                Eigen::SparseMatrix<RealType> A;
-                RHS_t rhs;
+                using Base::A;
+                using Base::rhs;
 
                 /// @brief
                 /// @param laplace_factor
@@ -124,18 +123,19 @@ namespace GPN
                     const auto &initial_state,
                     const auto &bc_factory,
                     const RealType current_moment)
-                    : Base{initial_state},
+                    : Base{
+                            initial_state, 
+                            grid->mesh_size(), 
+                            grid->first_coord().mesh_size(), 
+                            grid->second_coord().mesh_size()},
                       time_factor{std::move(time_factor)},
                       laplace_factor{std::move(laplace_factor)},
                       grid{grid},
-                      first_coord_size{grid->first_coord().mesh_size()},
-                      second_coord_size{grid->second_coord().mesh_size()},
                       state{State::State2D{initial_state}}, // init with initial condition
                       bc{bc_factory.boundary_condition_factory(Base::guess)},
                       states(),
                       time_moments(),
-                      cur_time{current_moment},
-                      A_size{grid->mesh_size()}
+                      cur_time{current_moment}
                 {
                     time_moments.reserve(10ull);
                     states.reserve(10ull);
@@ -176,7 +176,7 @@ namespace GPN
                     auto max_delta{0.0};
                     auto max_guess{0.0};
                     while ((is_converged == false) && (s < s_max))
-                    { 
+                    {
                         // update nonlinear boundary conditions
                         bc.set_bc_type(cur_time, tau);
                         // 2D view
@@ -372,7 +372,6 @@ namespace GPN
                 }
 
             protected:
-                const ptrdiff_t A_size;
                 BC_t bc;
                 // updated on every time step
                 NonlinearTemporalTerm<Capacity_t> time_factor;
@@ -381,8 +380,6 @@ namespace GPN
                 // required to keep grid in memory ////
                 const cptr<Grid2D_t> grid; //////////////
                 ///////////////////////////////////////
-                const std::ptrdiff_t first_coord_size;
-                const std::ptrdiff_t second_coord_size;
                 State::State2D state;
                 std::vector<State::State2D> states;
                 std::vector<RealType> time_moments;
