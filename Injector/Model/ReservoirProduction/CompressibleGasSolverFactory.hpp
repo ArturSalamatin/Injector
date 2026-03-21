@@ -149,25 +149,21 @@ namespace GPN
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            const auto operator()(const auto &P) const
+            const FaceValuesContainer operator()(const auto &P) const
             {
-                assert(face_T.rows() == P.rows());
-                assert(face_T.cols() + 1ll == P.cols());
                 return init_diffusion_impl(face_value(P));
             }
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            const auto init_diffusion() const
+            const FaceValuesContainer init_diffusion() const
             {
-                assert(face_T.rows() == face_init_P.rows());
-                assert(face_T.cols() == face_init_P.cols());
                 return init_diffusion_impl(face_init_P);
             }
 
             /// @brief generates the product volume*porosity*D_rho/D_P
             /// for the given fields of T and P
-            const auto D_DP(const auto &P) const
+            const FaceValuesContainer D_DP(const auto &P) const
             {
                 const FieldTD::P face_P{face_value(P)};
                 assert(face_T.rows() == face_P.rows());
@@ -179,9 +175,9 @@ namespace GPN
             // takes volumes into account
             const FaceValuesContainer face_permeability;
             // the stationary temperature field,
-            // initial temperature - to the start of integration step
+            // initial temperature - at the beginning of integration step
             const FieldTD::T /*FaceValuesContainer*/ face_T;
-            // pressure field to the start of integration step
+            // pressure field at the beginning of integration step
             const FieldTD::P /*FaceValuesContainer*/ face_init_P;
             const Gas_t &gas;
 
