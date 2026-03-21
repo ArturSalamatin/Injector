@@ -42,25 +42,25 @@ namespace GPN
                 const cMapGridNodeValues2D &init_P,
                 const auto &is_permeable,
                 const auto &volumes)
-                : porosity{porosity.array() * volumes.array()},
+                : pore_volume{porosity.array() * volumes.array()},
                   gas{gas},
                   T{temperature},
                   init_P{init_P},
-                  is_permeable{is_permeable}
+                  is_permeable_log{is_permeable}
             {
-                assert(porosity.rows() == volumes.rows());
-                assert(porosity.cols() == volumes.cols());
+                assert(pore_volume.rows() == volumes.rows());
+                assert(pore_volume.cols() == volumes.cols());
                 assert(is_permeable.rows() == volumes.rows());
                 assert(T.rows() == volumes.rows());
                 assert(T.cols() == volumes.cols());
                 assert(init_P.rows() == volumes.rows());
                 assert(init_P.cols() == volumes.cols());
-                for (auto row{0ll}; row < porosity.rows(); ++row)
+                for (auto row{0ll}; row < pore_volume.rows(); ++row)
                 {
                     if (is_permeable(row) == 0.0)
                     {
-                        for (auto col{0ll}; col < porosity.cols(); ++col)
-                            assert(porosity(row, col) == 0.0);
+                        for (auto col{0ll}; col < pore_volume.cols(); ++col)
+                            assert(pore_volume(row, col) == 0.0);
                     }
                 }
             }
@@ -71,38 +71,44 @@ namespace GPN
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            const auto operator()(const auto &P) const
+            /// @param P current pressure field
+            /// @return returns unity is the cell is imperemable, i.e., porosity == 0.0
+            const GridNodeValues2D operator()(const auto &P) const
             {
-                return ((porosity.array() * gas.density(T, P)).colwise() + (1.0 - is_permeable)).eval();
+                return (pore_volume * gas.density(T, P)).colwise() + (1.0 - is_permeable());
             }
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            auto init_capacity() const
+            const GridNodeValues2D init_capacity() const
             {
                 assert(T.rows() == init_P.rows());
                 assert(T.cols() == init_P.cols());
                 return operator()(init_P);
             }
 
-            /// @brief generates the product volume*porosity*D_rho/D_P
+            /// @brief generates the product pore_volume*D_rho/D_P
             /// for the given fields of T and P
-            auto D_DP(const auto &P) const
+            const GridNodeValues2D D_DP(const auto &P) const
             {
                 assert(T.rows() == P.rows());
                 assert(T.cols() == P.cols());
-                return (porosity.array() * gas.density.D_DP(T, P)).eval();
+                return pore_volume * gas.density.D_DP(T, P);
             }
 
+            const auto& is_permeable() const
+            {return is_permeable_log;}
+
+        protected:
             // calculated in ctor,
             // takes volumes into account
-            const GridNodeValues2D porosity;
+            const GridNodeValues2D pore_volume;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
             const cMapGridNodeValues2D T;
             // pressure field to the start of integration step
             const cMapGridNodeValues2D init_P;
-            const LogValuesContainer &is_permeable;
+            const LogValuesContainer &is_permeable_log;
             const Gas_t &gas;
         };
 
@@ -174,9 +180,9 @@ namespace GPN
             const FaceValuesContainer face_permeability;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const FieldTD::T/*FaceValuesContainer*/ face_T;
+            const FieldTD::T /*FaceValuesContainer*/ face_T;
             // pressure field to the start of integration step
-            const FieldTD::P/*FaceValuesContainer*/ face_init_P;
+            const FieldTD::P /*FaceValuesContainer*/ face_init_P;
             const Gas_t &gas;
 
         private:

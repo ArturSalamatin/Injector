@@ -213,7 +213,7 @@ namespace GPN
 
                 void assemble_matrix()
                 {
-                    const auto &is_permeable{time_factor.factor.is_permeable};
+                    const auto &is_permeable{time_factor.factor.is_permeable()};
                     // total nmbr of cells outside the sandface
                     assert(A_size == grid->mesh_size());
 
@@ -338,7 +338,7 @@ namespace GPN
                             return !std::isnan(v) && !std::isinf(v);
                         }));
 
-                    const auto &is_permeable{time_factor.factor.is_permeable};
+                    const auto &is_permeable{time_factor.factor.is_permeable()};
                     for (auto row{0ll}; row < is_permeable.rows(); ++row)
                     {
                         if (is_permeable(row) == 0.0)
