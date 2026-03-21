@@ -94,13 +94,37 @@ namespace GPN
                 const Field_t cur_guess_axes2;
             };
 
+            template <typename Convection_t>
+            struct NonlinearConvectionTerm
+            {
+                using Field_t = Eigen::ArrayXX<RealType>;
+
+                template <typename Laplace_t>
+                NonlinearConvectionTerm(
+                    Convection_t &&factor)
+                    : factor{std::move(factor)}
+                {
+                }
+                void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
+                {
+                    [cur_guess_pos_axes1, cur_guess_neg_axes1] = factor.convection_axes1.init_convection();
+                    [cur_guess_pos_axes2, cur_guess_neg_axes2] = factor.convection_axes2.init_convection();
+                }
+
+                const Convection_t factor;
+                Field_t cur_guess_pos_axes1;
+                Field_t cur_guess_pos_axes2;
+                Field_t cur_guess_neg_axes1;
+                Field_t cur_guess_neg_axes2;
+            };
+
             namespace FullImplicit
             {
                 template <
                     typename Grid2D_t,
                     typename Capacity_t,
                     typename Laplace_t,
-                    //    typename Convection_t,
+                    typename Convection_t,
                     typename BC_t>
                 struct FullImplicitSolver : public GPN::EqSolver::BaseNonlinearSolver
                 {
@@ -120,7 +144,7 @@ namespace GPN
                     FullImplicitSolver(
                         Capacity_t &&time_factor,
                         Laplace_t &&laplace_factor,
-                        //    Convection_t &&convection_factor,
+                        Convection_t &&convection_factor,
                         const cptr<Grid2D_t> grid,
                         const auto &initial_state,
                         const auto &bc_factory,
@@ -131,7 +155,11 @@ namespace GPN
                               grid->first_coord().mesh_size(),
                               grid->second_coord().mesh_size(),
                               current_moment},
-                          time_factor{std::move(time_factor)}, laplace_factor{std::move(laplace_factor)}, grid{grid}, bc{bc_factory.boundary_condition_factory(Base::guess)}
+                          time_factor{std::move(time_factor)},
+                          laplace_factor{std::move(laplace_factor)},
+                          convection_factor{std::move(convection_factor)},
+                          grid{grid},
+                          bc{bc_factory.boundary_condition_factory(Base::guess)}
                     {
                         assert(A_size == grid->mesh_size());
                     }
@@ -140,6 +168,7 @@ namespace GPN
                     {
                         time_factor.iterative_divide_by_time_step(Base::guess);
                         laplace_factor.set_cur_guess(Base::guess);
+                        convection_factor.set_cur_guess(Base::guess);
 
                         assemble_matrix();
                         assemble_RHS();
@@ -156,6 +185,7 @@ namespace GPN
                         // divide capacity factors by dt
                         time_factor.start_divide_by_time_step(tau);
                         laplace_factor.set_start(Base::guess);
+                        convection_factor.set_start(Base::guess);
                         // update nonlinear boundary conditions
                         bc.set_bc_type(cur_time, tau);
                         Base::guess = iterate_once();
@@ -174,15 +204,19 @@ namespace GPN
                         const auto &tau_factor{time_factor.init_guess_by_dt};
                         const auto &D1{laplace_factor.cur_guess_axes1};
                         const auto &D2{laplace_factor.cur_guess_axes2};
+                        const auto neg_axes1{D1-convection_factor.cur_guess_neg_axes1};
+                        const auto pos_axes1{D1+convection_factor.cur_guess_pos_axes1};
+                        const auto neg_axes2{D2-convection_factor.cur_guess_neg_axes2};
+                        const auto pos_axes2{D2+convection_factor.cur_guess_pos_axes2};
 
                         const auto sz1{Base::first_coord_size - 1ll};
                         const auto sz2{Base::second_coord_size - 1ll};
 
                         auto main_diag_coeffs{tau_factor};
-                        main_diag_coeffs.rightCols(sz2) += D2;
-                        main_diag_coeffs.leftCols(sz2) += D2;
-                        main_diag_coeffs.topRows(sz1) += D1;
-                        main_diag_coeffs.bottomRows(sz1) += D1;
+                        main_diag_coeffs.topRows(sz1) += neg_axes1;
+                        main_diag_coeffs.bottomRows(sz1) += pos_axes1;
+                        main_diag_coeffs.leftCols(sz2) += neg_axes2;
+                        main_diag_coeffs.rightCols(sz2) += pos_axes2;
 
                         {
                             const auto row{0ll};
@@ -190,25 +224,25 @@ namespace GPN
                                 const auto col{0ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                             }
                             { // internal cols of top row
                                 for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                 {
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
-                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                    tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
+                                    tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                                 }
                             }
                             { // top-right cell
                                 const auto col{tau_factor.cols() - 1ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
                             }
                         }
                         {
@@ -218,28 +252,28 @@ namespace GPN
                                     const auto col{0ll};
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
-                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                    tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                    tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                                 }
                                 { // internal cells
                                     for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                     {
                                         const ptrdiff_t l{grid->to_linear(row, col)};
                                         tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                        tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
-                                        tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                        tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
-                                        tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                        tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                        tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                        tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
+                                        tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                                     }
                                 }
                                 { // rightmost col, internal rows
                                     const auto col{tau_factor.cols() - 1ll};
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
-                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
-                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                    tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l + 1ll, -neg_axes1(row, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
                                 }
                             }
                         }
@@ -249,24 +283,25 @@ namespace GPN
                                 const auto col{0ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                             }
                             { // internal cols of bottom row
                                 for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                 {
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
-                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
-                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                    tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
+                                    tripletList.emplace_back(l, l + first_coord_size, -neg_axes2(row, col));
                                 }
                             }
                             { // bottom-right cell
                                 const auto col{tau_factor.cols() - 1ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
                                 tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
-                                tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                tripletList.emplace_back(l, l - 1ll, -pos_axes1(row - 1ll, col));
+                                tripletList.emplace_back(l, l - first_coord_size, -pos_axes2(row, col - 1ll));
                             }
                         }
 
@@ -349,7 +384,7 @@ namespace GPN
                     // updated on every time step
                     NonlinearTemporalTerm<Capacity_t> time_factor;
                     NonlinearLaplaceTerm<Laplace_t> laplace_factor;
-                    double cur_time;
+                    NonlinearConvectionTerm<Laplace_t> convection_factor;
                     // required to keep grid in memory ////
                     const cptr<Grid2D_t> grid; //////////////
                     ///////////////////////////////////////
