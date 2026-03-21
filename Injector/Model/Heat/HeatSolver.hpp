@@ -308,8 +308,6 @@ namespace GPN
 
                     void assemble_RHS()
                     {
-                        const auto tau_factor{time_factor.init_guess_by_dt.array()*Base::guess.array()};
-
                         Base::rhs = (time_factor.init_guess_by_dt.array()*Base::guess.array())
                                    .reshaped()
                                    .matrix();
