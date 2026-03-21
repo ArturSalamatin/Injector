@@ -19,7 +19,7 @@ namespace GPN
         struct EmptyConvectionField
         {
         };
-        
+
         template <typename Coefs_t>
         struct EquationView
         {
@@ -87,28 +87,61 @@ namespace GPN
             }
         };
 
-        struct BaseNonlinearSolver
+        struct BaseSolverData
         {
+            using RHS_t = Eigen::VectorX<RealType>;
+
+            BaseSolverData(
+                const GridNodeValues2D &guess,
+                const std::ptrdiff_t A_size,
+                const std::ptrdiff_t first_coord_size,
+                const std::ptrdiff_t second_coord_size)
+                : first_coord_size{first_coord_size},
+                  second_coord_size{second_coord_size},
+                  overall_guess(A_size), // takes into account the entire vector of unknowns
+                  A_size{A_size},
+                  field_size{first_coord_size * second_coord_size},
+                  rhs(A_size)
+            {
+                overall_guess.head(field_size) = guess.reshaped().matrix();
+                rhs.fill(0.0);
+            }
+            
+            Eigen::SparseMatrix<RealType> A;
+            RHS_t rhs;
+
+        protected:
+            Eigen::VectorXd overall_guess;
+            const std::ptrdiff_t A_size;
+            const std::ptrdiff_t field_size;
+            const std::ptrdiff_t first_coord_size;
+            const std::ptrdiff_t second_coord_size;
+        };
+
+        struct BaseNonlinearSolver : public BaseSolverData
+        {
+            using Base = BaseNonlinearSolver;
+            using Map_t = Eigen::Map<GridNodeValues2D>;
+
             BaseNonlinearSolver(
                 const GridNodeValues2D &guess,
                 const std::ptrdiff_t A_size,
                 const std::ptrdiff_t first_coord_size,
                 const std::ptrdiff_t second_coord_size,
                 const RealType current_moment)
-                : guess{guess},
-                  A_size{A_size},
-                  first_coord_size{first_coord_size},
-                  second_coord_size{second_coord_size},
+                : BaseSolverData{guess, A_size, first_coord_size, second_coord_size},
                   states(), time_moments(),
-                  state{State::State2D{guess}}, // init with initial condition,
-                  cur_time{current_moment}
+                  state{State::State2D{guess}},
+                  cur_time{current_moment},
+                  guess{Map_t(this->overall_guess.data(), first_coord_size, second_coord_size)},
+                  rhs_field{Map_t(this->rhs.data(), first_coord_size, second_coord_size)}
             {
                 time_moments.reserve(10ull);
                 states.reserve(10ull);
                 save_state();
             }
 
-            State::State2D::State_Container solve_linear_problem() const
+            const Eigen::VectorX<RealType> solve_linear_problem() const
             {
                 // A.makeCompressed();
                 Eigen::SparseLU<SpMatrix> lu;
@@ -118,7 +151,7 @@ namespace GPN
                 {
                     throw std::runtime_error("LU decomposition failed!");
                 }
-                const Eigen::VectorXd out{lu.solve(rhs)};
+                const Eigen::VectorX<RealType> out{lu.solve(rhs)};
                 assert(std::all_of(
                     out.cbegin(),
                     out.cend(),
@@ -127,7 +160,7 @@ namespace GPN
                         return !std::isnan(v) && !std::isinf(v);
                     }));
 
-                return out.array().reshaped(first_coord_size, second_coord_size);
+                return out;
             }
 
             void save_state()
@@ -140,18 +173,10 @@ namespace GPN
                 return state;
             }
 
-            GridNodeValues2D guess;
-
-            using RHS_t = Eigen::VectorX<RealType>;
-            using Base = BaseNonlinearSolver;
-
-            Eigen::SparseMatrix<RealType> A;
-            RHS_t rhs;
+            const Map_t guess;
+            Map_t rhs_field;
 
         protected:
-            const std::ptrdiff_t A_size;
-            const std::ptrdiff_t first_coord_size;
-            const std::ptrdiff_t second_coord_size;
             double cur_time;
 
             State::State2D state;
@@ -161,7 +186,7 @@ namespace GPN
         protected:
             /// @brief Apply boundary conditions of the problem
             /// @param guess current guess for the searched-for field of unknowns
-            void applyBC(const auto& bc, const auto grid)
+            void applyBC(const auto &bc, const auto grid)
             {
                 { // west face
                     const auto col{0ll};

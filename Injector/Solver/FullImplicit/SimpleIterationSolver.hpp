@@ -125,7 +125,7 @@ namespace GPN
                     const RealType current_moment)
                     : Base{
                           initial_state,
-                          grid->mesh_size(),
+                          grid->mesh_size() + BC_t::added_unknowns(),
                           grid->first_coord().mesh_size(),
                           grid->second_coord().mesh_size(),
                           current_moment},
@@ -172,9 +172,9 @@ namespace GPN
                         time_factor.iterative_divide_by_time_step(tau, Base::guess);
                         const auto delta{iterate_once()};
                         // accumulate guess by adding the delta
-                        Base::guess += delta;
+                        Base::overall_guess += delta;
                         // is converged?
-                        max_delta = delta.abs().maxCoeff();
+                        max_delta = delta.head(Base::field_size).array().abs().maxCoeff();
                         const GridNodeValues2D temp{Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)};
                         // take diffs from external contour pressure as ref values
                         max_guess = (Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)).abs().maxCoeff();
@@ -218,7 +218,6 @@ namespace GPN
                     {
                         if (is_permeable(row) == 1.0)
                         {
-
                             { // leftmost col
                                 const auto col{0ll};
                                 const ptrdiff_t l{grid->to_linear(row, col)};
@@ -251,6 +250,10 @@ namespace GPN
                         }
                     }
 
+                    if constexpr (BC_t::added_unknowns() > 0ll)
+                    {
+                        bc.set_triplet(tripletList);
+                    }
                     assert(std::all_of(
                         tripletList.cbegin(),
                         tripletList.cend(),
@@ -289,23 +292,19 @@ namespace GPN
 
                 void assemble_RHS()
                 {
-                    rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_guess_by_dt.array())
-                               .reshaped(A_size, 1ll)
-                               .matrix();
+                    rhs.fill(0.0);
+                    rhs_field = -(time_factor.cur_guess_by_dt - time_factor.init_guess_by_dt);
 
                     const auto &K{laplace_factor.cur_guess};
 
+                    const auto sz{second_coord_size - 1ll};
                     // view as a single column
-                    const RHS_t temp{
-                        (Base::guess.leftCols(second_coord_size - 1ll).array() * K.array() -
-                         Base::guess.rightCols(second_coord_size - 1ll).array() * K.array())
-                            .reshaped()
-                            .matrix()};
+                    const GridNodeValues2D temp{
+                        (Base::guess.leftCols(sz).array() * K.array() -
+                         Base::guess.rightCols(sz).array() * K.array())};
 
-                    rhs.head(first_coord_size * (second_coord_size - 1ll)) -=
-                        temp;
-                    rhs.tail(first_coord_size * (second_coord_size - 1ll)) -=
-                        -temp;
+                    rhs_field.leftCols(sz) -= temp;
+                    rhs_field.rightCols(sz) -= -temp;
 
                     assert(std::all_of(
                         rhs.cbegin(),
@@ -326,6 +325,17 @@ namespace GPN
                                 rhs(l) = 0.0;
                             }
                         }
+                    }
+
+                    if constexpr (BC_t::added_unknowns() > 0ll)
+                    {
+                        bc.set_rhs(
+                            Eigen::Map<Eigen::VectorX<RealType>>(
+                                // pointer to the first variable added because of 
+                                // boundary conditions
+                                rhs.data()+field_size, 
+                                // nmbr of new variables because of boundary conditions
+                                BC_t::added_unknowns()));
                     }
                 }
 

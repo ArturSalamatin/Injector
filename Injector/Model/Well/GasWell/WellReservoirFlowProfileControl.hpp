@@ -119,6 +119,7 @@ namespace GPN
 
             struct RFPControlBC : public BoundaryConditions::GeneralBC
             {
+                using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
                 template <typename Grid2D_t>
                 RFPControlBC(const cptr<Grid2D_t> &grid,
                              const ptr<const BCFunctorBase> functor)
@@ -131,6 +132,21 @@ namespace GPN
                 {
                     this->t = cur_time + step;
                     functor->update_state(cur_time, step);
+                }
+
+                constexpr static ptrdiff_t added_unknowns()
+                {
+                    return 0ll;
+                }
+
+                void set_triplet([[maybe_unused]] auto& /*TripletContainer& tripletList*/)
+                {
+
+                }
+                
+                void set_rhs([[maybe_unused]] auto /*Map to rhs tail*/)
+                {
+
                 }
             };
 #pragma endregion
