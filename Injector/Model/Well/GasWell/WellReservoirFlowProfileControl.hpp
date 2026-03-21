@@ -39,7 +39,7 @@ namespace GPN
                     const Logs::ExternalPressure &ext_pressure,
                     const Logs::IsPermeable &is_permeable,
                     const ptr<const Grid2D_t> grid_ptr,
-                    const GridNodeValues2D &collector_pressure,
+                    const cMapGridNodeValues2D collector_pressure,
                     const Fluid_t &fluid,
                     const cMapGridNodeValues2D collector_temperature,
                     const Well_t &well)
@@ -63,7 +63,6 @@ namespace GPN
                     {
                         assert(bc_type == BCType::second);
                         const auto rfp{well.RFP()(z_id)};
-                        const auto out{rfp};
                         // take into account BC in the rhs,
                         // and its derivative on the main diagonal of Jacobi matrix
                         return BC_descriptor::BC_II_Newton(
@@ -109,7 +108,7 @@ namespace GPN
 
             protected:
                 const Logs::ExternalPressure &ext_pressure;
-                const GridNodeValues2D &pressure;
+                const cMapGridNodeValues2D pressure;
                 const ptr<const Grid2D_t> grid_ptr;
                 const ptr<const History_t> history;
                 const Fluid_t &fluid;
@@ -193,7 +192,7 @@ namespace GPN
                 {
                 }
 
-                auto boundary_condition_factory(const auto &guess) const
+                auto boundary_condition_factory(auto guess) const
                 {
                     return hydro_bc_type(
                         Base::grid2D_rocks,

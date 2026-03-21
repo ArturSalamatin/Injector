@@ -133,7 +133,7 @@ namespace GPN
                   states(), time_moments(),
                   state{State::State2D{guess}},
                   cur_time{current_moment},
-                  guess{Map_t(this->overall_guess.data(), first_coord_size, second_coord_size)},
+                  guess{cMapGridNodeValues2D(this->overall_guess.data(), first_coord_size, second_coord_size)},
                   rhs_field{Map_t(this->rhs.data(), first_coord_size, second_coord_size)}
             {
                 time_moments.reserve(10ull);
@@ -173,7 +173,7 @@ namespace GPN
                 return state;
             }
 
-            const Map_t guess;
+            const cMapGridNodeValues2D guess;
             Map_t rhs_field;
 
         protected:
