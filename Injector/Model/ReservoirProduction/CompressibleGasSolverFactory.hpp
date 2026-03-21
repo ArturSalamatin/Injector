@@ -71,10 +71,12 @@ namespace GPN
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            /// @param P current pressure field
+            /// @param P current (guess) pressure field
             /// @return returns unity is the cell is imperemable, i.e., porosity == 0.0
             const GridNodeValues2D operator()(const auto &P) const
             {
+                assert(T.rows() == P.rows());
+                assert(T.cols() == P.cols());
                 return (pore_volume * gas.density(T, P)).colwise() + (1.0 - is_permeable());
             }
 
@@ -82,8 +84,6 @@ namespace GPN
             /// for the given fields of T and P
             const GridNodeValues2D init_capacity() const
             {
-                assert(T.rows() == init_P.rows());
-                assert(T.cols() == init_P.cols());
                 return operator()(init_P);
             }
 
