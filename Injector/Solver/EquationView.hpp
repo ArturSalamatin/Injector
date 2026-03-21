@@ -18,6 +18,15 @@ namespace GPN
         {
         };
 
+        struct BaseNonlinearSolver
+        {
+            BaseNonlinearSolver(GridNodeValues2D guess)
+                : guess{guess}
+            {
+            }
+            GridNodeValues2D guess;
+        };
+
         template <typename Coefs_t>
         struct EquationView
         {

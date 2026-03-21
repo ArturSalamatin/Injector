@@ -96,21 +96,12 @@ namespace GPN
     {
         namespace IterativeSolvers
         {
-            struct BaseNonlinearSolver
-            {
-                BaseNonlinearSolver(GridNodeValues2D guess)
-                    : guess{guess}
-                {
-                }
-                GridNodeValues2D guess;
-            };
-
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
                 typename Laplace_t,
                 typename BC_t>
-            struct SimpleIterationSolver : public BaseNonlinearSolver
+            struct SimpleIterationSolver : public GPN::EqSolver::BaseNonlinearSolver
             {
                 using RHS_t = Eigen::VectorX<RealType>;
                 using Base = BaseNonlinearSolver;
