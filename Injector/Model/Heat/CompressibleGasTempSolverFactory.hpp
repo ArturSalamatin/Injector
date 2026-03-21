@@ -219,10 +219,13 @@ namespace GPN
                 const GridNodeValues2D &init_T,
                 const GridNodeValues2D &pressure)
                 : laplace_axes1{
-                      face_heat_conductivity_axes1,
-                      gas, init_T, pressure,
-                      face_area_axes2},
-                  laplace_axes2{face_heat_conductivity_axes2, gas, init_T, pressure, face_area_axes1}
+                    face_heat_conductivity_axes1,
+                    gas, init_T, pressure,
+                    face_area_axes2},
+                  laplace_axes2{
+                    face_heat_conductivity_axes2, 
+                    gas, init_T, pressure, 
+                    face_area_axes1}
             {
             }
 

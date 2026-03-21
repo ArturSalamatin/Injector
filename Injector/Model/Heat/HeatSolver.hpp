@@ -18,9 +18,9 @@
 
 namespace GPN
 {
-    namespace EqSolver
+    namespace Heat
     {
-        namespace Heat
+        namespace EqSolver
         {
             /// @brief A factor that multiplies the time derivative numerical approximation.
             /// It takes into account the capacity factor in the differential equation,
@@ -38,35 +38,33 @@ namespace GPN
                     Capacity_t &&factor)
                     : factor{std::move(factor)}
                 {
-                    // factor is move-constructed,
-                    // so, keep this assignment in ctor body
-                    // for the correct execution order
-                    const_cast<Field_t &>(init_capacity) =
-                        this->factor.init_capacity();
                 }
 
+                void start_divide_by_time_step(const RealType dt)
+                {
+                    const_cast<RealType &>(tau) = dt;
+                    // factor is move-constructed,
+                    // so, keep this assignment in ctor body
+                    const_cast<Field_t &>(init_capacity) =
+                        this->factor.init_capacity();
+                    const_cast<Field_t &>(init_guess_by_dt) = Divide(dt, init_capacity);
+                }
+                void iterative_divide_by_time_step([[maybe_unused]] const Field_t /*dt*/)
+                {
+                }
+
+                const Field_t init_guess_by_dt;
+
+            protected:
+                const Field_t init_capacity;
+                // const Capacity_t factor;
                 auto Divide(const RealType dt, const auto &field) const
                 {
                     assert(dt > 0.0);
                     return (static_cast<RealType>(1.0) / dt) * field;
                 }
 
-                void start_divide_by_time_step(const RealType dt)
-                {
-                    const_cast<Field_t &>(init_guess_by_dt) = Divide(dt, init_capacity);
-                }
-                void iterative_divide_by_time_step(const RealType dt, const Field_t &guess_P)
-                {
-                    const_cast<Field_t &>(cur_guess_by_dt) = Divide(dt, factor(guess_P));
-                    const_cast<Field_t &>(cur_D_guess_DP_by_dt) = Divide(dt, factor.D_DP(guess_P));
-                }
-
-                const Capacity_t factor;
-                const Field_t init_capacity;
-                const Field_t
-                    init_guess_by_dt,
-                    cur_guess_by_dt,
-                    cur_D_guess_DP_by_dt;
+                const RealType tau;
             };
 
             template <typename Laplace_t>
@@ -81,45 +79,35 @@ namespace GPN
                 {
                 }
 
-                void set_cur_guess(const Field_t &guess_P)
+                void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
                 {
-                    const_cast<Field_t &>(cur_guess) = factor(guess_P);
-                    const_cast<Field_t &>(cur_D_guess_DP) = factor.D_DP(guess_P);
+                    const_cast<Field_t &>(cur_guess_axes1) = factor.init_diffusion();
+                    const_cast<Field_t &>(cur_guess_axes2) = factor.init_diffusion();
+                }
+
+                void set_cur_guess([[maybe_unused]] const Field_t & /*guess_T*/)
+                {
                 }
 
                 const Laplace_t factor;
-                const Field_t cur_guess, cur_D_guess_DP;
+                const Field_t cur_guess_axes1;
+                const Field_t cur_guess_axes2;
             };
-        } // EqSolver
-    } // GPN
 
-    namespace GPN
-    {
-        namespace EqSolver
-        {
-            namespace IterativeSolvers
+            namespace FullImplicit
             {
-                struct BaseNonlinearSolver
-                {
-                    BaseNonlinearSolver(GridNodeValues2D guess)
-                        : guess{guess}
-                    {
-                    }
-                    GridNodeValues2D guess;
-                };
-
                 template <
                     typename Grid2D_t,
                     typename Capacity_t,
                     typename Laplace_t,
+                    //    typename Convection_t,
                     typename BC_t>
-                struct SimpleIterationSolver : public BaseNonlinearSolver
+                struct FullImplicitSolver : public GPN::EqSolver::BaseNonlinearSolver
                 {
-                    using RHS_t = Eigen::VectorX<RealType>;
-                    using Base = BaseNonlinearSolver;
+                    using Base = GPN::EqSolver::BaseNonlinearSolver;
 
-                    Eigen::SparseMatrix<RealType> A;
-                    RHS_t rhs;
+                    using Base::A;
+                    using Base::rhs;
 
                     /// @brief
                     /// @param laplace_factor
@@ -129,46 +117,33 @@ namespace GPN
                     /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
                     /// @param bc
                     /// @param current_moment time moment at the beginning of the current temporal integration step
-                    SimpleIterationSolver(
+                    FullImplicitSolver(
                         Capacity_t &&time_factor,
                         Laplace_t &&laplace_factor,
+                        //    Convection_t &&convection_factor,
                         const cptr<Grid2D_t> grid,
                         const auto &initial_state,
                         const auto &bc_factory,
                         const RealType current_moment)
-                        : Base{initial_state},
-                          time_factor{std::move(time_factor)},
-                          laplace_factor{std::move(laplace_factor)},
-                          grid{grid},
-                          first_coord_size{grid->first_coord().mesh_size()},
-                          second_coord_size{grid->second_coord().mesh_size()},
-                          state{State::State2D{initial_state}}, // init with initial condition
-                          bc{bc_factory.boundary_condition_factory(Base::guess)},
-                          states(),
-                          time_moments(),
-                          cur_time{current_moment},
-                          A_size{grid->mesh_size()}
+                        : Base{
+                              initial_state,
+                              grid->mesh_size(),
+                              grid->first_coord().mesh_size(),
+                              grid->second_coord().mesh_size(),
+                              current_moment},
+                          time_factor{std::move(time_factor)}, laplace_factor{std::move(laplace_factor)}, grid{grid}, bc{bc_factory.boundary_condition_factory(Base::guess)}
                     {
-                        time_moments.reserve(10ull);
-                        states.reserve(10ull);
-                        save_state();
-                    }
-
-                    void save_state()
-                    {
-                        time_moments.push_back(cur_time);
-                        states.emplace_back(state);
+                        assert(A_size == grid->mesh_size());
                     }
 
                     auto iterate_once()
                     {
-                        // set permeability*rho/mu value and its derivative
-                        // for the current guess.
+                        time_factor.iterative_divide_by_time_step(Base::guess);
                         laplace_factor.set_cur_guess(Base::guess);
 
                         assemble_matrix();
                         assemble_RHS();
-                        applyBC();
+                        Base::applyBC(bc, grid);
 
                         return solve_linear_problem();
                     }
@@ -180,100 +155,118 @@ namespace GPN
                         // for the current guess.
                         // divide capacity factors by dt
                         time_factor.start_divide_by_time_step(tau);
-
-                        // iterate within a time step
-                        bool is_converged{false};
-                        const auto s_max{15ll};
-                        ptrdiff_t s{0ll};
-                        auto max_delta{0.0};
-                        auto max_guess{0.0};
-                        while ((is_converged == false) && (s < s_max))
-                        {
-                            // update nonlinear boundary conditions
-                            bc.set_bc_type(cur_time, tau);
-                            // 2D view
-                            // set capacity value and its derivative
-                            // for the current guess.
-                            // divide capacity factors by dt
-                            time_factor.iterative_divide_by_time_step(tau, Base::guess);
-                            const auto delta{iterate_once()};
-                            // accumulate guess by adding the delta
-                            Base::guess += delta;
-                            // is converged?
-                            max_delta = delta.abs().maxCoeff();
-                            const GridNodeValues2D temp{Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)};
-                            // take diffs from external contour pressure as ref values
-                            max_guess = (Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)).abs().maxCoeff();
-                            is_converged = (max_delta < 1e-9 * max_guess) || (max_delta < 1e-11);
-
-                            ++s;
-                        }
+                        laplace_factor.set_start(Base::guess);
+                        // update nonlinear boundary conditions
+                        bc.set_bc_type(cur_time, tau);
+                        Base::guess = iterate_once();
 
                         // save the last guess
-                        state.cur_state = guess;
-                        cur_time += tau;
+                        Base::state.cur_state = Base::guess;
+                        Base::cur_time += tau;
                     }
 
                     void assemble_matrix()
                     {
-                        const auto &is_permeable{time_factor.factor.is_permeable()};
-                        // total nmbr of cells outside the sandface
-                        assert(A_size == grid->mesh_size());
-
                         // vector for the sparse matrix coefficients
                         TripletContainer tripletList;
-                        tripletList.reserve(6ll * A_size);
+                        tripletList.reserve(5ll * A_size);
 
-                        // tau_factor = DcapacityDp/tau multiplies Delta_u at different time moments,
-                        // i.e., t and t+tau
-                        const auto &tau_factor{time_factor.cur_D_guess_DP_by_dt};
-                        const auto &K{laplace_factor.cur_guess};
-                        const auto &DKDP{laplace_factor.cur_D_guess_DP};
-                        assert(A_size == tau_factor.size());
-                        assert(A_size - first_coord_size == K.size());
+                        const auto &tau_factor{time_factor.init_guess_by_dt};
+                        const auto &D1{laplace_factor.cur_guess_axes1};
+                        const auto &D2{laplace_factor.cur_guess_axes2};
 
-                        const auto sz{second_coord_size - 1ll};
-                        const auto temp{(((Base::guess.rightCols(sz) - Base::guess.leftCols(sz)) * DKDP) / 2.0).eval()};
+                        const auto sz1{Base::first_coord_size - 1ll};
+                        const auto sz2{Base::second_coord_size - 1ll};
 
                         auto main_diag_coeffs{tau_factor};
-                        main_diag_coeffs.rightCols(sz) += K + temp;
-                        main_diag_coeffs.leftCols(sz) += K - temp;
+                        main_diag_coeffs.rightCols(sz2) += D2;
+                        main_diag_coeffs.leftCols(sz2) += D2;
+                        main_diag_coeffs.topRows(sz1) += D1;
+                        main_diag_coeffs.bottomRows(sz1) += D1;
 
-                        // put the capacity term into the tripletList
-                        for (auto row{0ll}; row < tau_factor.rows(); ++row)
                         {
-                            if (is_permeable(row) == 1.0)
+                            const auto row{0ll};
+                            { // top-left cell
+                                const auto col{0ll};
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                            }
+                            { // internal cols of top row
+                                for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
+                                {
+                                    const ptrdiff_t l{grid->to_linear(row, col)};
+                                    tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                                }
+                            }
+                            { // top-right cell
+                                const auto col{tau_factor.cols() - 1ll};
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                            }
+                        }
+                        {
+                            for (auto row{1ll}; row < tau_factor.rows() - 1ll; ++row)
                             {
-
-                                { // leftmost col
+                                { // leftmost col, internal rows
                                     const auto col{0ll};
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (Base::guess(row, col) - Base::guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
+                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
                                 }
-                                { // internal cols
+                                { // internal cells
                                     for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                     {
                                         const ptrdiff_t l{grid->to_linear(row, col)};
                                         tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                        tripletList.emplace_back(l, l + first_coord_size, -K(row, col) + (Base::guess(row, col) - Base::guess(row, col + 1ll)) * DKDP(row, col) / 2.0);
-                                        tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (Base::guess(row, col) - Base::guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
+                                        tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
+                                        tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                        tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                        tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
                                     }
                                 }
-                                { // rightmost col
+                                { // rightmost col, internal rows
                                     const auto col{tau_factor.cols() - 1ll};
                                     const ptrdiff_t l{grid->to_linear(row, col)};
                                     tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
-                                    tripletList.emplace_back(l, l - first_coord_size, -K(row, col - 1ll) + (Base::guess(row, col) - Base::guess(row, col - 1ll)) * DKDP(row, col - 1ll) / 2.0);
+                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l + 1ll, -D1(row, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
                                 }
                             }
-                            else
-                            {
-                                for (auto col{0ll}; col < tau_factor.cols(); ++col)
+                        }
+                        {
+                            const auto row{tau_factor.rows() - 1ll};
+                            { // bottom-left cell
+                                const auto col{0ll};
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
+                            }
+                            { // internal cols of bottom row
+                                for (auto col{1ll}; col < tau_factor.cols() - 1ll; ++col)
                                 {
                                     const ptrdiff_t l{grid->to_linear(row, col)};
-                                    tripletList.emplace_back(l, l, 1.0);
+                                    tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                    tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
+                                    tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
+                                    tripletList.emplace_back(l, l + first_coord_size, -D2(row, col));
                                 }
+                            }
+                            { // bottom-right cell
+                                const auto col{tau_factor.cols() - 1ll};
+                                const ptrdiff_t l{grid->to_linear(row, col)};
+                                tripletList.emplace_back(l, l, main_diag_coeffs(row, col));
+                                tripletList.emplace_back(l, l - 1ll, -D1(row - 1ll, col));
+                                tripletList.emplace_back(l, l - first_coord_size, -D2(row, col - 1ll));
                             }
                         }
 
@@ -302,36 +295,24 @@ namespace GPN
                         // assume that the total nmbr of unknows
                         // is just a scalar value per mesh cell.
                         // TODO: add unknows for the well BCs
-                        A = Eigen::SparseMatrix<RealType>{
+                        Base::A = Eigen::SparseMatrix<RealType>{
                             // ctor for matrix
-                            A_size,
-                            A_size};
+                            Base::A_size,
+                            Base::A_size};
                         // nmbr of nonzeros in A is less than 5 diagonals
                         // for pure diffusional equation
-                        A.reserve(A_size * 5ll);
+                        Base::A.reserve(Base::A_size * 5ll);
 
                         A.setFromTriplets(tripletList.begin(), tripletList.end());
                     }
 
                     void assemble_RHS()
                     {
-                        rhs = -(time_factor.cur_guess_by_dt.array() - time_factor.init_guess_by_dt.array())
-                                   .reshaped(A_size, 1ll)
+                        const auto tau_factor{time_factor.init_guess_by_dt.array()*Base::guess.array()};
+
+                        Base::rhs = (time_factor.init_guess_by_dt.array()*Base::guess.array())
+                                   .reshaped()
                                    .matrix();
-
-                        const auto &K{laplace_factor.cur_guess};
-
-                        // view as a single column
-                        const RHS_t temp{
-                            (Base::guess.leftCols(second_coord_size - 1ll).array() * K.array() -
-                             Base::guess.rightCols(second_coord_size - 1ll).array() * K.array())
-                                .reshaped()
-                                .matrix()};
-
-                        rhs.head(first_coord_size * (second_coord_size - 1ll)) -=
-                            temp;
-                        rhs.tail(first_coord_size * (second_coord_size - 1ll)) -=
-                            -temp;
 
                         assert(std::all_of(
                             rhs.cbegin(),
@@ -340,19 +321,6 @@ namespace GPN
                             {
                                 return !std::isnan(v) && !std::isinf(v);
                             }));
-
-                        const auto &is_permeable{time_factor.factor.is_permeable()};
-                        for (auto row{0ll}; row < is_permeable.rows(); ++row)
-                        {
-                            if (is_permeable(row) == 0.0)
-                            {
-                                for (auto col{0ll}; col < second_coord_size; ++col)
-                                {
-                                    const ptrdiff_t l{grid->to_linear(row, col)};
-                                    rhs(l) = 0.0;
-                                }
-                            }
-                        }
                     }
 
                     struct Solution
@@ -378,13 +346,7 @@ namespace GPN
                         return {time_moments, states};
                     }
 
-                    const State::State2D &get_state() const
-                    {
-                        return state;
-                    }
-
                 protected:
-                    const ptrdiff_t A_size;
                     BC_t bc;
                     // updated on every time step
                     NonlinearTemporalTerm<Capacity_t> time_factor;
@@ -393,176 +355,8 @@ namespace GPN
                     // required to keep grid in memory ////
                     const cptr<Grid2D_t> grid; //////////////
                     ///////////////////////////////////////
-                    const std::ptrdiff_t first_coord_size;
-                    const std::ptrdiff_t second_coord_size;
-                    State::State2D state;
-                    std::vector<State::State2D> states;
-                    std::vector<RealType> time_moments;
-
-                protected:
-                    State::State2D::State_Container solve_linear_problem() const
-                    {
-                        // A.makeCompressed();
-                        Eigen::SparseLU<SpMatrix> lu;
-                        lu.analyzePattern(A); // this is common for every matrix A. Can be optimized
-                        lu.factorize(A);
-                        if (lu.info() != Eigen::Success)
-                        {
-                            throw std::runtime_error("LU decomposition failed!");
-                        }
-                        const Eigen::VectorXd out{lu.solve(rhs)};
-                        assert(std::all_of(
-                            out.cbegin(),
-                            out.cend(),
-                            [](const auto &v)
-                            {
-                                return !std::isnan(v) && !std::isinf(v);
-                            }));
-
-                        return out.array().reshaped(first_coord_size, second_coord_size);
-                    }
-
-                    /// @brief Apply boundary conditions of the problem
-                    /// @param guess current guess for the searched-for field of unknowns
-                    void applyBC()
-                    {
-                        { // west face
-                            const auto col{0ll};
-                            {
-                                auto row{0ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_west_val(view, row);
-                            }
-                            for (auto row{1ll}; row < first_coord_size - 1ll; ++row)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_west_val(view, row);
-                            }
-                            {
-                                auto row{first_coord_size - 1ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_west_val(view, row);
-                            }
-                        }
-                        { // east face
-                            const auto col{second_coord_size - 1ll};
-                            {
-                                auto row{0ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l - first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_east_val(view, row);
-                            }
-                            for (auto row{1ll}; row < first_coord_size - 1ll; ++row)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l - first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_east_val(view, row);
-                            }
-                            {
-                                auto row{first_coord_size - 1ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l - first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neibs};
-                                bc.set_east_val(view, row);
-                            }
-                        }
-
-                        { // south face
-                            const auto row{0ll};
-                            {
-                                const auto col{0ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 2ll>{l + 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_south_val(view, col);
-                            }
-                            for (auto col{1ll}; col < second_coord_size - 1ll; ++col)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l + 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_south_val(view, col);
-                            }
-                            {
-                                const auto col{second_coord_size - 1ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 2ll>{l - first_coord_size, l + 1}};
-
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_south_val(view, col);
-                            }
-                        }
-                        { // north face
-                            const auto row{first_coord_size - 1ll};
-                            {
-                                const auto col{0ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 2ll>{l - 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_north_val(view, col);
-                            }
-                            for (auto col{1ll}; col < second_coord_size - 1ll; ++col)
-                            {
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1, l + first_coord_size}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_north_val(view, col);
-                            }
-                            {
-                                const auto col{second_coord_size - 1ll};
-                                const auto l{grid->to_linear(row, col)};
-                                const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1}};
-                                EquationView view{
-                                    A, rhs(l),
-                                    l,
-                                    neib};
-                                bc.set_north_val(view, col);
-                            }
-                        }
-                    }
                 };
-            } // IterativeSolvers
-        } // Heat
-    } // EqSolver
+            } // FullImplicitSolver
+        } // EqSolver
+    } // Heat
 } // GPN

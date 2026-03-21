@@ -124,28 +124,14 @@ namespace GPN
                     const auto &bc_factory,
                     const RealType current_moment)
                     : Base{
-                            initial_state, 
-                            grid->mesh_size(), 
-                            grid->first_coord().mesh_size(), 
-                            grid->second_coord().mesh_size()},
-                      time_factor{std::move(time_factor)},
-                      laplace_factor{std::move(laplace_factor)},
-                      grid{grid},
-                      state{State::State2D{initial_state}}, // init with initial condition
-                      bc{bc_factory.boundary_condition_factory(Base::guess)},
-                      states(),
-                      time_moments(),
-                      cur_time{current_moment}
+                          initial_state,
+                          grid->mesh_size(),
+                          grid->first_coord().mesh_size(),
+                          grid->second_coord().mesh_size(),
+                          current_moment},
+                      time_factor{std::move(time_factor)}, laplace_factor{std::move(laplace_factor)}, grid{grid}, bc{bc_factory.boundary_condition_factory(Base::guess)}
                 {
-                    time_moments.reserve(10ull);
-                    states.reserve(10ull);
-                    save_state();
-                }
-
-                void save_state()
-                {
-                    time_moments.push_back(cur_time);
-                    states.emplace_back(state);
+                    assert(A_size == grid->mesh_size());
                 }
 
                 auto iterate_once()
@@ -156,9 +142,9 @@ namespace GPN
 
                     assemble_matrix();
                     assemble_RHS();
-                    applyBC();
+                    Base::applyBC(bc, grid);
 
-                    return solve_linear_problem();
+                    return Base::solve_linear_problem();
                 }
 
                 void advance(const RealType tau)
@@ -366,186 +352,14 @@ namespace GPN
                     return {time_moments, states};
                 }
 
-                const State::State2D &get_state() const
-                {
-                    return state;
-                }
-
             protected:
                 BC_t bc;
-                // updated on every time step
+                // updated on every guess
                 NonlinearTemporalTerm<Capacity_t> time_factor;
                 NonlinearLaplaceTerm<Laplace_t> laplace_factor;
-                double cur_time;
                 // required to keep grid in memory ////
                 const cptr<Grid2D_t> grid; //////////////
                 ///////////////////////////////////////
-                State::State2D state;
-                std::vector<State::State2D> states;
-                std::vector<RealType> time_moments;
-
-            protected:
-                State::State2D::State_Container solve_linear_problem() const
-                {
-                    // A.makeCompressed();
-                    Eigen::SparseLU<SpMatrix> lu;
-                    lu.analyzePattern(A); // this is common for every matrix A. Can be optimized
-                    lu.factorize(A);
-                    if (lu.info() != Eigen::Success)
-                    {
-                        throw std::runtime_error("LU decomposition failed!");
-                    }
-                    const Eigen::VectorXd out{lu.solve(rhs)};
-                    assert(std::all_of(
-                        out.cbegin(),
-                        out.cend(),
-                        [](const auto &v)
-                        {
-                            return !std::isnan(v) && !std::isinf(v);
-                        }));
-
-                    return out.array().reshaped(first_coord_size, second_coord_size);
-                }
-
-                /// @brief Apply boundary conditions of the problem
-                /// @param guess current guess for the searched-for field of unknowns
-                void applyBC()
-                {
-                    { // west face
-                        const auto col{0ll};
-                        {
-                            auto row{0ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_west_val(view, row);
-                        }
-                        for (auto row{1ll}; row < first_coord_size - 1ll; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_west_val(view, row);
-                        }
-                        {
-                            auto row{first_coord_size - 1ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_west_val(view, row);
-                        }
-                    }
-                    { // east face
-                        const auto col{second_coord_size - 1ll};
-                        {
-                            auto row{0ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 2ull>{l + 1, l - first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_east_val(view, row);
-                        }
-                        for (auto row{1ll}; row < first_coord_size - 1ll; ++row)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 3ull>{l - 1, l + 1, l - first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_east_val(view, row);
-                        }
-                        {
-                            auto row{first_coord_size - 1ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neibs{std::array<ptrdiff_t, 2ull>{l - 1, l - first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neibs};
-                            bc.set_east_val(view, row);
-                        }
-                    }
-
-                    { // south face
-                        const auto row{0ll};
-                        {
-                            const auto col{0ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 2ll>{l + 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_south_val(view, col);
-                        }
-                        for (auto col{1ll}; col < second_coord_size - 1ll; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l + 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_south_val(view, col);
-                        }
-                        {
-                            const auto col{second_coord_size - 1ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 2ll>{l - first_coord_size, l + 1}};
-
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_south_val(view, col);
-                        }
-                    }
-                    { // north face
-                        const auto row{first_coord_size - 1ll};
-                        {
-                            const auto col{0ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 2ll>{l - 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_north_val(view, col);
-                        }
-                        for (auto col{1ll}; col < second_coord_size - 1ll; ++col)
-                        {
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1, l + first_coord_size}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_north_val(view, col);
-                        }
-                        {
-                            const auto col{second_coord_size - 1ll};
-                            const auto l{grid->to_linear(row, col)};
-                            const auto neib{std::array<ptrdiff_t, 3ll>{l - first_coord_size, l - 1}};
-                            EquationView view{
-                                A, rhs(l),
-                                l,
-                                neib};
-                            bc.set_north_val(view, col);
-                        }
-                    }
-                }
             };
         } // SplittingMethod
     } // EqSolver
