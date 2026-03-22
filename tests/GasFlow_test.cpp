@@ -118,8 +118,8 @@ TEST_CASE("GasFlow_test")
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
+    // const auto rMin{grid_r.dual_front()};
+    // const auto rMax{grid_r.dual_back()};
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
@@ -154,13 +154,13 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks};
 
-        // const GasLogs::Rocks::HeatLogs heat_logs{
-        //     solid_density_stencils,
-        //     solid_specific_heatcapacity_stencils,
-        //     solid_heatconductivity_stencils,
-        //     porosity_stencils,
-        //     gas,
-        //     grid_z};
+        const Logs::Rocks::HeatLogs heat_logs{
+            solid_density_stencils,
+            solid_specific_heatcapacity_stencils,
+            solid_heatconductivity_stencils,
+            porosity_stencils,
+            gas,
+            grid_z};
 
         // GasProperties::Rocks::HeatProps heat_props{
         //     heat_logs, grid2D};

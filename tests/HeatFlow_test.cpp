@@ -145,8 +145,8 @@ TEST_CASE("HeatFlow_test")
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
+    // const auto rMin{grid_r.dual_front()};
+    // const auto rMax{grid_r.dual_back()};
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
