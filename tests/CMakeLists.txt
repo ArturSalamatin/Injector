@@ -70,7 +70,7 @@ add_custom_command(
 # add_catch2_test(solvermanager_test)
 
 # add_catch2_test(horizontalflow_test)
-# add_catch2_test(HeatFlow_test)
+add_catch2_test(HeatFlow_test)
 
 # add_catch2_test(history_test)
 # add_catch2_test(geotherma_test)
