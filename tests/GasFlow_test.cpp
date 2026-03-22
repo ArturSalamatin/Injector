@@ -99,10 +99,12 @@ TEST_CASE("GasFlow_test")
     auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
     auto initial_temperature{*initial_temperature_ptr};
     auto &overall_temperature{initial_temperature.cur_state};
+    auto collector_temperature{grid2D_rocks->map(overall_temperature)};
     /*pressure container*/
     auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
+    auto collector_pressure{grid2D_rocks->map(overall_pressure)};
 
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
