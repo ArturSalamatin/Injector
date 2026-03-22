@@ -151,24 +151,6 @@ TEST_CASE("HeatFlow_test")
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
-    // cout << "radial dual grid stencils:\n"
-    //      << grid_r.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid:\n"
-    //      << grid2D->second_coord.dual_nodes.transpose() << endl;
-    // cout << "vertical grid:\n"
-    //      << grid2D->first_coord.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid cell centers:\n"
-    //      << grid2D->second_coord.mesh_nodes.transpose() << endl;
-    // cout << "vertical grid cell centers:\n"
-    //      << grid2D->first_coord.mesh_nodes.transpose() << endl;
-
-    // cout << "radial grid mesh steps:\n"
-    //      << grid2D->second_coord.mesh_steps.transpose() << endl;
-    // cout << "vertical grid mesh steps:\n"
-    //      << grid2D->first_coord.mesh_steps.transpose() << endl;
-
     const Logs::Rocks::CoreSampleLogs core_logs{
         is_permeable_stencils,
         is_perforated_stencils,

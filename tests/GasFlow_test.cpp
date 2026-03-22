@@ -90,6 +90,7 @@ TEST_CASE("GasFlow_test")
         Factory::create_axes<CoordinateTypes::Z>(
             z_refiner, z_stencils)};
     const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
+    /*END*/
 
     // r_stencils
     const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
@@ -136,7 +137,6 @@ TEST_CASE("GasFlow_test")
     // medium compressibility is not included in the logs set for the Gas
     const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
-        // medium_compressibility_stencils,
         ext_pressure_stencils};
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
