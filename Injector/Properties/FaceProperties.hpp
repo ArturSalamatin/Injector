@@ -48,50 +48,6 @@ namespace GPN
                 return out;
             }
         };
-
-        // template <>
-        // struct FaceInterpolator<CoordinateTypes::R_CylCoord>
-        // {
-        //     using Axes = CoordinateTypes::R_CylCoord;
-
-        // public:
-        //     template <typename Grid_t>
-        //     static auto interpolate(
-        //         const StepPropertyGrid &log,
-        //         const Grid_t &grid)
-        //     {
-        //         // if dual_size() == 2 --- no internal faces
-        //         assert(grid.dual_size() >= 2ll);
-
-        //         FaceValuesContainer out(log.grid.mesh_size(), grid.dual_size() - 2ll);
-
-        //         for (auto id{0ll}; id < out.cols(); ++id)
-        //             out.col(id) = Axes::const_face_interpolator(
-        //                 grid.mesh_nodes(id), grid.mesh_nodes(id + 1ll),
-        //                 static_cast<StepPropertyContainer>(log.log_vals));
-        //         return out;
-        //     }
-        // };
-
-        // template <typename CoordinateType_t /* = CoordinateTypes::Z*/>
-        // struct FaceInterpolatedProperty
-        //     : public StepPropertyGrid,
-        //       public FaceInterpolator<CoordinateType_t>
-        // {
-        //     FaceInterpolatedProperty(
-        //         const StepPropertyGrid &vals) noexcept
-        //         : StepPropertyGrid{vals},
-        //           FaceInterpolator<CoordinateType_t>{vals}
-        //     {
-        //     }
-        // };
-
-        // using ZInterpolator =
-        //     FaceInterpolatedProperty<CoordinateTypes::Z>;
-
-        // using RInterpolator =
-        //     FaceInterpolatedProperty<CoordinateTypes::R_CylCoord>;
-
     } // Logs
 
     namespace FaceProperties

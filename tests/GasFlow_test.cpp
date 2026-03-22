@@ -63,18 +63,25 @@ TEST_CASE("GasFlow_test")
     // hydrodynamic logs
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     // heat logs
-    /*grid*/
+    /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
     const auto &cell_thickness{grid2D->first_coord().volumes()};
-
+    /*grid collector*/
     const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
     /*history*/
     const auto start_time{read_start_time(data)};
+    const auto history{make_history_ptr(data)};
+    /*temperature container*/
+    const auto geotherma{make_geotherma_uptr(data, grid_z)};
+    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+    auto initial_temperature{*initial_temperature_ptr};
+    auto &overall_temperature{initial_temperature.cur_state};
+    /*pressure container*/
 
     /*collector*/
     /*hydro*/
@@ -83,8 +90,17 @@ TEST_CASE("GasFlow_test")
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
+    /*collector field*/
+    const Properties::Rocks::CollectorPorosityPermeability collector_const_props{core_logs, grid2D_rocks};
+    const auto &collector_porosity_field{collector_const_props.porosity};
+    const auto &collector_permeability_field{collector_const_props.permeability};
+    /*colelctor faces*/
     /*heat*/
     const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto &solid_density{core_heat_logs.solid_density};
+    const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
+    const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
+    const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
 
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
@@ -115,20 +131,6 @@ TEST_CASE("GasFlow_test")
             heat_props, grid2D};
         heat_face_props.apply_well(extr_completion);
 
-        std::unique_ptr<const Logs::Geotherma> geotherma{
-            make_unique<Logs::Geotherma>(
-                make_geotherma(data, grid_z))};
-
-        const shared_ptr<History> history{
-            make_shared<History>(make_history(data))};
-
-        // initial condition
-        auto initial_temperature_ptr{
-            std::make_shared<EqSolver::State::State2D>(
-                GPN::ICFactory(start_time, grid2D, *geotherma))};
-        auto initial_state{*initial_temperature_ptr};
-        auto &overall_temperature{initial_state.cur_state};
-
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
                 core_logs,
@@ -136,7 +138,7 @@ TEST_CASE("GasFlow_test")
                 history,
                 gas,
                 grid2D_rocks,
-                initial_state.cur_state});
+                overall_temperature});
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
@@ -145,7 +147,7 @@ TEST_CASE("GasFlow_test")
                 history,
                 gas,
                 grid2D_rocks,
-                initial_state.cur_state)};
+                overall_temperature)};
 
         using CompressibleGasField_t =
             decltype(GasHydrodynamic::CompressibleGasField{

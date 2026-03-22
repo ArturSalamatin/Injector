@@ -199,6 +199,36 @@ namespace GPN
     {
         namespace Rocks
         {
+            template <typename Grid2D_rocks_t>
+            struct CollectorPorosityPermeability
+            {
+                using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
+
+                const Properties::Permeability<Grid2D_rocks_t>permeability;
+                const Properties::Porosity<Grid2D_rocks_t> porosity;
+                const cptr<Grid2D_rocks_t> grid2D;
+
+                CollectorPorosityPermeability(
+                    const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+                    const cptr<Grid2D_rocks_t> grid2D)
+                    : permeability{
+                        FieldFactory::create(
+                            core_logs.permeability,
+                            grid2D)},
+                      porosity{
+                        FieldFactory::create(
+                            core_logs.porosity,
+                            grid2D)},
+                      grid2D{grid2D}
+                {
+                    assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
+                           grid2D->first_coord().dual_size());
+
+                    assert(permeability.rows() == grid2D->first_coord().mesh_size());
+                    assert(permeability.cols() == grid2D->second_coord().mesh_size());
+                }
+            };
+
             template <typename Grid2D_t, typename Base_t>
             struct CommonBaseRocksProps
             {
@@ -347,6 +377,31 @@ namespace GPN
     {
         namespace Rocks
         {
+            template <typename Grid2D_rocks_t>
+            struct CollectorPermeability
+            {
+                using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
+
+                const FaceProperties::Permeability<Grid2D_rocks_t> permeability;
+                const cptr<Grid2D_rocks_t> grid2D;
+
+                CollectorPermeability(
+                    const Properties::Rocks::CollectorPorosityPermeability<Grid2D_rocks_t> &
+                        collector_const_props,
+                    const cptr<Grid2D_rocks_t> grid2D)
+                    : permeability{
+                        FaceInterpolatedFieldFactory::create(
+                            collector_const_props.permeability,
+                            grid2D)},
+                      grid2D{grid2D}
+                {
+                    assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
+                           grid2D->first_coord().dual_size());
+
+                    assert(permeability.rows() == grid2D->first_coord().mesh_size());
+                    assert(permeability.cols() == grid2D->second_coord().mesh_size());
+                }
+            };
 
             template <typename Grid2D_t>
             struct HeatFaceProps
