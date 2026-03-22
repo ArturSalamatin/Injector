@@ -53,11 +53,13 @@ TEST_CASE("thermodynamic_parameters_test")
             const RealType viscosity{2.0};
             const RealType density{1.0};
             const RealType specific_heat_capacity{1.0};
+            const RealType heat_conductivity{1.0};
             const auto gas_point{
                 GasPhase::GasPointFactory::create(
                     PhasePointProperties::Viscosity{viscosity},
                     PhasePointProperties::Density{density},
-                    PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity})};
+                    PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity},
+                    PhasePointProperties::HeatConductivity{heat_conductivity})};
 
             CHECK(gas_point.viscosity(nullptr, nullptr) == viscosity);
             CHECK(gas_point.density(nullptr, nullptr) == density);
@@ -80,12 +82,14 @@ TEST_CASE("thermodynamic_parameters_test")
                 factory.create_linear(35ll, 71ll)}};
             const auto specific_heat_capacity{PhaseFieldProperties::Density{
                 factory.create_linear(35ll, 71ll)}};
+            const RealType heat_conductivity{1.0};
 
             const auto gas_field{
                 GasPhase::GasFieldFactory::create(
                     PhaseFieldProperties::Viscosity{viscosity},
                     PhaseFieldProperties::Density{density},
-                    PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity})};
+                    PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity},
+                    PhasePointProperties::HeatConductivity{heat_conductivity})};
 
             {
                 ptrdiff_t rows{5ll}, cols{14ll};
