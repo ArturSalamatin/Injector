@@ -225,7 +225,7 @@ namespace GPN
 
             // only move ctor is allowed to avoid copying of 2D arrays
             Laplace(Laplace &&) noexcept = default;
-            Laplace(const Laplace &) = default;
+            Laplace(const Laplace &) = delete;
 
             Laplace(
                 const auto &face_heat_conductivity_axes1,
