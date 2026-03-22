@@ -230,6 +230,7 @@ namespace GPN
                   is_perforated{is_perforated},
                   volume_rfp_w{rfp}
             {
+                set_flux(rfp);
             }
             CrossFlows(
                 const std::vector<RealType> &from_coords,
