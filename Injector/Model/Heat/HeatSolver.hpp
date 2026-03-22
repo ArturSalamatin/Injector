@@ -18,9 +18,9 @@
 
 namespace GPN
 {
-    namespace Heat
+    namespace EqSolver
     {
-        namespace EqSolver
+        namespace Heat
         {
             /// @brief A factor that multiplies the time derivative numerical approximation.
             /// It takes into account the capacity factor in the differential equation,
@@ -33,15 +33,16 @@ namespace GPN
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
-                template <typename Capacity_t>
                 NonlinearTemporalTerm(
                     Capacity_t &&factor)
-                    : factor{std::move(factor)}
+                    : factor{std::move(factor)},
+                    tau{0.0}
                 {
                 }
 
                 void start_divide_by_time_step(const RealType dt)
                 {
+                    assert(dt > 0.0);
                     const_cast<RealType &>(tau) = dt;
                     // factor is move-constructed,
                     // so, keep this assignment in ctor body
@@ -57,7 +58,7 @@ namespace GPN
 
             protected:
                 const Field_t init_capacity;
-                // const Capacity_t factor;
+                const Capacity_t factor;
                 auto Divide(const RealType dt, const auto &field) const
                 {
                     assert(dt > 0.0);
@@ -72,7 +73,6 @@ namespace GPN
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
-                template <typename Laplace_t>
                 NonlinearLaplaceTerm(
                     Laplace_t &&factor)
                     : factor{std::move(factor)}
@@ -99,7 +99,6 @@ namespace GPN
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
-                template <typename Laplace_t>
                 NonlinearConvectionTerm(
                     Convection_t &&factor)
                     : factor{std::move(factor)}
@@ -134,12 +133,12 @@ namespace GPN
                     using Base::rhs;
 
                     /// @brief
-                    /// @param laplace_factor
-                    /// @param grid
                     /// @param time_factor
-                    /// @param convection_factory
-                    /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
-                    /// @param bc
+                    /// @param laplace_factor
+                    /// @param convection_factor
+                    /// @param grid
+                    /// @param initial_state temperature field in the entire conputation domain, 0 <= r <= R_ext
+                    /// @param bc boundary conditions fpr the temperature problem
                     /// @param current_moment time moment at the beginning of the current temporal integration step
                     FullImplicitSolver(
                         Capacity_t &&time_factor,
@@ -147,7 +146,7 @@ namespace GPN
                         Convection_t &&convection_factor,
                         const cptr<Grid2D_t> grid,
                         const auto &initial_state,
-                        const auto &bc_factory,
+                        const BC_t &bc,
                         const RealType current_moment)
                         : Base{
                               initial_state,
@@ -156,10 +155,10 @@ namespace GPN
                               grid->second_coord().mesh_size(),
                               current_moment},
                           time_factor{std::move(time_factor)},
-                          laplace_factor{std::move(laplace_factor)},
+                          laplace_factor{std::move(laplace_factor)}, 
                           convection_factor{std::move(convection_factor)},
                           grid{grid},
-                          bc{bc_factory.boundary_condition_factory(Base::guess)}
+                          bc{bc}
                     {
                         assert(A_size == grid->mesh_size());
                     }
@@ -204,10 +203,10 @@ namespace GPN
                         const auto &tau_factor{time_factor.init_guess_by_dt};
                         const auto &D1{laplace_factor.cur_guess_axes1};
                         const auto &D2{laplace_factor.cur_guess_axes2};
-                        const auto neg_axes1{D1-convection_factor.cur_guess_neg_axes1};
-                        const auto pos_axes1{D1+convection_factor.cur_guess_pos_axes1};
-                        const auto neg_axes2{D2-convection_factor.cur_guess_neg_axes2};
-                        const auto pos_axes2{D2+convection_factor.cur_guess_pos_axes2};
+                        const auto neg_axes1{D1 - convection_factor.cur_guess_neg_axes1};
+                        const auto pos_axes1{D1 + convection_factor.cur_guess_pos_axes1};
+                        const auto neg_axes2{D2 - convection_factor.cur_guess_neg_axes2};
+                        const auto pos_axes2{D2 + convection_factor.cur_guess_pos_axes2};
 
                         const auto sz1{Base::first_coord_size - 1ll};
                         const auto sz2{Base::second_coord_size - 1ll};
@@ -343,9 +342,9 @@ namespace GPN
 
                     void assemble_RHS()
                     {
-                        Base::rhs = (time_factor.init_guess_by_dt.array()*Base::guess.array())
-                                   .reshaped()
-                                   .matrix();
+                        Base::rhs = (time_factor.init_guess_by_dt.array() * Base::guess.array())
+                                        .reshaped()
+                                        .matrix();
 
                         assert(std::all_of(
                             rhs.cbegin(),
@@ -384,12 +383,12 @@ namespace GPN
                     // updated on every time step
                     NonlinearTemporalTerm<Capacity_t> time_factor;
                     NonlinearLaplaceTerm<Laplace_t> laplace_factor;
-                    NonlinearConvectionTerm<Laplace_t> convection_factor;
+                    NonlinearConvectionTerm<Convection_t> convection_factor;
                     // required to keep grid in memory ////
                     const cptr<Grid2D_t> grid; //////////////
                     ///////////////////////////////////////
                 };
             } // FullImplicitSolver
-        } // EqSolver
-    } // Heat
+        } // Heat
+    } // EqSolver
 } // GPN

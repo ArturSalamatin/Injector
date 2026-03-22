@@ -86,17 +86,7 @@ namespace GPN
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                    solid_specific_heatcapacity{
-                        SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, 
-                    medium_heat_conductivity{
-                        HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)},
-                    solid_heat_conductivity{
-                        HeatConductivityFactory::create(solid_heat_conductivity, grid)},
-                    solid_vol_heatcapacity{
-                        SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)},
-                    medium_vol_heatcapacity{
-                        MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)},
-                    grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)}, grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -205,7 +195,7 @@ namespace GPN
                     const Base_t &base_hydrodynamics,
                     const cptr<Grid2D_t> grid2D)
                     : base_hydrodynamics{base_hydrodynamics},
-                    mobility_axes1{
+                      mobility_axes1{
                           GridNodeValues2D::Zero(
                               grid2D->first_coord().mesh_size(),
                               grid2D->second_coord().mesh_size()),
@@ -232,6 +222,7 @@ namespace GPN
                     : HeatProps{
                           logs.medium_vol_heatcapacity,
                           logs.medium_heat_conductivity,
+                          logs.solid_vol_heatcapacity,
                           grid2D}
                 {
                 }
@@ -239,10 +230,12 @@ namespace GPN
                 HeatProps(
                     const Logs::MediumHeatVolumetricCapacity &medium_vol_heatcapacity,
                     const Logs::HeatConductivity &heat_conductivity,
+                    const Logs::SolidVolumetricHeatCapacity &solid_vol_heatcapacity,
                     const cptr<Grid2D_t> grid2D)
                     : HeatProps{
                           FieldFactory::create(medium_vol_heatcapacity, grid2D),
                           FieldFactory::create(heat_conductivity, grid2D),
+                          FieldFactory::create(solid_vol_heatcapacity, grid2D),
                           grid2D}
                 {
                 }
@@ -250,10 +243,12 @@ namespace GPN
                 HeatProps(
                     const MediumHeatVolumetricCapacity<Grid2D_t> &a_medium_vol_heatcapacity,
                     const MediumHeatConductivity<Grid2D_t> &a_medium_heat_conductivity,
+                    const SolidHeatVolumetricCapacity<Grid2D_t> &a_solid_vol_heatcapacity,
                     const cptr<Grid2D_t> grid2D)
                     : medium_vol_heatcapacity{a_medium_vol_heatcapacity},
                       medium_heat_conductivity_axes1{a_medium_heat_conductivity},
                       medium_heat_conductivity_axes2{a_medium_heat_conductivity},
+                      solid_vol_heatcapacity{a_solid_vol_heatcapacity},
                       grid2D{grid2D}
                 {
                 }
@@ -277,6 +272,14 @@ namespace GPN
                     // third column -- cement cross-section
                     medium_vol_heatcapacity.col(2ll) =
                         completion.cement_volumetric_heat_capacity();
+#pragma region SET-SOLID-HEAT-CAPACITY
+                    // first column -- inside the tube, contains only water
+                    solid_vol_heatcapacity.col(0ll) = 0.0;
+                    // second column -- from tube inner radius to column outer radius
+                    solid_vol_heatcapacity.col(1ll) = medium_vol_heatcapacity.col(1ll);
+                    // third column -- cement cross-section
+                    solid_vol_heatcapacity.col(2ll) = medium_vol_heatcapacity.col(2ll);
+#pragma endregion
 #pragma endregion
 #pragma region SET-HEAT-CONDUCTIVITY
                     // heat conductivity of flowing water in r-direction is infinite
@@ -307,9 +310,10 @@ namespace GPN
 #pragma endregion
                 }
 
-                MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+                Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+                Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
                 // orthotropic medium
-                MediumHeatConductivity<Grid2D_t>
+                Properties::MediumHeatConductivity<Grid2D_t>
                     medium_heat_conductivity_axes1,
                     medium_heat_conductivity_axes2;
                 const cptr<Grid2D_t> grid2D;
@@ -321,7 +325,7 @@ namespace GPN
     {
         namespace Rocks
         {
-        
+
             template <typename Grid2D_t>
             struct HeatFaceProps
             {

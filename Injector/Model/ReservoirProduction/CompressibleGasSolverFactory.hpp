@@ -188,7 +188,7 @@ namespace GPN
             typename FluidField_t>
         static auto create_solver_ptr(
             const Well_t &well,
-            const FluidField_t &fluid_field,
+            const FluidField_t /*GasHydrodynamic::CompressibleGasField*/ &fluid_field,
             const auto &temperature,
             const cMapGridNodeValues2D &pressure,
             const RealType cur_time)

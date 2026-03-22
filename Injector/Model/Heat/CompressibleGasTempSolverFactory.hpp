@@ -1,10 +1,12 @@
 #pragma once
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Properties/PhysicalField.hpp>
+#include <Injector/Model/Heat/HeatSolver.hpp>
 
 namespace GPN
 {
-    namespace Heat
+    struct CompressibleGasTempSolverFactory
     {
         template <typename Gas_t>
         struct Capacity
@@ -22,8 +24,7 @@ namespace GPN
                 const auto /*StructuredGrid2D<>::volumes()*/ &volumes,
                 const Gas_t &gas,
                 const GridNodeValues2D &init_T,
-                const GridNodeValues2D &pressure
-                )
+                const GridNodeValues2D &pressure)
                 : solid_heat_capacity{(1.0 - porosity.array()) * volumes.array() * solid_vol_heat_capacity.array()},
                   pore_volume{porosity.array() * volumes.array()},
                   gas{gas},
@@ -32,19 +33,10 @@ namespace GPN
             {
                 assert(pore_volume.rows() == volumes.rows());
                 assert(pore_volume.cols() == volumes.cols());
-                assert(is_permeable.rows() == volumes.rows());
                 assert(init_T.rows() == volumes.rows());
                 assert(init_T.cols() == volumes.cols());
                 assert(pressure.rows() == volumes.rows());
                 assert(pressure.cols() == volumes.cols());
-                for (auto row{0ll}; row < pore_volume.rows(); ++row)
-                {
-                    if (is_permeable(row) == 0.0)
-                    {
-                        for (auto col{0ll}; col < pore_volume.cols(); ++col)
-                            assert(pore_volume(row, col) == 0.0);
-                    }
-                }
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -156,7 +148,7 @@ namespace GPN
 
             // only move ctor is allowed to avoid copying of 2D arrays
             SomeLaplace(SomeLaplace &&) noexcept = default;
-            SomeLaplace(const SomeLaplace &) = delete;
+            SomeLaplace(const SomeLaplace &) = default;
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
@@ -210,6 +202,32 @@ namespace GPN
             const LaplaceAxes1 laplace_axes1;
             const LaplaceAxes2 laplace_axes2;
 
+            template<
+                typename FaceHeatConducivity_t /*FaceProperties::HeatConductivity */,
+                typename Grid2D_t>
+            Laplace(
+                const FaceHeatConducivity_t &face_heat_conductivity,
+                const Grid2D_t &grid,
+                const Gas_t &gas,
+                const GridNodeValues2D &init_T,
+                const GridNodeValues2D &pressure)
+                : Laplace{
+                    face_heat_conductivity.face_vals_axes1,
+                    face_heat_conductivity.face_vals_axes2,
+                    grid.first_coord().volumes(),
+                    grid.second_coord().volumes(),
+                    gas,
+                    init_T,
+                    pressure
+                }
+            {
+            }
+
+            // only move ctor is allowed to avoid copying of 2D arrays
+            Laplace(Laplace &&) noexcept = default;
+            Laplace(const Laplace &) = default;
+
+        protected:
             Laplace(
                 const auto &face_heat_conductivity_axes1,
                 const auto &face_heat_conductivity_axes2,
@@ -219,19 +237,12 @@ namespace GPN
                 const GridNodeValues2D &init_T,
                 const GridNodeValues2D &pressure)
                 : laplace_axes1{
-                    face_heat_conductivity_axes1,
-                    gas, init_T, pressure,
-                    face_area_axes2},
-                  laplace_axes2{
-                    face_heat_conductivity_axes2, 
-                    gas, init_T, pressure, 
-                    face_area_axes1}
+                      face_heat_conductivity_axes1,
+                      gas, init_T, pressure,
+                      face_area_axes2},
+                  laplace_axes2{face_heat_conductivity_axes2, gas, init_T, pressure, face_area_axes1}
             {
             }
-
-            // only move ctor is allowed to avoid copying of 2D arrays
-            Laplace(Laplace &&) noexcept = default;
-            Laplace(const Laplace &) = delete;
         };
 
         template <typename Gas_t, typename FaceValueAxes_t>
@@ -275,7 +286,7 @@ namespace GPN
 
             // only move ctor is allowed to avoid copying of 2D arrays
             SomeConvection(SomeConvection &&) noexcept = default;
-            SomeConvection(const SomeConvection &) = delete;
+            SomeConvection(const SomeConvection &) = default;
 
             /// @brief generates the product mass_flux*capacity
             /// for T (argument) and the given field P
@@ -334,28 +345,97 @@ namespace GPN
 
             const ConvectionAxes1 convection_axes1;
             const ConvectionAxes2 convection_axes2;
-            
+
+            template <typename RatesFactory_t>
             Convection(
-                const auto &face_heat_conductivity_axes1,
-                const auto &face_heat_conductivity_axes2,
-                const auto &face_area_axes1,
-                const auto &face_area_axes2,
+                const RatesFactory_t &rates_factory,
                 const Gas_t &gas,
                 const GridNodeValues2D &init_T,
                 const GridNodeValues2D &pressure)
-                : laplace_axes1{
-                      face_heat_conductivity_axes1,
-                      gas, init_T, pressure,
-                      face_area_axes2},
-                  laplace_axes2{face_heat_conductivity_axes2, gas, init_T, pressure, face_area_axes1}
+                : Convection{
+                      rates_factory.get_heat_flow_in_axes1_pos(),
+                      rates_factory.get_heat_flow_in_axes1_neg(),
+                      rates_factory.get_heat_flow_in_axes2_pos(),
+                      rates_factory.get_heat_flow_in_axes2_neg(),
+                      gas, init_T, pressure}
             {
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
-            Laplace(Laplace &&) noexcept = default;
-            Laplace(const Laplace &) = delete;
+            Convection(Convection &&) noexcept = default;
+            Convection(const Convection &) = default;
+
+            protected:
+            Convection(
+                const auto &heat_flow_axes1_pos,
+                const auto &heat_flow_axes1_neg,
+                const auto &heat_flow_axes2_pos,
+                const auto &heat_flow_axes2_neg,
+                const Gas_t &gas,
+                const GridNodeValues2D &init_T,
+                const GridNodeValues2D &pressure)
+                : convection_axes1{
+                      heat_flow_axes1_pos,
+                      heat_flow_axes1_neg,
+                      gas, init_T, pressure},
+                  convection_axes2{
+                      heat_flow_axes2_pos,
+                      heat_flow_axes2_neg,
+                      gas, init_T, pressure}
+            {
+            }
         };
 
-    } // Heat
+        template <
+            typename Gas_t,
+            typename FluidRatesFactory_t,
+            typename HeatFaceConductivity_t,
+            typename RockFieldProps_t,
+            typename BC_t,
+            typename Grid2D_t>
+        static auto create_solver_ptr(
+            const Gas_t &gas,
+            const FluidRatesFactory_t & /*GasFaceProperties::CompressibleGasRatesFactory*/
+                rates_factory,
+            const HeatFaceConductivity_t &face_heat_conductivity,
+            const RockFieldProps_t &rock_field_props,
+            const auto &heat_props,
+            const BC_t &bc,
+            const auto &init_T,
+            const auto &pressure,
+            const RealType cur_time,
+            const cptr<Grid2D_t> grid2D)
+        {
+            using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
+                Grid2D_t, Capacity<Gas_t>, Laplace<Gas_t>, Convection<Gas_t>, BC_t>;
 
+            return //auto solver_ptr{
+            std::make_shared<Solver_t>(
+                Capacity{
+                    heat_props.solid_vol_heatcapacity.values(),
+                    rock_field_props.porosity.values(),
+                    grid2D->volumes(),
+                    gas,
+                    init_T,
+                    pressure},
+                Laplace{
+                    face_heat_conductivity,
+                    *grid2D,
+                    gas,
+                    init_T,
+                    pressure},
+                Convection{
+                    rates_factory,
+                    gas,
+                    init_T,
+                    pressure
+                },
+                grid2D,
+                init_T,
+                bc, cur_time)//}
+                ;
+
+        //    return solver_ptr;
+        }
+    };
 } // GPN

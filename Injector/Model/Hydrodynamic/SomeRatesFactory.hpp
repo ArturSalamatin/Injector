@@ -150,13 +150,13 @@ namespace GPN
                     rates.states.emplace_back(axes2_value.rightCols(second_size + 1ll - Grid2D_t::l_margin));
                 }
 
+                // volumetric flow field in two directions is calculated,
+                // once the pressure field is calculated
                 hydrodynamic_flow_field =
                     std::make_shared<FaceProperties::ReservoirFlowField>(
                         axes1_value,
                         axes2_value);
 
-                // volumetric flow field in two directions is calculated,
-                // once the pressure field is calculated
                 heat_flow_field =
                     std::make_shared<FaceProperties::HeatFlowField>(
                         FaceProperties::ReservoirFlowField{
