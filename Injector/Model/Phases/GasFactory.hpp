@@ -15,12 +15,14 @@ namespace GPN
             static auto create(
                 const PhasePointProperties::Viscosity &viscosity,
                 const PhasePointProperties::Density &density,
-                const PhasePointProperties::SpecificHeatCapacity &specific_heat_capacity)
+                const PhasePointProperties::SpecificHeatCapacity &specific_heat_capacity,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhasePointProperties::PointGas{
                     viscosity,
                     density,
-                    specific_heat_capacity};
+                    specific_heat_capacity,
+                    heat_conductivity};
             }
         };
 
@@ -29,23 +31,27 @@ namespace GPN
             static auto create(
                 const std::string &viscosity_path,
                 const std::string &density_path,
-                const std::string &specific_heat_capacity_path)
+                const std::string &specific_heat_capacity_path,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhaseFieldProperties::FieldGas{
                     make_viscosity(viscosity_path),
                     make_density(density_path),
-                    make_specific_heat_capacity(specific_heat_capacity_path)};
+                    make_specific_heat_capacity(specific_heat_capacity_path),
+                    heat_conductivity};
             }
 
             static auto create(
                 const PhaseFieldProperties::Viscosity &viscosity,
                 const PhaseFieldProperties::Density &density,
-                const PhaseFieldProperties::SpecificHeatCapacity &specific_heat_capacity)
+                const PhaseFieldProperties::SpecificHeatCapacity &specific_heat_capacity,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhaseFieldProperties::FieldGas{
                     viscosity,
                     density,
-                    specific_heat_capacity};
+                    specific_heat_capacity,
+                    heat_conductivity};
             }
 
         private:
