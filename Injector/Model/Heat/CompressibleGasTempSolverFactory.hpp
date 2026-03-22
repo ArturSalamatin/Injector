@@ -90,6 +90,9 @@ namespace GPN
         /// with axes2 as face normal
         struct FaceValueAxes2
         {
+            FaceValueAxes2() noexcept = default;
+            FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
+            FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
         protected:
             static auto face_value(const auto &field)
             {
@@ -108,6 +111,9 @@ namespace GPN
         /// with axes1 as face normal
         struct FaceValueAxes1
         {
+            FaceValueAxes1() noexcept = default;
+            FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
+            FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
         protected:
             static auto face_value(const auto &field)
             {
