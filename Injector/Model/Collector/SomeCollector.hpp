@@ -39,11 +39,14 @@ namespace GPN
                     const auto &is_perforated_stencils,
                     const auto &porosity_stencils,
                     const auto &permeability_stencils,
+                    const auto &ext_pressure_stencils,
                     const Grid1D_t &grid)
                     : is_permeable{IsPermeableFactory::create(is_permeable_stencils, grid)},
                       is_perforated{IsPerforatedFactory::create(is_perforated_stencils, is_permeable_stencils, grid)},
                       permeability{PermeabilityFactory::create(permeability_stencils, is_permeable_stencils, grid)},
                       porosity{PorosityFactory::create(porosity_stencils, is_permeable_stencils, grid)},
+                      ext_pressure{ExtPressureFactory::create(
+                          ext_pressure_stencils, is_permeable_stencils, grid)},
                       is_permeable_stencils{is_permeable_stencils},
                       grid{grid}
                 {
@@ -67,6 +70,7 @@ namespace GPN
                 const IsPerforated is_perforated;
                 const Permeability permeability;
                 const Porosity porosity;
+                const ExternalPressure ext_pressure;
                 const LogValuesContainer is_permeable_stencils;
                 // respective grid in z-direction
                 const Grid1D_t &grid;
@@ -116,33 +120,7 @@ namespace GPN
             /// @brief This class extends the CoreSampleLogs class with the external pressure log.
             /// @tparam Grid1D_t Grid in the z-direction.
             template <typename Grid1D_t>
-            struct BaseHydrodynamics
-                : public Rocks::CoreSampleLogs<Grid1D_t>
-            {
-                using Base = Rocks::CoreSampleLogs<Grid1D_t>;
-                using Base::is_permeable;
-                BaseHydrodynamics(
-                    const Base &core_logs,
-                    const auto &ext_pressure_stencils)
-                    : Base{core_logs},
-                      ext_pressure{ExtPressureFactory::create(
-                          ext_pressure_stencils, core_logs.is_permeable_stencils, core_logs.grid)},
-                      grid{core_logs.grid}
-                {
-                    assert(ext_pressure_stencils.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
-                    assert(ext_pressure.size() == grid.dual_nodes.size() - 1ll);
-                    for (auto i{0ll}; i < is_permeable.size(); ++i)
-                    {
-                        assert(
-                            (is_permeable(i) == 1.0) ||
-                            ((is_permeable(i) == 0.0) && (ext_pressure(i) == 0.0)));
-                    }
-                }
-
-                const ExternalPressure ext_pressure;
-                // respective grid in z-direction
-                const Grid1D_t &grid;
-            };
+            using BaseHydrodynamics = Rocks::CoreSampleLogs<Grid1D_t>;
 
             /// @brief Extends a set of logs given in Base_t-class with a skin factor log.
             /// @tparam Grid1D_t Grid in the z-direction.

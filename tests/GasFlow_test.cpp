@@ -131,16 +131,13 @@ TEST_CASE("GasFlow_test")
         is_perforated_stencils,
         porosity_stencils,
         permeability_stencils,
+        ext_pressure_stencils,
         grid_z};
     const auto &is_permeable{core_logs.is_permeable};
-    const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
+    const auto &permeability{core_logs.permeability};
+    const auto &ext_pressure{core_logs.ext_pressure};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
-    // medium compressibility is not included in the logs set for the Gas
-    const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        core_logs,
-        ext_pressure_stencils};
-    const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
     const CrossFlows cross_flows{make_cross_flow(
         data, core_logs.is_permeable, core_logs.is_perforated)};
@@ -152,7 +149,7 @@ TEST_CASE("GasFlow_test")
 
         const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
-                base_hydrodynamics,
+                core_logs,
                 gas,
                 grid2D_rocks};
 
@@ -188,7 +185,7 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
-                rock_field_props,
+                core_logs,
                 cross_flows,
                 history,
                 gas,
@@ -197,7 +194,7 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
-                rock_field_props,
+                core_logs,
                 cross_flows,
                 history,
                 gas,
@@ -289,7 +286,7 @@ TEST_CASE("GasFlow_test")
 
         const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
-                base_hydrodynamics,
+                core_logs,
                 gas,
                 grid2D_rocks};
 
@@ -324,7 +321,7 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
-                rock_field_props,
+                core_logs,
                 cross_flows,
                 history,
                 gas,
@@ -333,7 +330,7 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
-                rock_field_props,
+                core_logs,
                 cross_flows,
                 history,
                 gas,

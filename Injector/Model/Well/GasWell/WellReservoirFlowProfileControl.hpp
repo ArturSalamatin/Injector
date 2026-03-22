@@ -173,8 +173,7 @@ namespace GPN
                         Grid2D_t, Capacity_t, Laplace_t, BC_t>;
 
                 WellReservoirFlowProfileControl(
-                    const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                        rock_field_props,
+                    const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     const CrossFlow_t &well_base,
                     const cptr<History_t> history,
                     const Fluid_t &fluid,
@@ -182,7 +181,7 @@ namespace GPN
                     const GridNodeValues2D &overall_temperature)
                     : WellReservoirFlowProfileControl(
                           well_base.volume_rfp_w.value(),
-                          rock_field_props,
+                          core_logs,
                           well_base,
                           history,
                           fluid,
@@ -196,8 +195,8 @@ namespace GPN
                     return hydro_bc_type(
                         Base::grid2D_rocks,
                         std::make_shared<const functor_type>(
-                            Base::history, Base::rock_field_props.base_hydrodynamics.ext_pressure,
-                            Base::rock_field_props.base_hydrodynamics.is_permeable,
+                            Base::history, Base::ext_pressure,
+                            Base::is_permeable,
                             Base::grid2D_rocks, guess, Base::fluid, Base::collector_temperature, *this));
                 }
 
@@ -247,15 +246,14 @@ namespace GPN
             private:
                 WellReservoirFlowProfileControl(
                     const Logs::RFP_weights &volume_rfp_w,
-                    const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                        rock_field_props,
+                    const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     const CrossFlow_t &well_base,
                     const cptr<History_t> history,
                     const Fluid_t &fluid,
                     const cptr<Grid2D_t> grid2D_rocks,
                     const GridNodeValues2D &overall_temperature)
-                    : Base{rock_field_props, well_base, history, grid2D_rocks, overall_temperature, fluid},
-                      resistivity{set_resistivity(volume_rfp_w, rock_field_props.base_hydrodynamics, grid2D_rocks)},
+                    : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature, fluid},
+                      resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
                       hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
                       volume_rfp_w{volume_rfp_w.log_vals}
                 {

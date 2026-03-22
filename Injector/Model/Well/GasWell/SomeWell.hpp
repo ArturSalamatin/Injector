@@ -74,8 +74,7 @@ namespace GPN
             SolutionPoint solutionPoint;
 
             SomeWell(
-                const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                    rock_field_props,
+                const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                 const CrossFlow_t &well_base,
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D_rocks,
@@ -92,9 +91,11 @@ namespace GPN
                           grid2D_rocks->first_coord().mesh_size(),
                           Grid2D_t::l_margin + 1ll)},
                   history{history},
-                  PI{set_productivity_index(rock_field_props.base_hydrodynamics, grid2D_rocks)},
-                  rock_field_props{rock_field_props},
-                  is_permeable{rock_field_props.base_hydrodynamics.is_permeable},
+                  PI{set_productivity_index(core_logs, grid2D_rocks)},
+                  core_logs{core_logs},
+                  is_permeable{core_logs.is_permeable},
+                  porosity{core_logs.porosity},
+                  ext_pressure{core_logs.ext_pressure},
                   bottom_pressure{0.0},
                   bottom_rate{0.0},
                   solution1D{history},
@@ -186,9 +187,11 @@ namespace GPN
             const cptr<Grid2D_t> grid2D_rocks;
             const StepPropertyContainer PI;
             const cptr<History_t> history;
-            const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                rock_field_props;
             const Logs::IsPermeable &is_permeable;
+            const Logs::Porosity &porosity;
+            const Logs::ExternalPressure &ext_pressure;
+
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
 
             const GridNodeValues2D &overall_temperature;
             const cMapGridNodeValues2D collector_temperature;

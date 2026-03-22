@@ -27,7 +27,7 @@ namespace GPN
                 const cMapGridNodeValues2D &init_P,
                 const auto &is_permeable,
                 const auto &volumes)
-                : pore_volume{porosity.array() * volumes.array()},
+                : pore_volume{volumes.array().colwise() * porosity.array()},
                   gas{gas},
                   T{temperature},
                   init_P{init_P},
@@ -196,12 +196,12 @@ namespace GPN
             using Solver_t = typename FluidField_t::Solver_t;
 
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
-            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
+            const auto &is_permeable{well.is_permeable.log_vals};
             const auto mapped_temperature{grid2D_rocks.map(temperature)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 Capacity{
-                    well.rock_field_props.porosity.values(),
+                    well.porosity.log_vals,
                     well.fluid,
                     mapped_temperature,
                     pressure,

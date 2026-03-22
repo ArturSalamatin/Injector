@@ -146,19 +146,19 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             is_perforated_stencils,
             porosity_stencils,
             permeability_stencils,
+            ext_pressure_stencils,
             grid_rocks_z};
 
     const auto &is_permeable{core_logs.is_permeable};
-    const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
+    const auto &permeability{core_logs.permeability};
+    const auto &ext_pressure{core_logs.ext_pressure};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
-            medium_compressibility_stencils,
-            ext_pressure_stencils);
-    const auto &ext_pressure{base_hydrodynamics.ext_pressure};
+            medium_compressibility_stencils);
 
     LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
