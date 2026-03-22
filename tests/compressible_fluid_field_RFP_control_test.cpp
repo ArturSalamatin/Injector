@@ -30,6 +30,7 @@
 
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_core_logs.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_r_stencils.hpp"
@@ -171,13 +172,12 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     CHECK(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
 #pragma region HEAT-SETTINGS
-    const Logs::Rocks::HeatLogs heat_logs{
-        solid_density_stencils,
-        solid_specific_heatcapacity_stencils,
-        solid_heatconductivity_stencils,
-        porosity_stencils,
-        water,
-        grid_z};
+
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
+        heat_logs{
+            core_heat_logs,
+            water};
 
     Properties::Rocks::HeatProps heat_props{
         heat_logs, grid2D};

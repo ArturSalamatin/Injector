@@ -75,44 +75,88 @@ namespace GPN
                 // respective grid in z-direction
                 const Grid1D_t &grid;
             };
-
+            
             /// @brief Collector logs required for heat balance simulations
             /// @tparam Grid1D_t grid type in the verticle z-direction
             template <typename Grid1D_t>
-            struct HeatLogs
+            struct HeatSolidLogs
             {
-                HeatLogs(
+                HeatSolidLogs(const HeatSolidLogs&) noexcept = default;
+                HeatSolidLogs(
                     const auto &solid_density,
                     const auto &solid_specific_heatcapacity,
                     const auto &solid_heat_conductivity,
                     const auto &porosity,
-                    const auto &fluid,
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, medium_heat_conductivity{HeatConductivityFactory::create(porosity, solid_heat_conductivity, fluid, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, medium_vol_heatcapacity{MediumHeatVolumetricCapacityFactory::create(porosity, solid_density, solid_specific_heatcapacity, fluid, grid)}, grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)},
+                      solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)},
+                      solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)},
+                      porosity{porosity},
+                      grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_heat_conductivity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
-                    assert(porosity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
 
+                    assert(this->porosity.size() == grid.dual_nodes.size() - 1ll);
                     assert(this->solid_density.size() == grid.dual_nodes.size() - 1ll);
                     assert(this->solid_specific_heatcapacity.size() == grid.dual_nodes.size() - 1ll);
-                    assert(this->medium_heat_conductivity.size() == grid.dual_nodes.size() - 1ll);
                     assert(this->solid_vol_heatcapacity.size() == grid.dual_nodes.size() - 1ll);
-                    assert(this->medium_vol_heatcapacity.size() == grid.dual_nodes.size() - 1ll);
                 }
 
                 const SolidDensity solid_density;
                 const SolidSpecificHeatCapacity solid_specific_heatcapacity;
                 const HeatConductivity solid_heat_conductivity;
                 const SolidVolumetricHeatCapacity solid_vol_heatcapacity;
-                const HeatConductivity medium_heat_conductivity;
-                const MediumHeatVolumetricCapacity medium_vol_heatcapacity;
+                const Porosity &porosity;
                 // respective grid in z-direction
                 const Grid1D_t &grid;
             };
+
+            /// @brief Collector logs required for heat balance simulations
+            /// @tparam Grid1D_t grid type in the verticle z-direction
+            template <typename Grid1D_t>
+            struct HeatMediumLogs : public HeatSolidLogs<Grid1D_t>
+            {
+                using Base = HeatSolidLogs<Grid1D_t>;
+                HeatMediumLogs(
+                    const HeatSolidLogs<Grid1D_t> &core_heat_logs,
+                    const auto &fluid)
+                    : Base{core_heat_logs},
+                      medium_heat_conductivity{
+                        HeatConductivity{
+                            StepPropertyGrid{
+                                StepPropertyContainer{
+                                    Base::porosity*fluid.heat_conductivity + 
+                                    (1.0-Base::porosity)*Base::solid_heat_conductivity
+                                },
+                                Base::grid
+                            }}},
+                      medium_vol_heatcapacity{
+                        MediumHeatVolumetricCapacity{
+                            StepPropertyGrid{
+                                StepPropertyContainer{
+                                    Base::porosity*fluid.volumetric_heat_capacity + 
+                                    (1.0-Base::porosity)*Base::solid_vol_heatcapacity
+                                },
+                                Base::grid
+                            }
+                        }
+                        }
+                {
+                    assert(this->medium_heat_conductivity.size() == Base::grid.dual_nodes.size() - 1ll);
+                    assert(this->medium_vol_heatcapacity.size() == Base::grid.dual_nodes.size() - 1ll);
+                }
+                const HeatConductivity medium_heat_conductivity;
+                const MediumHeatVolumetricCapacity medium_vol_heatcapacity;
+            };
+
+            /// @brief Collector logs required for heat balance simulations
+            /// @tparam Grid1D_t grid type in the verticle z-direction
+            template <typename Grid1D_t>
+            using HeatLogs = HeatMediumLogs<Grid1D_t>;
         } // Rocks
 
         namespace Hydrodynamics

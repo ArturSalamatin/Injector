@@ -63,9 +63,6 @@ TEST_CASE("GasFlow_test")
     // hydrodynamic logs
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     // heat logs
-    const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
-    const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
-    const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
     /*grid*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
@@ -80,18 +77,19 @@ TEST_CASE("GasFlow_test")
     const auto start_time{read_start_time(data)};
 
     /*collector*/
+    /*hydro*/
     const auto core_logs{make_core_logs(data, grid_z)};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
+    /*heat*/
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
 
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
     /*completion*/
     const auto extr_completion{get_extr_completion(data)};
-
-
 
 #pragma region POINT-GAS
     {
@@ -104,13 +102,10 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks};
 
-        const Logs::Rocks::HeatLogs heat_logs{
-            solid_density_stencils,
-            solid_specific_heatcapacity_stencils,
-            solid_heatconductivity_stencils,
-            porosity_stencils,
-            gas,
-            grid_z};
+        const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
+            heat_logs{
+                core_heat_logs,
+                gas};
 
         Properties::Rocks::HeatProps heat_props{
             heat_logs, grid2D};

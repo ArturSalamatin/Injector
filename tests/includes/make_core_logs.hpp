@@ -21,13 +21,14 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Model/Collector/SomeCollector.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
 #include "set_is_permeable_stencils.hpp"
 
 using VR = std::vector<GPN::RealType>;
 
-auto make_core_logs(const json &data, const auto &grid_z)
+auto make_core_logs(const json &data, const GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z> &grid_z)
 {
     using namespace GPN;
     const auto is_permeable_stencils{set_is_permeable_stencils(data)};
@@ -43,4 +44,24 @@ auto make_core_logs(const json &data, const auto &grid_z)
         permeability_stencils,
         ext_pressure_stencils,
         grid_z};
+}
+
+auto make_core_heat_logs(
+    const json &data,
+    const GPN::Logs::Rocks::CoreSampleLogs<
+        GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>> &
+        core_logs)
+{
+    using namespace GPN;
+    const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
+    const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
+    const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
+
+    return Logs::Rocks::HeatSolidLogs<
+        GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>{
+        solid_density_stencils,
+        solid_specific_heatcapacity_stencils,
+        solid_heatconductivity_stencils,
+        core_logs.porosity,
+        core_logs.grid};
 }
