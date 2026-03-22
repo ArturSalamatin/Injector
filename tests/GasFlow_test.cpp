@@ -4,15 +4,10 @@
 #include <memory>
 
 #include <Injector/Grids/Grids2D.hpp>
-#include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Grids/GridRefiners.hpp>
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 
-#include <Injector/Model/Well/WellHoles.hpp>
-#include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
-#include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
 
@@ -28,9 +23,10 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
-#include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_core_logs.hpp"
+#include "includes/make_grid2D.hpp"
 #include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_gas.hpp"
@@ -64,75 +60,38 @@ TEST_CASE("GasFlow_test")
     data["history"]["control_type"] = "RFP";
 
     /*collector*/
-    const auto thickness{data["collector"]["thickness"].get<VR>()};
     // hydrodynamic logs
-    const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
+    // const auto is_permeable_stencils{set_is_permeable_stencils(data)};
+    // const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
-    const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
+    // const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
+    // const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     // heat logs
     const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
     const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
     const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
     /*grid*/
-    const auto
-        z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
-    //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
-    /*history*/
-    const auto t_minor_step{read_minor_step(data)};
-    const auto start_time{read_start_time(data)};
-    /*temperatures*/
-    /*completion*/
-    // z-refiner
-    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
-        0.0, thickness)};
-    RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
-    const auto temp_grid_z{
-        Factory::create_axes<CoordinateTypes::Z>(
-            z_refiner, z_stencils)};
-    const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
-    /*END*/
-
-    // r_stencils
-    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
-    const VR r_stencils{
-        well_holes.get_stencils(
-            data["grid"]["r_start"].get<RealType>(),
-            data["grid"]["r_end"].get<RealType>())};
-    // r-refiner
-    const AbstractRefinerRadial *r_refiner{
-        make_r_refiner(data)};
-    /*END*/
-
-    const auto r_nodes{r_refiner->refine(r_stencils)};
-    // the grid itself
-    const auto grid2D{
-        Grids::CylinderGridFactory::create(
-            z_refiner, z_stencils,
-            r_nodes)};
+    const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
 
-    const cptr<Grids::CylinderGridRock> grid2D_rocks{
-        make_shared<Grids::CylinderGridRock>(grid2D)};
+    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
+    /*history*/
+    const auto start_time{read_start_time(data)};
 
-    // const auto rMin{grid_r.dual_front()};
-    // const auto rMax{grid_r.dual_back()};
+    /*collector*/
+    const auto core_logs{make_core_logs(data, grid_z)};
 
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(completion)};
+        // is_permeable_stencils,
+        // is_perforated_stencils,
+        // porosity_stencils,
+        // permeability_stencils,
+        // ext_pressure_stencils,
+        // grid_z};
 
-    const Logs::Rocks::CoreSampleLogs core_logs{
-        is_permeable_stencils,
-        is_perforated_stencils,
-        porosity_stencils,
-        permeability_stencils,
-        ext_pressure_stencils,
-        grid_z};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
@@ -141,6 +100,13 @@ TEST_CASE("GasFlow_test")
 
     const CrossFlows cross_flows{make_cross_flow(
         data, core_logs.is_permeable, core_logs.is_perforated)};
+
+
+
+    const ExtrudedCasing extr_completion{
+        VarExtrudedCasingFactory::create(get_completion(data))};
+
+
 
 #pragma region POINT-GAS
     {
@@ -377,9 +343,8 @@ TEST_CASE("GasFlow_test")
 
         const auto mu{gas.viscosity};
         const auto rho{gas.density};
-        const auto r_sandface{well_holes.sandface_radius};
+        const auto r_sandface{grid_rocks_r.dual_front()};
         CHECK(r_sandface == grid_r.dual_nodes(3ll));
-        CHECK(r_sandface == grid_rocks_r.dual_front());
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
@@ -607,7 +572,7 @@ TEST_CASE("GasFlow_test")
                             { // in the cement
                                 // K = rho/mu
                                 auto col{2ll};
-                                CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                                CHECK(grid_r.dual_nodes(col + 1ll) == r_sandface);
                                 const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                 const PointTD::P pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
@@ -618,7 +583,7 @@ TEST_CASE("GasFlow_test")
                                            WithinRel(
                                                P(row, col + 1ll) + mass_rfp(row) /
                                                                        (2.0 * pi * k * h * K) *
-                                                                       std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                                                       std::log(grid_r.mesh_nodes(3ll) / r_sandface),
                                                tol));
                             }
                             { // in layers for incompressible fluid

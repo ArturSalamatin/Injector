@@ -23,13 +23,6 @@
 
 using VR = std::vector<GPN::RealType>;
 
-auto set_is_permeable_stencils(const json &data)
-{
-    const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
-    const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
-    return set_is_permeable_stencils(is_perforated_stencils, to_layers);
-}
-
 auto make_cross_flow(
     const json &data, 
     const GPN::Logs::IsPermeable &is_permeable, 

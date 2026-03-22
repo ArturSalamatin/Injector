@@ -288,6 +288,9 @@ namespace GPN
                                                          core_logs.permeability.log_vals *
                                                          grid2D_rocks->first_coord().volumes())};
 
+
+                //    std::cout << is_permeable.transpose() << std::endl;
+
                     for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                     {
                         assert((is_permeable(row) == 0.0) || (is_permeable(row) == 1.0));
