@@ -227,7 +227,6 @@ namespace GPN
             Laplace(Laplace &&) noexcept = default;
             Laplace(const Laplace &) = default;
 
-        protected:
             Laplace(
                 const auto &face_heat_conductivity_axes1,
                 const auto &face_heat_conductivity_axes2,
@@ -409,7 +408,7 @@ namespace GPN
             using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
                 Grid2D_t, Capacity<Gas_t>, Laplace<Gas_t>, Convection<Gas_t>, BC_t>;
 
-            return //auto solver_ptr{
+            return
             std::make_shared<Solver_t>(
                 Capacity{
                     heat_props.solid_vol_heatcapacity.values(),
@@ -432,10 +431,7 @@ namespace GPN
                 },
                 grid2D,
                 init_T,
-                bc, cur_time)//}
-                ;
-
-        //    return solver_ptr;
+                bc, cur_time);
         }
     };
 } // GPN
