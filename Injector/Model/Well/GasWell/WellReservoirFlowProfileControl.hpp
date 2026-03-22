@@ -5,7 +5,6 @@
 
 #include <Injector/Grids/Defines.h>
 
-#include <Injector/Model/Well/DefaultWellNmerics.hpp>
 #include <Injector/Model/Well/GasWell/SomeWell.hpp>
 
 #include <Injector/Model/Collector/GasCollector.hpp>
@@ -156,8 +155,7 @@ namespace GPN
                 typename Grid2D_t,
                 typename CrossFlow_t>
             struct WellReservoirFlowProfileControl
-                : public Wells::DefaultWellNumerics<0ll>,
-                  public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
+                : public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
             {
                 using This = WellReservoirFlowProfileControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
                 using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
