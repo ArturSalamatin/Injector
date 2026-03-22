@@ -70,15 +70,15 @@ namespace GPN
                 return operator()(init_T);
             }
 
-            /// @brief generates dE/dT, i.e., the product V*m*D(T*volumetric_heat_capacity)/D_T
-            /// for the given fields of T (argument) and P (set in ctor)
-            const GridNodeValues2D D_DT(const auto &T) const
-            {
-                assert(T.rows() == P.rows());
-                assert(T.cols() == P.cols());
-                return pore_volume.array() * (T.array() * gas.volumetric_heat_capacity.D_DT(T, P) +
-                                              gas.volumetric_heat_capacity.(T, P));
-            }
+            // /// @brief generates dE/dT, i.e., the product V*m*D(T*volumetric_heat_capacity)/D_T
+            // /// for the given fields of T (argument) and P (set in ctor)
+            // const GridNodeValues2D D_DT(const auto &T) const
+            // {
+            //     assert(T.rows() == P.rows());
+            //     assert(T.cols() == P.cols());
+            //     return pore_volume.array() * (T.array() * gas.volumetric_heat_capacity.D_DT(T, P) +
+            //                                   gas.volumetric_heat_capacity.(T, P));
+            // }
 
         protected:
             // calculated in ctor,

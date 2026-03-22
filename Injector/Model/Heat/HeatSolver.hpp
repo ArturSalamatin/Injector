@@ -107,8 +107,8 @@ namespace GPN
                 }
                 void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
                 {
-                    [cur_guess_pos_axes1, cur_guess_neg_axes1] = factor.convection_axes1.init_convection();
-                    [cur_guess_pos_axes2, cur_guess_neg_axes2] = factor.convection_axes2.init_convection();
+                    std::tie(cur_guess_pos_axes1, cur_guess_neg_axes1) = factor.convection_axes1.init_convection();
+                    std::tie(cur_guess_pos_axes2, cur_guess_neg_axes2) = factor.convection_axes2.init_convection();
                 }
 
                 const Convection_t factor;
