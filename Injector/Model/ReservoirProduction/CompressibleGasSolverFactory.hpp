@@ -96,8 +96,10 @@ namespace GPN
                 return pore_volume * gas.density.D_DP(T, P);
             }
 
-            const auto& is_permeable() const
-            {return is_permeable_log;}
+            const auto &is_permeable() const
+            {
+                return is_permeable_log;
+            }
 
         protected:
             // calculated in ctor,
@@ -277,64 +279,41 @@ namespace GPN
         // }
 
         template <
-            typename History_t,
-            typename Fluid_t,
-            typename Grid2D_t,
-            typename CrossFlow_t,
+            typename Well_t,
             typename FluidField_t>
         static auto create_solver_ptr(
-            const GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
-                History_t, Fluid_t, Grid2D_t, CrossFlow_t> &well,
+            const Well_t &well,
             const FluidField_t &fluid_field,
             const auto &temperature,
             const cMapGridNodeValues2D &pressure,
             const RealType cur_time)
         {
-            using Well_t = GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
-                History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
-
-            using hydro_bc_type = typename Well_t::hydro_bc_type;
-            using InitState_t = cMapGridNodeValues2D;
-
-            using Solver_t =
-                EqSolver::IterativeSolvers::SimpleIterationSolver<
-                    Grid2D_t, Capacity<Fluid_t>, Laplace<Fluid_t>, hydro_bc_type>;
+            using Solver_t = typename FluidField_t::Solver_t;
 
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
             const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
             const auto mapped_temperature{grid2D_rocks.map(temperature)};
 
-            Capacity capacity(
-                well.rock_field_props.porosity.values(),
-                well.fluid,
-                mapped_temperature,
-                pressure,
-                is_permeable,
-                grid2D_rocks.volumes());
-
-            Laplace laplace(
-                fluid_field.face_permeability.face_vals_axes2,
-                well.fluid,
-                mapped_temperature,
-                pressure,
-                is_permeable,
-                grid2D_rocks.face_area_axes2.transpose());
-
             auto solver_ptr{std::make_shared<Solver_t>(
-                std::move(capacity),
-                std::move(laplace),
+                Capacity{
+                    well.rock_field_props.porosity.values(),
+                    well.fluid,
+                    mapped_temperature,
+                    pressure,
+                    is_permeable,
+                    grid2D_rocks.volumes()},
+                Laplace{
+                    fluid_field.face_permeability.face_vals_axes2,
+                    well.fluid,
+                    mapped_temperature,
+                    pressure,
+                    is_permeable,
+                    grid2D_rocks.face_area_axes2.transpose()},
                 well.grid2D_rocks,
                 pressure,
                 well, cur_time)};
 
             return solver_ptr;
-
-            // return Solver_t{
-            //     fluid_field.face_mobility,
-            //     well.grid2D_rocks,
-            //     capacity,
-            //     ptr_rates_factory, initial_state,
-            //     bc, well.history->start_time};
         }
     };
 } // GPN

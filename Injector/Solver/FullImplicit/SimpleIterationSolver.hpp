@@ -129,7 +129,10 @@ namespace GPN
                           grid->first_coord().mesh_size(),
                           grid->second_coord().mesh_size(),
                           current_moment},
-                      time_factor{std::move(time_factor)}, laplace_factor{std::move(laplace_factor)}, grid{grid}, bc{bc_factory.boundary_condition_factory(Base::guess)}
+                      time_factor{std::move(time_factor)},
+                      laplace_factor{std::move(laplace_factor)},
+                      grid{grid},
+                      bc{bc_factory.boundary_condition_factory(Base::guess)}
                 {
                     assert(A_size == grid->mesh_size());
                 }

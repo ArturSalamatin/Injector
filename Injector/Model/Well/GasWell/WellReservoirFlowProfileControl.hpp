@@ -109,10 +109,10 @@ namespace GPN
             protected:
                 const Logs::ExternalPressure &ext_pressure;
                 const cMapGridNodeValues2D pressure;
+                const cMapGridNodeValues2D temperature;
                 const ptr<const Grid2D_t> grid_ptr;
                 const ptr<const History_t> history;
                 const Fluid_t &fluid;
-                const cMapGridNodeValues2D temperature;
                 const Well_t &well;
             };
 
