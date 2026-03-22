@@ -76,13 +76,6 @@ TEST_CASE("GasFlow_test")
     /*history*/
     const auto start_time{read_start_time(data)};
     const auto history{make_history_ptr(data)};
-    /*temperature container*/
-    const auto geotherma{make_geotherma_uptr(data, grid_z)};
-    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
-    auto initial_temperature{*initial_temperature_ptr};
-    auto &overall_temperature{initial_temperature.cur_state};
-    /*pressure container*/
-
     /*collector*/
     /*hydro*/
     const auto core_logs{make_core_logs(data, grid_z)};
@@ -101,6 +94,15 @@ TEST_CASE("GasFlow_test")
     const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
     const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
     const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
+    /*temperature container*/
+    const auto geotherma{make_geotherma_uptr(data, grid_z)};
+    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+    auto initial_temperature{*initial_temperature_ptr};
+    auto &overall_temperature{initial_temperature.cur_state};
+    /*pressure container*/
+    auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
+    auto initial_pressure{*initial_pressure_ptr};
+    auto &overall_pressure{initial_pressure.cur_state};
 
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};

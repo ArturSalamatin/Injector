@@ -59,3 +59,14 @@ std::shared_ptr<GPN::EqSolver::State::State2D> make_temperature_field_ptr(
     return std::make_shared<EqSolver::State::State2D>(
         GPN::ICFactory(start_time, grid2D, *geotherma));
 }
+
+std::shared_ptr<GPN::EqSolver::State::State2D> make_pressure_field_ptr(
+    const json &data,
+    const GPN::Logs::ExternalPressure &ext_pressure,
+    const std::shared_ptr<const GPN::Grids::StructuredCylinderGrid2DAxisymmetric> grid2D)
+{
+    using namespace GPN;
+    const auto start_time{read_start_time(data)};
+    return std::make_shared<EqSolver::State::State2D>(
+        EqSolver::State::State2D::FillWithFunctor(*grid2D, FunctorIC{ext_pressure}, start_time));
+}
