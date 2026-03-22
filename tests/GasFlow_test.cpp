@@ -242,7 +242,7 @@ TEST_CASE("GasFlow_test")
                 GasRatesFactory_t>>(
                 history, ptr_rates_factory, *geotherma, grid2D),
             ptr_rates_factory};
-        //auto solver_ptr{
+        auto solver_ptr{
             CompressibleGasTempSolverFactory::create_solver_ptr(
                 gas,
                 rates_factory,
@@ -253,19 +253,9 @@ TEST_CASE("GasFlow_test")
                 overall_temperature,
                 overall_pressure,
                 start_time,
-                grid2D
-        )//}
-        ;
-            
+                grid2D)};
 
-            // (
-            // heat_face_props.medium_heat_conductivity,
-            // grid2D,
-            // heat_props.medium_vol_heatcapacity,
-            // ptr_rates_factory, initial_state,
-            // bc, start_time)};
-
-        // const auto &solver{*solver_ptr};
+         const auto &solver{*solver_ptr};
     }
 #pragma endregion
 
