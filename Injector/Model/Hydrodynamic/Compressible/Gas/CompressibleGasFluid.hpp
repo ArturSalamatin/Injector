@@ -12,25 +12,10 @@
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasSolver.hpp>
 #include <Injector/Model/ReservoirProduction/CompressibleGasSolverFactory.hpp>
 
-#include <Injector/Solver/State2D.hpp>
-#include <Injector/Solver/InitialCondition.hpp>
-#include <Injector/Solver/FullImplicit/Solver.hpp>
-
 namespace GPN
 {
     namespace GasHydrodynamic
     {
-    //    using Temperature_t = EqSolver::State::State2D;
-
-        template <typename Well_t>
-        const static auto make_initial_pressure_state(const Well_t &well)
-        {
-            return EqSolver::Problem::ICFactory(
-                well.history->start_time,
-                well.grid2D_rocks,
-                well.rock_field_props.base_hydrodynamics.ext_pressure);
-        }
-
         template <
             typename Grid2D_t, typename Fluid_t,
             typename Well_t, typename History_t>
