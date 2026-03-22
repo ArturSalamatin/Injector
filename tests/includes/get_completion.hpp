@@ -130,3 +130,8 @@ const auto get_completion(const json &data)
 
             return get_completion(data, temp_grid_z);
 }
+
+const auto get_extr_completion(const json &data)
+{
+        return GPN::Completion::VarExtrudedCasingFactory::create(get_completion(data));
+}

@@ -61,11 +61,7 @@ TEST_CASE("GasFlow_test")
 
     /*collector*/
     // hydrodynamic logs
-    // const auto is_permeable_stencils{set_is_permeable_stencils(data)};
-    // const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    // const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-    // const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     // heat logs
     const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
     const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
@@ -74,6 +70,7 @@ TEST_CASE("GasFlow_test")
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
+    const auto &cell_thickness{grid2D->first_coord().volumes()};
 
     const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
@@ -84,27 +81,15 @@ TEST_CASE("GasFlow_test")
 
     /*collector*/
     const auto core_logs{make_core_logs(data, grid_z)};
-
-        // is_permeable_stencils,
-        // is_perforated_stencils,
-        // porosity_stencils,
-        // permeability_stencils,
-        // ext_pressure_stencils,
-        // grid_z};
-
     const auto &is_permeable{core_logs.is_permeable};
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
-    const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    const CrossFlows cross_flows{make_cross_flow(
-        data, core_logs.is_permeable, core_logs.is_perforated)};
-
-
-
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(get_completion(data))};
+    /*cross flows*/
+    const auto cross_flows{make_cross_flow(data, core_logs)};
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
 
 
 

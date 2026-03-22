@@ -55,3 +55,10 @@ auto make_cross_flow(
     else
         throw std::runtime_error("Incorrect history control type.");
 }
+
+auto make_cross_flow(
+    const json &data, 
+    const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>> &core_logs)
+{
+    return make_cross_flow(data, core_logs.is_permeable, core_logs.is_perforated);
+}
