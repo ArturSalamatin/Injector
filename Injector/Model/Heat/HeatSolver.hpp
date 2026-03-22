@@ -81,8 +81,8 @@ namespace GPN
 
                 void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
                 {
-                    const_cast<Field_t &>(cur_guess_axes1) = factor.init_diffusion();
-                    const_cast<Field_t &>(cur_guess_axes2) = factor.init_diffusion();
+                    const_cast<Field_t &>(cur_guess_axes1) = factor.laplace_axes1->init_diffusion();
+                    const_cast<Field_t &>(cur_guess_axes2) = factor.laplace_axes2->init_diffusion();
                 }
 
                 void set_cur_guess([[maybe_unused]] const Field_t & /*guess_T*/)

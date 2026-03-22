@@ -142,7 +142,7 @@ namespace GPN
                 const auto &face_area)
                 : FaceValueAxes_t{},
                   face_heat_conductivity{Base::multiplier(face_heat_conductivity, face_area)},
-                  gas{gas},
+            //      gas{gas},
                   face_P{Base::face_value(pressure)},
                   face_init_T{Base::face_value(init_T)}
             {
@@ -188,7 +188,7 @@ namespace GPN
             const FieldTD::P /*FaceValuesContainer*/ face_P;
             // temperature field at the beginning of integration step
             const FieldTD::T /*FaceValuesContainer*/ face_init_T;
-            const Gas_t &gas;
+        //    const Gas_t &gas;
 
         private:
             const FaceValuesContainer &init_diffusion_impl(const auto &face_T) const
@@ -205,8 +205,8 @@ namespace GPN
             using LaplaceAxes1 = SomeLaplace<Gas_t, FaceValueAxes1>;
             using LaplaceAxes2 = SomeLaplace<Gas_t, FaceValueAxes2>;
 
-            const LaplaceAxes1 laplace_axes1;
-            const LaplaceAxes2 laplace_axes2;
+            std::unique_ptr<LaplaceAxes1> laplace_axes1;
+            std::unique_ptr<LaplaceAxes2> laplace_axes2;
 
             template<
                 typename FaceHeatConducivity_t /*FaceProperties::HeatConductivity */,
@@ -241,11 +241,14 @@ namespace GPN
                 const Gas_t &gas,
                 const GridNodeValues2D &init_T,
                 const GridNodeValues2D &pressure)
-                : laplace_axes1{
+                : laplace_axes1{std::make_unique<LaplaceAxes1>(
                       face_heat_conductivity_axes1,
                       gas, init_T, pressure,
-                      face_area_axes2},
-                  laplace_axes2{face_heat_conductivity_axes2, gas, init_T, pressure, face_area_axes1}
+                      face_area_axes2)},
+                  laplace_axes2{std::make_unique<LaplaceAxes2>(
+                    face_heat_conductivity_axes2, 
+                    gas, init_T, pressure, 
+                    face_area_axes1)}
             {
             }
         };
