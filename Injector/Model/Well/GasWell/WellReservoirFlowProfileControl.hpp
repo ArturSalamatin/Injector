@@ -65,7 +65,7 @@ namespace GPN
                         // take into account BC in the rhs,
                         // and its derivative on the main diagonal of Jacobi matrix
                         return BC_descriptor::BC_II_Newton(
-                            rfp, // mass flux
+                            rfp,   // mass flux
                             -rfp / // volumetric_flux * drho/dp
                                 fluid.density(
                                     PointTD::T{temperature(z_id, 0ll)},
@@ -137,14 +137,12 @@ namespace GPN
                     return 0ll;
                 }
 
-                void set_triplet([[maybe_unused]] auto& /*TripletContainer& tripletList*/)
+                void set_triplet([[maybe_unused]] auto & /*TripletContainer& tripletList*/)
                 {
-
                 }
-                
+
                 void set_rhs([[maybe_unused]] auto /*Map to rhs tail*/)
                 {
-
                 }
             };
 #pragma endregion
@@ -175,7 +173,6 @@ namespace GPN
                         Grid2D_t, Capacity_t, Laplace_t, BC_t>;
 
                 WellReservoirFlowProfileControl(
-                    const Logs::RFP_weights &volume_rfp_w,
                     const GasProperties::Rocks::RocksProps<Grid2D_t> &
                         rock_field_props,
                     const CrossFlow_t &well_base,
@@ -183,10 +180,14 @@ namespace GPN
                     const Fluid_t &fluid,
                     const cptr<Grid2D_t> grid2D_rocks,
                     const GridNodeValues2D &overall_temperature)
-                    : Base{rock_field_props, well_base, history, grid2D_rocks, overall_temperature, fluid},
-                      resistivity{set_resistivity(volume_rfp_w.log_vals, rock_field_props, grid2D_rocks)},
-                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
-                      volume_rfp_w{volume_rfp_w.log_vals}
+                    : WellReservoirFlowProfileControl(
+                          well_base.volume_rfp_w.value(),
+                          rock_field_props,
+                          well_base,
+                          history,
+                          fluid,
+                          grid2D_rocks,
+                          overall_temperature)
                 {
                 }
 
@@ -242,6 +243,23 @@ namespace GPN
 
                 const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     hydrostatic_factory;
+
+            private:
+                WellReservoirFlowProfileControl(
+                    const Logs::RFP_weights &volume_rfp_w,
+                    const GasProperties::Rocks::RocksProps<Grid2D_t> &
+                        rock_field_props,
+                    const CrossFlow_t &well_base,
+                    const cptr<History_t> history,
+                    const Fluid_t &fluid,
+                    const cptr<Grid2D_t> grid2D_rocks,
+                    const GridNodeValues2D &overall_temperature)
+                    : Base{rock_field_props, well_base, history, grid2D_rocks, overall_temperature, fluid},
+                      resistivity{set_resistivity(volume_rfp_w.log_vals, rock_field_props, grid2D_rocks)},
+                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
+                      volume_rfp_w{volume_rfp_w.log_vals}
+                {
+                }
 
             private:
                 template <typename HistoryRecord_t>

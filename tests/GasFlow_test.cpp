@@ -29,6 +29,7 @@
 #include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_gas.hpp"
 #include "includes/get_completion.hpp"
@@ -66,12 +67,12 @@ TEST_CASE("GasFlow_test")
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto from_coords{std::vector<RealType>{}};
-    const auto to_layers{std::vector<std::ptrdiff_t>{}};
-    const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
+    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
-
+    // heat logs
+    const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
+    const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
+    const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
     /*grid*/
     const auto
         z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
@@ -139,13 +140,8 @@ TEST_CASE("GasFlow_test")
         ext_pressure_stencils};
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
 
-    const RFP_weights RFP_w{
-        RFPFactory::create_from_container<Logs::RFP_weights>(
-            StepProperty{RFP_weights_stencils},
-            core_logs.is_permeable)};
-
-    const CrossFlows cross_flows{
-        from_coords, to_layers, core_logs.is_perforated};
+    const CrossFlows cross_flows{make_cross_flow(
+        data, core_logs.is_permeable, core_logs.is_perforated)};
 
 #pragma region POINT-GAS
     {
@@ -178,10 +174,6 @@ TEST_CASE("GasFlow_test")
             make_unique<Logs::Geotherma>(
                 make_geotherma(data, grid_z))};
 
-        // reservoir flow profile is not set in advance
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
-
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
 
@@ -193,7 +185,6 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
-                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -203,7 +194,6 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
-                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -882,7 +872,6 @@ TEST_CASE("GasFlow_test")
 
         using Well_t =
             decltype(WellReservoirFlowProfileControl{
-                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,
@@ -892,7 +881,6 @@ TEST_CASE("GasFlow_test")
 
         const ptr<Well_t> well{
             std::make_shared<Well_t>(
-                RFP_w,
                 rock_field_props,
                 cross_flows,
                 history,

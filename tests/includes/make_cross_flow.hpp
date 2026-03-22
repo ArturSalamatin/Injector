@@ -47,12 +47,12 @@ auto make_cross_flow(
     {
         const auto RFP_weights_stencils{
             transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-        const RFP_weights RFP_w{
+        const RFP_weights volume_rfp_weights{
             RFPFactory::create_from_container<Logs::RFP_weights>(
                 StepProperty{RFP_weights_stencils},
                 is_permeable)};
         return CrossFlows{
-            from_coords, to_layers, RFP_w, is_perforated};
+            from_coords, to_layers, volume_rfp_weights, is_perforated};
     }
     else if ((control_type == "bottomhole_pressure") || (control_type == "bottomhole_rate"))
     {
