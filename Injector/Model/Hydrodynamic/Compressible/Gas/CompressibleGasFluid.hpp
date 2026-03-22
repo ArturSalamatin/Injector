@@ -13,6 +13,7 @@
 #include <Injector/Model/ReservoirProduction/CompressibleGasSolverFactory.hpp>
 
 #include <Injector/Solver/State2D.hpp>
+#include <Injector/Solver/InitialCondition.hpp>
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 
 namespace GPN
