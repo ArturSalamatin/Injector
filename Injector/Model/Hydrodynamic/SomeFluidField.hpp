@@ -62,6 +62,7 @@ namespace GPN
             const Logs::Porosity &porosity;
             const Logs::ExternalPressure &ext_pressure;
             const cptr<History_t> history;
+            
 
         protected:
             std::shared_ptr<Properties::Pressure<Grid2D_t>> P, P_prev;

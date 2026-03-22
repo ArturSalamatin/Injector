@@ -6,6 +6,7 @@
 #include <Injector/Grids/Defines.h>
 
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Properties/FaceProperties.hpp>
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
@@ -47,7 +48,7 @@ namespace GPN
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
                       well, history, grid2D_rocks->grid2D},
-                  face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability}, 
+                  face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
                   grid2D_rocks{grid2D_rocks},
@@ -56,7 +57,7 @@ namespace GPN
             }
 
             /// @brief Unfortunately, temperature is updated at the beginning of every
-            /// temporal integration step. So, every property of colelctor must be
+            /// temporal integration step. So, every property of collector must be
             /// recalculated, and the solver is expected to be reinitialized.
             /// @param temperature temperature at the beginning of the temporal integration step
             void set_temperature_field(const RealType cur_time, const auto &temperature)
@@ -102,7 +103,6 @@ namespace GPN
             }
 
             const FaceProperties::Permeability<Grid2D_t> face_permeability;
-
         private:
             std::unique_ptr<
                 GasHydrodynamic::CompressibleGasSolver<Solver_t>>

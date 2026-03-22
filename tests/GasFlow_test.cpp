@@ -551,7 +551,6 @@ TEST_CASE("GasFlow_test")
 
                     CHECK(heat_flux2.rows() == grid_z.mesh_size());
                     CHECK(heat_flux2.cols() == grid_r.dual_size());
-                    const auto &permeability2{pressure_field.face_permeability.face_vals_axes2};
                     const auto mass_wfp{well->WFP()};
                     CHECK(mass_wfp.rows() == grid_z.mesh_size());
                     CHECK_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
@@ -1244,7 +1243,6 @@ TEST_CASE("GasFlow_test")
 
                     CHECK(heat_flux2.rows() == grid_z.mesh_size());
                     CHECK(heat_flux2.cols() == grid_r.dual_size());
-                    const auto &permeability2{pressure_field.face_permeability.face_vals_axes2};
                     const auto mass_wfp{well->WFP()};
                     CHECK(mass_wfp.rows() == grid_z.mesh_size());
                     CHECK_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
