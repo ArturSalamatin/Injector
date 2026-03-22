@@ -183,15 +183,18 @@ namespace GPN
 
             const auto get_heat_flow_in_axes1() const
             {
-                return heat_flow_field->axes1_as_face_normal_pos + heat_flow_field->axes1_as_face_normal_neg;
+                assert(heat_flow_field != nullptr);
+                return heat_flow_field->axes1_as_face_normal;
             }
             const auto get_heat_flow_in_axes2() const
             {
-                return heat_flow_field->axes2_as_face_normal_pos + heat_flow_field->axes2_as_face_normal_neg;
+                assert(heat_flow_field != nullptr);
+                return heat_flow_field->axes2_as_face_normal;
             }
 
             const auto &get_heat_flow_in_axes1_pos() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes1_as_face_normal_pos};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -200,6 +203,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes2_pos() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes2_as_face_normal_pos};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -208,6 +212,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes1_neg() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes1_as_face_normal_neg};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -216,6 +221,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes2_neg() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes2_as_face_normal_neg};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -235,11 +241,10 @@ namespace GPN
             Solution rates;
 
             cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
+            cptr<FaceProperties::HeatFlowField> heat_flow_field;
 
         protected:
             const ptrdiff_t first_size, second_size;
-
-            cptr<FaceProperties::HeatFlowField> heat_flow_field;
 
             const auto get_history_record() const
             {
