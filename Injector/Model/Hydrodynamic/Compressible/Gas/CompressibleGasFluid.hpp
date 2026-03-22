@@ -39,11 +39,6 @@ namespace GPN
         {
             using OriginalGrid = typename Grid2D_t::OriginalGrid;
             using Base = Hydrodynamic::SomeFluidField<OriginalGrid, Fluid_t, Well_t, History_t>;
-            using Base::ext_pressure;
-            using Base::grid2D;
-            using Base::P;
-            using Base::P_prev;
-            using Base::well;
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
@@ -83,17 +78,10 @@ namespace GPN
             {
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
                     CompressibleGasSolverFactory::create_solver_ptr(
-                        well, *this,
+                        Base::well, *this,
                         temperature,
                         get_rock_pressure(),
                         cur_time));
-                    
-                // solver =
-                //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
-                //         start_time, history,
-                //         rock_field_props,
-                //         mobility,
-                //         grid2D_rocks));
             }
 
             template <
@@ -106,13 +94,13 @@ namespace GPN
             {
                 solver->advance(time_step);
                 // copy by value, rather then by reference
-                P_prev->values() = P->values();
+                Base::P_prev->values() = Base::P->values();
                 
                 // set pressure in reservoir as a solution of respective problem
-                P->values().rightCols(second_size - Grid2D_t::l_margin) = 
+                Base::P->values().rightCols(second_size - Grid2D_t::l_margin) = 
                     get_solver()->get_state().cur_state;
                 // get pressure at the sandface
-                P->values().leftCols(Grid2D_t::l_margin).colwise() =
+                Base::P->values().leftCols(Grid2D_t::l_margin).colwise() =
                     sandface_pressure(history_record, get_rock_pressure());
 
                 Base::set_time(time_step, history_record);
