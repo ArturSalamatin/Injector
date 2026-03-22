@@ -255,7 +255,7 @@ namespace GPN
                     const cptr<Grid2D_t> grid2D_rocks,
                     const GridNodeValues2D &overall_temperature)
                     : Base{rock_field_props, well_base, history, grid2D_rocks, overall_temperature, fluid},
-                      resistivity{set_resistivity(volume_rfp_w.log_vals, rock_field_props, grid2D_rocks)},
+                      resistivity{set_resistivity(volume_rfp_w, rock_field_props.base_hydrodynamics, grid2D_rocks)},
                       hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
                       volume_rfp_w{volume_rfp_w.log_vals}
                 {
@@ -271,23 +271,28 @@ namespace GPN
                 }
 
             private:
+            
                 static auto set_resistivity(
-                    const auto &rfp_w,
-                    const GasProperties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
+                    const Logs::RFP_weights &rfp_w,
+                    const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     cptr<Grid2D_t> grid2D_rocks)
                 {
-                    assert(rfp_w.rows() == grid2D_rocks->first_coord().mesh_size());
+                    assert(grid2D_rocks->first_coord().mesh_size() == rfp_w.log_vals.rows());
+                    assert(grid2D_rocks->first_coord().mesh_size() == core_logs.is_permeable.log_vals.rows());
+                    assert(grid2D_rocks->first_coord().mesh_size() == core_logs.permeability.log_vals.rows());
+
                     const auto r3{grid2D_rocks->second_coord().mesh_nodes(0ll)};
                     const auto r2_face{grid2D_rocks->second_coord().dual_nodes(0ll)};
                     const auto two_pi{2.0 * std::numbers::pi_v<RealType>};
-                    const auto is_permeable{rock_field_props.base_hydrodynamics.is_permeable.log_vals};
+                    const auto is_permeable{core_logs.is_permeable.log_vals};
 
-                    Eigen::ArrayX<RealType> out{rfp_w / (two_pi / std::log(r3 / r2_face) *
-                                                         rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
+                    Eigen::ArrayX<RealType> out{rfp_w.log_vals / (two_pi / std::log(r3 / r2_face) *
+                                                         core_logs.permeability.log_vals *
                                                          grid2D_rocks->first_coord().volumes())};
 
                     for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                     {
+                        assert((is_permeable(row) == 0.0) || (is_permeable(row) == 1.0));
                         if (is_permeable(row) == 0.0)
                             out(row) = 0.0;
                     }

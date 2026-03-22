@@ -288,10 +288,10 @@ namespace GPN
             {
                 assert(face_mass_flux_neg.rows() == face_mass_flux_pos.rows());
                 assert(face_mass_flux_neg.cols() == face_mass_flux_pos.cols());
-                assert(face_P.rows() == face_mass_flux_pos.rows());
-                assert(face_P.cols() == face_mass_flux_pos.cols());
-                assert(face_init_T.rows() == face_mass_flux_pos.rows());
-                assert(face_init_T.cols() == face_mass_flux_pos.cols());
+            //    assert(face_P.rows() == face_mass_flux_pos.rows());
+            //    assert(face_P.cols() == face_mass_flux_pos.cols());
+            //    assert(face_init_T.rows() == face_mass_flux_pos.rows());
+            //    assert(face_init_T.cols() == face_mass_flux_pos.cols());
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays

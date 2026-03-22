@@ -242,20 +242,43 @@ TEST_CASE("GasFlow_test")
                 GasRatesFactory_t>>(
                 history, ptr_rates_factory, *geotherma, grid2D),
             ptr_rates_factory};
-        auto solver_ptr{
-            CompressibleGasTempSolverFactory::create_solver_ptr(
-                gas,
-                rates_factory,
-                heat_face_props.medium_heat_conductivity,
-                rock_field_props,
-                heat_props,
-                bc,
-                overall_temperature,
-                overall_pressure,
-                start_time,
-                grid2D)};
 
-         const auto &solver{*solver_ptr};
+        const auto &time_intervals{history->time_steps};
+        const auto numerical_step{read_minor_step(data)};
+        RealType cur_time{start_time};
+        for (auto t_step{0ll}; t_step < history->time_steps.size(); ++t_step)
+        {
+            history->advance();
+
+            const auto internal_step_count{
+                static_cast<size_t>(
+                    std::abs(std::ceil(time_intervals[t_step] / numerical_step)))};
+            const RealType step{time_intervals[t_step] / internal_step_count};
+            const auto record{history->get_current_record()};
+
+            for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
+            {
+                const auto t{cur_time + step};
+                pressure_field.set_temperature_field(cur_time, overall_temperature);
+                rates_factory.set_flow_field(cur_time, step,
+                                             overall_temperature,
+                                             overall_pressure);
+                auto solver_ptr{
+                    CompressibleGasTempSolverFactory::create_solver_ptr(
+                        gas,
+                        rates_factory,
+                        heat_face_props.medium_heat_conductivity,
+                        rock_field_props,
+                        heat_props,
+                        bc,
+                        overall_temperature,
+                        overall_pressure,
+                        start_time,
+                        grid2D)};
+
+                const auto &solver{*solver_ptr};
+            }
+        }
     }
 #pragma endregion
 
