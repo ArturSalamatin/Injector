@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Model/Heat/HeatSolver.hpp>
