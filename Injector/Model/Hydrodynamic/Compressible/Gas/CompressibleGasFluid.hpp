@@ -18,13 +18,17 @@ namespace GPN
     namespace GasHydrodynamic
     {
         template <
+            template <typename, typename> typename CollectorDataFactory_t,
             typename Grid2D_Rocks_t, typename Fluid_t,
             typename Well_t, typename History_t>
         struct CompressibleGasField
-            : public Hydrodynamic::SomeFluidField<Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
+            : public Hydrodynamic::SomeFluidField<
+                  CollectorDataFactory_t, 
+                  Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
-            using Base = Hydrodynamic::SomeFluidField<Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
+            using Base = Hydrodynamic::SomeFluidField<
+                  CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
@@ -36,7 +40,6 @@ namespace GPN
 
             CompressibleGasField(
                 const RealType start_time,
-                const Fluid_t &fluid,
                 const auto /*CollectorDataFactory<Fluid_t, Grid2D_Rocks_t>*/ &
                     collector_data_factory,
                 const Well_t &well,
@@ -45,21 +48,14 @@ namespace GPN
                 const GridNodeValues2D &overall_temperature,
                 GridNodeValues2D &overall_pressure)
                 : Base{
-                      start_time, fluid,
-                      collector_data_factory.permeability_log(),
-                      collector_data_factory.porosity_log(),
-                      collector_data_factory.ext_pressure_log(),
-                      well, history, grid2D_rocks,
+                      start_time,
+                      collector_data_factory,
+                      well,
+                      history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                //  face_permeability{collector_data_factory.permeability_field_face_axes2()},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
-                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
-                  grid2D_rocks{grid2D_rocks},
-                  current_rock_pressure{grid2D_rocks->map(Base::P)},
-                  collector_data_factory{collector_data_factory}
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, grid2D_rocks{grid2D_rocks}, current_rock_pressure{grid2D_rocks->map(Base::P)}
             {
             }
-            const CollectorDataFactory<Fluid_t, Grid2D_Rocks_t> collector_data_factory;
 
             /// @brief Unfortunately, temperature is updated at the beginning of every
             /// temporal integration step. So, every property of collector must be
@@ -86,9 +82,9 @@ namespace GPN
                 solver->advance(time_step);
                 // copy by value, rather then by reference
                 Base::P_prev = Base::P;
-                
+
                 // set pressure in reservoir as a solution of respective problem
-                Base::P.rightCols(second_size - Grid2D_Rocks_t::l_margin) = 
+                Base::P.rightCols(second_size - Grid2D_Rocks_t::l_margin) =
                     get_solver()->get_state().cur_state;
                 // get pressure at the sandface
                 Base::P.leftCols(Grid2D_Rocks_t::l_margin).colwise() =
@@ -107,10 +103,6 @@ namespace GPN
                 return solver.get();
             }
 
-            const auto &face_permeability_axes2() const
-            {
-                return collector_data_factory.permeability_field_face_axes2();
-            }
         private:
             std::unique_ptr<
                 GasHydrodynamic::CompressibleGasSolver<Solver_t>>

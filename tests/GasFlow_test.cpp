@@ -129,7 +129,7 @@ TEST_CASE("GasFlow_test")
         auto ptr_pressure_field{
             make_pressure_field_manager<GasHydrodynamic::
                                             CompressibleGasField>(
-                start_time, gas, collector_data_factory,
+                start_time, collector_data_factory,
                 well, history, grid2D_rocks,
                 overall_temperature, overall_pressure)};
         using CompressibleGasField_t = std::decay_t<decltype(*ptr_pressure_field)>;

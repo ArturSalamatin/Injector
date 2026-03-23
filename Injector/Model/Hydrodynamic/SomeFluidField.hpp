@@ -12,6 +12,7 @@ namespace GPN
     namespace Hydrodynamic
     {
         template <
+            template<typename, typename> typename CollectorDataFactory_t,
             typename Grid2D_Rocks_t, typename Fluid_t, 
             typename Well_t, typename History_t>
         struct SomeFluidField
@@ -21,19 +22,17 @@ namespace GPN
 
             SomeFluidField(
                 const RealType start_time,
-                const Fluid_t &fluid,
-                const Logs::Permeability &permeability,
-                const Logs::Porosity &porosity,
-                const Logs::ExternalPressure &ext_pressure,
+                const CollectorDataFactory_t<Fluid_t, Grid2D_Rocks_t> &
+                    collector_data_factory,
                 const Well_t &well,
                 const cptr<History_t> history,
                 const cptr<Grid2D_Rocks_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
                 GridNodeValues2D &overall_pressure)
-                : fluid{fluid},
-                  permeability{permeability},
-                  porosity{porosity},
-                  ext_pressure{ext_pressure},
+                : fluid{collector_data_factory.fluid()},
+                  permeability{collector_data_factory.permeability_log()},
+                  porosity{collector_data_factory.porosity_log()},
+                  ext_pressure{collector_data_factory.ext_pressure_log()},
                   // init ref
                   P{overall_pressure},
                   // copy value
@@ -45,7 +44,8 @@ namespace GPN
                   grid2D_rocks{grid2D_rocks},
                   grid2D{grid2D_rocks->grid2D},
                   history{history},
-                  current_time{start_time}
+                  current_time{start_time},
+                  collector_data_factory{collector_data_factory}
             {
             }
 
@@ -63,8 +63,14 @@ namespace GPN
                 assert(P.rows() == P_prev.rows());
                 return P - P_prev;
             }
+            
+            const auto &face_permeability_axes2() const
+            {
+                return collector_data_factory.permeability_field_face_axes2();
+            }
 
         public:
+            const CollectorDataFactory_t<Fluid_t, Grid2D_Rocks_t> &collector_data_factory;
             const Fluid_t &fluid;
             const Well_t &well;
             const cptr<Grid2D_Rocks_t> grid2D_rocks;

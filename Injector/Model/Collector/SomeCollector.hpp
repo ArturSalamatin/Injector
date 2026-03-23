@@ -439,9 +439,10 @@ namespace GPN
     struct CollectorDataFactory
     {
         using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
+        using fluid_type = Gas_t;
 
         CollectorDataFactory(
-            const Gas_t &gas,
+            const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const cptr<Grid2D_Rocks_t> grid2D_rocks,
             const GPN::GridNodeValues2D &overall_temperature,
@@ -485,17 +486,22 @@ namespace GPN
             return core_logs.permeability;
         }
 
+        const auto &fluid() const
+        {
+            return gas;
+        }
+
     protected:
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
         const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
         const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
         const GPN::GridNodeValues2D &overall_temperature;
         const GPN::GridNodeValues2D &overall_pressure;
-        const Gas_t &gas;
+        const fluid_type &gas;
 
         
         CollectorDataFactory(
-            const Gas_t &gas,
+            const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
             const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props,
