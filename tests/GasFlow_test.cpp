@@ -117,7 +117,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region POINT-GAS
     {
-        // make fluid
+        /*fluid*/
         const PhasePointProperties::PointGas gas{make_point_gas(data)};
 
         const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
@@ -125,33 +125,32 @@ TEST_CASE("GasFlow_test")
                 core_logs,
                 gas,
                 grid2D_rocks};
-
+        /*well*/
         const auto well{
             make_well<GasWells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
                 core_logs, cross_flows,
                 history, gas, grid2D_rocks,
                 overall_temperature, overall_pressure)};
-
+        /*pressure field*/
         auto ptr_pressure_field{
             make_pressure_field_manager<GasHydrodynamic::
                                             CompressibleGasField>(
                 start_time, gas, rock_field_props,
                 well, history, grid2D_rocks,
                 overall_temperature, overall_pressure)};
-        using CompressibleGasField_t = decltype(*ptr_pressure_field);
+        using CompressibleGasField_t = std::decay_t<decltype(*ptr_pressure_field)>;
         auto &pressure_field{*ptr_pressure_field};
         auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
-
-        // rates field factory
-        using GasRatesFactory_t =
-            decltype(GasFaceProperties::CompressibleGasRatesFactory{
+        /*rates field factory*/
+        auto ptr_rates_factory{
+            make_rates_field_manager<GasFaceProperties::
+                                         CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas});
-        auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, gas)};
-        GasRatesFactory_t &rates_factory{*ptr_rates_factory};
+                grid2D_rocks, well, history, gas,
+                overall_temperature, overall_pressure)};
+        using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
+        auto &rates_factory{*ptr_rates_factory};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -254,7 +253,6 @@ TEST_CASE("GasFlow_test")
                 GPN::ICFactory(start_time, grid2D, *geotherma))};
         const auto initial_state{*initial_temperature_ptr};
 
-        
         const auto well{
             make_well<GasWells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
@@ -272,14 +270,14 @@ TEST_CASE("GasFlow_test")
         auto &pressure_field{*ptr_pressure_field};
 
         // rates field factory
-        using GasRatesFactory_t =
-            decltype(GasFaceProperties::CompressibleGasRatesFactory{
+        auto ptr_rates_factory{
+            make_rates_field_manager<GasFaceProperties::
+                                         CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas});
-        auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, gas)};
-        GasRatesFactory_t &rates_factory{*ptr_rates_factory};
+                grid2D_rocks, well, history, gas,
+                overall_temperature, overall_pressure)};
+        using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
+        auto &rates_factory{*ptr_rates_factory};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
