@@ -5,8 +5,10 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Model/Phases/PhaseProperties.hpp>
+#include <Injector/Model/Completion.hpp>
 
 #include <Injector/Properties/LogsFactory.hpp>
+#include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Properties/FaceProperties.hpp>
 
 namespace GPN
@@ -139,6 +141,97 @@ namespace GPN
                 }
                 const HeatConductivity medium_heat_conductivity;
                 const MediumHeatVolumetricCapacity medium_vol_heatcapacity;
+            };
+
+            /// @brief Collector logs required for heat balance simulations
+            /// @tparam Grid1D_t grid type in the verticle z-direction
+            template <typename Grid2D_t, typename Fluid_t>
+            struct HeatMediumFieldFactory
+            {
+                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+
+                const Logs::HeatConductivity &medium_heat_conductivity_log() const
+                {
+                    return its_medium_heat_conductivity_log;
+                }
+                const Properties::Porosity<Grid2D_t> &porosity_field() const
+                {
+                    return its_porosity_field;
+                }
+                const Properties::SolidHeatVolumetricCapacity<Grid2D_t> &solid_vol_heatcapacity_field() const
+                {
+                    return its_solid_vol_heatcapacity_field;
+                }
+                const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity_field() const
+                {
+                    return Properties::MediumHeatVolumetricCapacity<Grid2D_t>{
+                        GridNodeValues2D{
+                            porosity_field().values() * solid_vol_heatcapacity_field().values() +
+                            (1.0 - porosity_field().values()) * gas.volumetric_heat_capacity(overall_temperature, overall_pressure)},
+                        grid2D};
+                }
+
+                const GridNodeValues2D &volumes() const
+                {
+                    return grid2D->volumes();
+                }
+
+                HeatMediumFieldFactory(
+                    const CoreSampleLogs<Grid1D_t> &core_logs,
+                    const HeatSolidLogs<Grid1D_t> &core_heat_logs,
+                    const Completion::ExtrudedCasing &extr_completion,
+                    const cptr<Grid2D_t> grid2D,
+                    const GPN::GridNodeValues2D &overall_temperature,
+                    const GPN::GridNodeValues2D &overall_pressure,
+                    const Fluid_t &gas)
+                    : core_logs{core_logs},
+                      core_heat_logs{core_heat_logs},
+                      gas{gas},
+                      grid2D{grid2D},
+                      overall_temperature{overall_temperature},
+                      overall_pressure{overall_pressure},
+                      extr_completion{extr_completion},
+                      its_medium_heat_conductivity_log{
+                          Logs::HeatConductivity{
+                              StepPropertyGrid{
+                                  StepPropertyContainer{
+                                      core_logs.porosity * gas.heat_conductivity +
+                                      (1.0 - core_logs.porosity) * core_heat_logs.solid_heat_conductivity},
+                                  core_logs.grid}}},
+                      its_porosity_field{Properties::FieldFactory::create(core_logs.porosity, grid2D)},
+                      its_solid_vol_heatcapacity_field{Properties::FieldFactory::create(core_heat_logs.solid_vol_heatcapacity, grid2D)}
+                {
+                    assert(this->its_medium_heat_conductivity_log.size() == core_logs.grid.dual_nodes.size() - 1ll);
+                    assert(this->medium_vol_heatcapacity.size() == core_logs.grid.dual_nodes.size() - 1ll);
+
+                    its_porosity_field.col(0ll) = 1.0;
+                    its_porosity_field.col(1ll) = 0.0;
+                    its_porosity_field.col(2ll) = 0.0;
+
+                    its_solid_vol_heatcapacity_field.col(0ll) = 0.0;
+                    its_solid_vol_heatcapacity_field.col(1ll) =
+                        extr_completion.casing_volumetric_heat_capacity() *
+                        extr_completion.casing_area() /
+                        grid2D->face_area_axes1(1ll);
+                    its_solid_vol_heatcapacity_field.col(2ll) =
+                        extr_completion.cement_volumetric_heat_capacity();
+                }
+
+            protected:
+                const GPN::GridNodeValues2D &overall_temperature;
+                const GPN::GridNodeValues2D &overall_pressure;
+                const Logs::HeatConductivity its_medium_heat_conductivity_log;
+                const Logs::MediumHeatVolumetricCapacity medium_vol_heatcapacity;
+
+                Properties::Porosity<Grid2D_t> its_porosity_field;
+
+                Properties::SolidHeatVolumetricCapacity<Grid2D_t> its_solid_vol_heatcapacity_field;
+
+                const CoreSampleLogs<Grid1D_t> &core_logs;
+                const HeatSolidLogs<Grid1D_t> &core_heat_logs;
+                const Completion::ExtrudedCasing &extr_completion;
+                const Fluid_t &gas;
+                const cptr<Grid2D_t> grid2D;
             };
 
             /// @brief Collector logs required for heat balance simulations
@@ -462,17 +555,17 @@ namespace GPN
         {
             return core_heat_logs.solid_density;
         }
-        
+
         const auto &solid_specific_heatcapacity_log() const
         {
             return core_heat_logs.solid_specific_heatcapacity;
         }
-        
+
         const auto &solid_heat_conductivity_log() const
         {
             return core_heat_logs.solid_heat_conductivity;
         }
-        
+
         const auto &solid_vol_heatcapacity_log() const
         {
             return core_heat_logs.solid_vol_heatcapacity;
