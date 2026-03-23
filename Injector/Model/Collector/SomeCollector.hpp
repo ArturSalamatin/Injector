@@ -102,11 +102,11 @@ namespace GPN
                     assert(this->solid_vol_heatcapacity.size() == grid.dual_nodes.size() - 1ll);
                 }
 
-                const SolidDensity solid_density;
-                const SolidSpecificHeatCapacity solid_specific_heatcapacity;
-                const HeatConductivity solid_heat_conductivity;
-                const SolidVolumetricHeatCapacity solid_vol_heatcapacity;
-                const Porosity &porosity;
+                const Logs::SolidDensity solid_density;
+                const Logs::SolidSpecificHeatCapacity solid_specific_heatcapacity;
+                const Logs::HeatConductivity solid_heat_conductivity;
+                const Logs::SolidVolumetricHeatCapacity solid_vol_heatcapacity;
+                const Logs::Porosity &porosity;
                 // respective grid in z-direction
                 const Grid1D_t &grid;
             };
@@ -444,18 +444,40 @@ namespace GPN
         CollectorDataFactory(
             const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const cptr<Grid2D_Rocks_t> grid2D_rocks,
             const GPN::GridNodeValues2D &overall_temperature,
             const GPN::GridNodeValues2D &overall_pressure)
             : CollectorDataFactory{
                   gas,
                   core_logs,
+                  core_heat_logs,
                   grid2D_rocks,
                   Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
                   FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
                       Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks},
                   overall_temperature, overall_pressure}
         {
+        }
+
+        const auto &solid_density_log() const
+        {
+            return core_heat_logs.solid_density;
+        }
+        
+        const auto &solid_solid_specific_heatcapacity_log() const
+        {
+            return core_heat_logs.solid_specific_heatcapacity;
+        }
+        
+        const auto &solid_solid_heat_conductivity_log() const
+        {
+            return core_heat_logs.solid_heat_conductivity;
+        }
+        
+        const auto &solid_solid_vol_heatcapacity_log() const
+        {
+            return core_heat_logs.solid_vol_heatcapacity;
         }
 
         const auto &is_permeable_log() const
@@ -486,8 +508,8 @@ namespace GPN
         const FaceProperties::Mobility<Grid2D_Rocks_t> mobility_field_face() const
         {
             return FaceProperties::FaceInterpolatedFieldFactory::create(
-                              Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
-                              grid2D_rocks);
+                Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
+                grid2D_rocks);
         }
         const auto &ext_pressure_log() const
         {
@@ -505,22 +527,25 @@ namespace GPN
 
     protected:
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
+        const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
         const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
         const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
         const GPN::GridNodeValues2D &overall_temperature;
         const GPN::GridNodeValues2D &overall_pressure;
         const fluid_type &gas;
-            const cptr<Grid2D_Rocks_t> grid2D_rocks;
+        const cptr<Grid2D_Rocks_t> grid2D_rocks;
 
         CollectorDataFactory(
             const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const cptr<Grid2D_Rocks_t> grid2D_rocks,
             const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
             const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props,
             const GPN::GridNodeValues2D &overall_temperature,
             const GPN::GridNodeValues2D &overall_pressure)
             : core_logs{core_logs},
+              core_heat_logs{core_heat_logs},
               collector_const_props{collector_const_props},
               collector_const_face_props{collector_const_face_props},
               overall_temperature{overall_temperature},

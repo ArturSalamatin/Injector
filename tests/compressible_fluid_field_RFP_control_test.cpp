@@ -30,6 +30,7 @@
 
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_grid2D.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
@@ -122,40 +123,28 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
         make_r_refiner(data)};
 
     const auto r_nodes{r_refiner->refine(r_stencils)};
-    // the grid itself
-    const auto grid2D{
-        Grids::CylinderGridFactory::create(
-            z_refiner, z_stencils,
-            r_nodes)};
+
+    /*grid overall*/
+    const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
+    const auto &cell_thickness{grid2D->first_coord().volumes()};
 
-    const cptr<Grids::CylinderGridRock> grid2D_rocks{
-        make_shared<Grids::CylinderGridRock>(grid2D)};
-    const auto left_margin{grid2D_rocks->l_margin};
+    /*grid collector*/
+    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
+    constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
-    // std::cout << "is_permeable:\n" << is_permeable_stencils.transpose() << std::endl;
-    // std::cout << "is_perforated:\n" << is_perforated_stencils.transpose() << std::endl;
-
-    Logs::Rocks::CoreSampleLogs
-        core_logs{
-            is_permeable_stencils,
-            is_perforated_stencils,
-            porosity_stencils,
-            permeability_stencils,
-            ext_pressure_stencils,
-            grid_rocks_z};
-
+    /*hydro*/
+    const auto core_logs{make_core_logs(data, grid_z)};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
-    const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
     /*temperature container*/
     const auto geotherma{make_geotherma_uptr(data, grid_z)};
@@ -168,10 +157,17 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
+    
+    /*heat*/
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto &solid_density{core_heat_logs.solid_density};
+    const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
+    const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
+    const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
 
             /*collector data factory*/
         const CollectorDataFactory collector_data_factory{
-            water, core_logs, grid2D_rocks,
+            water, core_logs, core_heat_logs, grid2D_rocks,
             overall_temperature, overall_pressure};
         const auto &collector_porosity_field{collector_data_factory.porosity_field()};
         const auto &collector_permeability_field{collector_data_factory.permeability_field()};
@@ -195,7 +191,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
 
 #pragma region HEAT-SETTINGS
 
-    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
         heat_logs{
             core_heat_logs,

@@ -64,7 +64,6 @@ TEST_CASE("GasFlow_test")
     /*collector*/
     // hydrodynamic logs
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    // heat logs
     /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
@@ -113,7 +112,7 @@ TEST_CASE("GasFlow_test")
         const PhasePointProperties::PointGas gas{make_point_gas(data)};
         /*collector data factory*/
         const CollectorDataFactory collector_data_factory{
-            gas, core_logs, grid2D_rocks,
+            gas, core_logs, core_heat_logs, grid2D_rocks,
             overall_temperature, overall_pressure};
         const auto &collector_porosity_field{collector_data_factory.porosity_field()};
         const auto &collector_permeability_field{collector_data_factory.permeability_field()};
