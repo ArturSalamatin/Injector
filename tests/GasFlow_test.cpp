@@ -123,7 +123,6 @@ TEST_CASE("GasFlow_test")
         const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
                 core_logs,
-                gas,
                 grid2D_rocks};
         /*well*/
         const auto well{
