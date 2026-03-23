@@ -25,6 +25,7 @@
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_pressure_field_manager.hpp"
 #include "includes/make_well.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_grid2D.hpp"
@@ -129,26 +130,15 @@ TEST_CASE("GasFlow_test")
             make_well<GasWells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
                 core_logs, cross_flows, history,
-                gas, grid2D_rocks,
-                overall_temperature)};
-
-        using CompressibleGasField_t =
-            decltype(GasHydrodynamic::CompressibleGasField{
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
+                gas, grid2D_rocks, overall_temperature)};
 
         auto ptr_pressure_field{
-            make_shared<CompressibleGasField_t>(
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<GasHydrodynamic::
+                                            CompressibleGasField>(
+                start_time, gas, rock_field_props,
+                well, history, grid2D_rocks)};
+        using CompressibleGasField_t = decltype(*ptr_pressure_field);
+
         auto &pressure_field{*ptr_pressure_field};
         auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
 
@@ -171,10 +161,6 @@ TEST_CASE("GasFlow_test")
                 history, ptr_rates_factory, *geotherma, grid2D),
             ptr_rates_factory};
 
-
-
-
-
         const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
             heat_logs{
                 core_heat_logs,
@@ -187,8 +173,6 @@ TEST_CASE("GasFlow_test")
         FaceProperties::Rocks::HeatFaceProps heat_face_props{
             heat_props, grid2D};
         heat_face_props.apply_well(extr_completion);
-
-
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};

@@ -1,0 +1,45 @@
+/**
+ * @file make_pressure_field_manager.hpp
+ * @brief The file describes the well object creation from a json data
+ *
+ * 1. By default, an RFP pressure control is assumed. So, it is expected that the
+ * nodes "collector->explicit->weights" and "history->rate" exist in the json file.
+ *
+ * 2. Bottomhole pressure control is introduced. So, instead of these two nodes one may expect
+ * "history->control_type = bottomhole_pressure" and "history->dynamic->bottomhole_pressure".
+ *
+ * @author Arthur Salamatin
+ * @date 2026-01-21
+ */
+
+#pragma once
+
+#include <memory>
+
+#include <Injector/Grids/Defines.h>
+#include <Injector/Model/Collector/SomeCollector.hpp>
+#include <Injector/Model/Well/CrossFlow.hpp>
+#include <Injector/History/History.hpp>
+
+template <template <typename, typename, typename, typename> typename PressureField_t,
+          typename Well_t,
+          typename Gas_t,
+          typename RocksProps_t>
+auto make_pressure_field_manager(
+    const GPN::RealType start_time,
+    const Gas_t &gas,
+    const RocksProps_t &rock_field_props,
+    const GPN::cptr<Well_t> &well,
+    const GPN::cptr<GPN::History> history,
+    const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr)
+{
+    using namespace GPN;
+
+    return make_shared<PressureField_t<GPN::Grids::CylinderGridRock, Gas_t, Well_t, GPN::History>>(
+        start_time,
+        gas,
+        rock_field_props,
+        *well,
+        history,
+        grid2D_rocks_ptr);
+};
