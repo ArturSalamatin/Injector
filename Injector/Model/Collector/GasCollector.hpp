@@ -50,7 +50,7 @@ namespace GPN
                     assert(permeability_axes2.cols() == grid2D->second_coord().mesh_size());
                 }
 
-                Properties::Mobility<Grid2D_t>
+                Properties::Permeability<Grid2D_t>
                     permeability_axes2;
             };
 
