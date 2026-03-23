@@ -41,7 +41,9 @@ namespace GPN
                     rock_field_props,
                 const Well_t &well,
                 const cptr<History_t> history,
-                const cptr<Grid2D_t> grid2D_rocks)
+                const cptr<Grid2D_t> grid2D_rocks,
+                const GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure)
                 : Base{
                       start_time, fluid,
                       rock_field_props.base_hydrodynamics.permeability,

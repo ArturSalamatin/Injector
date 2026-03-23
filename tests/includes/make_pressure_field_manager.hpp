@@ -31,7 +31,9 @@ auto make_pressure_field_manager(
     const RocksProps_t &rock_field_props,
     const GPN::cptr<Well_t> &well,
     const GPN::cptr<GPN::History> history,
-    const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr)
+    const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
+    const GPN::GridNodeValues2D &overall_temperature,
+    const GPN::GridNodeValues2D &overall_pressure)
 {
     using namespace GPN;
 
@@ -41,5 +43,7 @@ auto make_pressure_field_manager(
         rock_field_props,
         *well,
         history,
-        grid2D_rocks_ptr);
+        grid2D_rocks_ptr,
+        overall_temperature,
+        overall_pressure);
 };

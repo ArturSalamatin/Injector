@@ -79,6 +79,7 @@ namespace GPN
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure,
                 const Fluid_t &fluid)
                 : Base{well_base},
                   grid2D_rocks{grid2D_rocks},
@@ -102,8 +103,11 @@ namespace GPN
                   solutionPoint{history},
                   well_pressure{StepPropertyContainer::Constant(grid2D_rocks->first_coord().mesh_size(), 0.0)},
                   overall_temperature{overall_temperature},
+                  overall_pressure{overall_pressure},
                   collector_temperature{
                       grid2D_rocks->map(overall_temperature)},
+                  collector_pressure{
+                      grid2D_rocks->map(overall_pressure)},
                       fluid{fluid}
             {
                 static_assert(Grid2D_t::l_margin == 3ll);
@@ -195,6 +199,8 @@ namespace GPN
 
             const GridNodeValues2D &overall_temperature;
             const cMapGridNodeValues2D collector_temperature;
+            const GridNodeValues2D &overall_pressure;
+            const cMapGridNodeValues2D collector_pressure;
             const Fluid_t &fluid;
 
             const auto get_sandface_temperature() const

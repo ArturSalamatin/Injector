@@ -129,16 +129,17 @@ TEST_CASE("GasFlow_test")
         const auto well{
             make_well<GasWells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
-                core_logs, cross_flows, history,
-                gas, grid2D_rocks, overall_temperature)};
+                core_logs, cross_flows,
+                history, gas, grid2D_rocks,
+                overall_temperature, overall_pressure)};
 
         auto ptr_pressure_field{
             make_pressure_field_manager<GasHydrodynamic::
                                             CompressibleGasField>(
                 start_time, gas, rock_field_props,
-                well, history, grid2D_rocks)};
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
         using CompressibleGasField_t = decltype(*ptr_pressure_field);
-
         auto &pressure_field{*ptr_pressure_field};
         auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
 
@@ -253,41 +254,21 @@ TEST_CASE("GasFlow_test")
                 GPN::ICFactory(start_time, grid2D, *geotherma))};
         const auto initial_state{*initial_temperature_ptr};
 
-        using Well_t =
-            decltype(WellReservoirFlowProfileControl{
-                core_logs,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state});
-
-        const ptr<Well_t> well{
-            std::make_shared<Well_t>(
-                core_logs,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state)};
-
-        using CompressibleGasField_t =
-            decltype(GasHydrodynamic::CompressibleGasField{
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
+        
+        const auto well{
+            make_well<GasWells::ResFlowProfileControl::
+                          WellReservoirFlowProfileControl>(
+                core_logs, cross_flows,
+                history, gas, grid2D_rocks,
+                overall_temperature, overall_pressure)};
 
         auto ptr_pressure_field{
-            make_shared<CompressibleGasField_t>(
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<GasHydrodynamic::
+                                            CompressibleGasField>(
+                start_time, gas, rock_field_props,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleGasField_t = decltype(*ptr_pressure_field);
         auto &pressure_field{*ptr_pressure_field};
 
         // rates field factory

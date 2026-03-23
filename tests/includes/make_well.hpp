@@ -28,7 +28,8 @@ auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::
                const GPN::cptr<GPN::History> history,
                const Gas_t &gas,
                const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
-               const GPN::GridNodeValues2D overall_temperature)
+               const GPN::GridNodeValues2D &overall_temperature,
+               const GPN::GridNodeValues2D &overall_pressure)
 {
     using namespace GPN;
 
@@ -38,5 +39,6 @@ auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::
         history,
         gas,
         grid2D_rocks_ptr,
-        overall_temperature);
+        overall_temperature,
+        overall_pressure);
 }

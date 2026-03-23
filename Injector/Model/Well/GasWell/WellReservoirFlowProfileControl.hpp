@@ -178,7 +178,8 @@ namespace GPN
                     const cptr<History_t> history,
                     const Fluid_t &fluid,
                     const cptr<Grid2D_t> grid2D_rocks,
-                    const GridNodeValues2D &overall_temperature)
+                    const GPN::GridNodeValues2D &overall_temperature,
+                    const GPN::GridNodeValues2D &overall_pressure)
                     : WellReservoirFlowProfileControl(
                           well_base.volume_rfp_w.value(),
                           core_logs,
@@ -186,7 +187,8 @@ namespace GPN
                           history,
                           fluid,
                           grid2D_rocks,
-                          overall_temperature)
+                          overall_temperature,
+                          overall_pressure)
                 {
                 }
 
@@ -251,8 +253,10 @@ namespace GPN
                     const cptr<History_t> history,
                     const Fluid_t &fluid,
                     const cptr<Grid2D_t> grid2D_rocks,
-                    const GridNodeValues2D &overall_temperature)
-                    : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature, fluid},
+                    const GPN::GridNodeValues2D &overall_temperature,
+                    const GPN::GridNodeValues2D &overall_pressure)
+                    : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature,
+                           overall_pressure, fluid},
                       resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
                       hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
                       volume_rfp_w{volume_rfp_w.log_vals}
@@ -269,7 +273,6 @@ namespace GPN
                 }
 
             private:
-            
                 static auto set_resistivity(
                     const Logs::RFP_weights &rfp_w,
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
@@ -285,11 +288,10 @@ namespace GPN
                     const auto is_permeable{core_logs.is_permeable.log_vals};
 
                     Eigen::ArrayX<RealType> out{rfp_w.log_vals / (two_pi / std::log(r3 / r2_face) *
-                                                         core_logs.permeability.log_vals *
-                                                         grid2D_rocks->first_coord().volumes())};
+                                                                  core_logs.permeability.log_vals *
+                                                                  grid2D_rocks->first_coord().volumes())};
 
-
-                //    std::cout << is_permeable.transpose() << std::endl;
+                    //    std::cout << is_permeable.transpose() << std::endl;
 
                     for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                     {
