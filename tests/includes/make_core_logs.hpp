@@ -62,6 +62,5 @@ auto make_core_heat_logs(
         solid_density_stencils,
         solid_specific_heatcapacity_stencils,
         solid_heatconductivity_stencils,
-        core_logs.porosity,
         core_logs.grid};
 }

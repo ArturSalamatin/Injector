@@ -194,6 +194,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
         heat_logs{
             core_heat_logs,
+            porosity,
             water};
 
     Properties::Rocks::HeatProps heat_props{
