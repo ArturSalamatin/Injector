@@ -95,6 +95,11 @@ namespace GPN
                 return mesh_nodes(last);
             }
 
+            const auto volumes() const
+            {
+                return control_volumes;
+            }
+
             const cMarginMap1D control_volumes;
 
             const cMarginMap1D mesh_nodes;

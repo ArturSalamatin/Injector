@@ -17,15 +17,10 @@
 #include <memory>
 
 #include <Injector/Grids/Defines.h>
-#include <Injector/Properties/Logs.hpp>
 #include <Injector/Model/Collector/SomeCollector.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/History/History.hpp>
 
-using VR = std::vector<GPN::RealType>;
-
-// template <
-//     template <typename History_t, typename Gas_t, typename Grid2D_t, typename CrossFlow_t> typename Well_t>
 template <template <typename, typename, typename, typename> typename Well_t,
     typename Gas_t>
 auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>> &core_logs,
@@ -33,7 +28,7 @@ auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::
                const GPN::cptr<GPN::History> history,
                const Gas_t &gas,
                const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
-               const GPN::cMapGridNodeValues2D overall_temperature)
+               const GPN::GridNodeValues2D overall_temperature)
 {
     using namespace GPN;
 

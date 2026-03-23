@@ -378,20 +378,20 @@ namespace GPN
         namespace Rocks
         {
             template <typename Grid2D_rocks_t>
-            struct CollectorPermeability
+            struct CollectorFacePermeability
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
 
                 const FaceProperties::Permeability<Grid2D_rocks_t> permeability;
                 const cptr<Grid2D_rocks_t> grid2D;
 
-                CollectorPermeability(
-                    const Properties::Rocks::CollectorPorosityPermeability<Grid2D_rocks_t> &
-                        collector_const_props,
+                CollectorFacePermeability(
+                    const Properties::Permeability<Grid2D_rocks_t> &
+                        permeability,
                     const cptr<Grid2D_rocks_t> grid2D)
                     : permeability{
                         FaceInterpolatedFieldFactory::create(
-                            collector_const_props.permeability,
+                            permeability,
                             grid2D)},
                       grid2D{grid2D}
                 {
@@ -400,6 +400,11 @@ namespace GPN
 
                     assert(permeability.rows() == grid2D->first_coord().mesh_size());
                     assert(permeability.cols() == grid2D->second_coord().mesh_size());
+
+                    auto perm_axes1 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t>&>(this->permeability).face_vals_axes1;
+                    perm_axes1 = perm_axes1.rowwise() * grid2D->second_coord().volumes().transpose();
+                    auto perm_axes2 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t>&>(this->permeability).face_vals_axes2;
+                    perm_axes2 = perm_axes2.colwise() * grid2D->first_coord().volumes();
                 }
             };
 

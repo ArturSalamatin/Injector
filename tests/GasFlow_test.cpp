@@ -88,7 +88,10 @@ TEST_CASE("GasFlow_test")
     const Properties::Rocks::CollectorPorosityPermeability collector_const_props{core_logs, grid2D_rocks};
     const auto &collector_porosity_field{collector_const_props.porosity};
     const auto &collector_permeability_field{collector_const_props.permeability};
-    /*colelctor faces*/
+    /*collector faces*/
+    const FaceProperties::Rocks::CollectorFacePermeability collector_const_face_props{
+        collector_permeability_field, grid2D_rocks};
+    const auto &collector_permeability_face_axes2{collector_const_face_props.permeability.face_vals_axes2};
     /*heat*/
     const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const auto &solid_density{core_heat_logs.solid_density};
@@ -122,44 +125,12 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks};
 
-        const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
-            heat_logs{
-                core_heat_logs,
-                gas};
-
-        Properties::Rocks::HeatProps heat_props{
-            heat_logs, grid2D};
-        heat_props.apply_well(extr_completion);
-
-        FaceProperties::Rocks::HeatFaceProps heat_face_props{
-            heat_props, grid2D};
-        heat_face_props.apply_well(extr_completion);
-
-        using Well_t =
-            decltype(WellReservoirFlowProfileControl{
-                core_logs,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                overall_temperature});
-
-        const ptr<Well_t> well{
-            std::make_shared<Well_t>(
-                core_logs,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
+        const auto well{
+            make_well<GasWells::ResFlowProfileControl::
+                          WellReservoirFlowProfileControl>(
+                core_logs, cross_flows, history,
+                gas, grid2D_rocks,
                 overall_temperature)};
-
-        const auto well1{make_well<WellReservoirFlowProfileControl>(
-            core_logs,
-            cross_flows,
-            history,
-            gas,
-            grid2D_rocks,
-            collector_temperature)};
 
         using CompressibleGasField_t =
             decltype(GasHydrodynamic::CompressibleGasField{
@@ -199,6 +170,25 @@ TEST_CASE("GasFlow_test")
                 GasRatesFactory_t>>(
                 history, ptr_rates_factory, *geotherma, grid2D),
             ptr_rates_factory};
+
+
+
+
+
+        const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
+            heat_logs{
+                core_heat_logs,
+                gas};
+
+        Properties::Rocks::HeatProps heat_props{
+            heat_logs, grid2D};
+        heat_props.apply_well(extr_completion);
+
+        FaceProperties::Rocks::HeatFaceProps heat_face_props{
+            heat_props, grid2D};
+        heat_face_props.apply_well(extr_completion);
+
+
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
