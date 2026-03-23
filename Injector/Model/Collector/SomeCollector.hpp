@@ -75,13 +75,13 @@ namespace GPN
                 // respective grid in z-direction
                 const Grid1D_t &grid;
             };
-            
+
             /// @brief Collector logs required for heat balance simulations
             /// @tparam Grid1D_t grid type in the verticle z-direction
             template <typename Grid1D_t>
             struct HeatSolidLogs
             {
-                HeatSolidLogs(const HeatSolidLogs&) noexcept = default;
+                HeatSolidLogs(const HeatSolidLogs &) noexcept = default;
                 HeatSolidLogs(
                     const auto &solid_density,
                     const auto &solid_specific_heatcapacity,
@@ -90,11 +90,7 @@ namespace GPN
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)},
-                      solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)},
-                      solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)},
-                      porosity{porosity},
-                      grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, porosity{porosity}, grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -126,25 +122,19 @@ namespace GPN
                     const auto &fluid)
                     : Base{core_heat_logs},
                       medium_heat_conductivity{
-                        HeatConductivity{
-                            StepPropertyGrid{
-                                StepPropertyContainer{
-                                    Base::porosity*fluid.heat_conductivity + 
-                                    (1.0-Base::porosity)*Base::solid_heat_conductivity
-                                },
-                                Base::grid
-                            }}},
+                          HeatConductivity{
+                              StepPropertyGrid{
+                                  StepPropertyContainer{
+                                      Base::porosity * fluid.heat_conductivity +
+                                      (1.0 - Base::porosity) * Base::solid_heat_conductivity},
+                                  Base::grid}}},
                       medium_vol_heatcapacity{
-                        MediumHeatVolumetricCapacity{
-                            StepPropertyGrid{
-                                StepPropertyContainer{
-                                    Base::porosity*fluid.volumetric_heat_capacity + 
-                                    (1.0-Base::porosity)*Base::solid_vol_heatcapacity
-                                },
-                                Base::grid
-                            }
-                        }
-                        }
+                          MediumHeatVolumetricCapacity{
+                              StepPropertyGrid{
+                                  StepPropertyContainer{
+                                      Base::porosity * fluid.volumetric_heat_capacity +
+                                      (1.0 - Base::porosity) * Base::solid_vol_heatcapacity},
+                                  Base::grid}}}
                 {
                     assert(this->medium_heat_conductivity.size() == Base::grid.dual_nodes.size() - 1ll);
                     assert(this->medium_vol_heatcapacity.size() == Base::grid.dual_nodes.size() - 1ll);
@@ -204,7 +194,7 @@ namespace GPN
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
 
-                const Properties::Permeability<Grid2D_rocks_t>permeability;
+                const Properties::Permeability<Grid2D_rocks_t> permeability;
                 const Properties::Porosity<Grid2D_rocks_t> porosity;
                 const cptr<Grid2D_rocks_t> grid2D;
 
@@ -212,14 +202,10 @@ namespace GPN
                     const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                     const cptr<Grid2D_rocks_t> grid2D)
                     : permeability{
-                        FieldFactory::create(
-                            core_logs.permeability,
-                            grid2D)},
-                      porosity{
-                        FieldFactory::create(
-                            core_logs.porosity,
-                            grid2D)},
-                      grid2D{grid2D}
+                          FieldFactory::create(
+                              core_logs.permeability,
+                              grid2D)},
+                      porosity{FieldFactory::create(core_logs.porosity, grid2D)}, grid2D{grid2D}
                 {
                     assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
                            grid2D->first_coord().dual_size());
@@ -390,9 +376,9 @@ namespace GPN
                         permeability,
                     const cptr<Grid2D_rocks_t> grid2D)
                     : permeability{
-                        FaceInterpolatedFieldFactory::create(
-                            permeability,
-                            grid2D)},
+                          FaceInterpolatedFieldFactory::create(
+                              permeability,
+                              grid2D)},
                       grid2D{grid2D}
                 {
                     assert(grid2D->first_coord().dual_stencils.dual_nodes.size() <=
@@ -401,9 +387,9 @@ namespace GPN
                     assert(permeability.rows() == grid2D->first_coord().mesh_size());
                     assert(permeability.cols() == grid2D->second_coord().mesh_size());
 
-                    auto perm_axes1 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t>&>(this->permeability).face_vals_axes1;
+                    auto perm_axes1 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t> &>(this->permeability).face_vals_axes1;
                     perm_axes1 = perm_axes1.rowwise() * grid2D->second_coord().volumes().transpose();
-                    auto perm_axes2 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t>&>(this->permeability).face_vals_axes2;
+                    auto perm_axes2 = const_cast<FaceProperties::Permeability<Grid2D_rocks_t> &>(this->permeability).face_vals_axes2;
                     perm_axes2 = perm_axes2.colwise() * grid2D->first_coord().volumes();
                 }
             };
@@ -448,4 +434,80 @@ namespace GPN
             };
         } // Rocks
     } // FaceProperties
+
+    template <typename Gas_t, typename Grid2D_Rocks_t>
+    struct CollectorDataFactory
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
+
+        CollectorDataFactory(
+            const Gas_t &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const cptr<Grid2D_Rocks_t> grid2D_rocks,
+            const GPN::GridNodeValues2D &overall_temperature,
+            const GPN::GridNodeValues2D &overall_pressure)
+            : CollectorDataFactory{
+                gas,
+                  core_logs,
+                  Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
+                  FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
+                      Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks},
+                  overall_temperature, overall_pressure}
+        {
+        }
+
+        const auto &is_permeable_log() const
+        {
+            return core_logs.is_permeable;
+        }
+        const auto &porosity_log() const
+        {
+            return core_logs.porosity;
+        }
+        const auto &porosity_field() const
+        {
+            return collector_const_props.porosity;
+        }
+        const auto &permeability_field() const
+        {
+            return collector_const_props.permeability;
+        }
+        const auto &permeability_field_face_axes2() const
+        {
+            return collector_const_face_props.permeability.face_vals_axes2;
+        }
+        const auto &ext_pressure_log() const
+        {
+            return core_logs.ext_pressure;
+        }
+        const auto &permeability_log() const
+        {
+            return core_logs.permeability;
+        }
+
+    protected:
+        const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
+        const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
+        const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
+        const GPN::GridNodeValues2D &overall_temperature;
+        const GPN::GridNodeValues2D &overall_pressure;
+        const Gas_t &gas;
+
+        
+        CollectorDataFactory(
+            const Gas_t &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
+            const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props,
+            const GPN::GridNodeValues2D &overall_temperature,
+            const GPN::GridNodeValues2D &overall_pressure)
+            : core_logs{core_logs},
+              collector_const_props{collector_const_props},
+              collector_const_face_props{collector_const_face_props},
+              overall_temperature{overall_temperature},
+              overall_pressure{overall_pressure},
+              gas{gas}
+        {
+        }
+    };
 } // GPN

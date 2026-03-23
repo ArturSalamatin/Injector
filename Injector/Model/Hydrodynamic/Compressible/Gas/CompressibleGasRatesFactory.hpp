@@ -49,16 +49,15 @@ namespace GPN
                 const GridNodeValues2D &overall_temperature,
                 const GridNodeValues2D &overall_pressure)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
-                  kh_factor{
-                      set_kh_factor(
-                          pressure_field->face_permeability.face_vals_axes2,
-                          grid2D_rocks->first_coord().control_volumes)}
+                  kh_factor{pressure_field->face_permeability_axes2()
+                    //   set_kh_factor(
+                    //       pressure_field->face_permeability_axes2(),
+                    //       grid2D_rocks->first_coord().control_volumes)
+                        }
             {
-                const auto &face_permeability{pressure_field->face_permeability};
-                assert(face_permeability.face_vals_axes1.rows() == first_size - 1ll);
-                assert(face_permeability.face_vals_axes1.cols() == second_size - Grid2D_t::l_margin);
-                assert(face_permeability.face_vals_axes2.rows() == first_size);
-                assert(face_permeability.face_vals_axes2.cols() == second_size - Grid2D_t::l_margin - 1ll);
+                const auto &face_permeability{pressure_field->face_permeability_axes2()};
+                assert(face_permeability.rows() == first_size);
+                assert(face_permeability.cols() == second_size - Grid2D_t::l_margin - 1ll);
 
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
                 {
@@ -177,11 +176,11 @@ namespace GPN
             const FaceValuesContainer kh_factor;
 
         private:
-            static auto set_kh_factor(const auto &permeability, const auto &h)
-            {
-                const auto pi{std::numbers::pi_v<RealType>};
-                return FaceValuesContainer{permeability.colwise() * (h * 2.0 * pi)};
-            }
+            // static auto set_kh_factor(const auto &permeability, const auto &h)
+            // {
+            //     const auto pi{std::numbers::pi_v<RealType>};
+            //     return FaceValuesContainer{permeability.colwise() * (h * 2.0 * pi)};
+            // }
         };
     } // GasFaceProperties
 } // GPN

@@ -208,7 +208,7 @@ namespace GPN
                     is_permeable,
                     grid2D_rocks.volumes()},
                 Laplace{
-                    fluid_field.face_permeability.face_vals_axes2,
+                    fluid_field.face_permeability_axes2(),
                     well.fluid,
                     mapped_temperature,
                     pressure,
