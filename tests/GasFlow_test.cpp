@@ -25,6 +25,7 @@
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_well.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_grid2D.hpp"
 #include "includes/make_cross_flow.hpp"
@@ -105,7 +106,6 @@ TEST_CASE("GasFlow_test")
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
-
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
     /*completion*/
@@ -152,6 +152,14 @@ TEST_CASE("GasFlow_test")
                 gas,
                 grid2D_rocks,
                 overall_temperature)};
+
+        const auto well1{make_well<WellReservoirFlowProfileControl>(
+            core_logs,
+            cross_flows,
+            history,
+            gas,
+            grid2D_rocks,
+            collector_temperature)};
 
         using CompressibleGasField_t =
             decltype(GasHydrodynamic::CompressibleGasField{
