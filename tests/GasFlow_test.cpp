@@ -95,12 +95,6 @@ TEST_CASE("GasFlow_test")
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
-    /*heat*/
-    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
-    const auto &solid_density{core_heat_logs.solid_density};
-    const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
-    const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
-    const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
     /*completion*/
@@ -112,11 +106,15 @@ TEST_CASE("GasFlow_test")
         const PhasePointProperties::PointGas gas{make_point_gas(data)};
         /*collector data factory*/
         const CollectorDataFactory collector_data_factory{
-            gas, core_logs, core_heat_logs, grid2D_rocks,
+            gas, core_logs, make_core_heat_logs(data, core_logs), grid2D_rocks,
             overall_temperature, overall_pressure};
         const auto &collector_porosity_field{collector_data_factory.porosity_field()};
         const auto &collector_permeability_field{collector_data_factory.permeability_field()};
         const auto &collector_permeability_face_axes2{collector_data_factory.permeability_field_face_axes2()};
+        const auto &solid_density{collector_data_factory.solid_density_log()};
+        const auto &solid_specific_heatcapacity{collector_data_factory.solid_specific_heatcapacity_log()};
+        const auto &solid_heat_conductivity{collector_data_factory.solid_heat_conductivity_log()};
+        const auto &solid_vol_heatcapacity{collector_data_factory.solid_vol_heatcapacity_log()};
         /*well*/
         const auto well{
             make_well<GasWells::ResFlowProfileControl::

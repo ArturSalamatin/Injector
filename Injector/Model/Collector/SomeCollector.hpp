@@ -465,17 +465,17 @@ namespace GPN
             return core_heat_logs.solid_density;
         }
         
-        const auto &solid_solid_specific_heatcapacity_log() const
+        const auto &solid_specific_heatcapacity_log() const
         {
             return core_heat_logs.solid_specific_heatcapacity;
         }
         
-        const auto &solid_solid_heat_conductivity_log() const
+        const auto &solid_heat_conductivity_log() const
         {
             return core_heat_logs.solid_heat_conductivity;
         }
         
-        const auto &solid_solid_vol_heatcapacity_log() const
+        const auto &solid_vol_heatcapacity_log() const
         {
             return core_heat_logs.solid_vol_heatcapacity;
         }
