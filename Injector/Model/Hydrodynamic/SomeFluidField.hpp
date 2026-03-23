@@ -64,10 +64,6 @@ namespace GPN
                 return P - P_prev;
             }
             
-            const auto &face_permeability_axes2() const
-            {
-                return collector_data_factory.permeability_field_face_axes2();
-            }
 
         public:
             const CollectorDataFactory_t<Fluid_t, Grid2D_Rocks_t> &collector_data_factory;

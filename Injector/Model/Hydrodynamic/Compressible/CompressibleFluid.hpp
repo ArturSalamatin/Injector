@@ -20,13 +20,17 @@ namespace GPN
     namespace Hydrodynamic
     {
         template <
+            template <typename, typename> typename CollectorDataFactory_t,
             typename Grid2D_Rocks_t, typename Fluid_t,
             typename Well_t, typename History_t>
         struct CompressibleFluidField
-            : public Hydrodynamic::SomeFluidField<Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
+            : public Hydrodynamic::SomeFluidField<
+                  CollectorDataFactory_t, 
+                  Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
-            using Base = Hydrodynamic::SomeFluidField<Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
+            using Base = Hydrodynamic::SomeFluidField<
+                  CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
             using Base::ext_pressure;
             using Base::grid2D;
             using Base::P;
@@ -43,23 +47,18 @@ namespace GPN
 
             CompressibleFluidField(
                 const RealType start_time,
-                const Fluid_t &fluid,
-                const auto /*GasProperties::Rocks::RocksProps<Grid2D_t>*/ &
-                    rock_field_props,
+                const auto /*CollectorDataFactory<Fluid_t, Grid2D_Rocks_t>*/ &
+                    collector_data_factory,
                 const Well_t &well,
                 const cptr<History_t> history,
                 const cptr<Grid2D_Rocks_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
                 GridNodeValues2D &overall_pressure)
                 : Base{
-                      start_time, fluid,
-                      rock_field_props.base_hydrodynamics.permeability,
-                      rock_field_props.base_hydrodynamics.porosity,
-                      rock_field_props.base_hydrodynamics.ext_pressure,
+                      start_time,
+                      collector_data_factory,
                       well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                  face_mobility{
-                    LiquidFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.mobility},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}
             {
@@ -110,7 +109,10 @@ namespace GPN
                 return solver.get();
             }
 
-            const FaceProperties::Mobility<Grid2D_Rocks_t> face_mobility;
+            const auto face_mobility_axes2() const
+            {
+                return Base::collector_data_factory.mobility_field_face_axes2();
+            }
 
         private:
             std::unique_ptr<CompressibleFluidSolver<Solver_t>> solver;

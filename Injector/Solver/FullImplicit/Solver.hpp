@@ -38,7 +38,7 @@ namespace GPN
                 template <
                     typename LaplaceFactor_t>
                 Solver(
-                    const LaplaceFactor_t &laplace_factor,
+                    const LaplaceFactor_t laplace_factor,
                     const cptr<Grid2D_t> grid,
                     const Capacity_t &time_factor,
                     ptr<ConvectionTermFactory_t> convection_factory,

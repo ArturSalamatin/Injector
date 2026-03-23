@@ -42,16 +42,11 @@ namespace GPN
                 const Fluid_t &fluid)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
                   //  face_mobility{pressure_field->face_mobility},
-                  mobility_factor{
-                      set_mobility_factor(
-                          pressure_field->face_mobility.face_vals_axes2,
-                          grid2D_rocks->first_coord().control_volumes)}
+                  mobility_factor{pressure_field->face_mobility_axes2()}
             {
-                const auto &face_mobility{pressure_field->face_mobility};
-                assert(face_mobility.face_vals_axes1.rows() == first_size - 1ll);
-                assert(face_mobility.face_vals_axes1.cols() == second_size - Grid2D_t::l_margin);
-                assert(face_mobility.face_vals_axes2.rows() == first_size);
-                assert(face_mobility.face_vals_axes2.cols() == second_size - Grid2D_t::l_margin - 1ll);
+                const auto face_mobility{pressure_field->face_mobility_axes2()};
+                assert(face_mobility.rows() == first_size);
+                assert(face_mobility.cols() == second_size - Grid2D_t::l_margin - 1ll);
 
                 for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
                 {

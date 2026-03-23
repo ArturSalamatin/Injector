@@ -448,7 +448,7 @@ namespace GPN
             const GPN::GridNodeValues2D &overall_temperature,
             const GPN::GridNodeValues2D &overall_pressure)
             : CollectorDataFactory{
-                gas,
+                  gas,
                   core_logs,
                   Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
                   FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
@@ -477,6 +477,10 @@ namespace GPN
         {
             return collector_const_face_props.permeability.face_vals_axes2;
         }
+        const auto mobility_field_face_axes2() const
+        {
+            return collector_const_face_props.permeability.face_vals_axes2 / gas.viscosity;
+        }
         const auto &ext_pressure_log() const
         {
             return core_logs.ext_pressure;
@@ -499,7 +503,6 @@ namespace GPN
         const GPN::GridNodeValues2D &overall_pressure;
         const fluid_type &gas;
 
-        
         CollectorDataFactory(
             const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,

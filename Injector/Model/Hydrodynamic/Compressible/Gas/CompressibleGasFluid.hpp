@@ -50,11 +50,17 @@ namespace GPN
                 : Base{
                       start_time,
                       collector_data_factory,
-                      well,
-                      history, grid2D_rocks,
+                      well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, grid2D_rocks{grid2D_rocks}, current_rock_pressure{grid2D_rocks->map(Base::P)}
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
+                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
+                  current_rock_pressure{grid2D_rocks->map(Base::P)}
             {
+            }
+            
+            const auto &face_permeability_axes2() const
+            {
+                return Base::collector_data_factory.permeability_field_face_axes2();
             }
 
             /// @brief Unfortunately, temperature is updated at the beginning of every
@@ -108,7 +114,6 @@ namespace GPN
                 GasHydrodynamic::CompressibleGasSolver<Solver_t>>
                 solver;
             const ptrdiff_t first_size, second_size;
-            const cptr<Grid2D_Rocks_t> grid2D_rocks;
 
             const cMapGridNodeValues2D current_rock_pressure;
         };

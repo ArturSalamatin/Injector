@@ -169,6 +169,15 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     auto &overall_pressure{initial_pressure.cur_state};
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
 
+            /*collector data factory*/
+        const CollectorDataFactory collector_data_factory{
+            water, core_logs, grid2D_rocks,
+            overall_temperature, overall_pressure};
+        const auto &collector_porosity_field{collector_data_factory.porosity_field()};
+        const auto &collector_permeability_field{collector_data_factory.permeability_field()};
+        const auto &collector_permeability_face_axes2{collector_data_factory.permeability_field_face_axes2()};
+        
+
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
@@ -234,7 +243,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     auto ptr_pressure_field{
         make_pressure_field_manager<Hydrodynamic::
                                         CompressibleFluidField>(
-            start_time, water, rock_field_props,
+            start_time, collector_data_factory,
             well, history, grid2D_rocks,
             overall_temperature, overall_pressure)};
     using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
@@ -580,7 +589,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
 
             CHECK(flux2.rows() == grid_z.mesh_size());
             CHECK(flux2.cols() == grid_r.dual_size());
-            const auto &mobility2{pressure_field.face_mobility.face_vals_axes2};
             const auto wfp{well->WFP()};
             CHECK(wfp.rows() == grid_z.mesh_size());
             CHECK_THAT(wfp.sum(), WithinRel(Q, exact_tol));
@@ -617,7 +625,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                         const auto rate{rfp(row)};
                         CHECK_THAT(ref_rate,
                                    WithinRel(
-                                       rate /*mobility2(row, col - left_margin)*/,
+                                       rate,
                                        1e-4));
                         CHECK_THAT(flux2(row, col),
                                    WithinRel(C * rate, tol));
