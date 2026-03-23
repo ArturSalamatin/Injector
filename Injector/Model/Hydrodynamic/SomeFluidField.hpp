@@ -12,11 +12,12 @@ namespace GPN
     namespace Hydrodynamic
     {
         template <
-            typename Grid2D_t, typename Fluid_t, 
+            typename Grid2D_Rocks_t, typename Fluid_t, 
             typename Well_t, typename History_t>
         struct SomeFluidField
         {
-            using Axes1 = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+            using Grid2D_t = typename Grid2D_Rocks_t::OriginalGrid;
+            using Axes1 = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
 
             SomeFluidField(
                 const RealType start_time,
@@ -26,7 +27,7 @@ namespace GPN
                 const Logs::ExternalPressure &ext_pressure,
                 const Well_t &well,
                 const cptr<History_t> history,
-                const cptr<Grid2D_t> grid2D,
+                const cptr<Grid2D_Rocks_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
                 GridNodeValues2D &overall_pressure)
                 : fluid{fluid},
@@ -39,9 +40,10 @@ namespace GPN
                   P_prev{overall_pressure},
                   // init const ref
                   overall_temperature{overall_temperature},
-                  thickness_log{grid2D->first_coord().control_volumes},
+                  thickness_log{grid2D_rocks->first_coord().control_volumes},
                   well{well},
-                  grid2D{grid2D},
+                  grid2D_rocks{grid2D_rocks},
+                  grid2D{grid2D_rocks->grid2D},
                   history{history},
                   current_time{start_time}
             {
@@ -51,9 +53,9 @@ namespace GPN
             {
                 return P;
             }
-            const Properties::Pressure<Grid2D_t> current_collector_pressure() const
+            const cMapGridNodeValues2D current_collector_pressure() const
             {
-                return Properties::Pressure<Grid2D_t>{grid2D->map(P), grid2D};
+                return grid2D_rocks->map(P);
             }
             const GridNodeValues2D delta_pressure() const
             {
@@ -65,6 +67,7 @@ namespace GPN
         public:
             const Fluid_t &fluid;
             const Well_t &well;
+            const cptr<Grid2D_Rocks_t> grid2D_rocks;
             const cptr<Grid2D_t> grid2D;
             const ControlVolumesContainer &thickness_log;
             const Logs::Permeability &permeability;
