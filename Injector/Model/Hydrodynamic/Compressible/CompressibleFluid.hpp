@@ -48,13 +48,16 @@ namespace GPN
                     rock_field_props,
                 const Well_t &well,
                 const cptr<History_t> history,
-                const cptr<Grid2D_t> grid2D_rocks)
+                const cptr<Grid2D_t> grid2D_rocks,
+                const GridNodeValues2D &overall_temperature,
+                GridNodeValues2D &overall_pressure)
                 : Base{
                       start_time, fluid,
                       rock_field_props.base_hydrodynamics.permeability,
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
-                      well, history, grid2D_rocks->grid2D},
+                      well, history, grid2D_rocks->grid2D,
+                      overall_temperature, overall_pressure},
                   face_mobility{
                     LiquidFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.mobility},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
@@ -95,9 +98,7 @@ namespace GPN
 
                 P_prev = P;
 
-                P = std::make_shared<Properties::Pressure<OriginalGrid>>(
-                    std::move(out),
-                    grid2D);
+                P = out;
 
                 Base::set_time(time_step, history_record);
             }

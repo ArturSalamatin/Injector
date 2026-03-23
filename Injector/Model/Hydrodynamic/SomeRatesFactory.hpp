@@ -102,8 +102,8 @@ namespace GPN
                 {
                     for (auto row{0ll}; row < P.rows(); ++row)
                     {
-                        assert(!std::isnan(P.value(row, col - 1ll)) && !std::isinf(P.value(row, col - 1ll)));
-                        assert(!std::isnan(P.value(row, col)) && !std::isinf(P.value(row, col)));
+                        assert(!std::isnan(P(row, col - 1ll)) && !std::isinf(P(row, col - 1ll)));
+                        assert(!std::isnan(P(row, col)) && !std::isinf(P(row, col)));
                     }
                 }
 
@@ -112,7 +112,7 @@ namespace GPN
                 {
                     /*Properties::Pressure<Grid2D_t>*/
                     solution.times.push_back(t + t_step / 2.0);
-                    solution.states.emplace_back(P.values());
+                    solution.states.emplace_back(P);
                 }
 
                 // volumetric heat flow field in two directions is calculated,
@@ -166,7 +166,7 @@ namespace GPN
                         std::move(heat_capacity_multiplier));
             }
 
-            const auto &get_pressure_field() const
+            const GridNodeValues2D &get_pressure_field() const
             {
                 return pressure_field->current_pressure();
             }

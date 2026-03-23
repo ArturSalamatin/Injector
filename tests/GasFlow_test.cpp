@@ -141,7 +141,6 @@ TEST_CASE("GasFlow_test")
                 overall_temperature, overall_pressure)};
         using CompressibleGasField_t = std::decay_t<decltype(*ptr_pressure_field)>;
         auto &pressure_field{*ptr_pressure_field};
-        auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
         /*rates field factory*/
         auto ptr_rates_factory{
             make_rates_field_manager<GasFaceProperties::

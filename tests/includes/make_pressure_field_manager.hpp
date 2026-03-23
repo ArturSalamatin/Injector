@@ -33,7 +33,7 @@ auto make_pressure_field_manager(
     const GPN::cptr<GPN::History> history,
     const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
     const GPN::GridNodeValues2D &overall_temperature,
-    const GPN::GridNodeValues2D &overall_pressure)
+    GPN::GridNodeValues2D &overall_pressure)
 {
     using namespace GPN;
 

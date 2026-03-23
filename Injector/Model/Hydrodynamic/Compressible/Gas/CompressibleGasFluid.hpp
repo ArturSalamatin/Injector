@@ -43,18 +43,19 @@ namespace GPN
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
-                const GridNodeValues2D &overall_pressure)
+                GridNodeValues2D &overall_pressure)
                 : Base{
                       start_time, fluid,
                       rock_field_props.base_hydrodynamics.permeability,
                       rock_field_props.base_hydrodynamics.porosity,
                       rock_field_props.base_hydrodynamics.ext_pressure,
-                      well, history, grid2D_rocks->grid2D},
+                      well, history, grid2D_rocks->grid2D,
+                      overall_temperature, overall_pressure},
                   face_permeability{GasFaceProperties::Rocks::RocksFaceProps{rock_field_props, grid2D_rocks}.permeability},
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, 
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, 
                   grid2D_rocks{grid2D_rocks},
-                  current_rock_pressure{grid2D_rocks->map(Base::P->values())}
+                  current_rock_pressure{grid2D_rocks->map(Base::P)}
             {
             }
 
@@ -82,13 +83,13 @@ namespace GPN
             {
                 solver->advance(time_step);
                 // copy by value, rather then by reference
-                Base::P_prev->values() = Base::P->values();
+                Base::P_prev = Base::P;
                 
                 // set pressure in reservoir as a solution of respective problem
-                Base::P->values().rightCols(second_size - Grid2D_t::l_margin) = 
+                Base::P.rightCols(second_size - Grid2D_t::l_margin) = 
                     get_solver()->get_state().cur_state;
                 // get pressure at the sandface
-                Base::P->values().leftCols(Grid2D_t::l_margin).colwise() =
+                Base::P.leftCols(Grid2D_t::l_margin).colwise() =
                     sandface_pressure(history_record, get_rock_pressure());
 
                 Base::set_time(time_step, history_record);

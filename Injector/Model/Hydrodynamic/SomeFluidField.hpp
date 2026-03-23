@@ -26,15 +26,19 @@ namespace GPN
                 const Logs::ExternalPressure &ext_pressure,
                 const Well_t &well,
                 const cptr<History_t> history,
-                const cptr<Grid2D_t> grid2D)
+                const cptr<Grid2D_t> grid2D,
+                const GridNodeValues2D &overall_temperature,
+                GridNodeValues2D &overall_pressure)
                 : fluid{fluid},
                   permeability{permeability},
                   porosity{porosity},
                   ext_pressure{ext_pressure},
-                  P{std::make_shared<Properties::Pressure<Grid2D_t>>(
-                      set_initial_pressure(ext_pressure, grid2D))},
-                  P_prev{std::make_shared<Properties::Pressure<Grid2D_t>>(
-                      set_initial_pressure(ext_pressure, grid2D))},
+                  // init ref
+                  P{overall_pressure},
+                  // copy value
+                  P_prev{overall_pressure},
+                  // init const ref
+                  overall_temperature{overall_temperature},
                   thickness_log{grid2D->first_coord().control_volumes},
                   well{well},
                   grid2D{grid2D},
@@ -43,14 +47,19 @@ namespace GPN
             {
             }
 
-            const Properties::Pressure<Grid2D_t> &current_pressure() const
+            const GridNodeValues2D &current_pressure() const
             {
-                return *P;
+                return P;
             }
-            const auto delta_pressure() const
+            const Properties::Pressure<Grid2D_t> current_collector_pressure() const
             {
-                const auto out{(*P - *P_prev).values()};
-                return out;
+                return Properties::Pressure<Grid2D_t>{grid2D->map(P), grid2D};
+            }
+            const GridNodeValues2D delta_pressure() const
+            {
+                assert(P.cols() == P_prev.cols());
+                assert(P.rows() == P_prev.rows());
+                return P - P_prev;
             }
 
         public:
@@ -63,20 +72,21 @@ namespace GPN
             const Logs::ExternalPressure &ext_pressure;
             const cptr<History_t> history;
             
-
         protected:
-            std::shared_ptr<Properties::Pressure<Grid2D_t>> P, P_prev;
+            const GridNodeValues2D &overall_temperature;
+            GridNodeValues2D &P;
+            GridNodeValues2D P_prev;
             RealType current_time;
 
-            /// @brief Set the initial pressure replicating the pressure at the external boundary
-            /// @param ext_pressure Pressure log at the external boundary
-            /// @return Intial pressure field, const in r-direction
-            static auto set_initial_pressure(
-                const auto &ext_pressure,
-                const auto grid2D)
-            {
-                return Properties::FieldFactory::create(ext_pressure, grid2D);
-            }
+            // /// @brief Set the initial pressure replicating the pressure at the external boundary
+            // /// @param ext_pressure Pressure log at the external boundary
+            // /// @return Intial pressure field, const in r-direction
+            // static auto set_initial_pressure(
+            //     const auto &ext_pressure,
+            //     const auto grid2D)
+            // {
+            //     return Properties::FieldFactory::create(ext_pressure, grid2D);
+            // }
 
             template<typename HistoryRecord_t>
             void set_time(
