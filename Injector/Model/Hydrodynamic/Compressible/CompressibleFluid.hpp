@@ -59,6 +59,9 @@ namespace GPN
                       collector_data_factory,
                       well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
+                  face_mobility{collector_data_factory.mobility_field_face()
+                //    LiquidFaceProperties::Rocks::RocksFaceProps{collector_data_factory, grid2D_rocks}.mobility
+                },
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
                   second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}
             {
@@ -109,10 +112,7 @@ namespace GPN
                 return solver.get();
             }
 
-            const auto face_mobility_axes2() const
-            {
-                return Base::collector_data_factory.mobility_field_face_axes2();
-            }
+            const FaceProperties::Mobility<Grid2D_Rocks_t> face_mobility;
 
         private:
             std::unique_ptr<CompressibleFluidSolver<Solver_t>> solver;

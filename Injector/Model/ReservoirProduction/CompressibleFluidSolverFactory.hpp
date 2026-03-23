@@ -147,7 +147,7 @@ namespace GPN
             const Properties::MediumCompressibility corrected_compressibility{make_corrected_compressibility(well)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
-                fluid_field.face_mobility_axes2(),
+                fluid_field.face_mobility,
                 well.grid2D_rocks,
                 corrected_compressibility,
                 ptr_rates_factory, initial_state,

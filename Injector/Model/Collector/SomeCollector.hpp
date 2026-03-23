@@ -450,6 +450,7 @@ namespace GPN
             : CollectorDataFactory{
                   gas,
                   core_logs,
+                  grid2D_rocks,
                   Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
                   FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
                       Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks},
@@ -481,6 +482,13 @@ namespace GPN
         {
             return collector_const_face_props.permeability.face_vals_axes2 / gas.viscosity;
         }
+
+        const FaceProperties::Mobility<Grid2D_Rocks_t> mobility_field_face() const
+        {
+            return FaceProperties::FaceInterpolatedFieldFactory::create(
+                              Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
+                              grid2D_rocks);
+        }
         const auto &ext_pressure_log() const
         {
             return core_logs.ext_pressure;
@@ -502,10 +510,12 @@ namespace GPN
         const GPN::GridNodeValues2D &overall_temperature;
         const GPN::GridNodeValues2D &overall_pressure;
         const fluid_type &gas;
+            const cptr<Grid2D_Rocks_t> grid2D_rocks;
 
         CollectorDataFactory(
             const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const cptr<Grid2D_Rocks_t> grid2D_rocks,
             const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
             const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props,
             const GPN::GridNodeValues2D &overall_temperature,
@@ -515,7 +525,8 @@ namespace GPN
               collector_const_face_props{collector_const_face_props},
               overall_temperature{overall_temperature},
               overall_pressure{overall_pressure},
-              gas{gas}
+              gas{gas},
+              grid2D_rocks{grid2D_rocks}
         {
         }
     };
