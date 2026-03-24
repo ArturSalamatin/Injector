@@ -189,33 +189,32 @@ namespace GPN
         static auto create_solver_ptr(
             const Well_t &well,
             const FluidField_t /*GasHydrodynamic::CompressibleGasField*/ &fluid_field,
-            const auto &temperature,
-            const cMapGridNodeValues2D &pressure,
+            const auto &collector_temperature,
+            const cMapGridNodeValues2D &collector_pressure,
             const RealType cur_time)
         {
             using Solver_t = typename FluidField_t::Solver_t;
 
             const auto &grid2D_rocks{*(well.grid2D_rocks)};
             const auto &is_permeable{well.is_permeable.log_vals};
-            const auto mapped_temperature{grid2D_rocks.map(temperature)};
 
             auto solver_ptr{std::make_shared<Solver_t>(
                 Capacity{
                     well.porosity.log_vals,
                     well.fluid,
-                    mapped_temperature,
-                    pressure,
+                    collector_temperature,
+                    collector_pressure,
                     is_permeable,
                     grid2D_rocks.volumes()},
                 Laplace{
                     fluid_field.face_permeability_axes2(),
                     well.fluid,
-                    mapped_temperature,
-                    pressure,
+                    collector_temperature,
+                    collector_pressure,
                     is_permeable,
                     grid2D_rocks.face_area_axes2.transpose()},
                 well.grid2D_rocks,
-                pressure,
+                collector_pressure,
                 well, cur_time)};
 
             return solver_ptr;

@@ -31,7 +31,6 @@ namespace GPN
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
             using Base = Hydrodynamic::SomeFluidField<
                   CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
-            using Base::ext_pressure;
             using Base::grid2D;
             using Base::P;
             using Base::P_prev;
@@ -59,7 +58,7 @@ namespace GPN
                       collector_data_factory,
                       well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                  face_mobility{collector_data_factory.mobility_field_face()
+                  face_mobility{collector_data_factory.laplace_factor()
                 //    LiquidFaceProperties::Rocks::RocksFaceProps{collector_data_factory, grid2D_rocks}.mobility
                 },
                   first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},

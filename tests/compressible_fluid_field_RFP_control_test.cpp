@@ -157,22 +157,21 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
-    
     /*heat*/
     const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const auto &solid_density{core_heat_logs.solid_density};
     const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
     const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
     const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
-
-            /*collector data factory*/
-        const CollectorDataFactory collector_data_factory{
-            water, core_logs, core_heat_logs, grid2D_rocks,
+    /*collector data factory*/
+    const CollectorDataFactory<
+        PhasePropertiesJT, GPN::Grids::CylinderGridRock>
+        collector_data_factory{
+            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
             overall_temperature, overall_pressure};
-        const auto &collector_porosity_field{collector_data_factory.porosity_field()};
-        const auto &collector_permeability_field{collector_data_factory.permeability_field()};
-        const auto &collector_permeability_face_axes2{collector_data_factory.permeability_field_face_axes2()};
-        
+    const auto &collector_porosity_field{collector_data_factory.porosity_field()};
+    const auto &collector_permeability_field{collector_data_factory.permeability_field()};
+    const auto &collector_permeability_face_axes2{collector_data_factory.permeability_face_area_axes2()};
 
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
@@ -266,23 +265,23 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             history, ptr_rates_factory, *geotherma, grid2D),
         ptr_rates_factory};
     // solver
-    using Solver_t = decltype(Solver{
-        heat_face_props.medium_heat_conductivity,
-        grid2D,
-        heat_props.medium_vol_heatcapacity,
-        ptr_rates_factory, initial_state,
-        bc, start_time});
+    // using Solver_t = decltype(Solver{
+    //     heat_face_props.medium_heat_conductivity,
+    //     grid2D,
+    //     heat_props.medium_vol_heatcapacity,
+    //     ptr_rates_factory, initial_state,
+    //     bc, start_time});
 
-    auto solver_ptr{std::make_shared<Solver_t>(
-        heat_face_props.medium_heat_conductivity,
-        grid2D,
-        heat_props.medium_vol_heatcapacity,
-        ptr_rates_factory, initial_state,
-        bc, start_time)};
+    // auto solver_ptr{std::make_shared<Solver_t>(
+    //     heat_face_props.medium_heat_conductivity,
+    //     grid2D,
+    //     heat_props.medium_vol_heatcapacity,
+    //     ptr_rates_factory, initial_state,
+    //     bc, start_time)};
 
-    const auto &solver{*solver_ptr};
+    // const auto &solver{*solver_ptr};
 
-    SolverManager solver_manager{history, solver_ptr};
+    // SolverManager solver_manager{history, solver_ptr};
 
     //    const auto rMin{grid_r.dual_front()};
     const auto rMax{grid_r.dual_back()};

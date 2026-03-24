@@ -83,6 +83,12 @@ TEST_CASE("GasFlow_test")
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
+    /*heat*/
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto &solid_density{core_heat_logs.solid_density};
+    const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
+    const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
+    const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
     /*temperature container*/
     const auto geotherma{make_geotherma_uptr(data, grid_z)};
     auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};

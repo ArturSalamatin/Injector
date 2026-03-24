@@ -21,6 +21,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Properties/LogsFactory.hpp>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
 #include <Injector/Model/Collector/SomeCollector.hpp>
 #include <Injector/Model/Collector/MediumProperties.hpp>
@@ -29,6 +30,14 @@
 #include "set_is_permeable_stencils.hpp"
 
 using VR = std::vector<GPN::RealType>;
+
+auto make_compressibility(const json &data, const auto &core_logs)
+{
+    using namespace GPN;
+    const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
+    return GPN::Logs::MediumCompressibilityFactory::create(
+                          medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid);
+}
 
 auto make_core_logs(const json &data, const GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z> &grid_z)
 {

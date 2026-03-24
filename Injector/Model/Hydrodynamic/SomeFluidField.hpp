@@ -38,6 +38,8 @@ namespace GPN
                   overall_temperature{overall_temperature},
                   collector_temperature{grid2D_rocks->map(overall_temperature)},
                   collector_pressure{grid2D_rocks->map(overall_pressure)},
+                  permeability{collector_data_factory.permeability_log()},
+                  porosity{collector_data_factory.porosity_log()},
                   well{well},
                   grid2D_rocks{grid2D_rocks},
                   grid2D{grid2D_rocks->grid2D},
@@ -70,6 +72,8 @@ namespace GPN
             const cptr<Grid2D_Rocks_t> grid2D_rocks;
             const cptr<Grid2D_t> grid2D;
             const cptr<History_t> history;
+            const Logs::Permeability &permeability;
+            const Logs::Porosity &porosity;
             
         protected:
             const GridNodeValues2D &overall_temperature;
