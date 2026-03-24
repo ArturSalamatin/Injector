@@ -45,9 +45,7 @@ namespace GPN
                 const cptr<Grid2D_t> grid2D_rocks,
                 const ptr<Well_t> well,
                 const ptr<History_t> history,
-                const Fluid_t &fluid,
-                const GridNodeValues2D &overall_temperature,
-                const GridNodeValues2D &overall_pressure)
+                const Fluid_t &fluid)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
                   kh_factor{pressure_field->face_permeability_axes2()}
             {

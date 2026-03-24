@@ -72,10 +72,10 @@ namespace GPN
                 solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
                     CompressibleGasSolverFactory::create_solver_ptr(
                         Base::well, *this,
-                        temperature,
+                        Base::collector_temperature,
                         get_rock_pressure(),
-                        cur_time));
-                        
+                        Base::current_time));
+
                 solver->advance(time_step);
                 // copy by value, rather then by reference
                 Base::P_prev = Base::P;

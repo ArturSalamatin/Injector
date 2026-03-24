@@ -36,6 +36,8 @@ namespace GPN
                   P_prev{overall_pressure},
                   // initialize const reference
                   overall_temperature{overall_temperature},
+                  collector_temperature{grid2D_rocks->map(overall_temperature)},
+                  collector_pressure{grid2D_rocks->map(overall_pressure)},
                   well{well},
                   grid2D_rocks{grid2D_rocks},
                   grid2D{grid2D_rocks->grid2D},
@@ -71,6 +73,7 @@ namespace GPN
             
         protected:
             const GridNodeValues2D &overall_temperature;
+            const cMapGridNodeValues2D collector_temperature, collector_pressure;
             GridNodeValues2D &P;
             GridNodeValues2D P_prev;
             RealType current_time;

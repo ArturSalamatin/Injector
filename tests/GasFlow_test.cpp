@@ -133,8 +133,7 @@ TEST_CASE("GasFlow_test")
             make_rates_field_manager<GasFaceProperties::
                                          CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas,
-                overall_temperature, overall_pressure)};
+                grid2D_rocks, well, history, gas)};
         using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
         // // boundary conditions

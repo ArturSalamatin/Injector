@@ -59,9 +59,7 @@ auto make_rates_field_manager(
     const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
     const GPN::cptr<Well_t> &well,
     const GPN::cptr<GPN::History> history,
-    const Gas_t &gas,
-    const GPN::GridNodeValues2D &overall_temperature,
-    const GPN::GridNodeValues2D &overall_pressure)
+    const Gas_t &gas)
 {
     using namespace GPN;
 
@@ -70,7 +68,5 @@ auto make_rates_field_manager(
         GPN::History, Gas_t, PressureField_t>>(
         ptr_pressure_field,
         grid2D_rocks_ptr, well,
-        history, gas,
-        overall_temperature,
-        overall_pressure);
+        history, gas);
 }
