@@ -6,7 +6,6 @@
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 
-#include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Heat/HeatBoundaryConditions.hpp>

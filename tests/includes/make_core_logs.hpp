@@ -21,7 +21,9 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Model/Phases/GasPhaseProperties.hpp>
 #include <Injector/Model/Collector/SomeCollector.hpp>
+#include <Injector/Model/Collector/MediumProperties.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
 #include "set_is_permeable_stencils.hpp"
@@ -44,6 +46,62 @@ auto make_core_logs(const json &data, const GPN::Grids::AxesGrid<GPN::Coordinate
         permeability_stencils,
         ext_pressure_stencils,
         grid_z};
+}
+
+auto make_log_properties(const json &data, const GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z> &grid_z)
+{
+    using namespace GPN;
+    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
+    const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
+    const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
+    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
+    const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
+
+    return GPN::LogProperties::LogProperties(
+        is_permeable_stencils,
+        is_perforated_stencils,
+        porosity_stencils,
+        permeability_stencils,
+        ext_pressure_stencils,
+        grid_z);
+}
+
+template<typename Grid2D_Rocks_t>
+auto make_field_gas_medium_properties(
+    const GPN::LogProperties::LogProperties &log_properties,
+    const GPN::PhaseFieldProperties::FieldGas &field_gas,
+    const GPN::cptr<Grid2D_Rocks_t> &grid2D_rocks,
+    const GPN::GridNodeValues2D &overall_temperature,
+    const GPN::GridNodeValues2D &overall_pressure)
+{
+    using namespace GPN;
+
+    return GPN::MediumProperties::MediumProperties<
+        PhaseFieldProperties::FieldGas, Grid2D_Rocks_t>(
+        log_properties,
+        field_gas,
+        grid2D_rocks,
+        overall_temperature,
+        overall_pressure);
+}
+
+template<typename Grid2D_Rocks_t>
+auto make_point_gas_medium_properties(
+    const GPN::LogProperties::LogProperties &log_properties,
+    const GPN::PhasePointProperties::PointGas &point_gas,
+    const GPN::cptr<Grid2D_Rocks_t> &grid2D_rocks,
+    const GPN::GridNodeValues2D &overall_temperature,
+    const GPN::GridNodeValues2D &overall_pressure)
+{
+    using namespace GPN;
+
+    return GPN::MediumProperties::MediumProperties<
+        PhasePointProperties::PointGas, Grid2D_Rocks_t>{
+        log_properties,
+        point_gas,
+        grid2D_rocks,
+        overall_temperature,
+        overall_pressure};
 }
 
 auto make_core_heat_logs(

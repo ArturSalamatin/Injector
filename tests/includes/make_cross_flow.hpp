@@ -58,7 +58,7 @@ auto make_cross_flow(
 
 auto make_cross_flow(
     const json &data, 
-    const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>> &core_logs)
+    const auto /*GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>*/ &core_logs)
 {
     return make_cross_flow(data, core_logs.is_permeable, core_logs.is_perforated);
 }
