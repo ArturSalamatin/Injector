@@ -23,12 +23,12 @@ namespace GPN
             typename Well_t, typename History_t>
         struct CompressibleGasField
             : public Hydrodynamic::SomeFluidField<
-                  CollectorDataFactory_t, 
+                  CollectorDataFactory_t,
                   Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
         {
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
             using Base = Hydrodynamic::SomeFluidField<
-                  CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
+                CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
             using hydro_bc_type = typename Well_t::hydro_bc_type;
 
             using Solver_t =
@@ -52,29 +52,13 @@ namespace GPN
                       collector_data_factory,
                       well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
-                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
-                  current_rock_pressure{grid2D_rocks->map(Base::P)}
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, current_rock_pressure{grid2D_rocks->map(Base::P)}
             {
             }
-            
+
             const auto &face_permeability_axes2() const
             {
                 return Base::collector_data_factory.permeability_face_area_axes2();
-            }
-
-            /// @brief Unfortunately, temperature is updated at the beginning of every
-            /// temporal integration step. So, every property of collector must be
-            /// recalculated, and the solver is expected to be reinitialized.
-            /// @param temperature temperature at the beginning of the temporal integration step
-            void set_temperature_field(const RealType cur_time, const auto &temperature)
-            {
-                solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
-                    CompressibleGasSolverFactory::create_solver_ptr(
-                        Base::well, *this,
-                        temperature,
-                        get_rock_pressure(),
-                        cur_time));
             }
 
             template <
@@ -85,6 +69,13 @@ namespace GPN
                 const HistoryRecord_t &history_record,
                 const Functor2_t &&sandface_pressure)
             {
+                solver = std::make_unique<CompressibleGasSolver<Solver_t>>(
+                    CompressibleGasSolverFactory::create_solver_ptr(
+                        Base::well, *this,
+                        temperature,
+                        get_rock_pressure(),
+                        cur_time));
+                        
                 solver->advance(time_step);
                 // copy by value, rather then by reference
                 Base::P_prev = Base::P;

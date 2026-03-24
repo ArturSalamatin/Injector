@@ -176,7 +176,6 @@ TEST_CASE("GasFlow_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
                 const auto t{cur_time + step};
-                pressure_field.set_temperature_field(cur_time, overall_temperature);
                 rates_factory.set_flow_field(cur_time, step,
                                              overall_temperature,
                                              overall_pressure);

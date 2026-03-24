@@ -32,13 +32,13 @@ namespace GPN
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
             using Base::fluid;
-            using Base::well;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::grid2D_rocks;
             using Base::history;
             using Base::second_size;
             using Base::solution;
+            using Base::well;
 
             CompressibleGasRatesFactory(
                 cptr<Hydrodynamics_t> pressure_field,
@@ -49,11 +49,7 @@ namespace GPN
                 const GridNodeValues2D &overall_temperature,
                 const GridNodeValues2D &overall_pressure)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
-                  kh_factor{pressure_field->face_permeability_axes2()
-                    //   set_kh_factor(
-                    //       pressure_field->face_permeability_axes2(),
-                    //       grid2D_rocks->first_coord().control_volumes)
-                        }
+                  kh_factor{pressure_field->face_permeability_axes2()}
             {
                 const auto &face_permeability{pressure_field->face_permeability_axes2()};
                 assert(face_permeability.rows() == first_size);
@@ -103,7 +99,7 @@ namespace GPN
                                 record,
                                 sandface_temperature,
                                 collector_pressure)};
-                                
+
                         assert(std::all_of(
                             out.cbegin(),
                             out.cend(),
@@ -129,12 +125,12 @@ namespace GPN
                                 // calculate the matrix of property value
                                 // using namespace Eigen::placeholders;
                                 FaceValuesContainer local_T(first_size + 1ll, second_size),
-                                local_P(first_size + 1ll, second_size);
+                                    local_P(first_size + 1ll, second_size);
 
                                 local_T.row(0ll) = T.row(0ll);
                                 local_T.middleRows(1, first_size - 1ll) = (T.topRows(first_size - 1ll) + T.bottomRows(first_size - 1ll)) / 2;
                                 local_T.bottomRows<1ll>() = T.bottomRows<1ll>();
-                                
+
                                 local_P.row(0ll) = P.row(0ll);
                                 local_P.middleRows(1, first_size - 1ll) = (P.topRows(first_size - 1ll) + P.bottomRows(first_size - 1ll)) / 2;
                                 local_P.bottomRows<1ll>() = P.bottomRows<1ll>();
@@ -153,14 +149,14 @@ namespace GPN
                             else
                             { // otherwise gas properties are T,P-dependent,
                                 // calculate the matrix of property value
-                                //using namespace Eigen::placeholders;                                
+                                // using namespace Eigen::placeholders;
                                 FaceValuesContainer local_T(first_size, second_size + 1ll),
-                                local_P(first_size, second_size + 1ll);
+                                    local_P(first_size, second_size + 1ll);
 
                                 local_T.col(0ll) = T.col(0ll);
                                 local_T.middleCols(1, second_size - 1ll) = (T.leftCols(second_size - 1ll) + T.rightCols(second_size - 1ll)) / 2;
                                 local_T.rightCols<1ll>() = T.rightCols<1ll>();
-                                
+
                                 local_P.col(0ll) = P.col(0ll);
                                 local_P.middleCols(1, second_size - 1ll) = (P.leftCols(second_size - 1ll) + P.rightCols(second_size - 1ll)) / 2;
                                 local_P.rightCols<1ll>() = P.rightCols<1ll>();
