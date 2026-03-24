@@ -109,9 +109,9 @@ TEST_CASE("GasFlow_test")
             collector_data_factory{
                 gas, core_logs, grid2D_rocks,
                 overall_temperature, overall_pressure};
-        // const auto &collector_porosity_field{collector_data_factory.porosity_field()};
-        // const auto &collector_permeability_field{collector_data_factory.permeability_field()};
-        // const auto &collector_permeability_face_axes2{collector_data_factory.permeability_field_face_axes2()};
+        const auto &collector_porosity_field{collector_data_factory.porosity_field()};
+        const auto &collector_permeability_field{collector_data_factory.permeability_field()};
+        const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
         // const auto &solid_density{collector_data_factory.solid_density_log()};
         // const auto &solid_specific_heatcapacity{collector_data_factory.solid_specific_heatcapacity_log()};
         // const auto &solid_heat_conductivity{collector_data_factory.solid_heat_conductivity_log()};
