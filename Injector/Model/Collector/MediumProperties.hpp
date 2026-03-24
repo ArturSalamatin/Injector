@@ -9,47 +9,6 @@
 
 namespace GPN
 {
-    namespace LogProperties
-    {
-        struct LogProperties
-        {
-            template <typename Grid1D_t>
-            LogProperties(
-                const auto &is_permeable_stencils,
-                const auto &is_perforated_stencils,
-                const auto &porosity_stencils,
-                const auto &permeability_stencils,
-                const auto &ext_pressure_stencils,
-                const Grid1D_t &grid1D)
-                : is_permeable{Logs::IsPermeableFactory::create(is_permeable_stencils, grid1D)},
-                  is_perforated{Logs::IsPerforatedFactory::create(is_perforated_stencils, is_permeable_stencils, grid1D)},
-                  permeability{Logs::PermeabilityFactory::create(permeability_stencils, is_permeable_stencils, grid1D)},
-                  porosity{Logs::PorosityFactory::create(porosity_stencils, is_permeable_stencils, grid1D)},
-                  ext_pressure{Logs::ExtPressureFactory::create(
-                      ext_pressure_stencils, is_permeable_stencils, grid1D)}
-            {
-                assert(is_permeable_stencils.size() == grid1D.dual_stencils.dual_nodes.size() - 1ll);
-                assert(porosity_stencils.size() == grid1D.dual_stencils.dual_nodes.size() - 1ll);
-                assert(permeability_stencils.size() == grid1D.dual_stencils.dual_nodes.size() - 1ll);
-
-                assert(is_permeable.size() == grid1D.dual_nodes.size() - 1ll);
-                assert(permeability.size() == grid1D.dual_nodes.size() - 1ll);
-                assert(porosity.size() == grid1D.dual_nodes.size() - 1ll);
-
-                for (auto i{0ll}; i < is_permeable.size(); ++i)
-                {
-                    assert(
-                        (is_permeable(i) == 1.0) ||
-                        ((is_permeable(i) == 0.0) && (is_perforated(i) == 0.0) && (porosity(i) == 0.0) && (permeability(i) == 0.0) && (ext_pressure(i) == 0.0)));
-                }
-            }
-            const Logs::IsPermeable is_permeable;
-            const Logs::IsPerforated is_perforated;
-            const Logs::Permeability permeability;
-            const Logs::Porosity porosity;
-            const Logs::ExternalPressure ext_pressure;
-        };
-    } // LogProperties
     namespace MediumProperties
     {
         template <typename Fluid_t, typename Grid2D_Rocks_t>
@@ -58,8 +17,9 @@ namespace GPN
         template <typename Grid2D_Rocks_t>
         struct MediumProperties<PhasePointProperties::PointGas, Grid2D_Rocks_t>
         {
+            using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
             MediumProperties(
-                const LogProperties::LogProperties &log_properties,
+                const Logs::Rocks::CoreSampleLogs<Grid1D_t> &log_properties,
                 const PhasePointProperties::PointGas &point_gas,
                 const cptr<Grid2D_Rocks_t> &grid2D_rocks,
                 const GPN::GridNodeValues2D & /*overall_temperature*/,
@@ -137,7 +97,7 @@ namespace GPN
 
         protected:
             const ptrdiff_t first_coord_size, second_coord_size;
-            const LogProperties::LogProperties log_properties;
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &log_properties;
             FaceProperties::Permeability<Grid2D_Rocks_t> permeability;
             FaceProperties::Mobility<Grid2D_Rocks_t> mass_mobility;
             const PhasePointProperties::PointGas &field_gas;
@@ -148,8 +108,9 @@ namespace GPN
         template <typename Grid2D_Rocks_t>
         struct MediumProperties<PhaseFieldProperties::FieldGas, Grid2D_Rocks_t>
         {
+            using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
             MediumProperties(
-                const LogProperties::LogProperties &log_properties,
+                const Logs::Rocks::CoreSampleLogs<Grid1D_t> &log_properties,
                 const PhaseFieldProperties::FieldGas &field_gas,
                 const cptr<Grid2D_Rocks_t> &grid2D_rocks,
                 const GPN::GridNodeValues2D &overall_temperature,
@@ -229,7 +190,7 @@ namespace GPN
 
         protected:
             const ptrdiff_t first_coord_size, second_coord_size;
-            const LogProperties::LogProperties log_properties;
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &log_properties;
             const FaceProperties::Permeability<Grid2D_Rocks_t> permeability;
             const PhaseFieldProperties::FieldGas &field_gas;
 
