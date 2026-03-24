@@ -563,31 +563,31 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::FieldFactory::create(
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
+                              grid2D_rocks->second_coord().volumes().transpose(),
+                          grid2D_rocks),
+                      // create permeability in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
+                              grid2D_rocks->first_coord().volumes(),
                           grid2D_rocks),
                       grid2D_rocks)},
               mass_mobility_area_face{
                   // create permeability in every internal face of the grid
                   FaceProperties::FaceInterpolatedFieldFactory::create(
+                      // create mass mobility = k*rho/mu*S in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) *
+                              grid2D_rocks->second_coord().volumes().transpose() * gas.K(nullptr, nullptr),
+                          grid2D_rocks),
                       // create permeability in every cell
                       Properties::FieldFactory::create(
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) * gas.K(nullptr, nullptr),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) *
+                              grid2D_rocks->first_coord().volumes() * gas.K(nullptr, nullptr),
                           grid2D_rocks),
                       grid2D_rocks)},
               grid2D_rocks{grid2D_rocks}
         {
-            {
-                auto &perm_axes1 = this->permeability_area_face.face_vals_axes1;
-                perm_axes1 = perm_axes1.rowwise() * grid2D_rocks->second_coord().volumes().transpose();
-                auto &perm_axes2 = this->permeability_area_face.face_vals_axes2;
-                perm_axes2 = perm_axes2.colwise() * grid2D_rocks->first_coord().volumes();
-            }
-            {
-                auto &perm_axes1 = this->mass_mobility_area_face.face_vals_axes1;
-                perm_axes1 = perm_axes1.rowwise() * grid2D_rocks->second_coord().volumes().transpose();
-                auto &perm_axes2 = this->mass_mobility_area_face.face_vals_axes2;
-                perm_axes2 = perm_axes2.colwise() * grid2D_rocks->first_coord().volumes();
-            }
         }
 
         const auto porosity_field() const
