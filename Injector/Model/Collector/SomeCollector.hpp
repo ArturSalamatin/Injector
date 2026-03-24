@@ -566,38 +566,6 @@ namespace GPN
         {
         }
 
-        const auto &solid_density_log() const
-        {
-            return core_heat_logs.solid_density;
-        }
-
-        const auto &solid_specific_heatcapacity_log() const
-        {
-            return core_heat_logs.solid_specific_heatcapacity;
-        }
-
-        const auto &solid_heat_conductivity_log() const
-        {
-            return core_heat_logs.solid_heat_conductivity;
-        }
-
-        const auto &solid_vol_heatcapacity_log() const
-        {
-            return core_heat_logs.solid_vol_heatcapacity;
-        }
-
-        const auto &is_permeable_log() const
-        {
-            return core_logs.is_permeable;
-        }
-        const auto &porosity_log() const
-        {
-            return core_logs.porosity;
-        }
-        const auto &porosity_field() const
-        {
-            return collector_const_props.porosity;
-        }
         const auto &permeability_field() const
         {
             return collector_const_props.permeability;
@@ -617,14 +585,6 @@ namespace GPN
                 Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
                 grid2D_rocks);
         }
-        const auto &ext_pressure_log() const
-        {
-            return core_logs.ext_pressure;
-        }
-        const auto &permeability_log() const
-        {
-            return core_logs.permeability;
-        }
 
         const auto &fluid() const
         {
@@ -638,6 +598,11 @@ namespace GPN
         const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
         const fluid_type &gas;
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
+        
+        const auto &permeability_log() const
+        {
+            return core_logs.permeability;
+        }
 
         CollectorDataFactory(
             const fluid_type &gas,
@@ -682,34 +647,6 @@ namespace GPN
         {
         }
 
-        const auto &solid_density_log() const
-        {
-            return core_heat_logs.solid_density;
-        }
-
-        const auto &solid_specific_heatcapacity_log() const
-        {
-            return core_heat_logs.solid_specific_heatcapacity;
-        }
-
-        const auto &solid_heat_conductivity_log() const
-        {
-            return core_heat_logs.solid_heat_conductivity;
-        }
-
-        const auto &solid_vol_heatcapacity_log() const
-        {
-            return core_heat_logs.solid_vol_heatcapacity;
-        }
-
-        const auto &is_permeable_log() const
-        {
-            return core_logs.is_permeable;
-        }
-        const auto &porosity_log() const
-        {
-            return core_logs.porosity;
-        }
         const auto &porosity_field() const
         {
             return collector_const_props.porosity;
@@ -733,14 +670,6 @@ namespace GPN
                 Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
                 grid2D_rocks);
         }
-        const auto &ext_pressure_log() const
-        {
-            return core_logs.ext_pressure;
-        }
-        const auto &permeability_log() const
-        {
-            return core_logs.permeability;
-        }
 
         const auto &fluid() const
         {
@@ -756,6 +685,11 @@ namespace GPN
         const GPN::GridNodeValues2D &overall_pressure;
         const fluid_type &gas;
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
+        
+        const auto &permeability_log() const
+        {
+            return core_logs.permeability;
+        }
 
         CollectorDataFactory(
             const fluid_type &gas,
