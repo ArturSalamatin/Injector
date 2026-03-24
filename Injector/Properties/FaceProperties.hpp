@@ -119,6 +119,18 @@ namespace GPN
             // isotropic medium
             template <typename Grid_t>
             static auto create(
+                const GridNodeValues2D &property,
+                const cptr<Grid_t> grid)
+            {
+                return create(
+                    Properties::Field<Grid_t>{property, grid},
+                    Properties::Field<Grid_t>{property, grid},
+                    grid);
+            }
+
+            // isotropic medium
+            template <typename Grid_t>
+            static auto create(
                 const Properties::Field<Grid_t> &property,
                 const cptr<Grid_t> grid)
             {
@@ -132,7 +144,6 @@ namespace GPN
                 const Properties::Field<Grid_t> &property_axes2,
                 const cptr<Grid_t> grid)
             {
-
                 return FaceInterpolatedField<Grid_t>{
                     FaceValuesContainer{
                         FaceInterpolator::interpolate2D_z(

@@ -554,14 +554,40 @@ namespace GPN
             const cptr<Grid2D_Rocks_t> grid2D_rocks,
             [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
             [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
-            : CollectorDataFactory{
-                  gas,
-                  core_logs,
-                  grid2D_rocks,
-                  Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
-                  FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
-                      Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks}}
+            : core_logs{core_logs},
+              gas{gas},
+              first_coord_size{grid2D_rocks->first_coord().mesh_size()},
+              second_coord_size{grid2D_rocks->second_coord().mesh_size()},
+              permeability_area_face{
+                  // create permeability in every internal face of the grid
+                  FaceProperties::FaceInterpolatedFieldFactory::create(
+                      // create permeability in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()),
+                          grid2D_rocks),
+                      grid2D_rocks)},
+              mass_mobility_area_face{
+                  // create permeability in every internal face of the grid
+                  FaceProperties::FaceInterpolatedFieldFactory::create(
+                      // create permeability in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) * gas.K(nullptr, nullptr),
+                          grid2D_rocks),
+                      grid2D_rocks)},
+              grid2D_rocks{grid2D_rocks}
         {
+            {
+                auto &perm_axes1 = this->permeability_area_face.face_vals_axes1;
+                perm_axes1 = perm_axes1.rowwise() * grid2D_rocks->second_coord().volumes().transpose();
+                auto &perm_axes2 = this->permeability_area_face.face_vals_axes2;
+                perm_axes2 = perm_axes2.colwise() * grid2D_rocks->first_coord().volumes();
+            }
+            {
+                auto &perm_axes1 = this->mass_mobility_area_face.face_vals_axes1;
+                perm_axes1 = perm_axes1.rowwise() * grid2D_rocks->second_coord().volumes().transpose();
+                auto &perm_axes2 = this->mass_mobility_area_face.face_vals_axes2;
+                perm_axes2 = perm_axes2.colwise() * grid2D_rocks->first_coord().volumes();
+            }
         }
 
         const auto porosity_field() const
@@ -583,29 +609,49 @@ namespace GPN
 
         const auto &permeability_face_area_axes1() const
         {
-            return collector_const_face_props.permeability.face_vals_axes1;
+            return permeability_area_face.face_vals_axes1;
         }
         const auto &permeability_face_area_axes2() const
         {
-            return collector_const_face_props.permeability.face_vals_axes2;
+            return permeability_area_face.face_vals_axes2;
+        }
+
+        const auto &laplace_factor() const
+        {
+            return mass_mobility_area_face;
         }
         const auto &laplace_factor_axes_1() const
         {
-            return mass_mobility.face_vals_axes1;
+            const auto &out{mass_mobility_area_face.face_vals_axes1};
+            const auto &axes2_area{grid2D_rocks->second_coord().volumes()};
+            const auto &axes1_nodes{grid2D_rocks->first_coord().mesh_nodes};
+            for (auto col{1ll}; col < second_coord_size; ++col)
+            {
+                for (auto row{1ll}; row < first_coord_size; ++row)
+                {
+                    assert(out(row, col) == 0.0 /*axes2_area(col)* permeability_log()(row)/(axes1_nodes(col)-axes1_nodes(col-1ll))*/);
+                }
+            }
+
+            return mass_mobility_area_face.face_vals_axes1;
         }
         const auto &laplace_factor_axes_2() const
         {
-            return mass_mobility.face_vals_axes2;
-        }
+            const auto &out{mass_mobility_area_face.face_vals_axes2};
+            const auto &axes1_area{grid2D_rocks->first_coord().volumes()};
+            const auto &axes2_nodes{grid2D_rocks->second_coord().mesh_nodes};
+            for (auto col{1ll}; col < second_coord_size; ++col)
+            {
+                for (auto row{1ll}; row < first_coord_size; ++row)
+                {
+                    assert(out(row, col) ==
+                           gas.K(nullptr, nullptr) * axes1_area(row) * permeability_log()(row) /
+                               std::log(axes2_nodes(col) / axes2_nodes(col - 1ll)));
+                }
+            }
 
-        
-        const FaceProperties::Mobility<Grid2D_Rocks_t> mobility_field_face() const
-        {
-            return FaceProperties::FaceInterpolatedFieldFactory::create(
-                Properties::FieldFactory::create(permeability_log() / gas.viscosity(nullptr, nullptr), grid2D_rocks),
-                grid2D_rocks);
+            return mass_mobility_area_face.face_vals_axes2;
         }
-
         const auto &fluid() const
         {
             return gas;
@@ -614,40 +660,14 @@ namespace GPN
     protected:
         const ptrdiff_t first_coord_size, second_coord_size;
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
-        const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
-        const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
-        FaceProperties::Mobility<Grid2D_Rocks_t> mass_mobility;
+        FaceProperties::Permeability<Grid2D_Rocks_t> permeability_area_face;
+        FaceProperties::Mobility<Grid2D_Rocks_t> mass_mobility_area_face;
         const fluid_type &gas;
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
 
         const auto &permeability_log() const
         {
             return core_logs.permeability;
-        }
-
-        CollectorDataFactory(
-            const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-            const cptr<Grid2D_Rocks_t> grid2D_rocks,
-            const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
-            const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props)
-            : core_logs{core_logs},
-              gas{gas},
-              collector_const_props{collector_const_props},
-              collector_const_face_props{collector_const_face_props},
-              first_coord_size{grid2D_rocks->first_coord().mesh_size()},
-              second_coord_size{grid2D_rocks->second_coord().mesh_size()},
-                  mass_mobility{
-                      // create permeability in every internal face of the grid
-                      FaceProperties::FaceInterpolatedFieldFactory::create(
-                          // create permeability in every cell
-                          Properties::FieldFactory::create(
-                              core_logs.permeability * gas.K(nullptr, nullptr),
-                              grid2D_rocks),
-                          grid2D_rocks)},
-
-              grid2D_rocks{grid2D_rocks}
-        {
         }
     };
 
@@ -660,44 +680,97 @@ namespace GPN
         CollectorDataFactory(
             const fluid_type &gas,
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const cptr<Grid2D_Rocks_t> grid2D_rocks,
             const GPN::GridNodeValues2D &overall_temperature,
             const GPN::GridNodeValues2D &overall_pressure)
-            : CollectorDataFactory{
-                  gas,
-                  core_logs,
-                  core_heat_logs,
-                  grid2D_rocks,
-                  Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
-                  FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
-                      Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks},
-                  overall_temperature, overall_pressure}
+            : core_logs{core_logs},
+              gas{gas},
+              first_coord_size{grid2D_rocks->first_coord().mesh_size()},
+              second_coord_size{grid2D_rocks->second_coord().mesh_size()},
+              permeability_area_face{
+                  // create permeability in every internal face of the grid
+                  FaceProperties::FaceInterpolatedFieldFactory::create(
+                      // create permeability in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.replicate(1ll, grid2D_rocks->second_coord().mesh_size()),
+                          grid2D_rocks),
+                      grid2D_rocks)},
+              overall_temperature{overall_temperature},
+              overall_pressure{overall_pressure},
+              collector_temperature{grid2D_rocks->map(overall_temperature)},
+              collector_pressure{grid2D_rocks->map(overall_pressure)},
+              grid2D_rocks{grid2D_rocks}
         {
         }
 
-        const auto &porosity_field() const
+        const auto porosity_field() const
         {
-            return collector_const_props.porosity;
+            return core_logs.porosity.log_vals.replicate(1ll, second_coord_size);
         }
-        const auto &permeability_field() const
+        const auto &volume_field() const
         {
-            return collector_const_props.permeability;
+            return grid2D_rocks.volumes();
         }
-        const auto &permeability_field_face_axes2() const
+        const GridNodeValues2D medium_compressibility_field() const
         {
-            return collector_const_face_props.permeability.face_vals_axes2;
+            return gas.density.D_DP(
+                FieldTD::T{collector_temperature},
+                FieldTD::P{collector_pressure});
         }
-        const auto mobility_field_face_axes2() const
+        const auto permeability_field() const
         {
-            return collector_const_face_props.permeability.face_vals_axes2 / gas.viscosity;
+            return core_logs.permeability.log_vals.replicate(1ll, second_coord_size);
         }
 
-        const FaceProperties::Mobility<Grid2D_Rocks_t> mobility_field_face() const
+        const auto &permeability_face_area_axes1() const
         {
-            return FaceProperties::FaceInterpolatedFieldFactory::create(
-                Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
-                grid2D_rocks);
+            return permeability_area_face.face_vals_axes1;
+        }
+        const auto &permeability_face_area_axes2() const
+        {
+            return permeability_area_face.face_vals_axes2;
+        }
+
+        const auto laplace_factor() const
+        {
+            const FieldTD::T T1{(collector_temperature.topRows(first_coord_size - 1ll) +
+                                 collector_temperature.bottomRows(first_coord_size - 1ll)) /
+                                2.0};
+            const FieldTD::P P1{(collector_pressure.topRows(first_coord_size - 1ll) +
+                                 collector_pressure.bottomRows(first_coord_size - 1ll)) /
+                                2.0};
+
+            const FieldTD::T T2{(collector_temperature.leftCols(second_coord_size - 1ll) +
+                                 collector_temperature.rightCols(second_coord_size - 1ll)) /
+                                2.0};
+            const FieldTD::P P2{(collector_pressure.leftCols(second_coord_size - 1ll) +
+                                 collector_pressure.rightCols(second_coord_size - 1ll)) /
+                                2.0};
+
+            return FaceProperties::Mobility<Grid2D_Rocks_t>{
+                permeability_face_area_axes1() * gas.K(T1, P1),
+                permeability_face_area_axes2() * gas.K(T2, P2),
+                grid2D_rocks};
+        }
+        const auto &laplace_factor_axes_1() const
+        {
+            const FieldTD::T T1{(collector_temperature.topRows(first_coord_size - 1ll) +
+                                 collector_temperature.bottomRows(first_coord_size - 1ll)) /
+                                2.0};
+            const FieldTD::P P1{(collector_pressure.topRows(first_coord_size - 1ll) +
+                                 collector_pressure.bottomRows(first_coord_size - 1ll)) /
+                                2.0};
+            return permeability_face_area_axes1() * gas.K(T1, P1);
+        }
+        const auto &laplace_factor_axes_2() const
+        {
+            const FieldTD::T T2{(collector_temperature.leftCols(second_coord_size - 1ll) +
+                                 collector_temperature.rightCols(second_coord_size - 1ll)) /
+                                2.0};
+            const FieldTD::P P2{(collector_pressure.leftCols(second_coord_size - 1ll) +
+                                 collector_pressure.rightCols(second_coord_size - 1ll)) /
+                                2.0};
+            return permeability_face_area_axes2() * gas.K(T2, P2);
         }
 
         const auto &fluid() const
@@ -706,38 +779,19 @@ namespace GPN
         }
 
     protected:
+        const ptrdiff_t first_coord_size, second_coord_size;
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
-        const Logs::Rocks::HeatSolidLogs<Grid1D_t> core_heat_logs;
-        const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
-        const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
+        FaceProperties::Permeability<Grid2D_Rocks_t> permeability_area_face;
         const GPN::GridNodeValues2D &overall_temperature;
         const GPN::GridNodeValues2D &overall_pressure;
+        const cMapGridNodeValues2D collector_temperature;
+        const cMapGridNodeValues2D collector_pressure;
         const fluid_type &gas;
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
 
         const auto &permeability_log() const
         {
             return core_logs.permeability;
-        }
-
-        CollectorDataFactory(
-            const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
-            const cptr<Grid2D_Rocks_t> grid2D_rocks,
-            const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
-            const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props,
-            const GPN::GridNodeValues2D &overall_temperature,
-            const GPN::GridNodeValues2D &overall_pressure)
-            : core_logs{core_logs},
-              core_heat_logs{core_heat_logs},
-              collector_const_props{collector_const_props},
-              collector_const_face_props{collector_const_face_props},
-              overall_temperature{overall_temperature},
-              overall_pressure{overall_pressure},
-              gas{gas},
-              grid2D_rocks{grid2D_rocks}
-        {
         }
     };
 } // GPN
