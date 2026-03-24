@@ -61,18 +61,18 @@ namespace GPN
                     if (r == grid_ptr->second_coord().dual_front())
                     {
                         assert(bc_type == BCType::second);
-                        const auto rfp{well.RFP()(z_id)};
+                        const auto vol_rfp{well.volumetric_RFP(history->rate(), z_id)};
                         // take into account BC in the rhs,
                         // and its derivative on the main diagonal of Jacobi matrix
                         return BC_descriptor::BC_II_Newton(
-                            rfp,   // mass flux
-                            -rfp / // volumetric_flux * drho/dp
-                                fluid.density(
-                                    PointTD::T{temperature(z_id, 0ll)},
-                                    PointTD::P{pressure(z_id, 0ll)}) *
-                                fluid.density.D_DP(
-                                    PointTD::T{temperature(z_id, 0ll)},
-                                    PointTD::P{pressure(z_id, 0ll)}));
+                            // mass flux
+                            vol_rfp * fluid.density(
+                                          PointTD::T{temperature(z_id, 0ll)},
+                                          PointTD::P{pressure(z_id, 0ll)}),
+                            // vol_flux * drho/dp
+                            -vol_rfp * fluid.density.D_DP(
+                                           PointTD::T{temperature(z_id, 0ll)},
+                                           PointTD::P{pressure(z_id, 0ll)}));
                     }
                     // external contour
                     if (r == grid_ptr->second_coord().dual_back())
@@ -99,10 +99,10 @@ namespace GPN
 
                 void update_state(const RealType cur_time, const RealType step) const override
                 {
-                    const_cast<Well_t &>(well).set_well_flow_field(
-                        cur_time, step,
-                        history->get_current_record(),
-                        pressure);
+                    // const_cast<Well_t &>(well).set_well_flow_field(
+                    //     cur_time, step,
+                    //     history->get_current_record(),
+                    //     pressure);
                 }
 
             protected:
@@ -213,6 +213,11 @@ namespace GPN
                     // using collector cell value
                     const auto mu{gas.viscosity(sandface_temperature, collector_pressure.col(0ll))};
                     return (collector_pressure.col(0ll) + record.rate * resistivity * mu).eval();
+                }
+
+                const RealType volumetric_RFP(const RealType rate, const ptrdiff_t z_id) const
+                {
+                    return rate * volume_rfp_w(z_id);
                 }
 
                 template <typename HistoryRecord_t>
