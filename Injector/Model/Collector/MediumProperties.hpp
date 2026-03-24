@@ -61,39 +61,7 @@ namespace GPN
                 }
             }
 
-            const RealType medium_compressibility_field() const
-            {
-                return field_gas.density.D_DP(nullptr, nullptr);
-            }
-            const auto porosity_field() const
-            {
-                return log_properties.porosity.log_vals.replicate(1ll, second_coord_size);
-            }
-            const auto &volumes() const
-            {
-                return grid2D_rocks.volumes();
-            }
-            const auto permeability_field() const
-            {
-                return log_properties.permeability.log_vals.replicate(1ll, second_coord_size);
-            }
-            const auto &permeability_face_area_axes1() const
-            {
-                return permeability.face_vals_axes1;
-            }
-            const auto &permeability_face_area_axes2() const
-            {
-                return permeability.face_vals_axes2;
-            }
 
-            const auto &laplace_factor_axes_1() const
-            {
-                return mass_mobility.face_vals_axes1;
-            }
-            const auto &laplace_factor_axes_2() const
-            {
-                return mass_mobility.face_vals_axes2;
-            }
 
         protected:
             const ptrdiff_t first_coord_size, second_coord_size;

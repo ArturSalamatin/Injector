@@ -60,7 +60,7 @@ namespace GPN
             
             const auto &face_permeability_axes2() const
             {
-                return Base::collector_data_factory.permeability_field_face_axes2();
+                return Base::collector_data_factory.permeability_face_area_axes2();
             }
 
             /// @brief Unfortunately, temperature is updated at the beginning of every
