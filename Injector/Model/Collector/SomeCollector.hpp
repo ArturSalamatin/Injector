@@ -5,6 +5,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Model/Phases/PhaseProperties.hpp>
+#include <Injector/Model/Phases/GasPhaseProperties.hpp>
 #include <Injector/Model/Completion.hpp>
 
 #include <Injector/Properties/LogsFactory.hpp>
@@ -531,6 +532,136 @@ namespace GPN
     {
         using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
         using fluid_type = Gas_t;
+
+        CollectorDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const cptr<Grid2D_Rocks_t> grid2D_rocks,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/);
+    };
+
+    template <typename Grid2D_Rocks_t>
+    struct CollectorDataFactory<PhasePointProperties::PointGas, Grid2D_Rocks_t>
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
+        using fluid_type = PhasePointProperties::PointGas;
+
+        CollectorDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const cptr<Grid2D_Rocks_t> grid2D_rocks,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
+            : CollectorDataFactory{
+                  gas,
+                  core_logs,
+                  core_heat_logs,
+                  grid2D_rocks,
+                  Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks},
+                  FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t>{
+                      Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t>{core_logs, grid2D_rocks}.permeability, grid2D_rocks}}
+        {
+        }
+
+        const auto &solid_density_log() const
+        {
+            return core_heat_logs.solid_density;
+        }
+
+        const auto &solid_specific_heatcapacity_log() const
+        {
+            return core_heat_logs.solid_specific_heatcapacity;
+        }
+
+        const auto &solid_heat_conductivity_log() const
+        {
+            return core_heat_logs.solid_heat_conductivity;
+        }
+
+        const auto &solid_vol_heatcapacity_log() const
+        {
+            return core_heat_logs.solid_vol_heatcapacity;
+        }
+
+        const auto &is_permeable_log() const
+        {
+            return core_logs.is_permeable;
+        }
+        const auto &porosity_log() const
+        {
+            return core_logs.porosity;
+        }
+        const auto &porosity_field() const
+        {
+            return collector_const_props.porosity;
+        }
+        const auto &permeability_field() const
+        {
+            return collector_const_props.permeability;
+        }
+        const auto &permeability_field_face_axes2() const
+        {
+            return collector_const_face_props.permeability.face_vals_axes2;
+        }
+        const auto mobility_field_face_axes2() const
+        {
+            return collector_const_face_props.permeability.face_vals_axes2 / gas.viscosity;
+        }
+
+        const FaceProperties::Mobility<Grid2D_Rocks_t> mobility_field_face() const
+        {
+            return FaceProperties::FaceInterpolatedFieldFactory::create(
+                Properties::FieldFactory::create(permeability_log() / gas.viscosity, grid2D_rocks),
+                grid2D_rocks);
+        }
+        const auto &ext_pressure_log() const
+        {
+            return core_logs.ext_pressure;
+        }
+        const auto &permeability_log() const
+        {
+            return core_logs.permeability;
+        }
+
+        const auto &fluid() const
+        {
+            return gas;
+        }
+
+    protected:
+        const Logs::Rocks::CoreSampleLogs<Grid1D_t> core_logs;
+        const Logs::Rocks::HeatSolidLogs<Grid1D_t> core_heat_logs;
+        const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> collector_const_props;
+        const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> collector_const_face_props;
+        const fluid_type &gas;
+        const cptr<Grid2D_Rocks_t> grid2D_rocks;
+
+        CollectorDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const cptr<Grid2D_Rocks_t> grid2D_rocks,
+            const Properties::Rocks::CollectorPorosityPermeability<Grid2D_Rocks_t> &collector_const_props,
+            const FaceProperties::Rocks::CollectorFacePermeability<Grid2D_Rocks_t> &collector_const_face_props)
+            : core_logs{core_logs},
+              core_heat_logs{core_heat_logs},
+              gas{gas},
+              collector_const_props{collector_const_props},
+              collector_const_face_props{collector_const_face_props},
+
+              grid2D_rocks{grid2D_rocks}
+        {
+        }
+    };
+
+    template <typename Grid2D_Rocks_t>
+    struct CollectorDataFactory<PhaseFieldProperties::FieldGas, Grid2D_Rocks_t>
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_Rocks_t::Axes1Coordinate_t>;
+        using fluid_type = PhaseFieldProperties::FieldGas;
 
         CollectorDataFactory(
             const fluid_type &gas,
