@@ -562,29 +562,31 @@ namespace GPN
                   // create permeability in every internal face of the grid
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
-                      Properties::FieldFactory::create(
+                      Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
                               grid2D_rocks->second_coord().volumes().transpose(),
-                          grid2D_rocks),
+                          grid2D_rocks},
                       // create permeability in every cell
-                      Properties::FieldFactory::create(
+                      Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
                               grid2D_rocks->first_coord().volumes(),
-                          grid2D_rocks),
+                          grid2D_rocks},
                       grid2D_rocks)},
               mass_mobility_area_face{
                   // create permeability in every internal face of the grid
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create mass mobility = k*rho/mu*S in every cell
-                      Properties::FieldFactory::create(
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) *
-                              grid2D_rocks->second_coord().volumes().transpose() * gas.K(nullptr, nullptr),
-                          grid2D_rocks),
+                      Properties::Field{
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
+                              grid2D_rocks->second_coord().volumes().transpose() * 
+                              gas.K(nullptr, nullptr),
+                          grid2D_rocks},
                       // create permeability in every cell
-                      Properties::FieldFactory::create(
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) *
-                              grid2D_rocks->first_coord().volumes() * gas.K(nullptr, nullptr),
-                          grid2D_rocks),
+                      Properties::Field{
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
+                              grid2D_rocks->first_coord().volumes() * 
+                              gas.K(nullptr, nullptr),
+                          grid2D_rocks},
                       grid2D_rocks)},
               grid2D_rocks{grid2D_rocks}
         {
@@ -691,15 +693,15 @@ namespace GPN
                   // create permeability in every internal face of the grid
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
-                      Properties::FieldFactory::create(
+                      Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
                               grid2D_rocks->second_coord().volumes().transpose(),
-                          grid2D_rocks),
+                          grid2D_rocks},
                       // create permeability in every cell
-                      Properties::FieldFactory::create(
+                      Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
                               grid2D_rocks->first_coord().volumes(),
-                          grid2D_rocks),
+                          grid2D_rocks},
                       grid2D_rocks)},
               overall_temperature{overall_temperature},
               overall_pressure{overall_pressure},
