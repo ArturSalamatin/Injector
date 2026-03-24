@@ -83,6 +83,8 @@ TEST_CASE("GasFlow_test")
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
     /*heat*/
     const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const auto &solid_density{core_heat_logs.solid_density};
@@ -102,8 +104,6 @@ TEST_CASE("GasFlow_test")
     auto collector_pressure{grid2D_rocks->map(overall_pressure)};
     /*cross flows*/
     const auto cross_flows{make_cross_flow(data, core_logs)};
-    /*completion*/
-    const auto extr_completion{get_extr_completion(data)};
 
 #pragma region POINT-GAS
     {

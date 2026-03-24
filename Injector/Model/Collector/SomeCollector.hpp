@@ -92,7 +92,9 @@ namespace GPN
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)},
+                      solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)},
+                      grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -566,17 +568,14 @@ namespace GPN
                       // create permeability in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
-                          .rowwise() 
-                         *
-                             grid2D_rocks->second_coord().volumes().transpose()
-                              ,
+                                  .rowwise() *
+                              grid2D_rocks->second_coord().volumes().transpose(),
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
-                         .colwise() *
-                             grid2D_rocks->first_coord().volumes()
-                              ,
+                                  .colwise() *
+                              grid2D_rocks->first_coord().volumes(),
                           grid2D_rocks},
                       grid2D_rocks)},
               mobility_area_face{
@@ -585,17 +584,17 @@ namespace GPN
                       // create mass mobility = k*rho/mu*S in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
-                        //  .rowwise() *
-                        //      grid2D_rocks->second_coord().volumes().transpose() 
+                              //  .rowwise() *
+                              //      grid2D_rocks->second_coord().volumes().transpose()
                               /
                               gas.viscosity,
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
-                          //.colwise() *
-                          //    grid2D_rocks->first_coord().volumes() 
-                          /
+                              //.colwise() *
+                              //    grid2D_rocks->first_coord().volumes()
+                              /
                               gas.viscosity,
                           grid2D_rocks},
                       grid2D_rocks)},
@@ -956,5 +955,173 @@ namespace GPN
         const cMapGridNodeValues2D collector_pressure;
         const fluid_type &gas;
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
+    };
+
+    template <typename Gas_t, typename Grid2D_t>
+    struct CollectorHeatDataFactory
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+        using fluid_type = Gas_t;
+
+        CollectorHeatDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const cptr<Grid2D_t> grid2D,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/);
+    };
+
+    template <typename Grid2D_t>
+    struct CollectorHeatDataFactory<PhasePointProperties::PointGas, Grid2D_t>
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+        using fluid_type = PhasePointProperties::PointGas;
+
+        template <
+            typename Completion_t>
+        CollectorHeatDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
+            : core_logs{core_logs},
+              core_heat_logs{core_heat_logs},
+              gas{gas},
+              first_coord_size{grid2D->first_coord().mesh_size()},
+              second_coord_size{grid2D->second_coord().mesh_size()},
+              grid2D{grid2D},
+              porosity{make_porosity_field(core_logs), grid2D},
+              solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D},
+              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D}
+        {
+        }
+
+        static GridNodeValues2D make_porosity_field(
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_porosity{core_logs.porosity.log_vals.replicate(1ll, grid2D->second_coord().mesh_size())};
+            a_porosity.col(0ll) = 1.0;
+            a_porosity.col(1ll) = 0.0;
+            a_porosity.col(2ll) = 0.0;
+            return a_porosity;
+        }
+        template <
+            typename Completion_t>
+        static GridNodeValues2D make_solid_vol_heatcapacity(
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_solid_vol_heatcapacity{
+                core_heat_logs.solid_vol_heatcapacity
+                    .replicate(1ll, grid2D->second_coord().mesh_size())};
+            // second column -- from tube inner radius to column outer radius
+            a_solid_vol_heatcapacity.col(1ll) =
+                completion.casing_volumetric_heat_capacity() *
+                completion.casing_area() /
+                grid2D->face_area_axes1(1ll);
+            // third column -- cement cross-section
+            a_solid_vol_heatcapacity.col(2ll) =
+                completion.cement_volumetric_heat_capacity();
+            return a_solid_vol_heatcapacity;
+        }
+        template <
+            typename Completion_t>
+        static GridNodeValues2D make_fluid_vol_heatcapacity(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_fluid_vol_heatcapacity{
+                GridNodeValues2D::Constant(
+                    grid2D->first_coord().mesh_size(),
+                    grid2D->second_coord().mesh_size(),
+                    gas.volumetric_heat_capacity(nullptr, nullptr))};
+            // first column -- inside the tube, contains only water
+            a_fluid_vol_heatcapacity.col(0ll) =
+                a_fluid_vol_heatcapacity.col(0ll) *
+                completion.flow().area() /
+                grid2D->face_area_axes1(0ll);
+            return a_fluid_vol_heatcapacity;
+        }
+
+        const auto porosity_field() const
+        {
+            return porosity;
+        }
+        const auto &volume_field() const
+        {
+            return grid2D->volumes();
+        }
+        const auto &solid_vol_heatcapacity_field() const
+        {
+            return solid_vol_heatcapacity;
+        }
+        const auto &fluid_vol_heatcapacity_field() const
+        {
+            return fluid_vol_heatcapacity;
+        }
+        const auto &vol_heatcapacity_field() const
+        {
+            return solid_vol_heatcapacity_field() * porosity_field() +
+                   (1.0 - porosity_field()) * fluid_vol_heatcapacity_field();
+        }
+
+        // const auto &laplace_factor() const
+        // {
+        //     return mass_mobility_area_face;
+        // }
+        // const auto &laplace_factor_axes_1() const
+        // {
+        //     const auto &out{heat_conductivity_area_face.face_vals_axes1};
+        //     const auto &axes2_area{grid2D_rocks->second_coord().volumes()};
+        //     const auto &axes1_nodes{grid2D_rocks->first_coord().mesh_nodes};
+        //     for (auto col{1ll}; col < second_coord_size; ++col)
+        //     {
+        //         for (auto row{1ll}; row < first_coord_size; ++row)
+        //         {
+        //             assert(out(row, col) == 0.0 /*axes2_area(col)* permeability_log()(row)/(axes1_nodes(col)-axes1_nodes(col-1ll))*/);
+        //         }
+        //     }
+
+        //     return mass_mobility_area_face.face_vals_axes1;
+        // }
+        // const auto &laplace_factor_axes_2() const
+        // {
+        //     const auto &out{mass_mobility_area_face.face_vals_axes2};
+        //     const auto &axes1_area{grid2D_rocks->first_coord().volumes()};
+        //     const auto &axes2_nodes{grid2D_rocks->second_coord().mesh_nodes};
+        //     for (auto col{1ll}; col < second_coord_size; ++col)
+        //     {
+        //         for (auto row{1ll}; row < first_coord_size; ++row)
+        //         {
+        //             assert(out(row, col) ==
+        //                    gas.K(nullptr, nullptr) * axes1_area(row) * permeability_log()(row) /
+        //                        std::log(axes2_nodes(col) / axes2_nodes(col - 1ll)));
+        //         }
+        //     }
+
+        //     return mass_mobility_area_face.face_vals_axes2;
+        // }
+        const auto &fluid() const
+        {
+            return gas;
+        }
+
+    protected:
+        const ptrdiff_t first_coord_size, second_coord_size;
+        const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
+        const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
+        const Properties::Porosity<Grid2D_t> porosity;
+        const Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
+        const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
+        const fluid_type &gas;
+        const cptr<Grid2D_t> grid2D;
     };
 } // GPN

@@ -181,6 +181,9 @@ namespace GPN
         using SolidHeatVolumetricCapacity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
+        using FluidHeatVolumetricCapacity = Field<Grid2D_t>;
+
+        template <typename Grid2D_t>
         using HeatConductivity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
