@@ -692,7 +692,13 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::FieldFactory::create(
-                          core_logs.permeability.replicate(1ll, grid2D_rocks->second_coord().mesh_size()),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
+                              grid2D_rocks->second_coord().volumes().transpose(),
+                          grid2D_rocks),
+                      // create permeability in every cell
+                      Properties::FieldFactory::create(
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
+                              grid2D_rocks->first_coord().volumes(),
                           grid2D_rocks),
                       grid2D_rocks)},
               overall_temperature{overall_temperature},
