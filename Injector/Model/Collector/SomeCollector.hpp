@@ -972,7 +972,9 @@ namespace GPN
               core_heat_logs{core_heat_logs},
               grid2D{grid2D},
               porosity{make_porosity_field(core_logs), grid2D},
-              solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D}
+              solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D},
+              solid_heat_conductivity_axes1{make_solid_heat_conductivity_axes1(core_heat_logs, completion, grid2D), grid2D},
+              solid_heat_conductivity_axes2{make_solid_heat_conductivity_axes2(core_heat_logs, completion, grid2D), grid2D}
         {
         }
 
@@ -980,6 +982,10 @@ namespace GPN
         const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
         const Properties::Porosity<Grid2D_t> porosity;
         const Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
+
+        const Properties::SolidHeatConductivity<Grid2D_t>
+            solid_heat_conductivity_axes1, solid_heat_conductivity_axes2;
+
         const cptr<Grid2D_t> grid2D;
 
         const auto porosity_field() const
@@ -994,7 +1000,8 @@ namespace GPN
         {
             return solid_vol_heatcapacity;
         }
-
+#pragma region MAKE-METHODS
+    protected:
         const GridNodeValues2D static make_porosity_field(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const cptr<Grid2D_t> grid2D)
@@ -1027,6 +1034,55 @@ namespace GPN
                 completion.cement_volumetric_heat_capacity();
             return a_solid_vol_heatcapacity;
         }
+
+        template <
+            typename Completion_t>
+        const GridNodeValues2D static make_solid_heat_conductivity_axes1(
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_solid_heat_conductivity{
+                core_heat_logs.solid_heat_conductivity
+                    .replicate(1ll, grid2D->second_coord().mesh_size())};
+            // // interpolate verticle heat conductivity:
+            // // (1) modify water heat conductivity in col(0ll)
+            // const auto &flow = completion.front();
+            // medium_heat_conductivity_axes1.col(0ll) =
+            //     flow.heat_conductivity() *
+            //     flow.area() / grid2D->face_area_axes1(0ll);
+            // (2) set casing heat conductivity in col(1ll)
+            a_solid_heat_conductivity.col(1ll) =
+                completion.integral_vertical_casing_heat_conductivity() *
+                completion.casing_area() / grid2D->face_area_axes1(1ll);
+            // (3) set cement heat conductivity in col(2ll)
+            a_solid_heat_conductivity.col(2ll) =
+                completion.integral_vertical_cement_heat_conductivity() *
+                completion.cement_area() / grid2D->face_area_axes1(2ll);
+            return a_solid_heat_conductivity;
+        }
+
+        template <
+            typename Completion_t>
+        const GridNodeValues2D static make_solid_heat_conductivity_axes2(
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_solid_heat_conductivity{
+                core_heat_logs.solid_heat_conductivity
+                    .replicate(1ll, grid2D->second_coord().mesh_size())};
+            a_solid_heat_conductivity.col(0ll) =
+                std::numeric_limits<RealType>::infinity();
+            // put values for cementOuter at medium_vol_heatcapacity.col(1ll).
+            // CementOuter is a part of col(1ll)
+            //    const auto &grid_r = grid2D->second_coord;
+            const auto &sandface = completion.back();
+            a_solid_heat_conductivity.col(2ll) =
+                sandface.heat_conductivity();
+            return a_solid_heat_conductivity;
+        }
+#pragma endregion
     };
 
     template <typename Gas_t, typename Grid2D_t>
@@ -1068,8 +1124,54 @@ namespace GPN
               first_coord_size{grid2D->first_coord().mesh_size()},
               second_coord_size{grid2D->second_coord().mesh_size()},
               fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
-              medium_vol_heatcapacity{make_medium_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D}
+              medium_vol_heatcapacity{make_medium_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
+              fluid_heat_conductivity_axes1{make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D), grid2D},
+              fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D), grid2D}
         {
+        }
+
+        
+        template <
+            typename Completion_t>
+        const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_fluid_heat_conductivity{
+                GridNodeValues2D::Constant(
+                    grid2D->first_coord().mesh_size(),
+                    grid2D->second_coord().mesh_size(),
+                    gas.heat_conductivity)};
+            // // interpolate verticle heat conductivity:
+            // // (1) modify fluid heat conductivity in col(0ll)
+            const auto &flow = completion.front();
+            a_fluid_heat_conductivity.col(0ll) =
+                gas.heat_conductivity *
+                flow.area() / grid2D->face_area_axes1(0ll);
+            return a_fluid_heat_conductivity;
+        }
+
+        template <
+            typename Completion_t>
+        const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a_fluid_heat_conductivity{
+                GridNodeValues2D::Constant(
+                    grid2D->first_coord().mesh_size(),
+                    grid2D->second_coord().mesh_size(),
+                    gas.heat_conductivity)};
+            // resistivity to heat transfer is negligible in radial direction
+            // in the flowing fluid inside the well
+            a_fluid_heat_conductivity.col(0ll) =
+                std::numeric_limits<RealType>::infinity();
+
+            return a_fluid_heat_conductivity;
         }
 
         template <
@@ -1167,10 +1269,8 @@ namespace GPN
         const ptrdiff_t first_coord_size, second_coord_size;
         const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
         const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
-        // const PropertiesMediumHeatConductivity<Grid2D_t>
-        //     solid_heat_conductivity_axes1, solid_heat_conductivity_axes2;
-        // const PropertiesMediumHeatConductivity<Grid2D_t>
-        //     fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
+        const Properties::FluidHeatConductivity<Grid2D_t>
+            fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
 
         const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity;
         const fluid_type &gas;

@@ -185,6 +185,12 @@ namespace GPN
 
         template <typename Grid2D_t>
         using HeatConductivity = Field<Grid2D_t>;
+        
+        template <typename Grid2D_t>
+        using SolidHeatConductivity = Field<Grid2D_t>;
+        
+        template <typename Grid2D_t>
+        using FluidHeatConductivity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
         using MediumHeatConductivity = HeatConductivity<Grid2D_t>;
