@@ -95,6 +95,7 @@ namespace GPN
             FaceValueAxes2() noexcept = default;
             FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
             FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
+
         protected:
             static auto face_value(const auto &field)
             {
@@ -116,6 +117,7 @@ namespace GPN
             FaceValueAxes1() noexcept = default;
             FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
             FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
+
         protected:
             static auto face_value(const auto &field)
             {
@@ -144,7 +146,7 @@ namespace GPN
                 const auto &face_area)
                 : FaceValueAxes_t{},
                   face_heat_conductivity{Base::multiplier(face_heat_conductivity, face_area)},
-            //      gas{gas},
+                  //      gas{gas},
                   face_P{Base::face_value(pressure)},
                   face_init_T{Base::face_value(init_T)}
             {
@@ -190,7 +192,7 @@ namespace GPN
             const FieldTD::P /*FaceValuesContainer*/ face_P;
             // temperature field at the beginning of integration step
             const FieldTD::T /*FaceValuesContainer*/ face_init_T;
-        //    const Gas_t &gas;
+            //    const Gas_t &gas;
 
         private:
             const FaceValuesContainer &init_diffusion_impl(const auto &face_T) const
@@ -210,7 +212,7 @@ namespace GPN
             std::unique_ptr<LaplaceAxes1> laplace_axes1;
             std::unique_ptr<LaplaceAxes2> laplace_axes2;
 
-            template<
+            template <
                 typename FaceHeatConducivity_t /*FaceProperties::HeatConductivity */,
                 typename Grid2D_t>
             Laplace(
@@ -220,14 +222,13 @@ namespace GPN
                 const GridNodeValues2D &init_T,
                 const GridNodeValues2D &pressure)
                 : Laplace{
-                    face_heat_conductivity.face_vals_axes1,
-                    face_heat_conductivity.face_vals_axes2,
-                    grid.first_coord().volumes(),
-                    grid.second_coord().volumes(),
-                    gas,
-                    init_T,
-                    pressure
-                }
+                      face_heat_conductivity.face_vals_axes1,
+                      face_heat_conductivity.face_vals_axes2,
+                      grid.first_coord().volumes(),
+                      grid.second_coord().volumes(),
+                      gas,
+                      init_T,
+                      pressure}
             {
             }
 
@@ -248,9 +249,9 @@ namespace GPN
                       gas, init_T, pressure,
                       face_area_axes2)},
                   laplace_axes2{std::make_unique<LaplaceAxes2>(
-                    face_heat_conductivity_axes2, 
-                    gas, init_T, pressure, 
-                    face_area_axes1)}
+                      face_heat_conductivity_axes2,
+                      gas, init_T, pressure,
+                      face_area_axes1)}
             {
             }
         };
@@ -288,10 +289,10 @@ namespace GPN
             {
                 assert(face_mass_flux_neg.rows() == face_mass_flux_pos.rows());
                 assert(face_mass_flux_neg.cols() == face_mass_flux_pos.cols());
-            //    assert(face_P.rows() == face_mass_flux_pos.rows());
-            //    assert(face_P.cols() == face_mass_flux_pos.cols());
-            //    assert(face_init_T.rows() == face_mass_flux_pos.rows());
-            //    assert(face_init_T.cols() == face_mass_flux_pos.cols());
+                //    assert(face_P.rows() == face_mass_flux_pos.rows());
+                //    assert(face_P.cols() == face_mass_flux_pos.cols());
+                //    assert(face_init_T.rows() == face_mass_flux_pos.rows());
+                //    assert(face_init_T.cols() == face_mass_flux_pos.cols());
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -375,7 +376,7 @@ namespace GPN
             Convection(Convection &&) noexcept = default;
             Convection(const Convection &) = default;
 
-            protected:
+        protected:
             Convection(
                 const auto &heat_flow_axes1_pos,
                 const auto &heat_flow_axes1_neg,
@@ -398,6 +399,7 @@ namespace GPN
 
         template <
             typename Gas_t,
+            typename TemperatureField_t,
             typename FluidRatesFactory_t,
             typename HeatFaceConductivity_t,
             typename RockFieldProps_t,
@@ -405,22 +407,21 @@ namespace GPN
             typename Grid2D_t>
         static auto create_solver_ptr(
             const Gas_t &gas,
+            const TemperatureField_t /*Heat::TemperatureField*/ &temperature_field,
             const FluidRatesFactory_t & /*GasFaceProperties::CompressibleGasRatesFactory*/
                 rates_factory,
             const HeatFaceConductivity_t &face_heat_conductivity,
             const RockFieldProps_t &rock_field_props,
             const auto &heat_props,
             const BC_t &bc,
-            const auto &init_T,
-            const auto &pressure,
             const RealType cur_time,
             const cptr<Grid2D_t> grid2D)
         {
-            using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
-                Grid2D_t, Capacity<Gas_t>, Laplace<Gas_t>, Convection<Gas_t>, BC_t>;
+            using Solver_t = typename TemperatureField_t::Solver_t;
 
-            return
-            std::make_shared<Solver_t>(
+            const auto init_T{temperature_field.get_temperature()};
+            const auto pressure{temperature_field.get_pressure()};
+            return std::make_shared<Solver_t>(
                 Capacity{
                     heat_props.solid_vol_heatcapacity.values(),
                     rock_field_props.porosity.values(),
@@ -438,8 +439,7 @@ namespace GPN
                     rates_factory,
                     gas,
                     init_T,
-                    pressure
-                },
+                    pressure},
                 grid2D,
                 init_T,
                 bc, cur_time);

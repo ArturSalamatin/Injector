@@ -13,8 +13,6 @@
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasFluid.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasRatesFactory.hpp>
 
-#include <Injector/Model/Heat/CompressibleGasTempSolverFactory.hpp>
-
 #include <Injector/Properties/Logs.hpp>
 
 #include <nlohmann/json.hpp>
@@ -25,6 +23,7 @@
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_pressure_field_manager.hpp"
+#include "includes/make_temperature_field_manager.hpp"
 #include "includes/make_well.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_grid2D.hpp"
@@ -148,6 +147,11 @@ TEST_CASE("GasFlow_test")
                 grid2D_rocks, well, history, gas)};
         using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
+
+
+
+        // auto ptr_temperature_field{
+        //     Heat::TemperatureField{}}
         // // boundary conditions
         // const GPN::Heat::HeatBC bc{
         //     grid2D,

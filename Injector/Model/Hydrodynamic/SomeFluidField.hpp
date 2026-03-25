@@ -64,7 +64,6 @@ namespace GPN
                 return P - P_prev;
             }
             
-
         public:
             const CollectorDataFactory_t<Fluid_t, Grid2D_Rocks_t> &collector_data_factory;
             const Fluid_t &fluid;

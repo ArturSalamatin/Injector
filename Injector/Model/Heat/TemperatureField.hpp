@@ -1,0 +1,118 @@
+#pragma once
+
+#include <numbers>
+#include <memory>
+
+#include <Injector/Grids/Defines.h>
+
+#include <Injector/Properties/Logs.hpp>
+
+#include <Injector/Model/Collector/LiquidCollector.hpp>
+#include <Injector/Model/Hydrodynamic/SomeFluidField.hpp>
+#include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluidSolver.hpp>
+#include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>
+#include <Injector/Model/Heat/HeatSolver.hpp>
+
+#include <Injector/Solver/State2D.hpp>
+#include <Injector/Solver/FullImplicit/Solver.hpp>
+
+namespace GPN
+{
+    namespace Heat
+    {
+        template <
+            template <typename, typename> typename CollectorHeatDataFactory_t,
+            typename FlowFactory_t,
+            typename Grid2D_t, typename Fluid_t, typename History_t>
+        struct TemperatureField
+        {
+            using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
+                Grid2D_t,
+                CompressibleGasTempSolverFactory::Capacity<Fluid_t>,
+                CompressibleGasTempSolverFactory::Laplace<Fluid_t>,
+                CompressibleGasTempSolverFactory::Convection<Fluid_t>,
+                HeatBC<FlowFactory_t>>;
+
+            TemperatureField(
+                const RealType start_time,
+                const CollectorHeatDataFactory_t<Fluid_t, Grid2D_t> &
+                    collector_heat_data_factory,
+                const cptr<FlowFactory_t> mass_flux_factory,
+                const cptr<History_t> history,
+                const cptr<Grid2D_t> grid2D,
+                GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure)
+                : fluid{collector_heat_data_factory.fluid()},
+                  grid2D{grid2D},
+                  // initialize reference
+                  T{overall_temperature},
+                  // copy value
+                  T_prev{overall_temperature},
+                  // initialize const reference
+                  overall_pressure{overall_pressure},
+                  first_size{grid2D->first_coord().mesh_size()},
+                  second_size{grid2D->second_coord().mesh_size()}
+            {
+                solver = std::make_unique<Solver_t>(
+                    CompressibleGasTempSolverFactory::create_solver_ptr(fluid, *this));
+                // solver =
+                //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
+                //         start_time, history,
+                //         rock_field_props,
+                //         mobility,
+                //         grid2D_rocks));
+            }
+
+            template <
+                typename HistoryRecord_t,
+                typename Functor2_t>
+            void set_temperature_field(
+                const RealType time_step,
+                const HistoryRecord_t &history_record)
+            {
+                solver->advance(time_step);
+                // deep copy
+                T_prev = T;
+                // update the temperature field
+                T = get_solver()->get_state().cur_state;
+
+                set_time(time_step, history_record);
+            }
+
+            const auto& get_temperature() const{
+                return T;
+            }
+            const auto& get_pressure() const{
+                return overall_pressure;
+            }
+
+            const auto get_solver() const
+            {
+                return solver.get();
+            }
+
+        private:
+            std::unique_ptr<Solver_t> solver;
+            const ptrdiff_t first_size, second_size;
+
+        protected:
+            const Fluid_t &fluid;
+            const CollectorHeatDataFactory_t<Fluid_t, Grid2D_t> &
+                collector_heat_data_factory;
+            const GridNodeValues2D &overall_pressure;
+            GridNodeValues2D &T;
+            GridNodeValues2D T_prev;
+            RealType current_time;
+            const cptr<Grid2D_t> grid2D;
+
+            template <typename HistoryRecord_t>
+            void set_time(
+                const RealType time_step,
+                const HistoryRecord_t &history_record)
+            {
+                assert(time_step <= history_record.time_step);
+                current_time += time_step;
+            }
+        };
+    } // Hydrodynamic
+} // GPN
