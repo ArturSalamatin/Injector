@@ -92,9 +92,7 @@ namespace GPN
                     const Grid1D_t &grid)
                     : solid_density{
                           SolidDensityFactory::create(solid_density, grid)},
-                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)},
-                      solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)},
-                      grid{grid}
+                      solid_specific_heatcapacity{SolidSpecificHeatCapacityFactory::create(solid_specific_heatcapacity, grid)}, solid_heat_conductivity{HeatConductivityFactory::create(solid_heat_conductivity, grid)}, solid_vol_heatcapacity{SolidVolumetricHeatCapacityFactory::create(solid_density, solid_specific_heatcapacity, grid)}, grid{grid}
                 {
                     assert(solid_density.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
                     assert(solid_specific_heatcapacity.size() == grid.dual_stencils.dual_nodes.size() - 1ll);
@@ -957,31 +955,13 @@ namespace GPN
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
     };
 
-    template <typename Gas_t, typename Grid2D_t>
-    struct CollectorHeatDataFactory
-    {
-        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
-        using fluid_type = Gas_t;
-
-        CollectorHeatDataFactory(
-            const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
-            const cptr<Grid2D_t> grid2D,
-            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
-            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/);
-    };
-
     template <typename Grid2D_t>
-    struct CollectorHeatDataFactory<PhasePointProperties::PointGas, Grid2D_t>
+    struct BaseCollectorHeatDataFactory
     {
         using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
-        using fluid_type = PhasePointProperties::PointGas;
 
-        template <
-            typename Completion_t>
-        CollectorHeatDataFactory(
-            const fluid_type &gas,
+        template <typename Completion_t>
+        BaseCollectorHeatDataFactory(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
@@ -990,29 +970,46 @@ namespace GPN
             [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
             : core_logs{core_logs},
               core_heat_logs{core_heat_logs},
-              gas{gas},
-              first_coord_size{grid2D->first_coord().mesh_size()},
-              second_coord_size{grid2D->second_coord().mesh_size()},
               grid2D{grid2D},
               porosity{make_porosity_field(core_logs), grid2D},
-              solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D},
-              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D}
+              solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D}
         {
         }
 
-        static GridNodeValues2D make_porosity_field(
+        const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
+        const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
+        const Properties::Porosity<Grid2D_t> porosity;
+        const Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
+        const cptr<Grid2D_t> grid2D;
+
+        const auto porosity_field() const
+        {
+            return porosity;
+        }
+        const auto &volume_field() const
+        {
+            return grid2D->volumes();
+        }
+        const auto &solid_vol_heatcapacity_field() const
+        {
+            return solid_vol_heatcapacity;
+        }
+
+        const GridNodeValues2D static make_porosity_field(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const cptr<Grid2D_t> grid2D)
         {
-            GridNodeValues2D a_porosity{core_logs.porosity.log_vals.replicate(1ll, grid2D->second_coord().mesh_size())};
+            GridNodeValues2D a_porosity{
+                core_logs.porosity.log_vals.replicate(1ll, grid2D->second_coord().mesh_size())};
             a_porosity.col(0ll) = 1.0;
             a_porosity.col(1ll) = 0.0;
             a_porosity.col(2ll) = 0.0;
             return a_porosity;
         }
+
         template <
             typename Completion_t>
-        static GridNodeValues2D make_solid_vol_heatcapacity(
+        const GridNodeValues2D static make_solid_vol_heatcapacity(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
@@ -1030,6 +1027,51 @@ namespace GPN
                 completion.cement_volumetric_heat_capacity();
             return a_solid_vol_heatcapacity;
         }
+    };
+
+    template <typename Gas_t, typename Grid2D_t>
+    struct CollectorHeatDataFactory
+        : public BaseCollectorHeatDataFactory<Grid2D_t>
+    {
+        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+        using fluid_type = Gas_t;
+
+        CollectorHeatDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const cptr<Grid2D_t> grid2D,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/);
+    };
+
+    template <typename Grid2D_t>
+    struct CollectorHeatDataFactory<PhasePointProperties::PointGas, Grid2D_t>
+        : public BaseCollectorHeatDataFactory<Grid2D_t>
+    {
+        using Base = BaseCollectorHeatDataFactory<Grid2D_t>;
+        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+        using fluid_type = PhasePointProperties::PointGas;
+
+        template <
+            typename Completion_t>
+        CollectorHeatDataFactory(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
+            : Base{core_logs, core_heat_logs, completion, grid2D},
+              gas{gas},
+              first_coord_size{grid2D->first_coord().mesh_size()},
+              second_coord_size{grid2D->second_coord().mesh_size()},
+              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
+              medium_vol_heatcapacity{make_medium_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D}
+        {
+        }
+
         template <
             typename Completion_t>
         static GridNodeValues2D make_fluid_vol_heatcapacity(
@@ -1051,26 +1093,33 @@ namespace GPN
             return a_fluid_vol_heatcapacity;
         }
 
-        const auto porosity_field() const
+        template <
+            typename Completion_t>
+        static GridNodeValues2D make_medium_vol_heatcapacity(
+            const fluid_type &gas,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
         {
-            return porosity;
+            GridNodeValues2D a_fluid_vol_heatcapacity{
+                make_fluid_vol_heatcapacity(
+                    gas, core_heat_logs, completion, grid2D)};
+
+            return Base::solid_vol_heatcapacity_field() * Base::porosity_field() +
+                   (1.0 - Base::porosity_field()) * a_fluid_vol_heatcapacity;
         }
-        const auto &volume_field() const
-        {
-            return grid2D->volumes();
-        }
-        const auto &solid_vol_heatcapacity_field() const
-        {
-            return solid_vol_heatcapacity;
-        }
+
         const auto &fluid_vol_heatcapacity_field() const
         {
             return fluid_vol_heatcapacity;
         }
-        const auto &vol_heatcapacity_field() const
+        const auto &medium_vol_heatcapacity_field() const
         {
-            return solid_vol_heatcapacity_field() * porosity_field() +
-                   (1.0 - porosity_field()) * fluid_vol_heatcapacity_field();
+            return medium_vol_heatcapacity;
+        }
+        const auto &heatcapacity_field() const
+        {
+            return medium_vol_heatcapacity_field() * Base::volumes();
         }
 
         // const auto &laplace_factor() const
@@ -1116,12 +1165,14 @@ namespace GPN
 
     protected:
         const ptrdiff_t first_coord_size, second_coord_size;
-        const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
-        const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
-        const Properties::Porosity<Grid2D_t> porosity;
-        const Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
         const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
+        const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+        // const PropertiesMediumHeatConductivity<Grid2D_t>
+        //     solid_heat_conductivity_axes1, solid_heat_conductivity_axes2;
+        // const PropertiesMediumHeatConductivity<Grid2D_t>
+        //     fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
+
+        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity;
         const fluid_type &gas;
-        const cptr<Grid2D_t> grid2D;
     };
 } // GPN
