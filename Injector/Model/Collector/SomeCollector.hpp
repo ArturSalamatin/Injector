@@ -1126,11 +1126,90 @@ namespace GPN
               fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
               medium_vol_heatcapacity{make_medium_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
               fluid_heat_conductivity_axes1{make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D), grid2D},
-              fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D), grid2D}
+              fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D), grid2D},
+              medium_heat_conductivity_axes1{
+                  Base::porosity() * Base::solid_heat_conductivity_axes_1() +
+                      (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D),
+                  grid2D},
+              medium_heat_conductivity_axes2{
+                  Base::porosity() * Base::solid_heat_conductivity_axes_2() +
+                      (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D),
+                  grid2D},
+              heat_conductivity_area_face{
+                  make_medium_heat_conductivity_area_face(
+                      Base::porosity() * Base::solid_heat_conductivity_axes_1() +
+                          (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D),
+                      Base::porosity() * Base::solid_heat_conductivity_axes_2() +
+                          (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D),
+                      grid2D)}
         {
         }
 
-        
+        template <
+            typename Completion_t>
+        const GridNodeValues2D static make_medium_heat_conductivity_area_face(
+            GridNodeValues2D axes1,
+            GridNodeValues2D axes2,
+            const cptr<Grid2D_t> grid2D)
+        {
+            axes1 = axes1.rowwise() *
+                    grid2D->second_coord().volumes().transpose();
+            axes2 = axes2.colwise() *
+                    grid2D->first_coord().volumes();
+
+            return FaceProperties::FaceInterpolatedFieldFactory::create(
+                // create heat_conductivity_axes1*S in every cell
+                Properties::Field{
+                    axes1, grid2D},
+                // create heat_conductivity_axes2*S in every cell
+                Properties::Field{
+                    axes2, grid2D},
+                grid2D);
+        }
+
+        const auto &fluid_vol_heatcapacity_field() const
+        {
+            return fluid_vol_heatcapacity;
+        }
+        const auto &medium_vol_heatcapacity_field() const
+        {
+            return medium_vol_heatcapacity;
+        }
+        const auto heatcapacity_field() const
+        {
+            return medium_vol_heatcapacity_field() * Base::volumes();
+        }
+
+        const auto &laplace_factor() const
+        {
+            return heat_conductivity_area_face;
+        }
+        const auto &laplace_factor_axes_1() const
+        {
+            return heat_conductivity_area_face.face_vals_axes1;
+        }
+        const auto &laplace_factor_axes_2() const
+        {
+            return heat_conductivity_area_face.face_vals_axes2;
+        }
+        const auto &fluid() const
+        {
+            return gas;
+        }
+
+    protected:
+        const ptrdiff_t first_coord_size, second_coord_size;
+        const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
+        const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+        const Properties::FluidHeatConductivity<Grid2D_t>
+            fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
+        const Properties::MediumHeatConductivity<Grid2D_t>
+            medium_heat_conductivity_axes1, medium_heat_conductivity_axes2;
+
+        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
+        const fluid_type &gas;
+
+#pragma region MAKE-METHODS
         template <
             typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
@@ -1210,69 +1289,6 @@ namespace GPN
             return Base::solid_vol_heatcapacity_field() * Base::porosity_field() +
                    (1.0 - Base::porosity_field()) * a_fluid_vol_heatcapacity;
         }
-
-        const auto &fluid_vol_heatcapacity_field() const
-        {
-            return fluid_vol_heatcapacity;
-        }
-        const auto &medium_vol_heatcapacity_field() const
-        {
-            return medium_vol_heatcapacity;
-        }
-        const auto &heatcapacity_field() const
-        {
-            return medium_vol_heatcapacity_field() * Base::volumes();
-        }
-
-        // const auto &laplace_factor() const
-        // {
-        //     return mass_mobility_area_face;
-        // }
-        // const auto &laplace_factor_axes_1() const
-        // {
-        //     const auto &out{heat_conductivity_area_face.face_vals_axes1};
-        //     const auto &axes2_area{grid2D_rocks->second_coord().volumes()};
-        //     const auto &axes1_nodes{grid2D_rocks->first_coord().mesh_nodes};
-        //     for (auto col{1ll}; col < second_coord_size; ++col)
-        //     {
-        //         for (auto row{1ll}; row < first_coord_size; ++row)
-        //         {
-        //             assert(out(row, col) == 0.0 /*axes2_area(col)* permeability_log()(row)/(axes1_nodes(col)-axes1_nodes(col-1ll))*/);
-        //         }
-        //     }
-
-        //     return mass_mobility_area_face.face_vals_axes1;
-        // }
-        // const auto &laplace_factor_axes_2() const
-        // {
-        //     const auto &out{mass_mobility_area_face.face_vals_axes2};
-        //     const auto &axes1_area{grid2D_rocks->first_coord().volumes()};
-        //     const auto &axes2_nodes{grid2D_rocks->second_coord().mesh_nodes};
-        //     for (auto col{1ll}; col < second_coord_size; ++col)
-        //     {
-        //         for (auto row{1ll}; row < first_coord_size; ++row)
-        //         {
-        //             assert(out(row, col) ==
-        //                    gas.K(nullptr, nullptr) * axes1_area(row) * permeability_log()(row) /
-        //                        std::log(axes2_nodes(col) / axes2_nodes(col - 1ll)));
-        //         }
-        //     }
-
-        //     return mass_mobility_area_face.face_vals_axes2;
-        // }
-        const auto &fluid() const
-        {
-            return gas;
-        }
-
-    protected:
-        const ptrdiff_t first_coord_size, second_coord_size;
-        const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
-        const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
-        const Properties::FluidHeatConductivity<Grid2D_t>
-            fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
-
-        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity;
-        const fluid_type &gas;
+#pragma endregion
     };
 } // GPN
