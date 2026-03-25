@@ -118,6 +118,12 @@ TEST_CASE("GasFlow_test")
         const auto &collector_porosity_field{collector_data_factory.porosity_field()};
         const auto &collector_permeability_field{collector_data_factory.permeability_field()};
         const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
+        /*collector heat data factory*/
+        const CollectorHeatDataFactory<
+            PhasePointProperties::PointGas, GPN::Grids::CylinderGridRock>
+            collector_heat_data_factory{
+                gas, core_logs, core_heat_logs, extr_completion, grid2D_rocks,
+                overall_temperature, overall_pressure};
         /*well*/
         const auto well{
             make_well<GasWells::ResFlowProfileControl::

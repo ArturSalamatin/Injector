@@ -175,7 +175,7 @@ namespace GPN
 #pragma endregion
 #pragma region HEAT-PROPERTIES
         template <typename Grid2D_t>
-        using MediumHeatVolumetricCapacity = Field<Grids::StructuredCylinderGrid2DAxisymmetric>;
+        using MediumHeatVolumetricCapacity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
         using SolidHeatVolumetricCapacity = Field<Grid2D_t>;

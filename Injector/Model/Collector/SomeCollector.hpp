@@ -965,13 +965,11 @@ namespace GPN
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
-            const cptr<Grid2D_t> grid2D,
-            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
-            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
+            const cptr<Grid2D_t> grid2D)
             : core_logs{core_logs},
               core_heat_logs{core_heat_logs},
               grid2D{grid2D},
-              porosity{make_porosity_field(core_logs), grid2D},
+              porosity{make_porosity_field(core_logs, grid2D), grid2D},
               solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D},
               solid_heat_conductivity_axes1{make_solid_heat_conductivity_axes1(core_heat_logs, completion, grid2D), grid2D},
               solid_heat_conductivity_axes2{make_solid_heat_conductivity_axes2(core_heat_logs, completion, grid2D), grid2D}
@@ -1017,12 +1015,12 @@ namespace GPN
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_vol_heatcapacity(
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
             GridNodeValues2D a_solid_vol_heatcapacity{
-                core_heat_logs.solid_vol_heatcapacity
+                core_heat_logs.solid_vol_heatcapacity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
             // second column -- from tube inner radius to column outer radius
             a_solid_vol_heatcapacity.col(1ll) =
@@ -1038,12 +1036,12 @@ namespace GPN
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_heat_conductivity_axes1(
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
             GridNodeValues2D a_solid_heat_conductivity{
-                core_heat_logs.solid_heat_conductivity
+                core_heat_logs.solid_heat_conductivity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
             // // interpolate verticle heat conductivity:
             // // (1) modify water heat conductivity in col(0ll)
@@ -1065,12 +1063,12 @@ namespace GPN
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_heat_conductivity_axes2(
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
             GridNodeValues2D a_solid_heat_conductivity{
-                core_heat_logs.solid_heat_conductivity
+                core_heat_logs.solid_heat_conductivity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
             a_solid_heat_conductivity.col(0ll) =
                 std::numeric_limits<RealType>::infinity();
@@ -1123,31 +1121,34 @@ namespace GPN
               gas{gas},
               first_coord_size{grid2D->first_coord().mesh_size()},
               second_coord_size{grid2D->second_coord().mesh_size()},
-              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
-              medium_vol_heatcapacity{make_medium_vol_heatcapacity(gas, core_heat_logs, completion, grid2D), grid2D},
-              fluid_heat_conductivity_axes1{make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D), grid2D},
-              fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D), grid2D},
-              medium_heat_conductivity_axes1{
-                  Base::porosity() * Base::solid_heat_conductivity_axes_1() +
-                      (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D),
+              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(gas, completion, grid2D), grid2D},
+              medium_vol_heatcapacity{
+                  make_medium_vol_heatcapacity(
+                      gas, completion,
+                      this->porosity_field().values(),
+                      this->solid_vol_heatcapacity_field().values(), grid2D),
                   grid2D},
-              medium_heat_conductivity_axes2{
-                  Base::porosity() * Base::solid_heat_conductivity_axes_2() +
-                      (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D),
-                  grid2D},
+              //   fluid_heat_conductivity_axes1{make_fluid_heat_conductivity_axes1(gas, completion, grid2D), grid2D},
+              //   fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, completion, grid2D), grid2D},
+              //   medium_heat_conductivity_axes1{
+              //       Base::porosity() * Base::solid_heat_conductivity_axes_1() +
+              //           (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, completion, grid2D),
+              //       grid2D},
+              //   medium_heat_conductivity_axes2{
+              //       Base::porosity() * Base::solid_heat_conductivity_axes_2() +
+              //           (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
+              //       grid2D},
               heat_conductivity_area_face{
                   make_medium_heat_conductivity_area_face(
-                      Base::porosity() * Base::solid_heat_conductivity_axes_1() +
-                          (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, core_heat_logs, completion, grid2D),
-                      Base::porosity() * Base::solid_heat_conductivity_axes_2() +
-                          (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, core_heat_logs, completion, grid2D),
+                      this->porosity_field().values() * this->solid_heat_conductivity_axes1.values() +
+                          (1.0 - this->porosity_field().values()) * make_fluid_heat_conductivity_axes1(gas, completion, grid2D),
+                      this->porosity_field().values() * this->solid_heat_conductivity_axes2.values() +
+                          (1.0 - this->porosity_field().values()) * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
                       grid2D)}
         {
         }
 
-        template <
-            typename Completion_t>
-        const GridNodeValues2D static make_medium_heat_conductivity_area_face(
+        const auto static make_medium_heat_conductivity_area_face(
             GridNodeValues2D axes1,
             GridNodeValues2D axes2,
             const cptr<Grid2D_t> grid2D)
@@ -1201,10 +1202,10 @@ namespace GPN
         const ptrdiff_t first_coord_size, second_coord_size;
         const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
         const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
-        const Properties::FluidHeatConductivity<Grid2D_t>
-            fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
-        const Properties::MediumHeatConductivity<Grid2D_t>
-            medium_heat_conductivity_axes1, medium_heat_conductivity_axes2;
+        // const Properties::FluidHeatConductivity<Grid2D_t>
+        //     fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
+        // const Properties::MediumHeatConductivity<Grid2D_t>
+        //     medium_heat_conductivity_axes1, medium_heat_conductivity_axes2;
 
         const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
         const fluid_type &gas;
@@ -1214,7 +1215,6 @@ namespace GPN
             typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
             const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
@@ -1236,7 +1236,6 @@ namespace GPN
             typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
             const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
@@ -1255,9 +1254,8 @@ namespace GPN
 
         template <
             typename Completion_t>
-        static GridNodeValues2D make_fluid_vol_heatcapacity(
+        static const GridNodeValues2D make_fluid_vol_heatcapacity(
             const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
             const cptr<Grid2D_t> grid2D)
         {
@@ -1278,16 +1276,17 @@ namespace GPN
             typename Completion_t>
         static GridNodeValues2D make_medium_vol_heatcapacity(
             const fluid_type &gas,
-            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_heat_logs,
             const Completion_t &completion,
+            const auto &porosity_field,
+            const auto &solid_vol_heatcapacity_field,
             const cptr<Grid2D_t> grid2D)
         {
             GridNodeValues2D a_fluid_vol_heatcapacity{
                 make_fluid_vol_heatcapacity(
-                    gas, core_heat_logs, completion, grid2D)};
+                    gas, completion, grid2D)};
 
-            return Base::solid_vol_heatcapacity_field() * Base::porosity_field() +
-                   (1.0 - Base::porosity_field()) * a_fluid_vol_heatcapacity;
+            return solid_vol_heatcapacity_field * porosity_field +
+                   (1.0 - porosity_field) * a_fluid_vol_heatcapacity;
         }
 #pragma endregion
     };
