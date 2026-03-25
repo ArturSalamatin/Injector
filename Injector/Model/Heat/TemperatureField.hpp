@@ -21,7 +21,7 @@ namespace GPN
     namespace Heat
     {
         template <
-            template <typename, typename> typename CollectorHeatDataFactory_t,
+            typename CollectorHeatDataFactory_t,
             typename FlowFactory_t,
             typename Grid2D_t, typename Fluid_t, typename History_t>
         struct TemperatureField
@@ -35,14 +35,19 @@ namespace GPN
 
             TemperatureField(
                 const RealType start_time,
-                const CollectorHeatDataFactory_t<Fluid_t, Grid2D_t> &
+                const CollectorHeatDataFactory_t &
                     collector_heat_data_factory,
                 const cptr<FlowFactory_t> mass_flux_factory,
+                const Heat::HeatBC<FlowFactory_t> &bc,
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D,
                 GridNodeValues2D &overall_temperature,
                 const GridNodeValues2D &overall_pressure)
                 : fluid{collector_heat_data_factory.fluid()},
+                  collector_heat_data_factory{collector_heat_data_factory},
+                  mass_flux_factory{mass_flux_factory},
+                  bc{bc},
+                  current_time{start_time},
                   grid2D{grid2D},
                   // initialize reference
                   T{overall_temperature},
@@ -54,7 +59,10 @@ namespace GPN
                   second_size{grid2D->second_coord().mesh_size()}
             {
                 solver = std::make_unique<Solver_t>(
-                    CompressibleGasTempSolverFactory::create_solver_ptr(fluid, *this));
+                    CompressibleGasTempSolverFactory::create_solver_ptr(
+                        fluid, *this, mass_flux_factory,
+                        collector_heat_data_factory, bc,
+                        current_time, grid2D));
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
                 //         start_time, history,
@@ -79,10 +87,12 @@ namespace GPN
                 set_time(time_step, history_record);
             }
 
-            const auto& get_temperature() const{
+            const auto &get_temperature() const
+            {
                 return T;
             }
-            const auto& get_pressure() const{
+            const auto &get_pressure() const
+            {
                 return overall_pressure;
             }
 
@@ -97,8 +107,10 @@ namespace GPN
 
         protected:
             const Fluid_t &fluid;
-            const CollectorHeatDataFactory_t<Fluid_t, Grid2D_t> &
+            const CollectorHeatDataFactory_t &
                 collector_heat_data_factory;
+            const cptr<FlowFactory_t> mass_flux_factory;
+            const Heat::HeatBC<FlowFactory_t> &bc;
             const GridNodeValues2D &overall_pressure;
             GridNodeValues2D &T;
             GridNodeValues2D T_prev;

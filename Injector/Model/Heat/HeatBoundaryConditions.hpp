@@ -49,11 +49,6 @@ namespace GPN
         protected:
             const cptr<Fieldfactory_t> field_factory;
             const cptr<History> history;
-
-            bool is_outward_flux() const
-            {
-                
-            }
         };
     } // Heat
 } // GPN

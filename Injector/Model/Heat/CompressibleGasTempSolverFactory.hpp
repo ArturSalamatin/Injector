@@ -401,8 +401,7 @@ namespace GPN
             typename Gas_t,
             typename TemperatureField_t,
             typename FluidRatesFactory_t,
-            typename HeatFaceConductivity_t,
-            typename RockFieldProps_t,
+            typename CollectorHeatDataFactory_t,
             typename BC_t,
             typename Grid2D_t>
         static auto create_solver_ptr(
@@ -410,9 +409,7 @@ namespace GPN
             const TemperatureField_t /*Heat::TemperatureField*/ &temperature_field,
             const FluidRatesFactory_t & /*GasFaceProperties::CompressibleGasRatesFactory*/
                 rates_factory,
-            const HeatFaceConductivity_t &face_heat_conductivity,
-            const RockFieldProps_t &rock_field_props,
-            const auto &heat_props,
+            const CollectorHeatDataFactory_t &collector_heat_data_factory,
             const BC_t &bc,
             const RealType cur_time,
             const cptr<Grid2D_t> grid2D)

@@ -119,9 +119,9 @@ TEST_CASE("GasFlow_test")
         const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
         /*collector heat data factory*/
         const CollectorHeatDataFactory<
-            PhasePointProperties::PointGas, GPN::Grids::CylinderGridRock>
+            PhasePointProperties::PointGas, StructuredCylinderGrid2DAxisymmetric>
             collector_heat_data_factory{
-                gas, core_logs, core_heat_logs, extr_completion, grid2D_rocks,
+                gas, core_logs, core_heat_logs, extr_completion, grid2D,
                 overall_temperature, overall_pressure};
         /*well*/
         const auto well{
@@ -147,20 +147,22 @@ TEST_CASE("GasFlow_test")
                 grid2D_rocks, well, history, gas)};
         using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
+        /*temperature boundary conditions*/
+        const GPN::Heat::HeatBC bc{
+            grid2D,
+            std::make_shared<GPN::FunctorBC<
+                History,
+                CompressibleGasField_t,
+                GasRatesFactory_t>>(
+                history, ptr_rates_factory, *geotherma, grid2D),
+            ptr_rates_factory};
+        /*temperature field manager*/
+        auto ptr_temperature_factory{
+            make_temperature_field_manager(
+                start_time, collector_heat_data_factory,
+                ptr_rates_factory, bc, history, grid2D,
+                overall_temperature, overall_pressure)};
 
-
-
-        // auto ptr_temperature_field{
-        //     Heat::TemperatureField{}}
-        // // boundary conditions
-        // const GPN::Heat::HeatBC bc{
-        //     grid2D,
-        //     std::make_shared<GPN::FunctorBC<
-        //         History,
-        //         CompressibleGasField_t,
-        //         GasRatesFactory_t>>(
-        //         history, ptr_rates_factory, *geotherma, grid2D),
-        //     ptr_rates_factory};
 
         // const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
         //     heat_logs{

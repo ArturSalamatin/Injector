@@ -20,19 +20,21 @@
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/History/History.hpp>
 
+#include <Injector/Model/Collector/SomeCollector.hpp>
+
 #include <Injector/Model/Heat/CompressibleGasTempSolverFactory.hpp>
 #include <Injector/Model/Heat/TemperatureField.hpp>
 
 template <
-    template <template <typename, typename> typename, typename, typename> typename TemperatureField_t,
-    template <typename, typename> typename CollectorHeatDataFactory_t,
     typename FlowFactory_t,
     typename Gas_t>
 auto make_temperature_field_manager(
     const GPN::RealType start_time,
-    const CollectorHeatDataFactory_t<Gas_t, GPN::Grids::CylinderGridRock> &
+    const GPN::CollectorHeatDataFactory<
+            Gas_t, GPN::Grids::StructuredCylinderGrid2DAxisymmetric> &
         collector_heat_data_factory,
     const GPN::cptr<FlowFactory_t> mass_flux_factory,
+    const GPN::Heat::HeatBC<FlowFactory_t> &bc,
     const GPN::cptr<GPN::History> history,
     const GPN::cptr<GPN::Grids::StructuredCylinderGrid2DAxisymmetric> grid2D_ptr,
     GPN::GridNodeValues2D &overall_temperature,
@@ -40,8 +42,9 @@ auto make_temperature_field_manager(
 {
     using namespace GPN;
 
-    return std::make_shared<TemperatureField_t<
-        CollectorHeatDataFactory_t,
+    return std::make_shared<Heat::TemperatureField<
+        CollectorHeatDataFactory<
+            Gas_t, GPN::Grids::CylinderGridRock>,
         FlowFactory_t,
         GPN::Grids::CylinderGridRock, Gas_t,
         GPN::History>>(
