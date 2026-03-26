@@ -28,9 +28,9 @@ namespace GPN
         {
             using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
                 Grid2D_t,
-                CompressibleGasTempSolverFactory::Capacity<Fluid_t>,
-                CompressibleGasTempSolverFactory::Laplace<Fluid_t>,
-                CompressibleGasTempSolverFactory::Convection<Fluid_t>,
+                CompressibleGasTempSolverFactory::Capacity<CollectorHeatDataFactory_t>,
+                CompressibleGasTempSolverFactory::Laplace<CollectorHeatDataFactory_t>,
+                CompressibleGasTempSolverFactory::Convection,
                 HeatBC<FlowFactory_t>>;
 
             TemperatureField(
@@ -58,11 +58,11 @@ namespace GPN
                   first_size{grid2D->first_coord().mesh_size()},
                   second_size{grid2D->second_coord().mesh_size()}
             {
-                solver = std::make_unique<Solver_t>(
+                solver =
                     CompressibleGasTempSolverFactory::create_solver_ptr(
                         fluid, *this, mass_flux_factory,
                         collector_heat_data_factory, bc,
-                        current_time, grid2D));
+                        current_time, grid2D);
                 // solver =
                 //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
                 //         start_time, history,

@@ -44,13 +44,14 @@ auto make_temperature_field_manager(
 
     return std::make_shared<Heat::TemperatureField<
         CollectorHeatDataFactory<
-            Gas_t, GPN::Grids::CylinderGridRock>,
+            Gas_t, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>,
         FlowFactory_t,
-        GPN::Grids::CylinderGridRock, Gas_t,
+        GPN::Grids::StructuredCylinderGrid2DAxisymmetric, Gas_t,
         GPN::History>>(
         start_time,
         collector_heat_data_factory,
         mass_flux_factory,
+        bc,
         history,
         grid2D_ptr,
         overall_temperature,

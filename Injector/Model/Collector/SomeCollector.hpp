@@ -1083,6 +1083,58 @@ namespace GPN
 #pragma endregion
     };
 
+
+
+    
+        /// @brief Approximate values of serached-for field at cell faces
+        /// with axes2 as face normal
+        struct FaceValueAxes2
+        {
+            FaceValueAxes2() noexcept = default;
+            FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
+            FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
+
+        protected:
+            static auto face_value(const auto &field)
+            {
+                const ptrdiff_t size{field.cols() - 1ll};
+                return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
+            }
+            static auto multiplier(
+                const auto &face_heat_conductivity,
+                const auto &face_area)
+            {
+                return face_heat_conductivity.array().colwise() * face_area.array();
+            }
+        };
+
+        /// @brief Approximate values of serached-for field at cell faces
+        /// with axes1 as face normal
+        struct FaceValueAxes1
+        {
+            FaceValueAxes1() noexcept = default;
+            FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
+            FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
+
+        protected:
+            static auto face_value(const auto &field)
+            {
+                const ptrdiff_t size{field.rows() - 1ll};
+                return ((field.topRows(size) + field.bottomRows(size)) / 2.0).eval();
+            }
+
+            static auto multiplier(
+                const auto &face_heat_conductivity,
+                const auto &face_area)
+            {
+                return face_heat_conductivity.array().rowwise() * face_area.transpose().array();
+            }
+        };
+
+
+
+
+
     template <typename Gas_t, typename Grid2D_t>
     struct CollectorHeatDataFactory
         : public BaseCollectorHeatDataFactory<Grid2D_t>
@@ -1185,6 +1237,25 @@ namespace GPN
         {
             return heat_conductivity_area_face;
         }
+
+        template<typename Direction_t>
+        const auto directed_laplace_factor() const
+        {
+            if constexpr(std::is_same_v<Direction_t, FaceValueAxes1>)
+            return laplace_factor_axes_1();
+            else if constexpr(std::is_same_v<Direction_t, FaceValueAxes2>)
+            return laplace_factor_axes_1();
+            else
+            static_assert(false, "Wrong type in CollectorHeatDataFactory::directed_laplace_factor");
+        }
+
+        const auto &fluid() const
+        {
+            return gas;
+        }
+
+    protected:
+    
         const auto &laplace_factor_axes_1() const
         {
             return heat_conductivity_area_face.face_vals_axes1;
@@ -1193,12 +1264,7 @@ namespace GPN
         {
             return heat_conductivity_area_face.face_vals_axes2;
         }
-        const auto &fluid() const
-        {
-            return gas;
-        }
 
-    protected:
         const ptrdiff_t first_coord_size, second_coord_size;
         const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
         const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;

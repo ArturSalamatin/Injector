@@ -181,12 +181,12 @@ namespace GPN
                 return Properties::JT_FieldFactory::create_temporal(*this).values();
             }
 
-            const auto get_heat_flow_in_axes1() const
+            const auto &get_heat_flow_in_axes1() const
             {
                 assert(heat_flow_field != nullptr);
                 return heat_flow_field->axes1_as_face_normal;
             }
-            const auto get_heat_flow_in_axes2() const
+            const auto &get_heat_flow_in_axes2() const
             {
                 assert(heat_flow_field != nullptr);
                 return heat_flow_field->axes2_as_face_normal;

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <cassert>
+#include <type_traits>
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/PhysicalField.hpp>
@@ -10,7 +12,7 @@ namespace GPN
 {
     struct CompressibleGasTempSolverFactory
     {
-        template <typename Gas_t>
+        template <typename CollectorHeatDataFactory_t>
         struct Capacity
         {
             /// @brief
@@ -21,24 +23,17 @@ namespace GPN
             /// @param is_permeable log-vector indicator of permeable layers
             /// @param volumes volumes of grid cells, 2D ArrayXX
             Capacity(
-                const auto /*MediumHeatVolumetricCapacity<Grid2D_t>::values()*/ &solid_vol_heat_capacity,
-                const auto /*Porosity<Grid2D_t>::values()*/ &porosity,
-                const auto /*StructuredGrid2D<>::volumes()*/ &volumes,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
+                const CollectorHeatDataFactory_t &collector_heat_data_factory,
+                const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
-                : solid_heat_capacity{(1.0 - porosity.array()) * volumes.array() * solid_vol_heat_capacity.array()},
-                  pore_volume{porosity.array() * volumes.array()},
-                  gas{gas},
-                  init_T{init_T},
-                  P{pressure}
+                : // solid_heat_capacity{(1.0 - porosity.array()) * volumes.array() * solid_vol_heat_capacity.array()},
+                  collector_heat_data_factory{collector_heat_data_factory},
+                  //  gas{collector_heat_data_factory.gas},
+                  temperature{temperature},
+                  pressure{pressure}
             {
-                assert(pore_volume.rows() == volumes.rows());
-                assert(pore_volume.cols() == volumes.cols());
-                assert(init_T.rows() == volumes.rows());
-                assert(init_T.cols() == volumes.cols());
-                assert(pressure.rows() == volumes.rows());
-                assert(pressure.cols() == volumes.cols());
+                assert(temperature.rows() == pressure.rows());
+                assert(temperature.cols() == pressure.cols());
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -49,11 +44,9 @@ namespace GPN
             /// T*V*(m*rho*heat_capacity + (1-m)*rho*heat_capacity)
             /// for the given fields of T (argument) and P (set in ctor)
             /// @param T current (guess) temperature field
-            const GridNodeValues2D operator()(const auto &T) const
+            const GridNodeValues2D operator()([[maybe_unused]] const auto &T) const
             {
-                assert(T.rows() == P.rows());
-                assert(T.cols() == P.cols());
-                return T * ((pore_volume.array() * gas.volumetric_heat_capacity(T, P)).colwise() + solid_heat_capacity);
+                return collector_heat_data_factory.heatcapacity_field().values();
             }
 
             /// @brief generates the "energy" value:
@@ -61,7 +54,7 @@ namespace GPN
             /// for the initial fields of T (argument) and P (set in ctor)
             const GridNodeValues2D init_capacity() const
             {
-                return operator()(init_T);
+                return operator()(temperature);
             }
 
             // /// @brief generates dE/dT, i.e., the product V*m*D(T*volumetric_heat_capacity)/D_T
@@ -75,85 +68,41 @@ namespace GPN
             // }
 
         protected:
-            // calculated in ctor,
-            // takes volumes into account
-            const GridNodeValues2D pore_volume;
-            // the product (1-m)*rho*c*V
-            const GridNodeValues2D solid_heat_capacity;
-            const Gas_t &gas;
+            //    const Gas_t &gas;
+            const CollectorHeatDataFactory_t &collector_heat_data_factory;
             // the stationary temperature field,
             // initial temperature - to the start of integration step
-            const GridNodeValues2D &init_T;
+            const GridNodeValues2D &temperature;
             // pressure field at the start of integration step
-            const GridNodeValues2D &P;
+            const GridNodeValues2D &pressure;
         };
 
         /// @brief Approximate values of serached-for field at cell faces
         /// with axes2 as face normal
-        struct FaceValueAxes2
-        {
-            FaceValueAxes2() noexcept = default;
-            FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
-            FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
-
-        protected:
-            static auto face_value(const auto &field)
-            {
-                const ptrdiff_t size{field.cols() - 1ll};
-                return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
-            }
-            static auto multiplier(
-                const auto &face_heat_conductivity,
-                const auto &face_area)
-            {
-                return face_heat_conductivity.array().colwise() * face_area.array();
-            }
-        };
+        using FaceValueAxes2 = GPN::FaceValueAxes1;
 
         /// @brief Approximate values of serached-for field at cell faces
         /// with axes1 as face normal
-        struct FaceValueAxes1
-        {
-            FaceValueAxes1() noexcept = default;
-            FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
-            FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
+        using FaceValueAxes1 = GPN::FaceValueAxes1;
 
-        protected:
-            static auto face_value(const auto &field)
-            {
-                const ptrdiff_t size{field.rows() - 1ll};
-                return ((field.topRows(size) + field.bottomRows(size)) / 2.0).eval();
-            }
-
-            static auto multiplier(
-                const auto &face_heat_conductivity,
-                const auto &face_area)
-            {
-                return face_heat_conductivity.array().rowwise() * face_area.transpose().array();
-            }
-        };
-
-        template <typename Gas_t, typename FaceValueAxes_t>
+        template <typename FaceValueAxes_t, typename CollectorHeatDataFactory_t>
         struct SomeLaplace : public FaceValueAxes_t
         {
             using Base = FaceValueAxes_t;
 
             SomeLaplace(
-                const auto &face_heat_conductivity,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
-                const GridNodeValues2D &pressure,
-                const auto &face_area)
+                const CollectorHeatDataFactory_t &collector_heat_data_factory,
+                const GridNodeValues2D &temperature,
+                const GridNodeValues2D &pressure)
                 : FaceValueAxes_t{},
-                  face_heat_conductivity{Base::multiplier(face_heat_conductivity, face_area)},
-                  //      gas{gas},
+                  collector_heat_data_factory{collector_heat_data_factory},
                   face_P{Base::face_value(pressure)},
-                  face_init_T{Base::face_value(init_T)}
+                  face_T{Base::face_value(temperature)}
             {
-                assert(face_P.rows() == face_heat_conductivity.rows());
-                assert(face_P.cols() == face_heat_conductivity.cols());
-                assert(face_init_T.rows() == face_heat_conductivity.rows());
-                assert(face_init_T.cols() == face_heat_conductivity.cols());
+                // assert(face_P.rows() == face_heat_conductivity.rows());
+                // assert(face_P.cols() == face_heat_conductivity.cols());
+                // assert(face_T.rows() == face_heat_conductivity.rows());
+                // assert(face_T.cols() == face_heat_conductivity.cols());
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -162,16 +111,9 @@ namespace GPN
 
             /// @brief generates the product volume*porosity*rho
             /// for the given fields of T and P
-            const FaceValuesContainer operator()(const auto &T) const
+            const FaceValuesContainer operator()([[maybe_unused]] const auto &T) const
             {
-                return init_diffusion_impl(Base::face_value(T));
-            }
-
-            /// @brief generates the product volume*porosity*rho
-            /// for the given fields of T and P
-            const FaceValuesContainer init_diffusion() const
-            {
-                return init_diffusion_impl(face_init_T);
+                return collector_heat_data_factory.directed_laplace_factor<Base>();
             }
 
             // /// @brief generates the product D_conductivity/D_T == 0 for gas phase
@@ -184,79 +126,52 @@ namespace GPN
             //     return FaceValuesContainer::Zero(face_heat_conductivity.rows(), face_heat_conductivity.cols());
             // }
 
-            // calculated in ctor,
-            // takes volumes into account
-            const FaceValuesContainer face_heat_conductivity;
             // the stationary pressure field,
             // initial pressure - at the beginning of integration step
             const FieldTD::P /*FaceValuesContainer*/ face_P;
             // temperature field at the beginning of integration step
-            const FieldTD::T /*FaceValuesContainer*/ face_init_T;
+            const FieldTD::T /*FaceValuesContainer*/ face_T;
             //    const Gas_t &gas;
 
         private:
-            const FaceValuesContainer &init_diffusion_impl(const auto &face_T) const
-            {
-                assert(face_T.rows() == face_P.rows());
-                assert(face_T.cols() == face_P.cols());
-                return face_heat_conductivity;
-            }
+            const CollectorHeatDataFactory_t &collector_heat_data_factory;
+
+            // const FaceValuesContainer &init_diffusion_impl(const auto &face_T) const
+            // {
+            //     assert(face_T.rows() == face_P.rows());
+            //     assert(face_T.cols() == face_P.cols());
+            //     return face_heat_conductivity;
+            // }
         };
 
-        template <typename Gas_t>
+        template <typename CollectorHeatDataFactory_t>
         struct Laplace
         {
-            using LaplaceAxes1 = SomeLaplace<Gas_t, FaceValueAxes1>;
-            using LaplaceAxes2 = SomeLaplace<Gas_t, FaceValueAxes2>;
+            using LaplaceAxes1 = SomeLaplace<FaceValueAxes1, CollectorHeatDataFactory_t>;
+            using LaplaceAxes2 = SomeLaplace<FaceValueAxes2, CollectorHeatDataFactory_t>;
 
             std::unique_ptr<LaplaceAxes1> laplace_axes1;
             std::unique_ptr<LaplaceAxes2> laplace_axes2;
 
-            template <
-                typename FaceHeatConducivity_t /*FaceProperties::HeatConductivity */,
-                typename Grid2D_t>
             Laplace(
-                const FaceHeatConducivity_t &face_heat_conductivity,
-                const Grid2D_t &grid,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
+                const CollectorHeatDataFactory_t &collector_heat_data_factory,
+                const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
-                : Laplace{
-                      face_heat_conductivity.face_vals_axes1,
-                      face_heat_conductivity.face_vals_axes2,
-                      grid.first_coord().volumes(),
-                      grid.second_coord().volumes(),
-                      gas,
-                      init_T,
-                      pressure}
+                : laplace_axes1{std::make_unique<LaplaceAxes1>(
+                      collector_heat_data_factory,
+                      temperature, pressure)},
+                  laplace_axes2{std::make_unique<LaplaceAxes2>(
+                      collector_heat_data_factory,
+                      temperature, pressure)}
             {
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
             Laplace(Laplace &&) noexcept = default;
             Laplace(const Laplace &) = delete;
-
-            Laplace(
-                const auto &face_heat_conductivity_axes1,
-                const auto &face_heat_conductivity_axes2,
-                const auto &face_area_axes1,
-                const auto &face_area_axes2,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
-                const GridNodeValues2D &pressure)
-                : laplace_axes1{std::make_unique<LaplaceAxes1>(
-                      face_heat_conductivity_axes1,
-                      gas, init_T, pressure,
-                      face_area_axes2)},
-                  laplace_axes2{std::make_unique<LaplaceAxes2>(
-                      face_heat_conductivity_axes2,
-                      gas, init_T, pressure,
-                      face_area_axes1)}
-            {
-            }
         };
 
-        template <typename Gas_t, typename FaceValueAxes_t>
+        template <typename FaceValueAxes_t>
         struct SomeConvection : public FaceValueAxes_t
         {
             using Base = FaceValueAxes_t;
@@ -267,32 +182,41 @@ namespace GPN
                     : pos{pos}, neg{neg}
                 {
                 }
-                ConvectionFieldPair(FaceValuesContainer &&pos, FaceValuesContainer &&neg)
-                    : pos{std::move(pos)}, neg{std::move(neg)}
-                {
-                }
-                const FaceValuesContainer pos, neg;
+                const FaceValuesContainer &pos;
+                const FaceValuesContainer &neg;
             };
 
             SomeConvection(
-                const auto &face_mass_flux_pos,
-                const auto &face_mass_flux_neg,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
+                const auto &face_heat_flux_pos,
+                const auto &face_heat_flux_neg,
+                const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
                 : FaceValueAxes_t{},
-                  face_mass_flux_pos{face_mass_flux_pos},
-                  face_mass_flux_neg{face_mass_flux_neg},
-                  gas{gas},
+                  face_heat_flux_pos{face_heat_flux_pos},
+                  face_heat_flux_neg{face_heat_flux_neg},
                   face_P{Base::face_value(pressure)},
-                  face_init_T{Base::face_value(init_T)}
+                  face_T{Base::face_value(temperature)}
             {
-                assert(face_mass_flux_neg.rows() == face_mass_flux_pos.rows());
-                assert(face_mass_flux_neg.cols() == face_mass_flux_pos.cols());
-                //    assert(face_P.rows() == face_mass_flux_pos.rows());
-                //    assert(face_P.cols() == face_mass_flux_pos.cols());
-                //    assert(face_init_T.rows() == face_mass_flux_pos.rows());
-                //    assert(face_init_T.cols() == face_mass_flux_pos.cols());
+                assert(face_heat_flux_neg.rows() == face_heat_flux_pos.rows());
+                assert(face_heat_flux_neg.cols() == face_heat_flux_pos.cols());
+                if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
+                {
+                    assert(face_P.rows() + 2ll == face_heat_flux_pos.rows());
+                    assert(face_P.cols() == face_heat_flux_pos.cols());
+                    assert(face_T.rows() + 2ll == face_heat_flux_pos.rows());
+                    assert(face_T.cols() == face_heat_flux_pos.cols());
+                }
+                else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
+                {
+                    assert(face_P.rows() == face_heat_flux_pos.rows());
+                    assert(face_P.cols() + 2ll == face_heat_flux_pos.cols());
+                    assert(face_T.rows() == face_heat_flux_pos.rows());
+                    assert(face_T.cols() + 2ll == face_heat_flux_pos.cols());
+                }
+                else
+                {
+                    static_assert(false, "Wrong type in SomeConvection::SomeConvection");
+                }
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -310,65 +234,59 @@ namespace GPN
             /// for the given fields of T and P
             const ConvectionFieldPair init_convection() const
             {
-                return init_convection_impl(face_init_T);
+                return init_convection_impl(face_T);
             }
 
             /// @brief generates the product mass_q*D_specific_heat_capacity/D_T
             /// for the given fields of T and P
-            const ConvectionFieldPair D_DT(const auto &T) const
-            {
-                const FieldTD::T face_T{Base::face_value(T)};
-                assert(face_T.rows() == face_P.rows());
-                assert(face_T.cols() == face_P.cols());
+            // const ConvectionFieldPair D_DT(const auto &T) const
+            // {
+            //     const FieldTD::T face_T{Base::face_value(T)};
+            //     assert(face_T.rows() == face_P.rows());
+            //     assert(face_T.cols() == face_P.cols());
 
-                const auto d_specific_heat_capacity{gas.specific_heat_capacity.D_DT(face_T, face_P)};
-                return ConvectionFieldPair{
-                    face_mass_flux_pos * d_specific_heat_capacity,
-                    face_mass_flux_neg * d_specific_heat_capacity};
-            }
+            //     const auto d_specific_heat_capacity{gas.specific_heat_capacity.D_DT(face_T, face_P)};
+            //     return ConvectionFieldPair{
+            //         face_heat_flux_pos * d_specific_heat_capacity,
+            //         face_mass_flux_neg * d_specific_heat_capacity};
+            // }
 
-            const FaceValuesContainer &face_mass_flux_pos;
-            const FaceValuesContainer &face_mass_flux_neg;
+            const FaceValuesContainer &face_heat_flux_pos;
+            const FaceValuesContainer &face_heat_flux_neg;
             // the stationary pressure field,
             // initial pressure - at the beginning of integration step
             const FieldTD::P /*FaceValuesContainer*/ face_P;
             // temperature field at the beginning of integration step
-            const FieldTD::T /*FaceValuesContainer*/ face_init_T;
-            const Gas_t &gas;
+            const FieldTD::T /*FaceValuesContainer*/ face_T;
 
         private:
             const ConvectionFieldPair init_convection_impl(const auto &face_T) const
             {
-                assert(face_T.rows() == face_P.rows());
-                assert(face_T.cols() == face_P.cols());
-                const auto specific_heat_capacity{gas.specific_heat_capacity(face_T, face_P)};
                 return ConvectionFieldPair{
-                    face_mass_flux_pos * specific_heat_capacity,
-                    face_mass_flux_neg * specific_heat_capacity};
+                    face_heat_flux_pos,
+                    face_heat_flux_neg};
             }
         };
 
-        template <typename Gas_t>
         struct Convection
         {
-            using ConvectionAxes1 = SomeConvection<Gas_t, FaceValueAxes1>;
-            using ConvectionAxes2 = SomeConvection<Gas_t, FaceValueAxes2>;
+            using ConvectionAxes1 = SomeConvection<FaceValueAxes1>;
+            using ConvectionAxes2 = SomeConvection<FaceValueAxes2>;
 
             const ConvectionAxes1 convection_axes1;
             const ConvectionAxes2 convection_axes2;
 
             template <typename RatesFactory_t>
             Convection(
-                const RatesFactory_t &rates_factory,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
+                const cptr<RatesFactory_t> &rates_factory,
+                const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
                 : Convection{
-                      rates_factory.get_heat_flow_in_axes1_pos(),
-                      rates_factory.get_heat_flow_in_axes1_neg(),
-                      rates_factory.get_heat_flow_in_axes2_pos(),
-                      rates_factory.get_heat_flow_in_axes2_neg(),
-                      gas, init_T, pressure}
+                      rates_factory->get_heat_flow_in_axes1_pos(),
+                      rates_factory->get_heat_flow_in_axes1_neg(),
+                      rates_factory->get_heat_flow_in_axes2_pos(),
+                      rates_factory->get_heat_flow_in_axes2_neg(),
+                      temperature, pressure}
             {
             }
 
@@ -382,17 +300,16 @@ namespace GPN
                 const auto &heat_flow_axes1_neg,
                 const auto &heat_flow_axes2_pos,
                 const auto &heat_flow_axes2_neg,
-                const Gas_t &gas,
-                const GridNodeValues2D &init_T,
+                const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
                 : convection_axes1{
                       heat_flow_axes1_pos,
                       heat_flow_axes1_neg,
-                      gas, init_T, pressure},
+                      temperature, pressure},
                   convection_axes2{
                       heat_flow_axes2_pos,
                       heat_flow_axes2_neg,
-                      gas, init_T, pressure}
+                      temperature, pressure}
             {
             }
         };
@@ -416,29 +333,24 @@ namespace GPN
         {
             using Solver_t = typename TemperatureField_t::Solver_t;
 
-            const auto init_T{temperature_field.get_temperature()};
-            const auto pressure{temperature_field.get_pressure()};
-            return std::make_shared<Solver_t>(
+            const auto &temperature{temperature_field.get_temperature()};
+            const auto &pressure{temperature_field.get_pressure()};
+            return 
+            std::make_unique<Solver_t>(
                 Capacity{
-                    heat_props.solid_vol_heatcapacity.values(),
-                    rock_field_props.porosity.values(),
-                    grid2D->volumes(),
-                    gas,
-                    init_T,
+                    collector_heat_data_factory,
+                    temperature,
                     pressure},
                 Laplace{
-                    face_heat_conductivity,
-                    *grid2D,
-                    gas,
-                    init_T,
+                    collector_heat_data_factory,
+                    temperature,
                     pressure},
                 Convection{
                     rates_factory,
-                    gas,
-                    init_T,
+                    temperature,
                     pressure},
                 grid2D,
-                init_T,
+                temperature,
                 bc, cur_time);
         }
     };
