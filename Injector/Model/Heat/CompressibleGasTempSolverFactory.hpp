@@ -46,7 +46,7 @@ namespace GPN
             /// @param T current (guess) temperature field
             const GridNodeValues2D operator()([[maybe_unused]] const auto &T) const
             {
-                return collector_heat_data_factory.heatcapacity_field().values();
+                return collector_heat_data_factory.heatcapacity_field();
             }
 
             /// @brief generates the "energy" value:
@@ -79,7 +79,7 @@ namespace GPN
 
         /// @brief Approximate values of serached-for field at cell faces
         /// with axes2 as face normal
-        using FaceValueAxes2 = GPN::FaceValueAxes1;
+        using FaceValueAxes2 = GPN::FaceValueAxes2;
 
         /// @brief Approximate values of serached-for field at cell faces
         /// with axes1 as face normal
@@ -150,19 +150,19 @@ namespace GPN
             using LaplaceAxes1 = SomeLaplace<FaceValueAxes1, CollectorHeatDataFactory_t>;
             using LaplaceAxes2 = SomeLaplace<FaceValueAxes2, CollectorHeatDataFactory_t>;
 
-            std::unique_ptr<LaplaceAxes1> laplace_axes1;
-            std::unique_ptr<LaplaceAxes2> laplace_axes2;
+            LaplaceAxes1 laplace_axes1;
+            LaplaceAxes2 laplace_axes2;
 
             Laplace(
                 const CollectorHeatDataFactory_t &collector_heat_data_factory,
                 const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
-                : laplace_axes1{std::make_unique<LaplaceAxes1>(
+                : laplace_axes1{
                       collector_heat_data_factory,
-                      temperature, pressure)},
-                  laplace_axes2{std::make_unique<LaplaceAxes2>(
+                      temperature, pressure},
+                  laplace_axes2{
                       collector_heat_data_factory,
-                      temperature, pressure)}
+                      temperature, pressure}
             {
             }
 
@@ -178,12 +178,12 @@ namespace GPN
 
             struct ConvectionFieldPair
             {
-                ConvectionFieldPair(const auto &pos, const auto &neg)
+                ConvectionFieldPair(auto &pos, auto &neg)
                     : pos{pos}, neg{neg}
                 {
                 }
-                const FaceValuesContainer &pos;
-                const FaceValuesContainer &neg;
+                FaceValuesContainer pos;
+                FaceValuesContainer neg;
             };
 
             SomeConvection(
@@ -233,11 +233,11 @@ namespace GPN
             {
                 if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
                 {
-                    rates_factory->get_heat_flow_in_axes1_pos();
+                    return rates_factory->get_heat_flow_in_axes1_pos();
                 }
                 else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
                 {
-                    rates_factory->get_heat_flow_in_axes2_pos();
+                    return rates_factory->get_heat_flow_in_axes2_pos();
                 }
                 else
                 {
@@ -248,11 +248,11 @@ namespace GPN
             {
                 if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
                 {
-                    rates_factory->get_heat_flow_in_axes1_neg();
+                    return rates_factory->get_heat_flow_in_axes1_neg();
                 }
                 else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
                 {
-                    rates_factory->get_heat_flow_in_axes2_neg();
+                    return rates_factory->get_heat_flow_in_axes2_neg();
                 }
                 else
                 {

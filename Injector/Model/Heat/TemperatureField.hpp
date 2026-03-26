@@ -63,17 +63,10 @@ namespace GPN
                         fluid, *this, mass_flux_factory,
                         collector_heat_data_factory, bc,
                         current_time, grid2D);
-                // solver =
-                //     std::make_unique<CompressibleFluidSolver<Solver_t>>(set_solver(
-                //         start_time, history,
-                //         rock_field_props,
-                //         mobility,
-                //         grid2D_rocks));
             }
 
             template <
-                typename HistoryRecord_t,
-                typename Functor2_t>
+                typename HistoryRecord_t>
             void set_temperature_field(
                 const RealType time_step,
                 const HistoryRecord_t &history_record)

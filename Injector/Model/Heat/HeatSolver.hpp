@@ -36,7 +36,7 @@ namespace GPN
                 NonlinearTemporalTerm(
                     Capacity_t &&factor)
                     : factor{std::move(factor)},
-                    tau{0.0}
+                      tau{0.0}
                 {
                 }
 
@@ -79,10 +79,16 @@ namespace GPN
                 {
                 }
 
-                void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
+                void set_start([[maybe_unused]] const Field_t &guess_T)
                 {
-                    const_cast<Field_t &>(cur_guess_axes1) = factor.laplace_axes1->init_diffusion();
-                    const_cast<Field_t &>(cur_guess_axes2) = factor.laplace_axes2->init_diffusion();
+                    const_cast<Field_t &>(cur_guess_axes1) = factor.laplace_axes1(guess_T);
+                    const_cast<Field_t &>(cur_guess_axes2) = factor.laplace_axes2(guess_T);
+
+                    // assert(cur_guess_axes1.rows() == sz1);
+                    // assert(cur_guess_axes1.cols() == sz2 + 1ll);
+
+                    // assert(cur_guess_axes2.rows() == sz1);
+                    // assert(cur_guess_axes2.cols() == sz2 + 1ll);
                 }
 
                 void set_cur_guess([[maybe_unused]] const Field_t & /*guess_T*/)
@@ -104,10 +110,12 @@ namespace GPN
                     : factor{std::move(factor)}
                 {
                 }
-                void set_start([[maybe_unused]] const Field_t & /*guess_T*/)
+                void set_start([[maybe_unused]] const auto & /*guess_T*/)
                 {
-                    std::tie(cur_guess_pos_axes1, cur_guess_neg_axes1) = factor.convection_axes1.init_convection();
-                    std::tie(cur_guess_pos_axes2, cur_guess_neg_axes2) = factor.convection_axes2.init_convection();
+                    cur_guess_pos_axes1 = factor.convection_axes1.face_heat_flux_pos();
+                    cur_guess_neg_axes1 = factor.convection_axes1.face_heat_flux_neg();
+                    cur_guess_pos_axes2 = factor.convection_axes2.face_heat_flux_pos();
+                    cur_guess_neg_axes2 = factor.convection_axes2.face_heat_flux_neg();
                 }
 
                 const Convection_t factor;
@@ -155,7 +163,7 @@ namespace GPN
                               grid->second_coord().mesh_size(),
                               current_moment},
                           time_factor{std::move(time_factor)},
-                          laplace_factor{std::move(laplace_factor)}, 
+                          laplace_factor{std::move(laplace_factor)},
                           convection_factor{std::move(convection_factor)},
                           grid{grid},
                           bc{bc}
@@ -167,7 +175,7 @@ namespace GPN
                     {
                         time_factor.iterative_divide_by_time_step(Base::guess);
                         laplace_factor.set_cur_guess(Base::guess);
-                        convection_factor.set_cur_guess(Base::guess);
+                        convection_factor.set_start(Base::guess);
 
                         assemble_matrix();
                         assemble_RHS();
@@ -187,7 +195,7 @@ namespace GPN
                         convection_factor.set_start(Base::guess);
                         // update nonlinear boundary conditions
                         bc.set_bc_type(cur_time, tau);
-                        Base::guess = iterate_once();
+                        Base::overall_guess = iterate_once();
 
                         // save the last guess
                         Base::state.cur_state = Base::guess;
@@ -200,16 +208,21 @@ namespace GPN
                         TripletContainer tripletList;
                         tripletList.reserve(5ll * A_size);
 
+                        // using Eigen::placeholders;
+                        const auto sz1{Base::first_coord_size - 1ll};
+                        const auto sz2{Base::second_coord_size - 1ll};
+
                         const auto &tau_factor{time_factor.init_guess_by_dt};
                         const auto &D1{laplace_factor.cur_guess_axes1};
                         const auto &D2{laplace_factor.cur_guess_axes2};
-                        const auto neg_axes1{D1 - convection_factor.cur_guess_neg_axes1};
-                        const auto pos_axes1{D1 + convection_factor.cur_guess_pos_axes1};
-                        const auto neg_axes2{D2 - convection_factor.cur_guess_neg_axes2};
-                        const auto pos_axes2{D2 + convection_factor.cur_guess_pos_axes2};
-
-                        const auto sz1{Base::first_coord_size - 1ll};
-                        const auto sz2{Base::second_coord_size - 1ll};
+                        assert(D1.rows() == sz1);
+                        assert(D1.cols() == sz2 + 1ll);
+                        assert(D2.rows() == sz1 + 1ll);
+                        assert(D2.cols() == sz2);
+                        const GridNodeValues2D neg_axes1{D1 - convection_factor.cur_guess_neg_axes1.middleRows(1ll, sz1)};
+                        const GridNodeValues2D pos_axes1{D1 + convection_factor.cur_guess_pos_axes1.middleRows(1ll, sz1)};
+                        const GridNodeValues2D neg_axes2{D2 - convection_factor.cur_guess_neg_axes2.middleCols(1ll, sz2)};
+                        const GridNodeValues2D pos_axes2{D2 + convection_factor.cur_guess_pos_axes2.middleCols(1ll, sz2)};
 
                         auto main_diag_coeffs{tau_factor};
                         main_diag_coeffs.topRows(sz1) += neg_axes1;

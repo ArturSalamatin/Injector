@@ -87,6 +87,7 @@ namespace GPN
             }
         };
 
+        /// @brief Preallocates memory for the solvers
         struct BaseSolverData
         {
             using RHS_t = Eigen::VectorX<RealType>;
@@ -111,6 +112,10 @@ namespace GPN
             RHS_t rhs;
 
         protected:
+            /// @brief The problem includes unknowns for the T or P-field
+            /// and in case of P-problem may include additional variables
+            /// due to boundary conditions. The respective memory is
+            /// is allocated in the overall_guess member
             Eigen::VectorXd overall_guess;
             const std::ptrdiff_t A_size;
             const std::ptrdiff_t field_size;
@@ -118,6 +123,8 @@ namespace GPN
             const std::ptrdiff_t second_coord_size;
         };
 
+
+        /// @brief 
         struct BaseNonlinearSolver : public BaseSolverData
         {
             using Base = BaseNonlinearSolver;

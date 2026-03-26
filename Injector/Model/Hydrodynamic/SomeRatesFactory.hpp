@@ -96,14 +96,14 @@ namespace GPN
                     t, t_step, get_history_record(),
                     pressure_field->get_rock_pressure());
 
-                const auto &P{get_pressure_field()};
+                const auto &overall_pressure{get_pressure_field()};
 
                 for (auto col{Grid2D_t::l_margin + 1ll}; col < second_size; ++col)
                 {
-                    for (auto row{0ll}; row < P.rows(); ++row)
+                    for (auto row{0ll}; row < overall_pressure.rows(); ++row)
                     {
-                        assert(!std::isnan(P(row, col - 1ll)) && !std::isinf(P(row, col - 1ll)));
-                        assert(!std::isnan(P(row, col)) && !std::isinf(P(row, col)));
+                        assert(!std::isnan(overall_pressure(row, col - 1ll)) && !std::isinf(overall_pressure(row, col - 1ll)));
+                        assert(!std::isnan(overall_pressure(row, col)) && !std::isinf(overall_pressure(row, col)));
                     }
                 }
 
@@ -112,7 +112,7 @@ namespace GPN
                 {
                     /*Properties::Pressure<Grid2D_t>*/
                     solution.times.push_back(t + t_step / 2.0);
-                    solution.states.emplace_back(P);
+                    solution.states.emplace_back(overall_pressure);
                 }
 
                 // volumetric heat flow field in two directions is calculated,
@@ -140,8 +140,11 @@ namespace GPN
 
                 // col loops through grid2D cols (for temperature and pressure)
                 // count loops through grid2D-rocks col (for permeability)
-                for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
-                    axes2_value.col(col) = hydrodynamic_rates(count, col, P); // = well->rfp
+                for (auto full_field_col{Grid2D_t::l_margin + 1ll}, collector_col{0ll}; 
+                    full_field_col < second_size; ++full_field_col, ++collector_col)
+                {
+                    axes2_value.col(full_field_col) = hydrodynamic_rates(collector_col, full_field_col, overall_pressure); // = well->rfp
+                }
 
                 if ((t < mid_time) && (t + t_step > mid_time))
                 {

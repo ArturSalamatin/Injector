@@ -80,14 +80,21 @@ namespace GPN
                 Base::set_flow_field(
                     t, t_step,
                     // MASS rates setter in collector
-                    [&kh, &gas, &T](const ptrdiff_t count, const ptrdiff_t col, const auto &P)
+                    [&kh, &gas, &T, this](
+                        const ptrdiff_t /*count*/ collector_col, const ptrdiff_t /*col*/ full_field_col,
+                        const auto &overall_pressure)
                     {
+                        assert(kh.cols()+4ll == overall_pressure.cols());
                         // K = rho/mu
-                        // kh = 2*pi*h*k
-                        const auto K{gas.K((T.col(col - 1ll) + T.col(col)) / 2, (P.col(col - 1ll) + P.col(col)) / 2)};
+                        // kh = 2*pi*h*k/log(r/r)
+                        const auto K{gas.K(
+                            (T.col(full_field_col - 1ll) + T.col(full_field_col)) / 2,
+                            (overall_pressure.col(full_field_col - 1ll) + overall_pressure.col(full_field_col)) / 2)};
                         // const auto out{(kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval()};
                         // std::cout << "rate:\n" << out.transpose() <<  std::endl;
-                        return (kh.col(count) * K * (P.col(col - 1ll) - P.col(col))).eval();
+                        return (kh.col(collector_col) * K *
+                                (overall_pressure.col(full_field_col - 1ll) - overall_pressure.col(full_field_col)))
+                            .eval();
                     },
                     // sandface_pressure setter in well
                     [&sandface_temperature, this](const auto &record, const auto &collector_pressure)
@@ -114,7 +121,7 @@ namespace GPN
                             if constexpr (
                                 std::is_same_v<
                                     PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)
-                            { // if gat-type == PhasePointProperties::PointGas
+                            { // if gas-type == PhasePointProperties::PointGas
                                 // then return a const value
                                 return gas.specific_heat_capacity(nullptr, nullptr);
                             }
@@ -140,7 +147,7 @@ namespace GPN
                             if constexpr (
                                 std::is_same_v<
                                     PhasePointProperties::PointGas, std::decay_t<decltype(gas)>>)
-                            { // if gat-type == PhasePointProperties::PointGas
+                            { // if gas-type == PhasePointProperties::PointGas
                                 // then return a const value
                                 return gas.specific_heat_capacity(nullptr, nullptr);
                             }
@@ -164,7 +171,6 @@ namespace GPN
                         }});
             }
 
-        protected:
             /// @brief for the gas phase it is just permeability,
             /// multiplied by 2*pi*h
             const FaceValuesContainer kh_factor;

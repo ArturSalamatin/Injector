@@ -11,7 +11,7 @@ namespace GPN
 {
     namespace Heat
     {
-        /// @brief Boundary condition for temperature equation. 
+        /// @brief Boundary condition for temperature equation.
         /// Depends on the flow hydrodynamic model Fieldfactory_t in reservoir.
         /// @tparam Fieldfactory_t FaceProperties::CompressibleRatesFactory or FaceProperties::IncompressibleRatesFactory
         template <typename Fieldfactory_t>
@@ -34,16 +34,21 @@ namespace GPN
                 //    bc_types[north_id] = BoundaryCondition::BCType::second; // bottom boundary
                 //    bc_types[west_id] = BoundaryCondition::BCType::second;  // well axis of symmetry
                 // external contour
-                const auto ext_collector_pressure{field_factory->get_pressure_field().values().rightCols(2ll)};
+                const auto ext_collector_pressure{field_factory->get_pressure_field().rightCols(2ll)};
                 for (auto row{0ll}; row < field_factory->grid2D->first_coord().mesh_size(); ++row)
                 {
-                    if (ext_collector_pressure(row, 1) < ext_collector_pressure(row,0))
+                    if (ext_collector_pressure(row, 1) < ext_collector_pressure(row, 0))
                         // liquid flows OUT of the well
-                        east_bc_type[row] = BoundaryCondition::BCType::second; 
+                        east_bc_type[row] = BoundaryCondition::BCType::second;
                     else
                         // liquid flows from infinity TOWARDS the well
                         east_bc_type[row] = BoundaryCondition::BCType::first;
                 }
+            }
+
+            void set_bc_type(const RealType cur_time, const RealType step)
+            {
+                set_bc_type(cur_time + step);
             }
 
         protected:

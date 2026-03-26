@@ -675,6 +675,10 @@ namespace GPN
         {
             return core_logs.porosity;
         }
+        const auto &is_permeable_log() const
+        {
+            return core_logs.is_permeable;
+        }
 
     protected:
         const ptrdiff_t first_coord_size, second_coord_size;
@@ -707,13 +711,17 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
-                              grid2D_rocks->second_coord().volumes().transpose(),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) 
+                        .rowwise()  *
+                              grid2D_rocks->face_area_axes1.transpose()
+                              ,
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
-                              grid2D_rocks->first_coord().volumes(),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                         .colwise() *
+                             grid2D_rocks->face_area_axes2.transpose()
+                          ,
                           grid2D_rocks},
                       grid2D_rocks)},
               mass_mobility_area_face{
@@ -803,6 +811,7 @@ namespace GPN
             return gas;
         }
 
+
         const auto &permeability_log() const
         {
             return core_logs.permeability;
@@ -810,6 +819,10 @@ namespace GPN
         const auto &porosity_log() const
         {
             return core_logs.porosity;
+        }
+        const auto &is_permeable_log() const
+        {
+            return core_logs.is_permeable;
         }
 
     protected:
@@ -934,6 +947,7 @@ namespace GPN
             return gas;
         }
 
+
         const auto &permeability_log() const
         {
             return core_logs.permeability;
@@ -941,6 +955,10 @@ namespace GPN
         const auto &porosity_log() const
         {
             return core_logs.porosity;
+        }
+        const auto &is_permeable_log() const
+        {
+            return core_logs.is_permeable;
         }
 
     protected:
@@ -1083,57 +1101,50 @@ namespace GPN
 #pragma endregion
     };
 
+    /// @brief Approximate values of serached-for field at cell faces
+    /// with axes2 as face normal
+    struct FaceValueAxes2
+    {
+        FaceValueAxes2() noexcept = default;
+        FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
+        FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
 
-
-    
-        /// @brief Approximate values of serached-for field at cell faces
-        /// with axes2 as face normal
-        struct FaceValueAxes2
+    protected:
+        static auto face_value(const auto &field)
         {
-            FaceValueAxes2() noexcept = default;
-            FaceValueAxes2(const FaceValueAxes2 &) noexcept = default;
-            FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
-
-        protected:
-            static auto face_value(const auto &field)
-            {
-                const ptrdiff_t size{field.cols() - 1ll};
-                return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
-            }
-            static auto multiplier(
-                const auto &face_heat_conductivity,
-                const auto &face_area)
-            {
-                return face_heat_conductivity.array().colwise() * face_area.array();
-            }
-        };
-
-        /// @brief Approximate values of serached-for field at cell faces
-        /// with axes1 as face normal
-        struct FaceValueAxes1
+            const ptrdiff_t size{field.cols() - 1ll};
+            return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
+        }
+        static auto multiplier(
+            const auto &face_heat_conductivity,
+            const auto &face_area)
         {
-            FaceValueAxes1() noexcept = default;
-            FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
-            FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
+            return face_heat_conductivity.array().colwise() * face_area.array();
+        }
+    };
 
-        protected:
-            static auto face_value(const auto &field)
-            {
-                const ptrdiff_t size{field.rows() - 1ll};
-                return ((field.topRows(size) + field.bottomRows(size)) / 2.0).eval();
-            }
+    /// @brief Approximate values of serached-for field at cell faces
+    /// with axes1 as face normal
+    struct FaceValueAxes1
+    {
+        FaceValueAxes1() noexcept = default;
+        FaceValueAxes1(const FaceValueAxes1 &) noexcept = default;
+        FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
 
-            static auto multiplier(
-                const auto &face_heat_conductivity,
-                const auto &face_area)
-            {
-                return face_heat_conductivity.array().rowwise() * face_area.transpose().array();
-            }
-        };
+    protected:
+        static auto face_value(const auto &field)
+        {
+            const ptrdiff_t size{field.rows() - 1ll};
+            return ((field.topRows(size) + field.bottomRows(size)) / 2.0).eval();
+        }
 
-
-
-
+        static auto multiplier(
+            const auto &face_heat_conductivity,
+            const auto &face_area)
+        {
+            return face_heat_conductivity.array().rowwise() * face_area.transpose().array();
+        }
+    };
 
     template <typename Gas_t, typename Grid2D_t>
     struct CollectorHeatDataFactory
@@ -1222,15 +1233,15 @@ namespace GPN
 
         const auto &fluid_vol_heatcapacity_field() const
         {
-            return fluid_vol_heatcapacity;
+            return fluid_vol_heatcapacity.values();
         }
         const auto &medium_vol_heatcapacity_field() const
         {
-            return medium_vol_heatcapacity;
+            return medium_vol_heatcapacity.values();
         }
         const auto heatcapacity_field() const
         {
-            return medium_vol_heatcapacity_field() * Base::volumes();
+            return medium_vol_heatcapacity_field() * Base::volume_field();
         }
 
         const auto &laplace_factor() const
@@ -1238,15 +1249,13 @@ namespace GPN
             return heat_conductivity_area_face;
         }
 
-        template<typename Direction_t>
+        template <typename Direction_t>
         const auto directed_laplace_factor() const
         {
-            if constexpr(std::is_same_v<Direction_t, FaceValueAxes1>)
-            return laplace_factor_axes_1();
-            else if constexpr(std::is_same_v<Direction_t, FaceValueAxes2>)
-            return laplace_factor_axes_1();
-            else
-            static_assert(false, "Wrong type in CollectorHeatDataFactory::directed_laplace_factor");
+            if constexpr (std::is_same_v<Direction_t, FaceValueAxes1>)
+                return laplace_factor_axes_1();
+            if constexpr (std::is_same_v<Direction_t, FaceValueAxes2>)
+                return laplace_factor_axes_2();
         }
 
         const auto &fluid() const
@@ -1255,13 +1264,16 @@ namespace GPN
         }
 
     protected:
-    
         const auto &laplace_factor_axes_1() const
         {
+            assert(heat_conductivity_area_face.face_vals_axes1.rows() == Base::grid2D->first_coord().mesh_size()-1ll);
+            assert(heat_conductivity_area_face.face_vals_axes1.cols() == Base::grid2D->second_coord().mesh_size());
             return heat_conductivity_area_face.face_vals_axes1;
         }
         const auto &laplace_factor_axes_2() const
         {
+            assert(heat_conductivity_area_face.face_vals_axes2.rows() == Base::grid2D->first_coord().mesh_size());
+            assert(heat_conductivity_area_face.face_vals_axes2.cols() == Base::grid2D->second_coord().mesh_size()-1ll);
             return heat_conductivity_area_face.face_vals_axes2;
         }
 

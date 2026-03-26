@@ -40,6 +40,7 @@ namespace GPN
                   collector_pressure{grid2D_rocks->map(overall_pressure)},
                   permeability{collector_data_factory.permeability_log()},
                   porosity{collector_data_factory.porosity_log()},
+                  is_permeable{collector_data_factory.is_permeable_log()},
                   well{well},
                   grid2D_rocks{grid2D_rocks},
                   grid2D{grid2D_rocks->grid2D},
@@ -72,6 +73,7 @@ namespace GPN
             const cptr<Grid2D_t> grid2D;
             const cptr<History_t> history;
             const Logs::Permeability &permeability;
+            const Logs::IsPermeable &is_permeable;
             const Logs::Porosity &porosity;
             
         protected:
