@@ -107,9 +107,8 @@ namespace GPN
                 const Gas_t &gas,
                 const cMapGridNodeValues2D &temperature,
                 const cMapGridNodeValues2D &init_P,
-                const auto &is_permeable,
-                const auto &face_area_axes2)
-                : face_permeability{face_permeability.array().colwise() * face_area_axes2.array()},
+                const auto &is_permeable)
+                : face_permeability{face_permeability},
                   gas{gas},
                   face_T{face_value(temperature)},
                   face_init_P{face_value(init_P)}
@@ -211,8 +210,7 @@ namespace GPN
                     well.fluid,
                     collector_temperature,
                     collector_pressure,
-                    is_permeable,
-                    grid2D_rocks.face_area_axes2.transpose()},
+                    is_permeable},
                 well.grid2D_rocks,
                 collector_pressure,
                 well, cur_time)};

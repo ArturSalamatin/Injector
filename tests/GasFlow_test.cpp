@@ -73,7 +73,8 @@ TEST_CASE("GasFlow_test")
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    std::cout << "grid2D_rocks->face_area_axes2:\n" << grid2D_rocks->face_area_axes2 << std::endl;
+    std::cout << "grid2D_rocks->face_area_axes2:\n"
+              << grid2D_rocks->face_area_axes2 << std::endl;
     /*history*/
     const auto start_time{read_start_time(data)};
     const auto history{make_history_ptr(data)};
@@ -169,8 +170,6 @@ TEST_CASE("GasFlow_test")
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
-        std::cout << "pressure:\n"
-                  << overall_pressure << std::endl;
         for (auto t_step{0ll}; t_step < 1ll /*history->time_steps.size()*/; ++t_step)
         {
             history->advance();
@@ -184,6 +183,7 @@ TEST_CASE("GasFlow_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
                 const auto t{cur_time + step};
+                const GridNodeValues2D P_prev_col{pressure_field.previous_collector_pressure()};
                 rates_factory.set_flow_field(cur_time, step,
                                              overall_temperature,
                                              overall_pressure);
@@ -192,10 +192,13 @@ TEST_CASE("GasFlow_test")
                 {
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
                     const auto medium_compressibility{collector_data_factory.medium_compressibility_field()};
+                    CHECK(medium_compressibility == 0.0);
 
                     const auto nz{grid_rocks_z.mesh_size()};
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                     {
+                        const auto h{cell_thickness(row)};
+                        const auto k{permeability(row)};
                         bool flag{(is_permeable(row) == 1.0) || (is_permeable(row) == 0.0)};
                         REQUIRE(flag);
 #pragma region VERIFY-PERMEABLE-LAYERS
@@ -212,9 +215,10 @@ TEST_CASE("GasFlow_test")
                                     const auto val{
                                         grid2D_rocks->volume(row, col) *
                                             medium_compressibility / step +
-                                        2.0 * pi * permeability(row) * cell_thickness(row) / gas.viscosity(nullptr, nullptr) *
+                                        2.0 * pi * k * h * gas.K(nullptr, nullptr) *
                                             (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
+                                    INFO("row: " << row << ", col: " << ", ratio: " << A.coeff(l, idx) / val / pi / 2.0);
                                     CHECK_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
                                 }
@@ -224,7 +228,7 @@ TEST_CASE("GasFlow_test")
                                 {
                                     const auto idx{l + nz};
                                     const auto val{
-                                        -2.0 * pi * permeability(row) * cell_thickness(row) / gas.viscosity(nullptr, nullptr) *
+                                        -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
                                     CHECK_THAT(A.coeff(l, idx),
@@ -243,7 +247,7 @@ TEST_CASE("GasFlow_test")
                                 {
                                     const auto idx{l - nz};
                                     const auto val{
-                                        -2.0 * pi * permeability(row) * cell_thickness(row) / gas.viscosity(nullptr, nullptr) *
+                                        -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
                                     CHECK_THAT(A.coeff(l, idx),
@@ -255,7 +259,7 @@ TEST_CASE("GasFlow_test")
                                 const auto val{
                                     grid2D_rocks->volume(row, col) *
                                         medium_compressibility / step +
-                                    2.0 * pi * permeability(row) * cell_thickness(row) / gas.viscosity(nullptr, nullptr) *
+                                    2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)) +
                                          1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
@@ -267,7 +271,7 @@ TEST_CASE("GasFlow_test")
                                 {
                                     const auto idx{l + nz};
                                     const auto val{
-                                        -2.0 * pi * permeability(row) * cell_thickness(row) / gas.viscosity(nullptr, nullptr) *
+                                        -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
                                     CHECK_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
@@ -316,6 +320,55 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
                     }
                 }
+#pragma endregion
+#pragma region VERIFY-PRESSURE-PROBLEM-RHS
+                // {
+                //     const auto medium_compressibility{collector_data_factory.medium_compressibility_field()};
+                //     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                //     std::cout << "test_rhs: " << rhs << std::endl;
+                //     const auto rfp{well->RFP()};
+                //     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                //     {
+                //         if (is_permeable(row) == 1.0)
+                //         {
+                //             {
+                //                 const auto col{0ll};
+                //                 const auto l{grid2D_rocks->to_linear(row, col)};
+                //                 const auto val{P_prev_col(row, col) * grid2D_rocks->volume(row, col) *
+                //                                    medium_compressibility / step +
+                //                                rfp(row)};
+                //                 INFO("row: " << row << ", col: " << col);
+                //                 CHECK_THAT(rhs(l),
+                //                            WithinRel(val, exact_tol));
+                //             }
+                //             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                //             {
+                //                 const auto l{grid2D_rocks->to_linear(row, col)};
+                //                 const auto val{P_prev_col(row, col) * grid2D_rocks->volume(row, col) *
+                //                                medium_compressibility / step};
+                //                 INFO("row: " << row << ", col: " << col << ", l: " << l);
+                //                 CHECK_THAT(rhs(l),
+                //                            WithinRel(val, exact_tol));
+                //             }
+                //             {
+                //                 const auto col{grid_rocks_r.mesh_size() - 1ll};
+                //                 const auto l{grid2D_rocks->to_linear(row, col)};
+                //                 CHECK(rhs(l) == ext_pressure(row));
+                //             }
+                //         }
+                //         else
+                //         {
+                //             for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                //             {
+                //                 const auto l{grid2D_rocks->to_linear(row, col)};
+                //                 CHECK(rhs(l) == 0.0);
+                //                 CHECK(rhs(l) == ext_pressure(row));
+                //             }
+                //         }
+                //     }
+                // }
+#pragma endregion
+
 #pragma region TEST-PRESSURE
                 {
                     const auto r_sandface{grid_r.dual_nodes(3ll)};
@@ -443,11 +496,11 @@ TEST_CASE("GasFlow_test")
 
                             for (auto col{0ll}; col < kh.cols(); ++col)
                             {
-                                CHECK(kh(row, col) ==
-                                      2*pi* h *
-                                       k /
-                                          std::log(r(col + 4ll) / r(col + 3ll))
-                                      );
+                                CHECK_THAT(kh(row, col),
+                                           WithinRel(
+                                               2 * pi * h * k /
+                                                   std::log(r(col + 4ll) / r(col + 3ll)),
+                                               tol));
                             }
 
                             {

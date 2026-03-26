@@ -54,6 +54,14 @@ namespace GPN
             {
                 return P;
             }
+            const GridNodeValues2D &previous_pressure() const
+            {
+                return P;
+            }
+            const GridNodeValues2D previous_collector_pressure() const
+            {
+                return grid2D_rocks->map(P_prev);
+            }
             const cMapGridNodeValues2D current_collector_pressure() const
             {
                 return grid2D_rocks->map(P);
