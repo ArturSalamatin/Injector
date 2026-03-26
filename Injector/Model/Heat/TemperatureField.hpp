@@ -30,7 +30,7 @@ namespace GPN
                 Grid2D_t,
                 CompressibleGasTempSolverFactory::Capacity<CollectorHeatDataFactory_t>,
                 CompressibleGasTempSolverFactory::Laplace<CollectorHeatDataFactory_t>,
-                CompressibleGasTempSolverFactory::Convection,
+                CompressibleGasTempSolverFactory::Convection<FlowFactory_t>,
                 HeatBC<FlowFactory_t>>;
 
             TemperatureField(

@@ -171,7 +171,7 @@ namespace GPN
             Laplace(const Laplace &) = delete;
         };
 
-        template <typename FaceValueAxes_t>
+        template <typename FaceValueAxes_t, typename RatesFactory_t>
         struct SomeConvection : public FaceValueAxes_t
         {
             using Base = FaceValueAxes_t;
@@ -187,36 +187,14 @@ namespace GPN
             };
 
             SomeConvection(
-                const auto &face_heat_flux_pos,
-                const auto &face_heat_flux_neg,
+                const cptr<RatesFactory_t> rates_factory,
                 const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
                 : FaceValueAxes_t{},
-                  face_heat_flux_pos{face_heat_flux_pos},
-                  face_heat_flux_neg{face_heat_flux_neg},
+                  rates_factory{rates_factory},
                   face_P{Base::face_value(pressure)},
                   face_T{Base::face_value(temperature)}
             {
-                assert(face_heat_flux_neg.rows() == face_heat_flux_pos.rows());
-                assert(face_heat_flux_neg.cols() == face_heat_flux_pos.cols());
-                if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
-                {
-                    assert(face_P.rows() + 2ll == face_heat_flux_pos.rows());
-                    assert(face_P.cols() == face_heat_flux_pos.cols());
-                    assert(face_T.rows() + 2ll == face_heat_flux_pos.rows());
-                    assert(face_T.cols() == face_heat_flux_pos.cols());
-                }
-                else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
-                {
-                    assert(face_P.rows() == face_heat_flux_pos.rows());
-                    assert(face_P.cols() + 2ll == face_heat_flux_pos.cols());
-                    assert(face_T.rows() == face_heat_flux_pos.rows());
-                    assert(face_T.cols() + 2ll == face_heat_flux_pos.cols());
-                }
-                else
-                {
-                    static_assert(false, "Wrong type in SomeConvection::SomeConvection");
-                }
             }
 
             // only move ctor is allowed to avoid copying of 2D arrays
@@ -251,8 +229,36 @@ namespace GPN
             //         face_mass_flux_neg * d_specific_heat_capacity};
             // }
 
-            const FaceValuesContainer &face_heat_flux_pos;
-            const FaceValuesContainer &face_heat_flux_neg;
+            const FaceValuesContainer &face_heat_flux_pos() const
+            {
+                if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
+                {
+                    rates_factory->get_heat_flow_in_axes1_pos();
+                }
+                else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
+                {
+                    rates_factory->get_heat_flow_in_axes2_pos();
+                }
+                else
+                {
+                    static_assert(false, "Wrong type in SomeConvection::face_heat_flux_pos");
+                }
+            }
+            const FaceValuesContainer &face_heat_flux_neg() const
+            {
+                if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
+                {
+                    rates_factory->get_heat_flow_in_axes1_neg();
+                }
+                else if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes2>)
+                {
+                    rates_factory->get_heat_flow_in_axes2_neg();
+                }
+                else
+                {
+                    static_assert(false, "Wrong type in SomeConvection::face_heat_flux_neg");
+                }
+            }
             // the stationary pressure field,
             // initial pressure - at the beginning of integration step
             const FieldTD::P /*FaceValuesContainer*/ face_P;
@@ -260,32 +266,33 @@ namespace GPN
             const FieldTD::T /*FaceValuesContainer*/ face_T;
 
         private:
+            const cptr<RatesFactory_t> rates_factory;
             const ConvectionFieldPair init_convection_impl(const auto &face_T) const
             {
                 return ConvectionFieldPair{
-                    face_heat_flux_pos,
-                    face_heat_flux_neg};
+                    face_heat_flux_pos(),
+                    face_heat_flux_neg()};
             }
         };
 
+        template <typename RatesFactory_t>
         struct Convection
         {
-            using ConvectionAxes1 = SomeConvection<FaceValueAxes1>;
-            using ConvectionAxes2 = SomeConvection<FaceValueAxes2>;
+            using ConvectionAxes1 = SomeConvection<FaceValueAxes1, RatesFactory_t>;
+            using ConvectionAxes2 = SomeConvection<FaceValueAxes2, RatesFactory_t>;
 
             const ConvectionAxes1 convection_axes1;
             const ConvectionAxes2 convection_axes2;
 
-            template <typename RatesFactory_t>
             Convection(
-                const cptr<RatesFactory_t> &rates_factory,
+                const cptr<RatesFactory_t> rates_factory,
                 const GridNodeValues2D &temperature,
                 const GridNodeValues2D &pressure)
-                : Convection{
-                      rates_factory->get_heat_flow_in_axes1_pos(),
-                      rates_factory->get_heat_flow_in_axes1_neg(),
-                      rates_factory->get_heat_flow_in_axes2_pos(),
-                      rates_factory->get_heat_flow_in_axes2_neg(),
+                : convection_axes1{
+                      rates_factory,
+                      temperature, pressure},
+                  convection_axes2{
+                      rates_factory,
                       temperature, pressure}
             {
             }
@@ -293,25 +300,6 @@ namespace GPN
             // only move ctor is allowed to avoid copying of 2D arrays
             Convection(Convection &&) noexcept = default;
             Convection(const Convection &) = default;
-
-        protected:
-            Convection(
-                const auto &heat_flow_axes1_pos,
-                const auto &heat_flow_axes1_neg,
-                const auto &heat_flow_axes2_pos,
-                const auto &heat_flow_axes2_neg,
-                const GridNodeValues2D &temperature,
-                const GridNodeValues2D &pressure)
-                : convection_axes1{
-                      heat_flow_axes1_pos,
-                      heat_flow_axes1_neg,
-                      temperature, pressure},
-                  convection_axes2{
-                      heat_flow_axes2_pos,
-                      heat_flow_axes2_neg,
-                      temperature, pressure}
-            {
-            }
         };
 
         template <
@@ -335,8 +323,7 @@ namespace GPN
 
             const auto &temperature{temperature_field.get_temperature()};
             const auto &pressure{temperature_field.get_pressure()};
-            return 
-            std::make_unique<Solver_t>(
+            return std::make_unique<Solver_t>(
                 Capacity{
                     collector_heat_data_factory,
                     temperature,
