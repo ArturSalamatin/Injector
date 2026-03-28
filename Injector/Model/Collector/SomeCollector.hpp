@@ -711,17 +711,15 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()) 
-                        .rowwise()  *
-                              grid2D_rocks->face_area_axes1.transpose()
-                              ,
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                                  .rowwise() *
+                              grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
-                         .colwise() *
-                             grid2D_rocks->face_area_axes2.transpose()
-                          ,
+                                  .colwise() *
+                              grid2D_rocks->face_area_axes2.transpose(),
                           grid2D_rocks},
                       grid2D_rocks)},
               mass_mobility_area_face{
@@ -810,7 +808,6 @@ namespace GPN
         {
             return gas;
         }
-
 
         const auto &permeability_log() const
         {
@@ -946,7 +943,6 @@ namespace GPN
         {
             return gas;
         }
-
 
         const auto &permeability_log() const
         {
@@ -1088,8 +1084,9 @@ namespace GPN
             GridNodeValues2D a_solid_heat_conductivity{
                 core_heat_logs.solid_heat_conductivity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
-            a_solid_heat_conductivity.col(0ll) =
-                std::numeric_limits<RealType>::infinity();
+            // solid heat conductivity in the zero column, inside the cell
+            // is not used. So, doe not cjange it at all
+            // a_solid_heat_conductivity.col(0ll) = 1.0;
             // put values for cementOuter at medium_vol_heatcapacity.col(1ll).
             // CementOuter is a part of col(1ll)
             //    const auto &grid_r = grid2D->second_coord;
@@ -1266,14 +1263,14 @@ namespace GPN
     protected:
         const auto &laplace_factor_axes_1() const
         {
-            assert(heat_conductivity_area_face.face_vals_axes1.rows() == Base::grid2D->first_coord().mesh_size()-1ll);
+            assert(heat_conductivity_area_face.face_vals_axes1.rows() == Base::grid2D->first_coord().mesh_size() - 1ll);
             assert(heat_conductivity_area_face.face_vals_axes1.cols() == Base::grid2D->second_coord().mesh_size());
             return heat_conductivity_area_face.face_vals_axes1;
         }
         const auto &laplace_factor_axes_2() const
         {
             assert(heat_conductivity_area_face.face_vals_axes2.rows() == Base::grid2D->first_coord().mesh_size());
-            assert(heat_conductivity_area_face.face_vals_axes2.cols() == Base::grid2D->second_coord().mesh_size()-1ll);
+            assert(heat_conductivity_area_face.face_vals_axes2.cols() == Base::grid2D->second_coord().mesh_size() - 1ll);
             return heat_conductivity_area_face.face_vals_axes2;
         }
 
