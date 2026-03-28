@@ -732,6 +732,562 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 
                 temperature_field.set_temperature_field(step, record);
+#pragma region TEST-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
+                {
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+
+#pragma region TEST-POROSITY
+                    {
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        // col=0: всегда 1.0 (только флюид внутри трубы)
+                        // col=1: всегда 0.0 (кожух+кольцевое пространство+колонна)
+                        // col=2: всегда 0.0 (цемент)
+                        // col>=3: значение из лога core_logs.porosity
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("POROSITY row: " << row << ", col: " << col);
+                                if (col == 0ll)
+                                    CHECK_THAT(porosity(row, col), WithinRel(1.0, exact_tol));
+                                else if (col == 1ll || col == 2ll)
+                                    CHECK(porosity(row, col) == 0.0);
+                                else
+                                    CHECK_THAT(porosity(row, col),
+                                               WithinRel(core_logs.porosity(row), exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-SOLID-VOL-HEATCAPACITY
+                    {
+                        const auto &solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        // col=0: не используется (porosity=1), но задано как solid_vol_heatcapacity из лога
+                        // col=1: casing_volumetric_heat_capacity * casing_area / face_area_axes1(1)
+                        // col=2: cement_volumetric_heat_capacity()
+                        // col>=3: solid_vol_heatcapacity из лога
+                        const auto face_area_1{grid2D->face_area_axes1(1ll)};
+                        const auto casing_C{extr_completion.casing_volumetric_heat_capacity()};
+                        const auto casing_area{extr_completion.casing_area()};
+                        const auto cement_C{extr_completion.cement_volumetric_heat_capacity()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("SOLID-C row: " << row << ", col: " << col);
+                                if (col == 1ll)
+                                    CHECK_THAT(solid_C(row, col),
+                                               WithinRel(casing_C(row) * casing_area(row) / face_area_1,
+                                                         exact_tol));
+                                else if (col == 2ll)
+                                    CHECK_THAT(solid_C(row, col),
+                                               WithinRel(cement_C(row), exact_tol));
+                                else
+                                    CHECK_THAT(solid_C(row, col),
+                                               WithinRel(core_heat_logs.solid_vol_heatcapacity(row),
+                                                         exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-CAPACITY
+                    {
+                        const auto &capacity{collector_heat_data_factory.heatcapacity_field()};
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto fluid_C{gas.volumetric_heat_capacity(nullptr, nullptr)};
+                        const auto &volumes{grid2D->volumes()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("CAPACITY row: " << row << ", col: " << col);
+                                const auto m{porosity(row, col)};
+                                const auto expected{
+                                    (m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(capacity(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-SOLID-LAM1
+                    {
+                        const auto &solid_lam1{collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        // col=0: solid_heat_conductivity из лога (не используется, porosity=1)
+                        // col=1: integral_vertical_casing_heat_conductivity * casing_area / face_area_axes1(1)
+                        // col=2: integral_vertical_cement_heat_conductivity * cement_area / face_area_axes1(2)
+                        // col>=3: solid_heat_conductivity из лога
+                        const auto face_area_1{grid2D->face_area_axes1(1ll)};
+                        const auto face_area_2{grid2D->face_area_axes1(2ll)};
+                        const auto casing_lam{extr_completion.integral_vertical_casing_heat_conductivity()};
+                        const auto casing_area{extr_completion.casing_area()};
+                        const auto cement_lam{extr_completion.integral_vertical_cement_heat_conductivity()};
+                        const auto cement_area{extr_completion.cement_area()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("SOLID-LAM1 row: " << row << ", col: " << col);
+                                if (col == 1ll)
+                                    CHECK_THAT(solid_lam1(row, col),
+                                               WithinRel(casing_lam(row) * casing_area(row) / face_area_1,
+                                                         exact_tol));
+                                else if (col == 2ll)
+                                    CHECK_THAT(solid_lam1(row, col),
+                                               WithinRel(cement_lam(row) * cement_area(row) / face_area_2,
+                                                         exact_tol));
+                                else
+                                    CHECK_THAT(solid_lam1(row, col),
+                                               WithinRel(core_heat_logs.solid_heat_conductivity(row),
+                                                         exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-SOLID-LAM2
+                    {
+                        const auto &solid_lam2{collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        // col=0: значение из лога (задаётся как 1.0 после исправления бага)
+                        // col=1: значение из лога (нет специальной обработки)
+                        // col=2: sandface.heat_conductivity() (внешняя граница цемента)
+                        // col>=3: solid_heat_conductivity из лога
+                        const auto &sandface{extr_completion.back()};
+                        const auto sandface_lam{sandface.heat_conductivity()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("SOLID-LAM2 row: " << row << ", col: " << col);
+                                if (col == 2ll)
+                                    CHECK_THAT(solid_lam2(row, col),
+                                               WithinRel(sandface_lam(row), exact_tol));
+                                else
+                                    CHECK_THAT(solid_lam2(row, col),
+                                               WithinRel(core_heat_logs.solid_heat_conductivity(row),
+                                                         exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-D1
+                    {
+                        const auto &D1{collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam1{collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        const auto lam_fluid{gas.heat_conductivity};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+
+                        // medium lambda в каждой ячейке для axes1
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                                lam_medium(row, col) =
+                                    porosity(row, col) * lam_fluid +
+                                    (1.0 - porosity(row, col)) * solid_lam1(row, col);
+
+                        // D1: размер (nz-1, nr) -- внутренние грани по z
+                        // CartesianCoordinate::face_interpolator:
+                        // 1 / ((xMid-xL)/valL + (xR-xMid)/valR)
+                        // умножить на face_area_axes1(col) = r_volumes(col) * 2*pi
+                        for (auto row{0ll}; row < sz1; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("D1 row: " << row << ", col: " << col);
+                                const auto xL{grid_z_ax.mesh_nodes(row)};
+                                const auto xR{grid_z_ax.mesh_nodes(row + 1ll)};
+                                const auto xMid{grid_z_ax.dual_nodes(row + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row + 1ll, col)};
+                                RealType face_lam{0.0};
+                                if (valL != 0.0 && valR != 0.0)
+                                    face_lam = 1.0 / ((xMid - xL) / valL + (xR - xMid) / valR);
+                                const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(D1(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-D2
+                    {
+                        const auto &D2{collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam2{collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        const auto lam_fluid{gas.heat_conductivity};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+
+                        // medium lambda в каждой ячейке для axes2
+                        // col=0: infinity (ось симметрии)
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
+                            for (auto col{1ll}; col < nr; ++col)
+                                lam_medium(row, col) =
+                                    porosity(row, col) * lam_fluid +
+                                    (1.0 - porosity(row, col)) * solid_lam2(row, col);
+                        }
+
+                        // D2: размер (nz, nr-1) -- внутренние грани по r
+                        // R_CylCoord::face_interpolator:
+                        // 1 / (log(xMid/xL)/valL + log(xR/xMid)/valR)
+                        // умножить на face_area_axes2(row) = z_volumes(row) * 2*pi
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < sz2; ++col)
+                            {
+                                INFO("D2 row: " << row << ", col: " << col);
+                                const auto xL{grid_r_ax.mesh_nodes(col)};
+                                const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
+                                const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row, col + 1ll)};
+                                RealType face_lam{0.0};
+                                if (valL == 0.0 || valR == 0.0)
+                                    face_lam = 0.0;
+                                else if (std::isinf(valL))
+                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                else if (std::isinf(valR))
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                else
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL +
+                                                      std::log(xR / xMid) / valR);
+                                const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(D2(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-Q1
+                    {
+                        const auto &q1{rates_factory.get_heat_flow_in_axes1()};
+                        const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                        const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                        const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
+                        const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+
+                        CHECK(q1.rows() == nz + 1ll);
+                        CHECK(q1.cols() == nr);
+
+                        for (auto row{0ll}; row < nz + 1ll; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("Q1 row: " << row << ", col: " << col);
+                                const auto expected_q1{mass_flux1(row, col) * C};
+                                CHECK_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
+
+                                const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
+                                const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
+
+                                if (std::abs(expected_pos) < tol)
+                                    CHECK_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
+                                else
+                                    CHECK_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
+
+                                if (std::abs(expected_neg) < tol)
+                                    CHECK_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
+                                else
+                                    CHECK_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-Q2
+                    {
+                        const auto &q2{rates_factory.get_heat_flow_in_axes2()};
+                        const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                        const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                        const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
+                        const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+
+                        CHECK(q2.rows() == nz);
+                        CHECK(q2.cols() == nr + 1ll);
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr + 1ll; ++col)
+                            {
+                                INFO("Q2 row: " << row << ", col: " << col);
+                                const auto expected_q2{mass_flux2(row, col) * C};
+                                CHECK_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
+
+                                const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
+                                const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
+
+                                if (std::abs(expected_pos) < tol)
+                                    CHECK_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
+                                else
+                                    CHECK_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
+
+                                if (std::abs(expected_neg) < tol)
+                                    CHECK_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
+                                else
+                                    CHECK_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+                }
+#pragma endregion
+#pragma region TEST-TEMPERATURE-COEFFICIENTS
+                {
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+#pragma region TEST-CAPACITY
+                    {
+                        // heatcapacity_field() = medium_vol_heatcapacity * volume
+                        // medium_vol_heatcapacity = porosity * fluid_vol_heatcapacity
+                        //                         + (1 - porosity) * solid_vol_heatcapacity
+                        // для PointGas: fluid_vol_heatcapacity = gas.volumetric_heat_capacity (const)
+                        const auto capacity{collector_heat_data_factory.heatcapacity_field()};
+                        const auto porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto fluid_C{gas.volumetric_heat_capacity(nullptr, nullptr)};
+                        const auto volumes{grid2D->volumes()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("CAPACITY row: " << row << ", col: " << col);
+                                const auto m{porosity(row, col)};
+                                const auto expected{
+                                    (m * fluid_C + (1.0 - m) * solid_C(row, col)) *
+                                    volumes(row, col)};
+                                CHECK_THAT(capacity(row, col),
+                                           WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+#pragma region TEST-D1
+                    {
+                        // D1 = heat_conductivity_area_face.face_vals_axes1
+                        // размер: (nz-1, nr) -- внутренние грани по z
+                        // D1(row, col) = face_interpolator_z(
+                        //     lambda_medium(row,col), lambda_medium(row+1,col),
+                        //     z_face(row+1)) * face_area_axes1(col)
+                        // face_area_axes1(col) = r_volumes(col) * 2*pi
+                        // для PointGas: lambda_medium = porosity * gas.heat_conductivity
+                        //                             + (1-porosity) * solid_heat_conductivity_axes1
+                        const auto &D1{collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam1{collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        const auto lam_fluid{gas.heat_conductivity};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+
+                        // medium lambda в каждой ячейке для axes1
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                                lam_medium(row, col) =
+                                    porosity(row, col) * lam_fluid +
+                                    (1.0 - porosity(row, col)) * solid_lam1(row, col);
+
+                        for (auto row{0ll}; row < sz1; ++row) // внутренние грани по z
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("D1 row: " << row << ", col: " << col);
+                                // гармоническая интерполяция по Z (CartesianCoordinate)
+                                const auto xL{grid_z_ax.mesh_nodes(row)};
+                                const auto xR{grid_z_ax.mesh_nodes(row + 1ll)};
+                                const auto xMid{grid_z_ax.dual_nodes(row + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row + 1ll, col)};
+                                // CartesianCoordinate::face_interpolator:
+                                // 1 / ((xMid-xL)/valL + (xR-xMid)/valR)
+                                RealType face_lam{0.0};
+                                if (valL != 0.0 && valR != 0.0)
+                                    face_lam = 1.0 / ((xMid - xL) / valL + (xR - xMid) / valR);
+                                // умножаем на площадь грани: r_volume(col) * 2*pi
+                                const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(D1(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+                    // --- TEST D2 (laplace axes2, грани по r) ---
+#pragma region TEST-D2
+                    {
+                        // D2 = heat_conductivity_area_face.face_vals_axes2
+                        // размер: (nz, nr-1) -- внутренние грани по r
+                        // для PointGas: lambda_medium = porosity * gas.heat_conductivity
+                        //                             + (1-porosity) * solid_heat_conductivity_axes2
+                        const auto &D2{collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam2{collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        const auto lam_fluid{gas.heat_conductivity};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+
+                        // medium lambda в каждой ячейке для axes2
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                                lam_medium(row, col) =
+                                    porosity(row, col) * lam_fluid +
+                                    (1.0 - porosity(row, col)) * solid_lam2(row, col);
+
+                        // col=0: infinity -> после интерполяции грань col=0->1 даст конечное
+                        // для col=0 (ось симметрии): infinity в lam_medium
+                        for (auto row{0ll}; row < nz; ++row)
+                            lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < sz2; ++col) // внутренние грани по r
+                            {
+                                INFO("D2 row: " << row << ", col: " << col);
+                                // гармоническая интерполяция по R (R_CylCoord)
+                                const auto xL{grid_r_ax.mesh_nodes(col)};
+                                const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
+                                const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row, col + 1ll)};
+                                // R_CylCoord::face_interpolator:
+                                // 1 / (log(xMid/xL)/valL + log(xR/xMid)/valR)
+                                RealType face_lam{0.0};
+                                if (valL == 0.0 || valR == 0.0)
+                                    face_lam = 0.0;
+                                else if (std::isinf(valL))
+                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                else if (std::isinf(valR))
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                else
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL +
+                                                      std::log(xR / xMid) / valR);
+                                // умножаем на площадь грани: z_volume(row) * 2*pi
+                                const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(D2(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+                    // --- TEST q1_pos, q1_neg (конвективные потоки по z) ---
+#pragma region TEST-Q1
+                    {
+                        // q1 = heat_flow_in_axes1 = mass_flux_axes1 * specific_heat_capacity
+                        // для PointGas: specific_heat_capacity = const
+                        // q1_pos = (q1 + |q1|) / 2
+                        // q1_neg = (q1 - |q1|) / 2
+                        const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                        const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                        const auto &q1{rates_factory.get_heat_flow_in_axes1()};
+                        const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
+
+                        // mass_flux_axes1 = hydrodynamic_flow_field->axes1_as_face_normal
+                        const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+
+                        CHECK(q1.rows() == nz + 1ll);
+                        CHECK(q1.cols() == nr);
+
+                        for (auto row{0ll}; row < nz + 1ll; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("Q1 row: " << row << ", col: " << col);
+                                const auto expected_q1{mass_flux1(row, col) * C};
+                                CHECK_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
+
+                                const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
+                                const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
+
+                                if (std::abs(expected_pos) < tol)
+                                    CHECK_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
+                                else
+                                    CHECK_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
+
+                                if (std::abs(expected_neg) < tol)
+                                    CHECK_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
+                                else
+                                    CHECK_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+                    // --- TEST q2_pos, q2_neg (конвективные потоки по r) ---
+#pragma region TEST-Q2
+                    {
+                        const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                        const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                        const auto &q2{rates_factory.get_heat_flow_in_axes2()};
+                        const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
+
+                        const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+
+                        CHECK(q2.rows() == nz);
+                        CHECK(q2.cols() == nr + 1ll);
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr + 1ll; ++col)
+                            {
+                                INFO("Q2 row: " << row << ", col: " << col);
+                                const auto expected_q2{mass_flux2(row, col) * C};
+                                CHECK_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
+
+                                const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
+                                const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
+
+                                if (std::abs(expected_pos) < tol)
+                                    CHECK_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
+                                else
+                                    CHECK_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
+
+                                if (std::abs(expected_neg) < tol)
+                                    CHECK_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
+                                else
+                                    CHECK_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+                }
+#pragma endregion
 #pragma region TEST-TEMPERATURE-MATRIX
                 {
                     const auto &A_T{temperature_field.get_solver()->A};
