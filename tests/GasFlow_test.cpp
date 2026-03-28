@@ -799,9 +799,7 @@ TEST_CASE("GasFlow_test")
 #pragma region TEST-CAPACITY
                     {
                         const auto &capacity{collector_heat_data_factory.heatcapacity_field()};
-                        const auto &porosity{collector_heat_data_factory.porosity_field().values()};
-                        const auto &solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
-                        const auto fluid_C{gas.volumetric_heat_capacity(nullptr, nullptr)};
+                        const auto &medium_C{collector_heat_data_factory.medium_vol_heatcapacity_field()};
                         const auto &volumes{grid2D->volumes()};
 
                         for (auto row{0ll}; row < nz; ++row)
@@ -809,13 +807,38 @@ TEST_CASE("GasFlow_test")
                             for (auto col{0ll}; col < nr; ++col)
                             {
                                 INFO("CAPACITY row: " << row << ", col: " << col);
+                                const auto expected{medium_C(row, col) * volumes(row, col)};
+                                CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region TEST-MEDIUM-VOL-HEATCAPACITY
+                    {
+                        const auto medium_C{collector_heat_data_factory.medium_vol_heatcapacity_field()};
+                        const auto porosity{collector_heat_data_factory.porosity_field().values()};
+                        const auto solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto fluid_C_field{collector_heat_data_factory.fluid_vol_heatcapacity_field()};
+
+                        const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const auto fluid_C_col{
+                                    col == 0ll
+                                        ? gas.volumetric_heat_capacity(nullptr, nullptr) * flow_area_correction(row)
+                                        : gas.volumetric_heat_capacity(nullptr, nullptr)};
                                 const auto m{porosity(row, col)};
                                 const auto expected{
-                                    (m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
-                                if (std::abs(expected) < tol)
-                                    CHECK_THAT(capacity(row, col), WithinAbs(expected, tol));
-                                else
-                                    CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                                    m * fluid_C_col +
+                                    (1.0 - m) * solid_C(row, col)};
+
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK_THAT(medium_C(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -895,11 +918,23 @@ TEST_CASE("GasFlow_test")
 
                         // medium lambda в каждой ячейке для axes1
                         GridNodeValues2D lam_medium(nz, nr);
+                        // коэффициент для col=0: flow area / face_area_axes1(0)
+                        const auto flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
                         for (auto row{0ll}; row < nz; ++row)
+                        {
                             for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const auto lam_fluid_col{
+                                    col == 0ll
+                                        ? lam_fluid(row, col) * flow_area_correction(row)
+                                        : lam_fluid(row, col)};
                                 lam_medium(row, col) =
-                                    porosity(row, col) * lam_fluid +
+                                    porosity(row, col) * lam_fluid_col +
                                     (1.0 - porosity(row, col)) * solid_lam1(row, col);
+                            }
+                        }
 
                         // D1: размер (nz-1, nr) -- внутренние грани по z
                         // CartesianCoordinate::face_interpolator:
@@ -920,10 +955,7 @@ TEST_CASE("GasFlow_test")
                                     face_lam = 1.0 / ((xMid - xL) / valL + (xR - xMid) / valR);
                                 const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
-                                if (std::abs(expected) < tol)
-                                    CHECK_THAT(D1(row, col), WithinAbs(expected, tol));
-                                else
-                                    CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                                CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1066,27 +1098,31 @@ TEST_CASE("GasFlow_test")
                     const auto sz2{nr - 1ll};
 #pragma region TEST-CAPACITY
                     {
-                        // heatcapacity_field() = medium_vol_heatcapacity * volume
-                        // medium_vol_heatcapacity = porosity * fluid_vol_heatcapacity
-                        //                         + (1 - porosity) * solid_vol_heatcapacity
-                        // для PointGas: fluid_vol_heatcapacity = gas.volumetric_heat_capacity (const)
                         const auto capacity{collector_heat_data_factory.heatcapacity_field()};
                         const auto porosity{collector_heat_data_factory.porosity_field().values()};
                         const auto solid_C{collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
-                        const auto fluid_C{gas.volumetric_heat_capacity(nullptr, nullptr)};
+                        const auto fluid_C_base{gas.volumetric_heat_capacity(nullptr, nullptr)};
                         const auto volumes{grid2D->volumes()};
+                        const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
 
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             for (auto col{0ll}; col < nr; ++col)
                             {
                                 INFO("CAPACITY row: " << row << ", col: " << col);
+                                const auto fluid_C{
+                                    col == 0ll
+                                        ? fluid_C_base * flow_area_correction(row)
+                                        : fluid_C_base};
                                 const auto m{porosity(row, col)};
                                 const auto expected{
                                     (m * fluid_C + (1.0 - m) * solid_C(row, col)) *
                                     volumes(row, col)};
-                                CHECK_THAT(capacity(row, col),
-                                           WithinRel(expected, exact_tol));
+                                if (std::abs(expected) < tol)
+                                    CHECK_THAT(capacity(row, col), WithinAbs(expected, tol));
+                                else
+                                    CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1109,12 +1145,23 @@ TEST_CASE("GasFlow_test")
                         const auto &grid_r_ax{grid2D->second_coord()};
 
                         // medium lambda в каждой ячейке для axes1
+                        const Eigen::ArrayX<GPN::RealType> lam_flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
                         GridNodeValues2D lam_medium(nz, nr);
                         for (auto row{0ll}; row < nz; ++row)
+                        {
                             for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const auto lam_fluid_col{
+                                    col == 0ll
+                                        ? lam_fluid(row,col) * lam_flow_area_correction(row)
+                                        : lam_fluid(row,col)};
                                 lam_medium(row, col) =
-                                    porosity(row, col) * lam_fluid +
+                                    porosity(row, col) * lam_fluid_col +
                                     (1.0 - porosity(row, col)) * solid_lam1(row, col);
+                            }
+                        }
 
                         for (auto row{0ll}; row < sz1; ++row) // внутренние грани по z
                         {
@@ -1135,10 +1182,7 @@ TEST_CASE("GasFlow_test")
                                 // умножаем на площадь грани: r_volume(col) * 2*pi
                                 const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
-                                if (std::abs(expected) < tol)
-                                    CHECK_THAT(D1(row, col), WithinAbs(expected, tol));
-                                else
-                                    CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                                CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
