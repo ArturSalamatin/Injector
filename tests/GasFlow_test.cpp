@@ -733,77 +733,77 @@ TEST_CASE("GasFlow_test")
 
                 temperature_field.set_temperature_field(step, record);
 #pragma region TEST-TEMPERATURE-RHS
-{
-    const auto &T_solver{temperature_field.get_solver()};
-    const auto &rhs_T{T_solver->rhs};
-    const GridNodeValues2D capacity{collector_heat_data_factory.heatcapacity_field()};
-    const auto &heat_flux1{rates_factory.get_heat_flow_in_axes1()};
+                {
+                    const auto &T_solver{temperature_field.get_solver()};
+                    const auto &rhs_T{T_solver->rhs};
+                    const GridNodeValues2D capacity{collector_heat_data_factory.heatcapacity_field()};
+                    const auto &heat_flux1{rates_factory.get_heat_flow_in_axes1()};
 
-    const auto nz{grid_z.mesh_size()};
-    const auto nr{grid_r.mesh_size()};
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
 
-    for (auto row{0ll}; row < nz; ++row)
-    {
-        for (auto col{0ll}; col < nr; ++col)
-        {
-            const auto l{grid2D->to_linear(row, col)};
-            INFO("row: " << row << ", col: " << col);
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const auto l{grid2D->to_linear(row, col)};
+                            INFO("row: " << row << ", col: " << col);
 
-            // base RHS: temporal term
-            const auto base{capacity(row, col) / step * T_prev_col(row, col)};
+                            // base RHS: temporal term
+                            const auto base{capacity(row, col) / step * T_prev_col(row, col)};
 #pragma region EAST-BOUNDARY
-            if (col == nr - 1ll)
-            {
-                // east boundary: depends on flow direction
-                const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
-                const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                if (ext_col_pressure < ext_col_pressure_prev)
-                {
-                    // gas flows OUT: BC_II(0.0), rhs unchanged
-                    CHECK_THAT(rhs_T(l),
-                               WithinRel(base, exact_tol));
-                }
-                else
-                {
-                    // gas flows IN: BC_I, rhs = geotherma(row)
-                    CHECK_THAT(rhs_T(l),
-                               WithinRel(geotherma->operator()(row), exact_tol));
-                }
-                continue;
-            }
+                            if (col == nr - 1ll)
+                            {
+                                // east boundary: depends on flow direction
+                                const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
+                                const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
+                                if (ext_col_pressure < ext_col_pressure_prev)
+                                {
+                                    // gas flows OUT: BC_II(0.0), rhs unchanged
+                                    CHECK_THAT(rhs_T(l),
+                                               WithinRel(base, exact_tol));
+                                }
+                                else
+                                {
+                                    // gas flows IN: BC_I, rhs = geotherma(row)
+                                    CHECK_THAT(rhs_T(l),
+                                               WithinRel(geotherma->operator()(row), exact_tol));
+                                }
+                                continue;
+                            }
 #pragma endregion
 #pragma region SOUTH-BOUNDARY
-            if (row == 0ll)
-            {
-                // south boundary: BC_II adds inflow heat flux * T_inlet
-                // heat_flux1(0, col) -- flux at top face (row=0)
-                // positive flux means flow INTO the domain from top
-                const auto flux_in{std::max(0.0, heat_flux1(0ll, col))};
-                const auto T_inlet{history->temperature()};
-                CHECK_THAT(rhs_T(l),
-                           WithinRel(base + flux_in * T_inlet, exact_tol));
-                continue;
-            }
+                            if (row == 0ll)
+                            {
+                                // south boundary: BC_II adds inflow heat flux * T_inlet
+                                // heat_flux1(0, col) -- flux at top face (row=0)
+                                // positive flux means flow INTO the domain from top
+                                const auto flux_in{std::max(0.0, heat_flux1(0ll, col))};
+                                const auto T_inlet{history->temperature()};
+                                CHECK_THAT(rhs_T(l),
+                                           WithinRel(base + flux_in * T_inlet, exact_tol));
+                                continue;
+                            }
 #pragma endregion
 #pragma region NORTH-BOUNDARY
-            if (row == nz - 1ll)
-            {
-                // north boundary: BC_II adds outflow heat flux * geotherma(bottom)
-                const auto T_bottom{geotherma->log_vals.tail(1ll)(0ll)};
-                const auto flux_in{std::min(0.0, heat_flux1(grid_z.dual_size() - 1ll, col))};
-                CHECK_THAT(rhs_T(l),
-                           WithinRel(base + flux_in * T_bottom, exact_tol));
-                continue;
-            }
+                            if (row == nz - 1ll)
+                            {
+                                // north boundary: BC_II adds outflow heat flux * geotherma(bottom)
+                                const auto T_bottom{geotherma->log_vals.tail(1ll)(0ll)};
+                                const auto flux_in{std::min(0.0, heat_flux1(grid_z.dual_size() - 1ll, col))};
+                                CHECK_THAT(rhs_T(l),
+                                           WithinRel(base + flux_in * T_bottom, exact_tol));
+                                continue;
+                            }
 #pragma endregion
 #pragma region INTERIOR-CELLS
-            // interior and west boundary (col=0, BC_II(0.0) — no change)
-            CHECK_THAT(rhs_T(l),
-                       WithinRel(base, exact_tol));
+                            // interior and west boundary (col=0, BC_II(0.0) — no change)
+                            CHECK_THAT(rhs_T(l),
+                                       WithinRel(base, exact_tol));
 #pragma endregion
-        }
-    }
-}
+                        }
+                    }
+                }
 #pragma endregion
             }
         }
