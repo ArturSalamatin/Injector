@@ -1211,6 +1211,13 @@ namespace GPN
             return gas;
         }
 
+        const auto heatcapacity_field(const auto &T, const auto &P) const
+        {
+            return (this->porosity_field().values() * gas.volumetric_heat_capacity(FieldTD::T{T}, FieldTD::P{P})
+                    + (1.0 - this->porosity_field().values()) * this->solid_vol_heatcapacity_field().values())
+                   * Base::volume_field();
+        }
+
     protected:
         const auto &laplace_factor_axes_1() const
         {
@@ -1346,6 +1353,13 @@ namespace GPN
         const auto heatcapacity_field() const
         {
             return medium_vol_heatcapacity_field() * Base::volume_field();
+        }
+
+        const auto heatcapacity_field(
+            [[maybe_unused]] const auto & /*T*/,
+            [[maybe_unused]] const auto & /*P*/) const
+        {
+            return heatcapacity_field();
         }
 
         const auto &laplace_factor() const
