@@ -84,6 +84,17 @@ namespace GPN
             {
                 return T;
             }
+
+
+            const GridNodeValues2D &current_temperature() const
+            {
+                return T;
+            }
+            const GridNodeValues2D &previous_temperature() const
+            {
+                return T_prev;
+            }
+
             const auto &get_pressure() const
             {
                 return overall_pressure;
