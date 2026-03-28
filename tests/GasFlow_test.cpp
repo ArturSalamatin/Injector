@@ -72,9 +72,6 @@ TEST_CASE("GasFlow_test")
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
-
-    std::cout << "grid2D_rocks->face_area_axes2:\n"
-              << grid2D_rocks->face_area_axes2 << std::endl;
     /*history*/
     const auto start_time{read_start_time(data)};
     const auto history{make_history_ptr(data)};
@@ -184,6 +181,7 @@ TEST_CASE("GasFlow_test")
             {
                 const auto t{cur_time + step};
                 const GridNodeValues2D P_prev_col{pressure_field.previous_collector_pressure()};
+                const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 rates_factory.set_flow_field(cur_time, step,
                                              overall_temperature,
                                              overall_pressure);
@@ -321,52 +319,78 @@ TEST_CASE("GasFlow_test")
                     }
                 }
 #pragma endregion
-#pragma region VERIFY-PRESSURE-PROBLEM-RHS
-                // {
-                //     const auto medium_compressibility{collector_data_factory.medium_compressibility_field()};
-                //     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
-                //     std::cout << "test_rhs: " << rhs << std::endl;
-                //     const auto rfp{well->RFP()};
-                //     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
-                //     {
-                //         if (is_permeable(row) == 1.0)
-                //         {
-                //             {
-                //                 const auto col{0ll};
-                //                 const auto l{grid2D_rocks->to_linear(row, col)};
-                //                 const auto val{P_prev_col(row, col) * grid2D_rocks->volume(row, col) *
-                //                                    medium_compressibility / step +
-                //                                rfp(row)};
-                //                 INFO("row: " << row << ", col: " << col);
-                //                 CHECK_THAT(rhs(l),
-                //                            WithinRel(val, exact_tol));
-                //             }
-                //             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
-                //             {
-                //                 const auto l{grid2D_rocks->to_linear(row, col)};
-                //                 const auto val{P_prev_col(row, col) * grid2D_rocks->volume(row, col) *
-                //                                medium_compressibility / step};
-                //                 INFO("row: " << row << ", col: " << col << ", l: " << l);
-                //                 CHECK_THAT(rhs(l),
-                //                            WithinRel(val, exact_tol));
-                //             }
-                //             {
-                //                 const auto col{grid_rocks_r.mesh_size() - 1ll};
-                //                 const auto l{grid2D_rocks->to_linear(row, col)};
-                //                 CHECK(rhs(l) == ext_pressure(row));
-                //             }
-                //         }
-                //         else
-                //         {
-                //             for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
-                //             {
-                //                 const auto l{grid2D_rocks->to_linear(row, col)};
-                //                 CHECK(rhs(l) == 0.0);
-                //                 CHECK(rhs(l) == ext_pressure(row));
-                //             }
-                //         }
-                //     }
-                // }
+#pragma region TEST-RHS
+                {
+                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &kh{rates_factory.kh_factor}; // 2*pi*k*h / log(r_{i+1}/r_i), cols: mesh_size-l_margin-1
+
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region SANDFACE-BOUNDARY
+                            {
+                                // col == 0 in collector == col == left_margin in overall grid
+                                const auto col{0ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto temp{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
+                                const auto pres{(P(row, left_margin) + P(row, left_margin + 1ll)) / 2};
+                                const auto K{gas.K(temp, pres)};
+                                // R_0 = -mass_rfp(row)        <- sandface flux (boundary condition)
+                                //       + kh(row,0)*K*(P_0 - P_1)  <- flux to right neighbour
+                                const auto R{
+                                    -mass_rfp(row) +
+                                    kh(row, 0ll) * K * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto full_col{col + left_margin};
+                                // left face
+                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2};
+                                const auto pres_left{(P(row, full_col - 1ll) + P(row, full_col)) / 2};
+                                const auto K_left{gas.K(temp_left, pres_left)};
+                                // right face
+                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2};
+                                const auto pres_right{(P(row, full_col) + P(row, full_col + 1ll)) / 2};
+                                const auto K_right{gas.K(temp_right, pres_right)};
+                                // R_i = kh(row,col-1)*K_left*(P_{col} - P_{col-1})
+                                //       - kh(row,col)*K_right*(P_{col+1} - P_{col})
+                                const auto R{
+                                    kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
+                                    kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region EXTERNAL-BOUNDARY
+                            {
+                                // Dirichlet: P == ext_pressure, already checked in TEST-PRESSURE
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK_THAT(collector_pressure(row, col),
+                                           WithinRel(ext_pressure(row), exact_tol));
+                            }
+#pragma endregion
+                        }
+                        else
+                        {
+                            // impermeable: no flow, pressure == ext_pressure everywhere
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                INFO("row: " << row << ", col: " << col);
+                                CHECK(collector_pressure(row, col) == ext_pressure(row));
+                            }
+                        }
+                    }
+                }
 #pragma endregion
 
 #pragma region TEST-PRESSURE
@@ -485,6 +509,10 @@ TEST_CASE("GasFlow_test")
                     const auto &kh{rates_factory.kh_factor};
                     const auto &r{grid_r.mesh_nodes};
                     CHECK(kh.cols() + 4ll == r.rows());
+
+                    CHECK(rates_factory.get_heat_flow_in_axes2_neg().cols() ==
+                          grid2D->second_coord().mesh_size() + 1ll);
+
 #pragma region HORIZONTAL-RATES
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
@@ -702,16 +730,81 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
                 }
 #pragma endregion
-                // std::cout << "pressure:\n"
-                //           << overall_pressure << std::endl;
-                // std::cout << "rates_factory_1:\n"
-                //           << rates_factory.get_heat_flow_in_axes1() << std::endl;
-                // std::cout << "rates_factory_2:\n"
-                //           << rates_factory.get_heat_flow_in_axes2() << std::endl;
-                //    temperature_field.set_temperature_field(step, record);
 
-                // std::cout << "temperature:\n"
-                //           << overall_temperature << std::endl;
+                temperature_field.set_temperature_field(step, record);
+#pragma region TEST-TEMPERATURE-RHS
+{
+    const auto &T_solver{temperature_field.get_solver()};
+    const auto &rhs_T{T_solver->rhs};
+    const GridNodeValues2D capacity{collector_heat_data_factory.heatcapacity_field()};
+    const auto &heat_flux1{rates_factory.get_heat_flow_in_axes1()};
+
+    const auto nz{grid_z.mesh_size()};
+    const auto nr{grid_r.mesh_size()};
+
+    for (auto row{0ll}; row < nz; ++row)
+    {
+        for (auto col{0ll}; col < nr; ++col)
+        {
+            const auto l{grid2D->to_linear(row, col)};
+            INFO("row: " << row << ", col: " << col);
+
+            // base RHS: temporal term
+            const auto base{capacity(row, col) / step * T_prev_col(row, col)};
+#pragma region EAST-BOUNDARY
+            if (col == nr - 1ll)
+            {
+                // east boundary: depends on flow direction
+                const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
+                const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
+                if (ext_col_pressure < ext_col_pressure_prev)
+                {
+                    // gas flows OUT: BC_II(0.0), rhs unchanged
+                    CHECK_THAT(rhs_T(l),
+                               WithinRel(base, exact_tol));
+                }
+                else
+                {
+                    // gas flows IN: BC_I, rhs = geotherma(row)
+                    CHECK_THAT(rhs_T(l),
+                               WithinRel(geotherma->operator()(row), exact_tol));
+                }
+                continue;
+            }
+#pragma endregion
+#pragma region SOUTH-BOUNDARY
+            if (row == 0ll)
+            {
+                // south boundary: BC_II adds inflow heat flux * T_inlet
+                // heat_flux1(0, col) -- flux at top face (row=0)
+                // positive flux means flow INTO the domain from top
+                const auto flux_in{std::max(0.0, heat_flux1(0ll, col))};
+                const auto T_inlet{history->temperature()};
+                CHECK_THAT(rhs_T(l),
+                           WithinRel(base + flux_in * T_inlet, exact_tol));
+                continue;
+            }
+#pragma endregion
+#pragma region NORTH-BOUNDARY
+            if (row == nz - 1ll)
+            {
+                // north boundary: BC_II adds outflow heat flux * geotherma(bottom)
+                const auto T_bottom{geotherma->log_vals.tail(1ll)(0ll)};
+                const auto flux_in{std::min(0.0, heat_flux1(grid_z.dual_size() - 1ll, col))};
+                CHECK_THAT(rhs_T(l),
+                           WithinRel(base + flux_in * T_bottom, exact_tol));
+                continue;
+            }
+#pragma endregion
+#pragma region INTERIOR-CELLS
+            // interior and west boundary (col=0, BC_II(0.0) — no change)
+            CHECK_THAT(rhs_T(l),
+                       WithinRel(base, exact_tol));
+#pragma endregion
+        }
+    }
+}
+#pragma endregion
             }
         }
     }
