@@ -567,13 +567,13 @@ namespace GPN
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
                                   .rowwise() *
-                              grid2D_rocks->second_coord().volumes().transpose(),
+                              grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
                           core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
                                   .colwise() *
-                              grid2D_rocks->first_coord().volumes(),
+                              grid2D_rocks->face_area_axes2.transpose(),
                           grid2D_rocks},
                       grid2D_rocks)},
               mobility_area_face{
@@ -852,13 +852,15 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
-                              grid2D_rocks->second_coord().volumes().transpose(),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                                  .rowwise() *
+                              grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
                       // create permeability in every cell
                       Properties::Field{
-                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).colwise() *
-                              grid2D_rocks->first_coord().volumes(),
+                          core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                                  .colwise() *
+                              grid2D_rocks->face_area_axes2.transpose(),
                           grid2D_rocks},
                       grid2D_rocks)},
               overall_temperature{overall_temperature},
@@ -1200,10 +1202,10 @@ namespace GPN
               //       grid2D},
               heat_conductivity_area_face{
                   make_medium_heat_conductivity_area_face(
-                      this->porosity_field().values() * this->solid_heat_conductivity_axes1.values() +
-                          (1.0 - this->porosity_field().values()) * make_fluid_heat_conductivity_axes1(gas, completion, grid2D),
-                      this->porosity_field().values() * this->solid_heat_conductivity_axes2.values() +
-                          (1.0 - this->porosity_field().values()) * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
+                      (1.0 - this->porosity_field().values()) * this->solid_heat_conductivity_axes1.values() +
+                          this->porosity_field().values() * make_fluid_heat_conductivity_axes1(gas, completion, grid2D),
+                      (1.0 - this->porosity_field().values()) * this->solid_heat_conductivity_axes2.values() +
+                          this->porosity_field().values() * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
                       grid2D)}
         {
         }
@@ -1214,9 +1216,9 @@ namespace GPN
             const cptr<Grid2D_t> grid2D)
         {
             axes1 = axes1.rowwise() *
-                    grid2D->second_coord().volumes().transpose();
+                    grid2D->face_area_axes1.transpose();
             axes2 = axes2.colwise() *
-                    grid2D->first_coord().volumes();
+                    grid2D->face_area_axes2.transpose();
 
             return FaceProperties::FaceInterpolatedFieldFactory::create(
                 // create heat_conductivity_axes1*S in every cell
