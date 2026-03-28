@@ -167,8 +167,8 @@ namespace GPN
                 {
                     return Properties::MediumHeatVolumetricCapacity<Grid2D_t>{
                         GridNodeValues2D{
-                            porosity_field().values() * solid_vol_heatcapacity_field().values() +
-                            (1.0 - porosity_field().values()) * gas.volumetric_heat_capacity(overall_temperature, overall_pressure)},
+                            (1.0 - porosity_field().values()) * solid_vol_heatcapacity_field().values() +
+                            porosity_field().values() * gas.volumetric_heat_capacity(overall_temperature, overall_pressure)},
                         grid2D};
                 }
 
@@ -1002,7 +1002,7 @@ namespace GPN
 
         const cptr<Grid2D_t> grid2D;
 
-        const auto porosity_field() const
+        const auto &porosity_field() const
         {
             return porosity;
         }
@@ -1362,8 +1362,8 @@ namespace GPN
                 make_fluid_vol_heatcapacity(
                     gas, completion, grid2D)};
 
-            return solid_vol_heatcapacity_field * porosity_field +
-                   (1.0 - porosity_field) * a_fluid_vol_heatcapacity;
+            return (1.0 - porosity_field) * solid_vol_heatcapacity_field +
+                   porosity_field * a_fluid_vol_heatcapacity;
         }
 #pragma endregion
     };
