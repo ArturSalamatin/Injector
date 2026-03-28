@@ -56,7 +56,7 @@ namespace GPN
             }
             const GridNodeValues2D &previous_pressure() const
             {
-                return P;
+                return P_prev;
             }
             const GridNodeValues2D previous_collector_pressure() const
             {
