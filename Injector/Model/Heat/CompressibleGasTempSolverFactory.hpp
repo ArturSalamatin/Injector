@@ -205,20 +205,6 @@ namespace GPN
                 return init_convection_impl(face_T);
             }
 
-            /// @brief generates the product mass_q*D_specific_heat_capacity/D_T
-            /// for the given fields of T and P
-            // const ConvectionFieldPair D_DT(const auto &T) const
-            // {
-            //     const FieldTD::T face_T{Base::face_value(T)};
-            //     assert(face_T.rows() == face_P.rows());
-            //     assert(face_T.cols() == face_P.cols());
-
-            //     const auto d_specific_heat_capacity{gas.specific_heat_capacity.D_DT(face_T, face_P)};
-            //     return ConvectionFieldPair{
-            //         face_heat_flux_pos * d_specific_heat_capacity,
-            //         face_mass_flux_neg * d_specific_heat_capacity};
-            // }
-
             const FaceValuesContainer &face_heat_flux_pos() const
             {
                 if constexpr (std::is_same_v<FaceValueAxes_t, FaceValueAxes1>)
