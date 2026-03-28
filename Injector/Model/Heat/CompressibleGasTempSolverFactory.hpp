@@ -43,10 +43,10 @@ namespace GPN
             /// @brief generates the "energy" value:
             /// T*V*(m*rho*heat_capacity + (1-m)*rho*heat_capacity)
             /// for the given fields of T (argument) and P (set in ctor)
-            /// @param T current (guess) temperature field
+            /// @param T current (guess) temperature field — not used, coefficients frozen at T_n, P_{n+1}
             const GridNodeValues2D operator()([[maybe_unused]] const auto &T) const
             {
-                return collector_heat_data_factory.heatcapacity_field();
+                return collector_heat_data_factory.heatcapacity_field(temperature, pressure);
             }
 
             /// @brief generates the "energy" value:
@@ -56,16 +56,6 @@ namespace GPN
             {
                 return operator()(temperature);
             }
-
-            // /// @brief generates dE/dT, i.e., the product V*m*D(T*volumetric_heat_capacity)/D_T
-            // /// for the given fields of T (argument) and P (set in ctor)
-            // const GridNodeValues2D D_DT(const auto &T) const
-            // {
-            //     assert(T.rows() == P.rows());
-            //     assert(T.cols() == P.cols());
-            //     return pore_volume.array() * (T.array() * gas.volumetric_heat_capacity.D_DT(T, P) +
-            //                                   gas.volumetric_heat_capacity.(T, P));
-            // }
 
         protected:
             //    const Gas_t &gas;
