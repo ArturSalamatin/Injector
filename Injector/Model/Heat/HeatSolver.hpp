@@ -346,6 +346,7 @@ namespace GPN
                             // ctor for matrix
                             Base::A_size,
                             Base::A_size};
+
                         // nmbr of nonzeros in A is less than 5 diagonals
                         // for pure diffusional equation
                         Base::A.reserve(Base::A_size * 5ll);
