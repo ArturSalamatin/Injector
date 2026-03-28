@@ -1,10 +1,22 @@
 #include <iostream>
+#include <fstream>
 
 #include <Eigen/Dense>
+
+#include <nlohmann/json.hpp>
+
+#include <Injector/Grids/Grids2D.hpp>
+#include <Injector/Grids/Map/Grids2DMap.hpp>
 
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 #include <Injector/Model/Phases/GasPhaseProperties.hpp>
 #include <Injector/Model/Phases/GasFactory.hpp>
+#include <Injector/Model/Collector/SomeCollector.hpp>
+
+#include "includes/transfer_to_eigen.hpp"
+#include "includes/make_grid2D.hpp"
+#include "includes/make_core_logs.hpp"
+#include "includes/get_completion.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -13,6 +25,7 @@ using namespace std;
 using namespace GPN;
 using namespace Catch;
 using namespace Catch::Matchers;
+using json = nlohmann::json;
 
 const double exact_tol{1e-12};
 
@@ -160,6 +173,82 @@ TEST_CASE("thermodynamic_parameters_test")
                        WithinRel(
                            viscosity.D_DT(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
+        }
+    }
+}
+
+TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
+{
+    using namespace GPN;
+
+    std::ifstream f("gasflow_test_data.json");
+    REQUIRE(f.is_open());
+    json data = json::parse(f);
+
+    const auto grid2D{make_cylinder_grid2D(data)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto core_logs{make_core_logs(data, grid_z)};
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto extr_completion{get_extr_completion(data)};
+
+    const ptrdiff_t nrows{grid2D->first_coord().mesh_size()};
+    const ptrdiff_t ncols{grid2D->second_coord().mesh_size()};
+
+    const RealType T_val{300.0};
+    const RealType P_val{2e5};
+    const GridNodeValues2D T_field{GridNodeValues2D::Constant(nrows, ncols, T_val)};
+    const GridNodeValues2D P_field{GridNodeValues2D::Constant(nrows, ncols, P_val)};
+
+    const RealType density_val{3.0};
+    const RealType specific_heat_capacity_val{4.0};
+    const RealType heat_conductivity_val{0.65};
+    const RealType viscosity_val{2.0};
+
+    // PointGas with constant properties
+    const auto point_gas{GasPhase::GasPointFactory::create(
+        PhasePointProperties::Viscosity{viscosity_val},
+        PhasePointProperties::Density{density_val},
+        PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity_val},
+        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+
+    // FieldGas with constant tables yielding the same values for any (T, P)
+    const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(5, 250.0, 450.0)};
+    const MeshNodesContainer P_axis{MeshNodesContainer::LinSpaced(5, 1e5, 5e5)};
+    const GridNodeValues2D visc_table{GridNodeValues2D::Constant(5, 5, viscosity_val)};
+    const GridNodeValues2D dens_table{GridNodeValues2D::Constant(5, 5, density_val)};
+    const GridNodeValues2D cp_table{GridNodeValues2D::Constant(5, 5, specific_heat_capacity_val)};
+
+    const auto field_gas{GasPhase::GasFieldFactory::create(
+        PhaseFieldProperties::Viscosity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, visc_table}},
+        PhaseFieldProperties::Density{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
+        PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
+        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+
+    const CollectorHeatDataFactory<PhasePointProperties::PointGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        point_chdf{point_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        field_chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+
+    const auto point_hc{point_chdf.heatcapacity_field(T_field, P_field)};
+    const auto field_hc{field_chdf.heatcapacity_field(T_field, P_field)};
+
+    CHECK(point_hc.rows() == nrows);
+    CHECK(point_hc.cols() == ncols);
+    CHECK(field_hc.rows() == nrows);
+    CHECK(field_hc.cols() == ncols);
+
+    // Col 0 is the wellbore column: PointGas applies an area correction to
+    // fluid_vol_heatcapacity there, while FieldGas heatcapacity_field(T,P)
+    // does not. Compare columns 1+ only.
+    for (ptrdiff_t col{1ll}; col < ncols; ++col)
+    {
+        for (ptrdiff_t row{0ll}; row < nrows; ++row)
+        {
+            CHECK_THAT(point_hc(row, col),
+                       WithinRel(field_hc(row, col), exact_tol));
         }
     }
 }

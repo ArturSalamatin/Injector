@@ -1211,7 +1211,7 @@ namespace GPN
             return gas;
         }
 
-        const auto heatcapacity_field(const auto &T, const auto &P) const
+        const GridNodeValues2D heatcapacity_field(const auto &T, const auto &P) const
         {
             return (this->porosity_field().values() * gas.volumetric_heat_capacity(FieldTD::T{T}, FieldTD::P{P})
                     + (1.0 - this->porosity_field().values()) * this->solid_vol_heatcapacity_field().values())

@@ -78,6 +78,17 @@ add_custom_command(
 
 
 add_catch2_test(thermodynamic_parameters_test)
+add_custom_command(
+    TARGET thermodynamic_parameters_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        $<TARGET_FILE_DIR:thermodynamic_parameters_test>/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
+    COMMENT "Copying gasflow_test_data.json to output directory of thermodynamic_parameters_test.\n"
+)
 
 add_catch2_test(GasFlow_test)
 add_custom_command(
