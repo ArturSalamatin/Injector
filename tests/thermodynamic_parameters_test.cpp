@@ -1,5 +1,5 @@
-#include <iostream>
 #include <fstream>
+#include <iostream>
 
 #include <Eigen/Dense>
 
@@ -113,14 +113,8 @@ TEST_CASE("thermodynamic_parameters_test")
                 const auto a_pres{FieldTD::P{a_prop}};
 
                 const auto calc_visc{gas_field.viscosity(a_temp, a_pres)};
-                std::cout << "viscosity:\n"
-                          << calc_visc.transpose() << std::endl;
                 const auto calc_dens{gas_field.density(a_temp, a_pres)};
-                std::cout << "density:\n"
-                          << calc_dens.transpose() << std::endl;
                 const auto calc_K{gas_field.K(a_temp, a_pres)};
-                std::cout << "K:\n"
-                          << calc_K.transpose() << std::endl;
 
                 CHECK(calc_visc(0ll, 0ll) == viscosity(a_temp, a_pres)(0ll, 0ll));
                 CHECK(calc_dens(0ll, 0ll) == density(a_temp, a_pres)(0ll, 0ll));
