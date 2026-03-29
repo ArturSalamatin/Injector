@@ -252,3 +252,181 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
         }
     }
 }
+
+TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
+{
+    using namespace GPN;
+
+    std::ifstream f("gasflow_test_data.json");
+    REQUIRE(f.is_open());
+    json data = json::parse(f);
+
+    const auto grid2D{make_cylinder_grid2D(data)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto core_logs{make_core_logs(data, grid_z)};
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto extr_completion{get_extr_completion(data)};
+
+    const ptrdiff_t nrows{grid2D->first_coord().mesh_size()};
+    const ptrdiff_t ncols{grid2D->second_coord().mesh_size()};
+
+    // Table axes: 2 T-nodes (constant in T), 5 P-nodes (linear in P)
+    const RealType P_min{1e5}, P_max{5e5};
+    const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(2, 250.0, 350.0)};
+    const MeshNodesContainer P_axis{MeshNodesContainer::LinSpaced(5, P_min, P_max)};
+    const ptrdiff_t nT{T_axis.rows()}, nP{P_axis.rows()};
+
+    // Property definitions: base + slope * P, constant in T
+    const RealType rho0{5.0},    slope_rho{1e-5};
+    const RealType cp0{1000.0},  slope_cp{1e-4};
+    const RealType mu0{1e-3},    slope_mu{1e-10};
+    const RealType lambda_val{0.65};
+
+    // Fill tables: table(i, j) = base + slope * P_axis(j), same for both T rows
+    GridNodeValues2D dens_table(nT, nP), cp_table(nT, nP), visc_table(nT, nP);
+    for (ptrdiff_t j{0ll}; j < nP; ++j)
+    {
+        const RealType Pj{P_axis(j)};
+        dens_table.col(j).fill(rho0 + slope_rho * Pj);
+        cp_table.col(j).fill(cp0 + slope_cp * Pj);
+        visc_table.col(j).fill(mu0 + slope_mu * Pj);
+    }
+
+    const auto field_gas{GasPhase::GasFieldFactory::create(
+        PhaseFieldProperties::Viscosity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, visc_table}},
+        PhaseFieldProperties::Density{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
+        PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
+        PhasePointProperties::HeatConductivity{lambda_val})};
+
+    // T_field constant at T=300 (within T_axis range); P_field varies per column
+    const RealType T_val{300.0};
+    const GridNodeValues2D T_field{GridNodeValues2D::Constant(nrows, ncols, T_val)};
+
+    GridNodeValues2D P_field(nrows, ncols);
+    for (ptrdiff_t col{0ll}; col < ncols; ++col)
+    {
+        const RealType P_val{P_min + (P_max - P_min) * (col + 1.0) / (ncols + 1.0)};
+        P_field.col(col).fill(P_val);
+    }
+
+    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+
+    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
+
+    CHECK(hc.rows() == nrows);
+    CHECK(hc.cols() == ncols);
+
+    const auto &porosity = chdf.porosity_field().values();
+    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
+    const auto &volumes   = chdf.volume_field();
+
+    for (ptrdiff_t col{0ll}; col < ncols; ++col)
+    {
+        const RealType P_val{P_field(0ll, col)};
+        const RealType density_val{rho0 + slope_rho * P_val};
+        const RealType cp_val{cp0 + slope_cp * P_val};
+        const RealType vhc_val{density_val * cp_val};
+
+        for (ptrdiff_t row{0ll}; row < nrows; ++row)
+        {
+            const RealType expected{
+                (porosity(row, col) * vhc_val
+                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
+                * volumes(row, col)};
+            CHECK_THAT(hc(row, col), WithinRel(expected, exact_tol));
+        }
+    }
+}
+
+TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
+{
+    using namespace GPN;
+
+    std::ifstream f("gasflow_test_data.json");
+    REQUIRE(f.is_open());
+    json data = json::parse(f);
+
+    const auto grid2D{make_cylinder_grid2D(data)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto core_logs{make_core_logs(data, grid_z)};
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto extr_completion{get_extr_completion(data)};
+
+    const ptrdiff_t nrows{grid2D->first_coord().mesh_size()};
+    const ptrdiff_t ncols{grid2D->second_coord().mesh_size()};
+
+    // Table axes: 5 T-nodes (linear in T), 2 P-nodes (constant in P)
+    const RealType T_min{250.0}, T_max{450.0};
+    const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(5, T_min, T_max)};
+    const MeshNodesContainer P_axis{MeshNodesContainer::LinSpaced(2, 1e5, 5e5)};
+    const ptrdiff_t nT{T_axis.rows()}, nP{P_axis.rows()};
+
+    // Property definitions: base + slope * T, constant in P
+    const RealType rho0{5.0},    slope_rho{1e-2};
+    const RealType cp0{1000.0},  slope_cp{0.5};
+    const RealType mu0{1e-3},    slope_mu{1e-6};
+    const RealType lambda_val{0.65};
+
+    // Fill tables: table(i, j) = base + slope * T_axis(i), same for both P cols
+    GridNodeValues2D dens_table(nT, nP), cp_table(nT, nP), visc_table(nT, nP);
+    for (ptrdiff_t i{0ll}; i < nT; ++i)
+    {
+        const RealType Ti{T_axis(i)};
+        dens_table.row(i).fill(rho0 + slope_rho * Ti);
+        cp_table.row(i).fill(cp0 + slope_cp * Ti);
+        visc_table.row(i).fill(mu0 + slope_mu * Ti);
+    }
+
+    const auto field_gas{GasPhase::GasFieldFactory::create(
+        PhaseFieldProperties::Viscosity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, visc_table}},
+        PhaseFieldProperties::Density{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
+        PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
+        PhasePointProperties::HeatConductivity{lambda_val})};
+
+    // P_field constant at P=3e5 (within P_axis range); T_field varies per row
+    const RealType P_val{3e5};
+    const GridNodeValues2D P_field{GridNodeValues2D::Constant(nrows, ncols, P_val)};
+
+    GridNodeValues2D T_field(nrows, ncols);
+    for (ptrdiff_t row{0ll}; row < nrows; ++row)
+    {
+        const RealType T_val{T_min + (T_max - T_min) * (row + 1.0) / (nrows + 1.0)};
+        T_field.row(row).fill(T_val);
+    }
+
+    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+
+    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
+
+    CHECK(hc.rows() == nrows);
+    CHECK(hc.cols() == ncols);
+
+    const auto &porosity = chdf.porosity_field().values();
+    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
+    const auto &volumes   = chdf.volume_field();
+
+    for (ptrdiff_t row{0ll}; row < nrows; ++row)
+    {
+        const RealType T_val{T_field(row, 0ll)};
+        const RealType density_val{rho0 + slope_rho * T_val};
+        const RealType cp_val{cp0 + slope_cp * T_val};
+        const RealType vhc_val{density_val * cp_val};
+
+        for (ptrdiff_t col{0ll}; col < ncols; ++col)
+        {
+            const RealType expected{
+                (porosity(row, col) * vhc_val
+                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
+                * volumes(row, col)};
+            CHECK_THAT(hc(row, col), WithinRel(expected, exact_tol));
+        }
+    }
+}
