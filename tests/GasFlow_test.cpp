@@ -2327,7 +2327,125 @@ TEST_CASE("GasFlow_test")
                 rates_factory_fg.set_flow_field(cur_time_fg, step_fg,
                                                 overall_temperature,
                                                 overall_pressure);
+
+#pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
+                {
+                    // After Newton solve P is updated to P^{n+1}.
+                    // For our linear table density(P) = 1.0 + slope_rho * P,
+                    // D_DP is exactly slope_rho regardless of T or P.
+                    const RealType slope_rho{3.0e-7};
+                    const auto medium_c{collector_data_factory_fg.medium_compressibility_field()};
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0)
+                            continue;
+                        for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                        {
+                            INFO("COMPRESSIBILITY row: " << row << ", col: " << col);
+                            CHECK_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-K
+                {
+                    // Verify K = density / viscosity at collector nodes.
+                    // density(P) = 1.0 + 3e-7*P, viscosity(P) = 1.0 + 1e-7*P.
+                    const RealType slope_rho{3.0e-7}, slope_mu{1.0e-7};
+                    const auto col_P{grid2D_rocks->map(overall_pressure)};
+                    const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0)
+                            continue;
+                        for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                        {
+                            const RealType P_val{col_P(row, col)};
+                            const RealType T_val{col_T(row, col)};
+                            const RealType K_expected{
+                                (1.0 + slope_rho * P_val) / (1.0 + slope_mu * P_val)};
+                            const RealType K_actual{
+                                gas_fg.K(PointTD::T{T_val}, PointTD::P{P_val})};
+                            INFO("K row: " << row << ", col: " << col);
+                            CHECK_THAT(K_actual, WithinRel(K_expected, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
                 temperature_field_fg.set_temperature_field(step_fg, record_fg);
+
+#pragma region VERIFY-FIELD-GAS-HEATCAPACITY
+                {
+                    // heatcapacity_field uses T^n (overall_temperature) and P^{n+1} (overall_pressure).
+                    // For permeable cells col>=left_margin: porosity=1, so:
+                    //   C = gas.density(T,P) * gas.specific_heat_capacity(T,P) * volume
+                    //     = (1 + slope_rho*P) * (1 + slope_cp*P) * volume
+                    const RealType slope_rho{3.0e-7}, slope_cp{2.0e-7};
+                    const auto hc{collector_heat_data_factory_fg.heatcapacity_field(
+                        overall_temperature, overall_pressure)};
+                    const auto &volumes{grid2D->volumes()};
+
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0)
+                            continue;
+                        for (auto col{left_margin}; col < grid_r.mesh_size(); ++col)
+                        {
+                            const RealType P_val{overall_pressure(row, col)};
+                            const RealType density_val{1.0 + slope_rho * P_val};
+                            const RealType cp_val{1.0 + slope_cp * P_val};
+                            const RealType expected{density_val * cp_val * volumes(row, col)};
+                            INFO("HEATCAPACITY row: " << row << ", col: " << col);
+                            CHECK_THAT(hc(row, col), WithinRel(expected, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-HEAT-FLUX-AXES2
+                {
+                    // For horizontal (axes2) faces, heat_flux = mass_flux * cp(T_face, P_face)
+                    // where T_face and P_face are averages of neighbouring cells (internal faces)
+                    // or boundary values (boundary faces).
+                    // For our linear table: cp(T,P) = 1.0 + slope_cp * P (constant in T).
+                    const RealType slope_cp{2.0e-7};
+                    const auto heat_flux2{
+                        (rates_factory_fg.get_heat_flow_in_axes2_neg() +
+                         rates_factory_fg.get_heat_flow_in_axes2_pos())
+                            .eval()};
+                    const auto mass_flux2{
+                        rates_factory_fg.hydrodynamic_flow_field->axes2_as_face_normal};
+
+                    const ptrdiff_t nr{grid_r.mesh_size()};
+
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0)
+                            continue;
+                        // face_col in [left_margin, nr): face between cell (col-1) and cell (col)
+                        for (auto face_col{left_margin}; face_col < nr; ++face_col)
+                        {
+                            if (mass_flux2(row, face_col) == 0.0)
+                                continue;
+                            RealType P_face;
+                            if (face_col == 0ll)
+                                P_face = overall_pressure(row, 0ll);
+                            else if (face_col == nr)
+                                P_face = overall_pressure(row, nr - 1ll);
+                            else
+                                P_face = (overall_pressure(row, face_col - 1ll) +
+                                          overall_pressure(row, face_col)) /
+                                         2.0;
+                            const RealType cp_face{1.0 + slope_cp * P_face};
+                            const RealType expected{mass_flux2(row, face_col) * cp_face};
+                            INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
+                            CHECK_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
             }
         }
     }
