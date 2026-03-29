@@ -167,7 +167,7 @@ TEST_CASE("GasFlow_test")
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
-        for (auto t_step{0ll}; t_step < 1ll /*history->time_steps.size()*/; ++t_step)
+        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history->time_steps.size()); ++t_step)
         {
             history->advance();
 
@@ -2245,4 +2245,91 @@ TEST_CASE("GasFlow_test")
     //         }
     //     }
     // #pragma endregion
+
+#pragma region FIELD-GAS
+    {
+        ifstream f_fg("gasflow_field_gas_test_data.json");
+        REQUIRE(f_fg.is_open());
+        json data_fg = json::parse(f_fg);
+        data_fg["history"]["control_type"] = "RFP";
+
+        // re-use shared grid and logs from outer scope
+        /*fluid*/
+        const PhaseFieldProperties::FieldGas gas_fg{make_field_gas(data_fg)};
+        /*collector data factory*/
+        const CollectorDataFactory<
+            PhaseFieldProperties::FieldGas, GPN::Grids::CylinderGridRock>
+            collector_data_factory_fg{
+                gas_fg, core_logs, grid2D_rocks,
+                overall_temperature, overall_pressure};
+        /*collector heat data factory*/
+        const CollectorHeatDataFactory<
+            PhaseFieldProperties::FieldGas, StructuredCylinderGrid2DAxisymmetric>
+            collector_heat_data_factory_fg{
+                gas_fg, core_logs, core_heat_logs, extr_completion, grid2D,
+                overall_temperature, overall_pressure};
+        /*well*/
+        const auto well_fg{
+            make_well<GasWells::ResFlowProfileControl::
+                          WellReservoirFlowProfileControl>(
+                core_logs, cross_flows,
+                history, gas_fg, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        /*pressure field*/
+        auto ptr_pressure_field_fg{
+            make_pressure_field_manager<GasHydrodynamic::
+                                            CompressibleGasField>(
+                start_time, collector_data_factory_fg,
+                well_fg, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleGasFieldFG_t = std::decay_t<decltype(*ptr_pressure_field_fg)>;
+        auto &pressure_field_fg{*ptr_pressure_field_fg};
+        /*rates field factory*/
+        auto ptr_rates_factory_fg{
+            make_rates_field_manager<GasFaceProperties::
+                                         CompressibleGasRatesFactory>(
+                ptr_pressure_field_fg,
+                grid2D_rocks, well_fg, history, gas_fg)};
+        using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory_fg)>;
+        auto &rates_factory_fg{*ptr_rates_factory_fg};
+        /*temperature boundary conditions*/
+        const GPN::Heat::HeatBC bc_fg{
+            grid2D,
+            std::make_shared<GPN::FunctorBC<
+                History,
+                CompressibleGasFieldFG_t,
+                GasRatesFactoryFG_t>>(
+                history, ptr_rates_factory_fg, *geotherma, grid2D),
+            ptr_rates_factory_fg};
+        /*temperature field manager*/
+        auto ptr_temperature_field_fg{
+            make_temperature_field_manager(
+                start_time, collector_heat_data_factory_fg,
+                ptr_rates_factory_fg, bc_fg, history, grid2D,
+                overall_temperature, overall_pressure)};
+        auto &temperature_field_fg{*ptr_temperature_field_fg};
+
+        const auto &time_intervals_fg{history->time_steps};
+        const auto numerical_step_fg{read_minor_step(data_fg)};
+        RealType cur_time_fg{start_time};
+        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history->time_steps.size()); ++t_step)
+        {
+            history->advance();
+
+            const auto internal_step_count_fg{
+                static_cast<size_t>(
+                    std::abs(std::ceil(time_intervals_fg[t_step] / numerical_step_fg)))};
+            const RealType step_fg{time_intervals_fg[t_step] / internal_step_count_fg};
+            const auto record_fg{history->get_current_record()};
+
+            for (auto id{0ull}; id < internal_step_count_fg; ++id, cur_time_fg += step_fg)
+            {
+                rates_factory_fg.set_flow_field(cur_time_fg, step_fg,
+                                                overall_temperature,
+                                                overall_pressure);
+                temperature_field_fg.set_temperature_field(step_fg, record_fg);
+            }
+        }
+    }
+#pragma endregion
 }
