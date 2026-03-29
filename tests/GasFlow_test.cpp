@@ -190,7 +190,7 @@ TEST_CASE("GasFlow_test")
                 {
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
                     const auto medium_compressibility{collector_data_factory.medium_compressibility_field()};
-                    CHECK(medium_compressibility == 0.0);
+                    REQUIRE(medium_compressibility == 0.0);
 
                     const auto nz{grid_rocks_z.mesh_size()};
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
@@ -207,7 +207,7 @@ TEST_CASE("GasFlow_test")
                                 const auto col{0ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 for (auto idx{0ll}; idx < l; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l};
                                     const auto val{
@@ -217,42 +217,42 @@ TEST_CASE("GasFlow_test")
                                             (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
                                     INFO("row: " << row << ", col: " << ", ratio: " << A.coeff(l, idx) / val / pi / 2.0);
-                                    CHECK_THAT(A.coeff(l, idx),
+                                    REQUIRE_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
                                 }
 
                                 for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l + nz};
                                     const auto val{
                                         -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
-                                    CHECK_THAT(A.coeff(l, idx),
+                                    REQUIRE_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
                                 }
 
                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                             }
 #pragma endregion
                             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
                             {
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 for (auto idx{0ll}; idx < l - nz; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l - nz};
                                     const auto val{
                                         -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
-                                    CHECK_THAT(A.coeff(l, idx),
+                                    REQUIRE_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
                                 }
                                 for (auto idx{l - nz + 1ll}; idx < l; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
 
                                 const auto val{
                                     grid2D_rocks->volume(row, col) *
@@ -261,31 +261,31 @@ TEST_CASE("GasFlow_test")
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)) +
                                          1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
-                                CHECK_THAT(A.coeff(l, l),
+                                REQUIRE_THAT(A.coeff(l, l),
                                            WithinRel(val, exact_tol));
 
                                 for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l + nz};
                                     const auto val{
                                         -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
-                                    CHECK_THAT(A.coeff(l, idx),
+                                    REQUIRE_THAT(A.coeff(l, idx),
                                                WithinRel(val, exact_tol));
                                 }
                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                             }
 #pragma region EXTERNAL-DOMAIN-BOUNDARY
                             {
                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 for (auto idx{0ll}; idx < l; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
-                                CHECK(A.coeff(l, l) == 1.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE(A.coeff(l, l) == 1.0);
                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                             }
 #pragma endregion
                         }
@@ -297,21 +297,21 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 for (auto idx{0ll}; idx < l; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
-                                CHECK_THAT(A.coeff(l, l),
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE_THAT(A.coeff(l, l),
                                            WithinRel(1.0 /*grid2D_rocks->volume(row, col) / step*/, exact_tol));
                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                             }
 #pragma region EXTERNAL-DOMAIN-BOUNDARY
                             {
                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 for (auto idx{0ll}; idx < l; ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
-                                CHECK(A.coeff(l, l) == 1.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE(A.coeff(l, l) == 1.0);
                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    CHECK(A.coeff(l, idx) == 0.0);
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
                             }
 #pragma endregion
                         }
@@ -344,7 +344,7 @@ TEST_CASE("GasFlow_test")
                                     -mass_rfp(row) +
                                     kh(row, 0ll) * K * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK_THAT(R, WithinAbs(0.0, tol));
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
                             }
 #pragma endregion
 #pragma region INTERNAL-CELLS
@@ -366,16 +366,16 @@ TEST_CASE("GasFlow_test")
                                     kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
                                     kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK_THAT(R, WithinAbs(0.0, tol));
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
                             }
 #pragma endregion
 #pragma region EXTERNAL-BOUNDARY
                             {
-                                // Dirichlet: P == ext_pressure, already checked in TEST-PRESSURE
+                                // Dirichlet: P == ext_pressure, already REQUIREed in TEST-PRESSURE
                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK_THAT(collector_pressure(row, col),
+                                REQUIRE_THAT(collector_pressure(row, col),
                                            WithinRel(ext_pressure(row), exact_tol));
                             }
 #pragma endregion
@@ -386,7 +386,7 @@ TEST_CASE("GasFlow_test")
                             for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                             {
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK(collector_pressure(row, col) == ext_pressure(row));
+                                REQUIRE(collector_pressure(row, col) == ext_pressure(row));
                             }
                         }
                     }
@@ -402,10 +402,10 @@ TEST_CASE("GasFlow_test")
                     {
                         for (auto row{0ll}; row < P.rows(); ++row)
                         {
-                            CHECK(P(row, col) == overall_pressure(row, col));
+                            REQUIRE(P(row, col) == overall_pressure(row, col));
                         }
                     }
-                    CHECK(mass_rfp.rows() == grid_z.mesh_size());
+                    REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
                         const auto mass_rate{mass_rfp(row)};
@@ -414,18 +414,18 @@ TEST_CASE("GasFlow_test")
                         const auto k{permeability(row)};
                         // pressure is const inside completion
                         for (auto col{0ll}; col < 2ll; ++col)
-                            CHECK(P(row, col) == P(row, 2ll));
+                            REQUIRE(P(row, col) == P(row, 2ll));
                         if (is_permeable(row) == 1.0)
                         {     // in permeable layers
                             { // in the cement
                                 // K = rho/mu
                                 auto col{2ll};
-                                CHECK(r_sandface == extr_completion.sandface_radius(row));
+                                REQUIRE(r_sandface == extr_completion.sandface_radius(row));
                                 const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
                                 const RealType pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
                                 INFO("col: " << col);
-                                CHECK_THAT(P(row, col),
+                                REQUIRE_THAT(P(row, col),
                                            WithinRel(
                                                P(row, col + 1ll) + mass_rate /
                                                                        (2.0 * pi * k * h * K) *
@@ -443,14 +443,14 @@ TEST_CASE("GasFlow_test")
                                     const RealType K{gas.K(temp, pres)};
                                     INFO("row: " << row << ", col: " << col);
                                     if (std::abs(P(row, col)) < 1e-10)
-                                        CHECK_THAT(P(row, col),
+                                        REQUIRE_THAT(P(row, col),
                                                    WithinAbs(
                                                        ext_pressure(row) - mass_rate /
                                                                                (2.0 * pi * k * h * K) *
                                                                                std::log(r / r_ext),
                                                        tol));
                                     else
-                                        CHECK_THAT(P(row, col),
+                                        REQUIRE_THAT(P(row, col),
                                                    WithinRel(
                                                        ext_pressure(row) - mass_rate /
                                                                                (2.0 * pi * k * h * K) *
@@ -460,7 +460,7 @@ TEST_CASE("GasFlow_test")
                             }
                             {
                                 auto col{grid_r.mesh_size() - 1ll};
-                                CHECK(P(row, col) == ext_pressure(row));
+                                REQUIRE(P(row, col) == ext_pressure(row));
                             }
                             // outside the cement
                             // multiply A by collector_pressure to obtain rhs vector
@@ -468,7 +468,7 @@ TEST_CASE("GasFlow_test")
                         else
                         {
                             for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
-                                CHECK(
+                                REQUIRE(
                                     P(row, col) == ext_pressure(row));
                         }
                     }
@@ -486,8 +486,8 @@ TEST_CASE("GasFlow_test")
                         (rates_factory.get_heat_flow_in_axes1())};
                     const auto mass_flux1{
                         rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
-                    CHECK(heat_flux1.rows() == grid_z.dual_size());
-                    CHECK(heat_flux1.cols() == grid_r.mesh_size());
+                    REQUIRE(heat_flux1.rows() == grid_z.dual_size());
+                    REQUIRE(heat_flux1.cols() == grid_r.mesh_size());
                     const auto heat_flux2{
                         (rates_factory.get_heat_flow_in_axes2_neg() +
                          rates_factory.get_heat_flow_in_axes2_pos())
@@ -495,22 +495,22 @@ TEST_CASE("GasFlow_test")
                     const auto mass_flux2{
                         rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-                    CHECK(heat_flux2.rows() == grid_z.mesh_size());
-                    CHECK(heat_flux2.cols() == grid_r.dual_size());
+                    REQUIRE(heat_flux2.rows() == grid_z.mesh_size());
+                    REQUIRE(heat_flux2.cols() == grid_r.dual_size());
                     const auto mass_wfp{well->WFP()};
-                    CHECK(mass_wfp.rows() == grid_z.mesh_size());
-                    CHECK_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
-                    CHECK_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
+                    REQUIRE(mass_wfp.rows() == grid_z.mesh_size());
+                    REQUIRE_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
+                    REQUIRE_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
                     const auto cement_flow{well->verticle_cement_flow()};
-                    CHECK(cement_flow.rows() == grid_z.dual_size());
+                    REQUIRE(cement_flow.rows() == grid_z.dual_size());
                     const auto well_flow{well->verticle_well_flow()};
-                    CHECK(well_flow.rows() == grid_z.dual_size());
+                    REQUIRE(well_flow.rows() == grid_z.dual_size());
                     RealType well_loss_cum_sum{0.0};
                     const auto &kh{rates_factory.kh_factor};
                     const auto &r{grid_r.mesh_nodes};
-                    CHECK(kh.cols() + 4ll == r.rows());
+                    REQUIRE(kh.cols() + 4ll == r.rows());
 
-                    CHECK(rates_factory.get_heat_flow_in_axes2_neg().cols() ==
+                    REQUIRE(rates_factory.get_heat_flow_in_axes2_neg().cols() ==
                           grid2D->second_coord().mesh_size() + 1ll);
 
 #pragma region HORIZONTAL-RATES
@@ -520,11 +520,11 @@ TEST_CASE("GasFlow_test")
                         const auto h{cell_thickness(row)};
 
                         if (core_logs.is_permeable(row) == 1.0)
-                        { // check horizontal rates in permeable layer
+                        { // REQUIRE horizontal rates in permeable layer
 
                             for (auto col{0ll}; col < kh.cols(); ++col)
                             {
-                                CHECK_THAT(kh(row, col),
+                                REQUIRE_THAT(kh(row, col),
                                            WithinRel(
                                                2 * pi * h * k /
                                                    std::log(r(col + 4ll) / r(col + 3ll)),
@@ -533,8 +533,8 @@ TEST_CASE("GasFlow_test")
 
                             {
                                 const auto col{0ll};
-                                CHECK(mass_flux2(row, col) == 0.0);
-                                CHECK(heat_flux2(row, col) == 0.0);
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
                             }
                             {
                                 for (auto col{1ll}; col < left_margin; ++col)
@@ -544,8 +544,8 @@ TEST_CASE("GasFlow_test")
                                     // pressure at the face boundary
                                     const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                     const auto C{gas.specific_heat_capacity(temp, pres)};
-                                    CHECK(mass_flux2(row, col) == mass_wfp(row));
-                                    CHECK(heat_flux2(row, col) == C * mass_wfp(row));
+                                    REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+                                    REQUIRE(heat_flux2(row, col) == C * mass_wfp(row));
                                 }
                             }
                             {
@@ -563,18 +563,18 @@ TEST_CASE("GasFlow_test")
                                 const auto mass_rate{mass_rfp(row)};
                                 {
                                     INFO("row: " << row << ", col: " << col << ", volume_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ext_pressure(row));
-                                    CHECK_THAT(ref_mass_rate,
+                                    REQUIRE_THAT(ref_mass_rate,
                                                WithinRel(
                                                    mass_rate,
                                                    tol));
                                 }
                                 {
-                                    CHECK_THAT(mass_flux2(row, col),
+                                    REQUIRE_THAT(mass_flux2(row, col),
                                                WithinRel(mass_rate, tol));
                                 }
                                 // specific heat capacity of gas
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
-                                CHECK_THAT(heat_flux2(row, col),
+                                REQUIRE_THAT(heat_flux2(row, col),
                                            WithinRel(C * mass_rate, tol));
                             }
                             for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
@@ -584,7 +584,7 @@ TEST_CASE("GasFlow_test")
                                 // pressure at the face boundary
                                 const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                 const auto K{gas.K(temp, pres)};
-                                CHECK(K == rho(temp, pres) / mu(temp, pres));
+                                REQUIRE(K == rho(temp, pres) / mu(temp, pres));
                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
                                 const auto r_next{grid_r.mesh_nodes(col)};
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
@@ -595,38 +595,38 @@ TEST_CASE("GasFlow_test")
                                 if (std::abs(mass_ref_rate) < tol)
                                 {
                                     INFO("row: " << row << ", col: " << col);
-                                    CHECK_THAT(mass_flux2(row, col),
+                                    REQUIRE_THAT(mass_flux2(row, col),
                                                WithinAbs(mass_ref_rate, tol));
                                     INFO("row: " << row << ", col: " << col);
-                                    CHECK_THAT(mass_flux2(row, col),
+                                    REQUIRE_THAT(mass_flux2(row, col),
                                                WithinAbs(mass_rfp(row), tol));
-                                    CHECK_THAT(heat_flux2(row, col) / C,
+                                    REQUIRE_THAT(heat_flux2(row, col) / C,
                                                WithinAbs(mass_ref_rate, tol));
                                 }
                                 else
                                 {
                                     INFO("row: " << row << ", col: " << col);
-                                    CHECK_THAT(mass_flux2(row, col),
+                                    REQUIRE_THAT(mass_flux2(row, col),
                                                WithinRel(mass_ref_rate, tol));
                                     INFO("row: " << row << ", col: " << col << ", mass_rfp: " << mass_rfp(row));
-                                    CHECK_THAT(mass_flux2(row, col),
+                                    REQUIRE_THAT(mass_flux2(row, col),
                                                WithinRel(mass_rfp(row), tol));
-                                    CHECK_THAT(heat_flux2(row, col) / C,
+                                    REQUIRE_THAT(heat_flux2(row, col) / C,
                                                WithinRel(mass_ref_rate, tol));
                                 }
                             }
                             {
                                 const auto col{grid_r.dual_size() - 1ll};
-                                CHECK(mass_flux2(row, col) == 0.0);
-                                CHECK(heat_flux2(row, col) == 0.0);
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
                             }
                         }
                         else
-                        { // check horizontal rates in impermeable layers
+                        { // REQUIRE horizontal rates in impermeable layers
                             {
                                 const auto col{0ll};
-                                CHECK(mass_flux2(row, col) == 0.0);
-                                CHECK(heat_flux2(row, col) == 0.0);
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
                             }
                             for (auto col{1ll}; col < left_margin; ++col)
                             {
@@ -638,15 +638,15 @@ TEST_CASE("GasFlow_test")
                                 const auto C{gas.specific_heat_capacity(temp, pres)};
                                 // this comes from cross flow data
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK(mass_flux2(row, col) == mass_wfp(row));
-                                CHECK(heat_flux2(row, col) == C * mass_wfp(row));
+                                REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+                                REQUIRE(heat_flux2(row, col) == C * mass_wfp(row));
                             }
 
                             for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
                             {
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK(mass_flux2(row, col) == 0.0);
-                                CHECK(heat_flux2(row, col) == 0.0);
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
                             }
                         }
                     }
@@ -656,7 +656,7 @@ TEST_CASE("GasFlow_test")
                     {
                         { // flow in the tube
                             const auto col{0ll};
-                            CHECK_THAT(mass_Q - well_loss_cum_sum,
+                            REQUIRE_THAT(mass_Q - well_loss_cum_sum,
                                        WithinRel(well_flow(row), tol));
 
                             RealType temp, pres;
@@ -683,15 +683,15 @@ TEST_CASE("GasFlow_test")
                             }
                             const auto C{gas.specific_heat_capacity(temp, pres)};
 
-                            CHECK_THAT((mass_Q - well_loss_cum_sum),
+                            REQUIRE_THAT((mass_Q - well_loss_cum_sum),
                                        WithinRel(heat_flux1(row, col) / C, tol));
                             if (row < grid_z.mesh_size())
                                 well_loss_cum_sum += mass_wfp(row);
                         }
                         { // flow in the sandwich
                             const auto col{1ll};
-                            CHECK(heat_flux1(row, col) == 0.0);
-                            CHECK(mass_flux1(row, col) == 0.0);
+                            REQUIRE(heat_flux1(row, col) == 0.0);
+                            REQUIRE(mass_flux1(row, col) == 0.0);
                         }
                         { // flow in the cement
                             const auto col{2ll};
@@ -718,13 +718,13 @@ TEST_CASE("GasFlow_test")
                                 pres = (P(row - 1ll, col) + P(row, col)) / 2;
                             }
                             const auto C{gas.specific_heat_capacity(temp, pres)};
-                            CHECK(heat_flux1(row, col) / C == cement_flow(row));
-                            CHECK(mass_flux1(row, col) == cement_flow(row));
+                            REQUIRE(heat_flux1(row, col) / C == cement_flow(row));
+                            REQUIRE(mass_flux1(row, col) == cement_flow(row));
                         }
                         for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
                         {
-                            CHECK(heat_flux1(row, col) == 0.0);
-                            CHECK(mass_flux1(row, col) == 0.0);
+                            REQUIRE(heat_flux1(row, col) == 0.0);
+                            REQUIRE(mass_flux1(row, col) == 0.0);
                         }
                     }
 #pragma endregion
@@ -752,11 +752,11 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("POROSITY row: " << row << ", col: " << col);
                                 if (col == 0ll)
-                                    CHECK_THAT(porosity(row, col), WithinRel(1.0, exact_tol));
+                                    REQUIRE_THAT(porosity(row, col), WithinRel(1.0, exact_tol));
                                 else if (col == 1ll || col == 2ll)
-                                    CHECK(porosity(row, col) == 0.0);
+                                    REQUIRE(porosity(row, col) == 0.0);
                                 else
-                                    CHECK_THAT(porosity(row, col),
+                                    REQUIRE_THAT(porosity(row, col),
                                                WithinRel(core_logs.porosity(row), exact_tol));
                             }
                         }
@@ -781,14 +781,14 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("SOLID-C row: " << row << ", col: " << col);
                                 if (col == 1ll)
-                                    CHECK_THAT(solid_C(row, col),
+                                    REQUIRE_THAT(solid_C(row, col),
                                                WithinRel(casing_C(row) * casing_area(row) / face_area_1,
                                                          exact_tol));
                                 else if (col == 2ll)
-                                    CHECK_THAT(solid_C(row, col),
+                                    REQUIRE_THAT(solid_C(row, col),
                                                WithinRel(cement_C(row), exact_tol));
                                 else
-                                    CHECK_THAT(solid_C(row, col),
+                                    REQUIRE_THAT(solid_C(row, col),
                                                WithinRel(core_heat_logs.solid_vol_heatcapacity(row),
                                                          exact_tol));
                             }
@@ -808,7 +808,7 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("CAPACITY row: " << row << ", col: " << col);
                                 const auto expected{medium_C(row, col) * volumes(row, col)};
-                                CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                                REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -838,7 +838,7 @@ TEST_CASE("GasFlow_test")
                                     (1.0 - m) * solid_C(row, col)};
 
                                 INFO("row: " << row << ", col: " << col);
-                                CHECK_THAT(medium_C(row, col), WithinRel(expected, exact_tol));
+                                REQUIRE_THAT(medium_C(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -864,15 +864,15 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("SOLID-LAM1 row: " << row << ", col: " << col);
                                 if (col == 1ll)
-                                    CHECK_THAT(solid_lam1(row, col),
+                                    REQUIRE_THAT(solid_lam1(row, col),
                                                WithinRel(casing_lam(row) * casing_area(row) / face_area_1,
                                                          exact_tol));
                                 else if (col == 2ll)
-                                    CHECK_THAT(solid_lam1(row, col),
+                                    REQUIRE_THAT(solid_lam1(row, col),
                                                WithinRel(cement_lam(row) * cement_area(row) / face_area_2,
                                                          exact_tol));
                                 else
-                                    CHECK_THAT(solid_lam1(row, col),
+                                    REQUIRE_THAT(solid_lam1(row, col),
                                                WithinRel(core_heat_logs.solid_heat_conductivity(row),
                                                          exact_tol));
                             }
@@ -896,10 +896,10 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("SOLID-LAM2 row: " << row << ", col: " << col);
                                 if (col == 2ll)
-                                    CHECK_THAT(solid_lam2(row, col),
+                                    REQUIRE_THAT(solid_lam2(row, col),
                                                WithinRel(sandface_lam(row), exact_tol));
                                 else
-                                    CHECK_THAT(solid_lam2(row, col),
+                                    REQUIRE_THAT(solid_lam2(row, col),
                                                WithinRel(core_heat_logs.solid_heat_conductivity(row),
                                                          exact_tol));
                             }
@@ -955,7 +955,7 @@ TEST_CASE("GasFlow_test")
                                     face_lam = 1.0 / ((xMid - xL) / valL + (xR - xMid) / valR);
                                 const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
-                                CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                                REQUIRE_THAT(D1(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1009,9 +1009,9 @@ TEST_CASE("GasFlow_test")
                                 const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
                                 if (std::abs(expected) < tol)
-                                    CHECK_THAT(D2(row, col), WithinAbs(expected, tol));
+                                    REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else
-                                    CHECK_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                                    REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1025,8 +1025,8 @@ TEST_CASE("GasFlow_test")
                         const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
                         const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
 
-                        CHECK(q1.rows() == nz + 1ll);
-                        CHECK(q1.cols() == nr);
+                        REQUIRE(q1.rows() == nz + 1ll);
+                        REQUIRE(q1.cols() == nr);
 
                         for (auto row{0ll}; row < nz + 1ll; ++row)
                         {
@@ -1034,20 +1034,20 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("Q1 row: " << row << ", col: " << col);
                                 const auto expected_q1{mass_flux1(row, col) * C};
-                                CHECK_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
+                                REQUIRE_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
 
                                 const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
                                 const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
 
                                 if (std::abs(expected_pos) < tol)
-                                    CHECK_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
+                                    REQUIRE_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
                                 else
-                                    CHECK_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                    REQUIRE_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
 
                                 if (std::abs(expected_neg) < tol)
-                                    CHECK_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
+                                    REQUIRE_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
                                 else
-                                    CHECK_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
+                                    REQUIRE_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
@@ -1061,8 +1061,8 @@ TEST_CASE("GasFlow_test")
                         const auto C{gas.specific_heat_capacity(nullptr, nullptr)};
                         const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-                        CHECK(q2.rows() == nz);
-                        CHECK(q2.cols() == nr + 1ll);
+                        REQUIRE(q2.rows() == nz);
+                        REQUIRE(q2.cols() == nr + 1ll);
 
                         for (auto row{0ll}; row < nz; ++row)
                         {
@@ -1070,20 +1070,20 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("Q2 row: " << row << ", col: " << col);
                                 const auto expected_q2{mass_flux2(row, col) * C};
-                                CHECK_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
+                                REQUIRE_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
 
                                 const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
                                 const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
 
                                 if (std::abs(expected_pos) < tol)
-                                    CHECK_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
+                                    REQUIRE_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
                                 else
-                                    CHECK_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                    REQUIRE_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
 
                                 if (std::abs(expected_neg) < tol)
-                                    CHECK_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
+                                    REQUIRE_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
                                 else
-                                    CHECK_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
+                                    REQUIRE_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
@@ -1120,9 +1120,9 @@ TEST_CASE("GasFlow_test")
                                     (m * fluid_C + (1.0 - m) * solid_C(row, col)) *
                                     volumes(row, col)};
                                 if (std::abs(expected) < tol)
-                                    CHECK_THAT(capacity(row, col), WithinAbs(expected, tol));
+                                    REQUIRE_THAT(capacity(row, col), WithinAbs(expected, tol));
                                 else
-                                    CHECK_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                                    REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1182,7 +1182,7 @@ TEST_CASE("GasFlow_test")
                                 // умножаем на площадь грани: r_volume(col) * 2*pi
                                 const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
-                                CHECK_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                                REQUIRE_THAT(D1(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1242,9 +1242,9 @@ TEST_CASE("GasFlow_test")
                                 const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
                                 const auto expected{face_lam * face_area};
                                 if (std::abs(expected) < tol)
-                                    CHECK_THAT(D2(row, col), WithinAbs(expected, tol));
+                                    REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else
-                                    CHECK_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                                    REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1265,8 +1265,8 @@ TEST_CASE("GasFlow_test")
                         // mass_flux_axes1 = hydrodynamic_flow_field->axes1_as_face_normal
                         const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
 
-                        CHECK(q1.rows() == nz + 1ll);
-                        CHECK(q1.cols() == nr);
+                        REQUIRE(q1.rows() == nz + 1ll);
+                        REQUIRE(q1.cols() == nr);
 
                         for (auto row{0ll}; row < nz + 1ll; ++row)
                         {
@@ -1274,20 +1274,20 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("Q1 row: " << row << ", col: " << col);
                                 const auto expected_q1{mass_flux1(row, col) * C};
-                                CHECK_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
+                                REQUIRE_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
 
                                 const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
                                 const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
 
                                 if (std::abs(expected_pos) < tol)
-                                    CHECK_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
+                                    REQUIRE_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
                                 else
-                                    CHECK_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                    REQUIRE_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
 
                                 if (std::abs(expected_neg) < tol)
-                                    CHECK_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
+                                    REQUIRE_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
                                 else
-                                    CHECK_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
+                                    REQUIRE_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
@@ -1303,8 +1303,8 @@ TEST_CASE("GasFlow_test")
 
                         const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-                        CHECK(q2.rows() == nz);
-                        CHECK(q2.cols() == nr + 1ll);
+                        REQUIRE(q2.rows() == nz);
+                        REQUIRE(q2.cols() == nr + 1ll);
 
                         for (auto row{0ll}; row < nz; ++row)
                         {
@@ -1312,20 +1312,20 @@ TEST_CASE("GasFlow_test")
                             {
                                 INFO("Q2 row: " << row << ", col: " << col);
                                 const auto expected_q2{mass_flux2(row, col) * C};
-                                CHECK_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
+                                REQUIRE_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
 
                                 const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
                                 const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
 
                                 if (std::abs(expected_pos) < tol)
-                                    CHECK_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
+                                    REQUIRE_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
                                 else
-                                    CHECK_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                    REQUIRE_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
 
                                 if (std::abs(expected_neg) < tol)
-                                    CHECK_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
+                                    REQUIRE_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
                                 else
-                                    CHECK_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
+                                    REQUIRE_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
@@ -1378,9 +1378,9 @@ TEST_CASE("GasFlow_test")
                                         {
                                             // set_type_I: диагональ = 1.0, все остальные = 0.0
                                             if (row_idx == row && col_idx == col)
-                                                CHECK_THAT(actual, WithinRel(1.0, exact_tol));
+                                                REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
                                             else
-                                                CHECK(actual == 0.0);
+                                                REQUIRE(actual == 0.0);
                                         }
                                         else
                                         {
@@ -1425,9 +1425,9 @@ TEST_CASE("GasFlow_test")
                                             diag += D2(row, col - 1ll) + q2_pos(row, col);
 
                                         if (std::abs(diag) < tol)
-                                            CHECK_THAT(actual, WithinAbs(diag, tol));
+                                            REQUIRE_THAT(actual, WithinAbs(diag, tol));
                                         else
-                                            CHECK_THAT(actual, WithinRel(diag, exact_tol));
+                                            REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
 #pragma endregion
                                     }
                                     else if (row_idx == row - 1ll && col_idx == col)
@@ -1437,9 +1437,9 @@ TEST_CASE("GasFlow_test")
                                         // коэффициент = -pos_axes1(row-1, col)
                                         const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
                                         if (std::abs(val) < tol)
-                                            CHECK_THAT(actual, WithinAbs(val, tol));
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
                                         else
-                                            CHECK_THAT(actual, WithinRel(val, exact_tol));
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (row_idx == row + 1ll && col_idx == col)
@@ -1449,9 +1449,9 @@ TEST_CASE("GasFlow_test")
                                         // коэффициент = -neg_axes1(row, col)
                                         const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
                                         if (std::abs(val) < tol)
-                                            CHECK_THAT(actual, WithinAbs(val, tol));
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
                                         else
-                                            CHECK_THAT(actual, WithinRel(val, exact_tol));
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (row_idx == row && col_idx == col - 1ll)
@@ -1461,9 +1461,9 @@ TEST_CASE("GasFlow_test")
                                         // коэффициент = -pos_axes2(row, col-1)
                                         const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
                                         if (std::abs(val) < tol)
-                                            CHECK_THAT(actual, WithinAbs(val, tol));
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
                                         else
-                                            CHECK_THAT(actual, WithinRel(val, exact_tol));
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (row_idx == row && col_idx == col + 1ll)
@@ -1473,16 +1473,16 @@ TEST_CASE("GasFlow_test")
                                         // коэффициент = -neg_axes2(row, col)
                                         const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
                                         if (std::abs(val) < tol)
-                                            CHECK_THAT(actual, WithinAbs(val, tol));
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
                                         else
-                                            CHECK_THAT(actual, WithinRel(val, exact_tol));
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else
                                     {
 #pragma region ZERO-ELEMENTS
                                         // все остальные элементы строки должны быть нулём
-                                        CHECK(actual == 0.0);
+                                        REQUIRE(actual == 0.0);
 #pragma endregion
                                     }
                                 }
@@ -1519,13 +1519,13 @@ TEST_CASE("GasFlow_test")
                                 if (ext_col_pressure < ext_col_pressure_prev)
                                 {
                                     // gas flows OUT: BC_II(0.0), rhs unchanged
-                                    CHECK_THAT(rhs_T(l),
+                                    REQUIRE_THAT(rhs_T(l),
                                                WithinRel(base, exact_tol));
                                 }
                                 else
                                 {
                                     // gas flows IN: BC_I, rhs = geotherma(row)
-                                    CHECK_THAT(rhs_T(l),
+                                    REQUIRE_THAT(rhs_T(l),
                                                WithinRel(geotherma->operator()(row), exact_tol));
                                 }
                                 continue;
@@ -1539,7 +1539,7 @@ TEST_CASE("GasFlow_test")
                                 // positive flux means flow INTO the domain from top
                                 const auto flux_in{std::max(0.0, heat_flux1(0ll, col))};
                                 const auto T_inlet{history->temperature()};
-                                CHECK_THAT(rhs_T(l),
+                                REQUIRE_THAT(rhs_T(l),
                                            WithinRel(base + flux_in * T_inlet, exact_tol));
                                 continue;
                             }
@@ -1550,14 +1550,14 @@ TEST_CASE("GasFlow_test")
                                 // north boundary: BC_II adds outflow heat flux * geotherma(bottom)
                                 const auto T_bottom{geotherma->log_vals.tail(1ll)(0ll)};
                                 const auto flux_in{std::min(0.0, heat_flux1(grid_z.dual_size() - 1ll, col))};
-                                CHECK_THAT(rhs_T(l),
+                                REQUIRE_THAT(rhs_T(l),
                                            WithinRel(base + flux_in * T_bottom, exact_tol));
                                 continue;
                             }
 #pragma endregion
 #pragma region INTERIOR-CELLS
                             // interior and west boundary (col=0, BC_II(0.0) — no change)
-                            CHECK_THAT(rhs_T(l),
+                            REQUIRE_THAT(rhs_T(l),
                                        WithinRel(base, exact_tol));
 #pragma endregion
                         }
@@ -1647,7 +1647,7 @@ TEST_CASE("GasFlow_test")
     //         const auto mu{gas.viscosity};
     //         const auto rho{gas.density};
     //         const auto r_sandface{grid_rocks_r.dual_front()};
-    //         CHECK(r_sandface == grid_r.dual_nodes(3ll));
+    //         REQUIRE(r_sandface == grid_r.dual_nodes(3ll));
     //         const auto &time_intervals{history->time_steps};
     //         const auto numerical_step{read_minor_step(data)};
     //         RealType cur_time{start_time};
@@ -1669,8 +1669,8 @@ TEST_CASE("GasFlow_test")
     //                 {
     //                     const auto t{cur_time + step};
     //                     const auto collector_pressure_prev{ptr_pressure_field->get_rock_pressure()};
-    //                     CHECK(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
-    //                     CHECK(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
+    //                     REQUIRE(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
+    //                     REQUIRE(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
     //                     // const auto &P_prev{pressure_field.current_pressure().values()};
     //                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
     //                     const auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
@@ -1681,8 +1681,8 @@ TEST_CASE("GasFlow_test")
     //                                                  overall_pressure);
 
     //                     const RealType mass_Q{well->RFP().sum()};
-    //                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
-    //                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
+    //                     REQUIRE(collector_pressure.rows() == grid_rocks_z.mesh_size());
+    //                     REQUIRE(collector_pressure.cols() == grid_rocks_r.mesh_size());
     // #pragma region VERIFY-PRESSURE-PROBLEM-MATRIX
     // //                 {
     // //                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
@@ -1700,7 +1700,7 @@ TEST_CASE("GasFlow_test")
     // //                                 const auto col{0ll};
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
     // //                                 for (auto idx{0ll}; idx < l; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                                 {
     // //                                     const auto idx{l};
     // //                                     const auto val{
@@ -1709,42 +1709,42 @@ TEST_CASE("GasFlow_test")
     // //                                         2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
     // //                                             (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
-    // //                                     CHECK_THAT(A.coeff(l, idx),
+    // //                                     REQUIRE_THAT(A.coeff(l, idx),
     // //                                                WithinRel(val, exact_tol));
     // //                                 }
 
     // //                                 for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                                 {
     // //                                     const auto idx{l + nz};
     // //                                     const auto val{
     // //                                         -2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
     // //                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
-    // //                                     CHECK_THAT(A.coeff(l, idx),
+    // //                                     REQUIRE_THAT(A.coeff(l, idx),
     // //                                                WithinRel(val, exact_tol));
     // //                                 }
 
     // //                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                             }
     // #pragma endregion
     // //                             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
     // //                             {
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
     // //                                 for (auto idx{0ll}; idx < l - nz; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                                 {
     // //                                     const auto idx{l - nz};
     // //                                     const auto val{
     // //                                         -2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
     // //                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
-    // //                                     CHECK_THAT(A.coeff(l, idx),
+    // //                                     REQUIRE_THAT(A.coeff(l, idx),
     // //                                                WithinRel(val, exact_tol));
     // //                                 }
     // //                                 for (auto idx{l - nz + 1ll}; idx < l; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
 
     // //                                 const auto val{
     // //                                     grid2D_rocks->volume(row, col) *
@@ -1753,31 +1753,31 @@ TEST_CASE("GasFlow_test")
     // //                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)) +
     // //                                          1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
-    // //                                 CHECK_THAT(A.coeff(l, l),
+    // //                                 REQUIRE_THAT(A.coeff(l, l),
     // //                                            WithinRel(val, exact_tol));
 
     // //                                 for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                                 {
     // //                                     const auto idx{l + nz};
     // //                                     const auto val{
     // //                                         -2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
     // //                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
-    // //                                     CHECK_THAT(A.coeff(l, idx),
+    // //                                     REQUIRE_THAT(A.coeff(l, idx),
     // //                                                WithinRel(val, exact_tol));
     // //                                 }
     // //                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                             }
     // #pragma region EXTERNAL-DOMAIN-BOUNDARY
     // //                             {
     // //                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
     // //                                 for (auto idx{0ll}; idx < l; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
-    // //                                 CHECK(A.coeff(l, l) == 1.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
+    // //                                 REQUIRE(A.coeff(l, l) == 1.0);
     // //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                             }
     // #pragma endregion
     // //                         }
@@ -1789,21 +1789,21 @@ TEST_CASE("GasFlow_test")
     // //                             {
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
     // //                                 for (auto idx{0ll}; idx < l; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
-    // //                                 CHECK_THAT(A.coeff(l, l),
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
+    // //                                 REQUIRE_THAT(A.coeff(l, l),
     // //                                            WithinRel(grid2D_rocks->volume(row, col) / step, exact_tol));
     // //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                             }
     // #pragma region EXTERNAL-DOMAIN-BOUNDARY
     // //                             {
     // //                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
     // //                                 for (auto idx{0ll}; idx < l; ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
-    // //                                 CHECK(A.coeff(l, l) == 1.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
+    // //                                 REQUIRE(A.coeff(l, l) == 1.0);
     // //                                 for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-    // //                                     CHECK(A.coeff(l, idx) == 0.0);
+    // //                                     REQUIRE(A.coeff(l, idx) == 0.0);
     // //                             }
     // #pragma endregion
     // //                         }
@@ -1826,7 +1826,7 @@ TEST_CASE("GasFlow_test")
     // //                                 const auto val{collector_pressure_prev(row, col) * grid2D_rocks->volume(row, col) *
     // //                                                    medium_compressibility_field.value(row, col) / step +
     // //                                                rfp(row)};
-    // //                                 CHECK_THAT(rhs(l),
+    // //                                 REQUIRE_THAT(rhs(l),
     // //                                            WithinRel(val, exact_tol));
     // //                             }
     // //                             for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
@@ -1835,13 +1835,13 @@ TEST_CASE("GasFlow_test")
     // //                                 const auto val{collector_pressure_prev(row, col) * grid2D_rocks->volume(row, col) *
     // //                                                medium_compressibility_field.value(row, col) / step};
     // //                                 INFO("row: " << row << ", col: " << col << ", l: " << l);
-    // //                                 CHECK_THAT(rhs(l),
+    // //                                 REQUIRE_THAT(rhs(l),
     // //                                            WithinRel(val, exact_tol));
     // //                             }
     // //                             {
     // //                                 const auto col{grid_rocks_r.mesh_size() - 1ll};
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
-    // //                                 CHECK(rhs(l) == ext_pressure(row));
+    // //                                 REQUIRE(rhs(l) == ext_pressure(row));
     // //                             }
     // //                         }
     // //                         else
@@ -1849,8 +1849,8 @@ TEST_CASE("GasFlow_test")
     // //                             for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
     // //                             {
     // //                                 const auto l{grid2D_rocks->to_linear(row, col)};
-    // //                                 CHECK(rhs(l) == 0.0);
-    // //                                 CHECK(rhs(l) == ext_pressure(row));
+    // //                                 REQUIRE(rhs(l) == 0.0);
+    // //                                 REQUIRE(rhs(l) == ext_pressure(row));
     // //                             }
     // //                         }
     // //                     }
@@ -1858,9 +1858,9 @@ TEST_CASE("GasFlow_test")
     // #pragma endregion
 
     //                     const auto mass_rfp{well->RFP()};
-    // #pragma region CHECK-PRESSURE
+    // #pragma region REQUIRE-PRESSURE
     //                     const auto &P{pressure_field.current_pressure().values()};
-    //                     CHECK(mass_rfp.rows() == grid_z.mesh_size());
+    //                     REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
     //                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
     //                     {
     //                         const auto volume_rate{mass_rfp(row)};
@@ -1869,20 +1869,20 @@ TEST_CASE("GasFlow_test")
     //                         const auto k{permeability(row)};
     //                         // pressure is const inside completion
     //                         for (auto col{0ll}; col < 2ll; ++col)
-    //                             CHECK(P(row, col) == P(row, 2ll));
+    //                             REQUIRE(P(row, col) == P(row, 2ll));
     //                         if (is_permeable(row) == 1.0)
     //                         {     // in permeable layers
     //                             { // in the cement
     //                                 // K = rho/mu
     //                                 auto col{2ll};
-    //                                 CHECK(grid_r.dual_nodes(col + 1ll) == r_sandface);
+    //                                 REQUIRE(grid_r.dual_nodes(col + 1ll) == r_sandface);
     //                                 const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
     //                                 const PointTD::P pres{collector_pressure(row, 0ll)};
     //                                 const RealType K{gas.K(temp, pres)};
     //                                 const RealType density{gas.density(temp, pres)};
-    //                                 CHECK(K == density / mu(temp, pres));
+    //                                 REQUIRE(K == density / mu(temp, pres));
     //                                 INFO("col: " << col);
-    //                                 CHECK_THAT(P(row, col),
+    //                                 REQUIRE_THAT(P(row, col),
     //                                            WithinRel(
     //                                                P(row, col + 1ll) + mass_rfp(row) /
     //                                                                        (2.0 * pi * k * h * K) *
@@ -1900,14 +1900,14 @@ TEST_CASE("GasFlow_test")
     //                                     const auto K{gas.K(temp, pres)};
     //                                     INFO("col: " << col);
     //                                     if (std::abs(P(row, col)) < 1e-10)
-    //                                         CHECK_THAT(P(row, col),
+    //                                         REQUIRE_THAT(P(row, col),
     //                                                    WithinAbs(
     //                                                        ext_pressure(row) - mass_rfp(row) /
     //                                                                                (2.0 * pi * k * h * K) *
     //                                                                                std::log(r / r_ext),
     //                                                        tol));
     //                                     else
-    //                                         CHECK_THAT(P(row, col),
+    //                                         REQUIRE_THAT(P(row, col),
     //                                                    WithinRel(
     //                                                        ext_pressure(row) - mass_rfp(row) /
     //                                                                                (2.0 * pi * k * h * K) *
@@ -1917,7 +1917,7 @@ TEST_CASE("GasFlow_test")
     //                             }
     //                             {
     //                                 auto col{grid_r.mesh_size() - 1ll};
-    //                                 CHECK(P(row, col) == ext_pressure(row));
+    //                                 REQUIRE(P(row, col) == ext_pressure(row));
     //                             }
     //                             // outside the cement
     //                             // multiply A by collector_pressure to obtain rhs vector
@@ -1925,20 +1925,20 @@ TEST_CASE("GasFlow_test")
     //                         else
     //                         {
     //                             for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
-    //                                 CHECK(
+    //                                 REQUIRE(
     //                                     P(row, col) == ext_pressure(row));
     //                         }
     //                     }
     // #pragma endregion
-    // #pragma region CHECK-RATES
+    // #pragma region REQUIRE-RATES
     //                     const auto heat_flux1{
     //                         (rates_factory.get_heat_flow_in_axes1_neg() +
     //                          rates_factory.get_heat_flow_in_axes1_pos())
     //                             .eval()};
     //                     const auto mass_flux1{
     //                         rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
-    //                     CHECK(heat_flux1.rows() == grid_z.dual_size());
-    //                     CHECK(heat_flux1.cols() == grid_r.mesh_size());
+    //                     REQUIRE(heat_flux1.rows() == grid_z.dual_size());
+    //                     REQUIRE(heat_flux1.cols() == grid_r.mesh_size());
     //                     const auto heat_flux2{
     //                         (rates_factory.get_heat_flow_in_axes2_neg() +
     //                          rates_factory.get_heat_flow_in_axes2_pos())
@@ -1946,16 +1946,16 @@ TEST_CASE("GasFlow_test")
     //                     const auto mass_flux2{
     //                         rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-    //                     CHECK(heat_flux2.rows() == grid_z.mesh_size());
-    //                     CHECK(heat_flux2.cols() == grid_r.dual_size());
+    //                     REQUIRE(heat_flux2.rows() == grid_z.mesh_size());
+    //                     REQUIRE(heat_flux2.cols() == grid_r.dual_size());
     //                     const auto mass_wfp{well->WFP()};
-    //                     CHECK(mass_wfp.rows() == grid_z.mesh_size());
-    //                     CHECK_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
-    //                     CHECK_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
+    //                     REQUIRE(mass_wfp.rows() == grid_z.mesh_size());
+    //                     REQUIRE_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
+    //                     REQUIRE_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
     //                     const auto cement_flow{well->verticle_cement_flow()};
-    //                     CHECK(cement_flow.rows() == grid_z.dual_size());
+    //                     REQUIRE(cement_flow.rows() == grid_z.dual_size());
     //                     const auto well_flow{well->verticle_well_flow()};
-    //                     CHECK(well_flow.rows() == grid_z.dual_size());
+    //                     REQUIRE(well_flow.rows() == grid_z.dual_size());
     //                     RealType well_loss_cum_sum{0.0};
     // #pragma region HORIZONTAL-RATES
     //                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
@@ -1964,11 +1964,11 @@ TEST_CASE("GasFlow_test")
     //                         const auto h{grid_z.volume(row)};
 
     //                         if (core_logs.is_permeable(row) == 1.0)
-    //                         { // check horizontal rates in permeable layer
+    //                         { // REQUIRE horizontal rates in permeable layer
     //                             {
     //                                 const auto col{0ll};
-    //                                 CHECK(mass_flux2(row, col) == 0.0);
-    //                                 CHECK(heat_flux2(row, col) == 0.0);
+    //                                 REQUIRE(mass_flux2(row, col) == 0.0);
+    //                                 REQUIRE(heat_flux2(row, col) == 0.0);
     //                             }
     //                             {
     //                                 for (auto col{1ll}; col < left_margin; ++col)
@@ -1978,8 +1978,8 @@ TEST_CASE("GasFlow_test")
     //                                     // pressure at the face boundary
     //                                     const PointTD::P pres{(P(row, col) + P(row, col - 1ll)) / 2};
     //                                     const auto C{gas.specific_heat_capacity(temp, pres)};
-    //                                     CHECK(mass_flux2(row, col) == mass_wfp(row));
-    //                                     CHECK(heat_flux2(row, col) == C * mass_wfp(row));
+    //                                     REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+    //                                     REQUIRE(heat_flux2(row, col) == C * mass_wfp(row));
     //                                 }
     //                             }
     //                             {
@@ -1997,19 +1997,19 @@ TEST_CASE("GasFlow_test")
     //                                 const auto mass_rate{mass_rfp(row)};
     //                                 {
     //                                     INFO("row: " << row << ", col: " << col);
-    //                                     CHECK_THAT(ref_mass_rate,
+    //                                     REQUIRE_THAT(ref_mass_rate,
     //                                                WithinRel(
     //                                                    mass_rate,
     //                                                    tol));
     //                                 }
     //                                 {
     //                                     INFO("row: " << row << ", col: " << col);
-    //                                     CHECK_THAT(mass_flux2(row, col),
+    //                                     REQUIRE_THAT(mass_flux2(row, col),
     //                                                WithinRel(mass_rate, tol));
     //                                 }
     //                                 // specific heat capacity of gas
     //                                 const auto C{gas.specific_heat_capacity(temp, pres)};
-    //                                 CHECK_THAT(heat_flux2(row, col),
+    //                                 REQUIRE_THAT(heat_flux2(row, col),
     //                                            WithinRel(C * mass_rate, tol));
     //                             }
     //                             for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
@@ -2019,7 +2019,7 @@ TEST_CASE("GasFlow_test")
     //                                 // pressure at the face boundary
     //                                 const PointTD::P pres{(P(row, col) + P(row, col - 1ll)) / 2};
     //                                 const auto K{gas.K(temp, pres)};
-    //                                 CHECK(K == rho(temp, pres) / mu(temp, pres));
+    //                                 REQUIRE(K == rho(temp, pres) / mu(temp, pres));
     //                                 const auto r{grid_r.mesh_nodes(col - 1ll)};
     //                                 const auto r_next{grid_r.mesh_nodes(col)};
     //                                 const auto C{gas.specific_heat_capacity(temp, pres)};
@@ -2030,45 +2030,45 @@ TEST_CASE("GasFlow_test")
     //                                 if (std::abs(mass_ref_rate) < tol)
     //                                 {
     //                                     INFO("row: " << row << ", col: " << col);
-    //                                     CHECK_THAT(mass_flux2(row, col),
+    //                                     REQUIRE_THAT(mass_flux2(row, col),
     //                                                WithinAbs(mass_ref_rate, tol));
     //                                     INFO("row: " << row << ", col: " << col);
-    //                                     CHECK_THAT(mass_flux2(row, col),
+    //                                     REQUIRE_THAT(mass_flux2(row, col),
     //                                                WithinAbs(mass_rfp(row), tol));
-    //                                     CHECK_THAT(heat_flux2(row, col),
+    //                                     REQUIRE_THAT(heat_flux2(row, col),
     //                                                WithinAbs(C * mass_ref_rate, tol));
     //                                 }
     //                                 else
     //                                 {
     //                                     {
     //                                         INFO("row: " << row << ", col: " << col);
-    //                                         CHECK_THAT(mass_flux2(row, col),
+    //                                         REQUIRE_THAT(mass_flux2(row, col),
     //                                                    WithinRel(mass_ref_rate, tol));
     //                                     }
     //                                     {
     //                                         INFO("row: " << row << ", col: " << col);
-    //                                         CHECK_THAT(mass_flux2(row, col),
+    //                                         REQUIRE_THAT(mass_flux2(row, col),
     //                                                    WithinRel(mass_rfp(row), tol));
     //                                     }
     //                                     {
     //                                         INFO("row: " << row << ", col: " << col);
-    //                                         CHECK_THAT(heat_flux2(row, col),
+    //                                         REQUIRE_THAT(heat_flux2(row, col),
     //                                                    WithinRel(C * mass_ref_rate, tol));
     //                                     }
     //                                 }
     //                             }
     //                             {
     //                                 const auto col{grid_r.dual_size() - 1ll};
-    //                                 CHECK(mass_flux2(row, col) == 0.0);
-    //                                 CHECK(heat_flux2(row, col) == 0.0);
+    //                                 REQUIRE(mass_flux2(row, col) == 0.0);
+    //                                 REQUIRE(heat_flux2(row, col) == 0.0);
     //                             }
     //                         }
     //                         else
-    //                         { // check horizontal rates in impermeable layers
+    //                         { // REQUIRE horizontal rates in impermeable layers
     //                             {
     //                                 const auto col{0ll};
-    //                                 CHECK(mass_flux2(row, col) == 0.0);
-    //                                 CHECK(heat_flux2(row, col) == 0.0);
+    //                                 REQUIRE(mass_flux2(row, col) == 0.0);
+    //                                 REQUIRE(heat_flux2(row, col) == 0.0);
     //                             }
     //                             for (auto col{1ll}; col < left_margin; ++col)
     //                             {
@@ -2080,15 +2080,15 @@ TEST_CASE("GasFlow_test")
     //                                 const auto C{gas.specific_heat_capacity(temp, pres)};
     //                                 // this comes from cross flow data
     //                                 INFO("row: " << row << ", col: " << col);
-    //                                 CHECK(mass_flux2(row, col) == mass_wfp(row));
-    //                                 CHECK(heat_flux2(row, col) == C * mass_wfp(row));
+    //                                 REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+    //                                 REQUIRE(heat_flux2(row, col) == C * mass_wfp(row));
     //                             }
 
     //                             for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
     //                             {
     //                                 INFO("row: " << row << ", col: " << col);
-    //                                 CHECK(mass_flux2(row, col) == 0.0);
-    //                                 CHECK(heat_flux2(row, col) == 0.0);
+    //                                 REQUIRE(mass_flux2(row, col) == 0.0);
+    //                                 REQUIRE(heat_flux2(row, col) == 0.0);
     //                             }
     //                         }
     //                     }
@@ -2098,7 +2098,7 @@ TEST_CASE("GasFlow_test")
     //                     {
     //                         { // flow in the tube
     //                             const auto col{0ll};
-    //                             // CHECK_THAT(Q - well_loss_cum_sum,
+    //                             // REQUIRE_THAT(Q - well_loss_cum_sum,
     //                             //            WithinRel(well_flow(row), tol));
 
     //                             PointTD::T temp{0.0};
@@ -2126,15 +2126,15 @@ TEST_CASE("GasFlow_test")
     //                             }
     //                             const auto C{gas.specific_heat_capacity(temp, pres)};
 
-    //                             CHECK_THAT((mass_Q - well_loss_cum_sum),
+    //                             REQUIRE_THAT((mass_Q - well_loss_cum_sum),
     //                                        WithinRel(heat_flux1(row, col) / C, tol));
     //                             if (row < grid_z.mesh_size())
     //                                 well_loss_cum_sum += mass_wfp(row);
     //                         }
     //                         { // flow in the sandwich
     //                             const auto col{1ll};
-    //                             CHECK(heat_flux1(row, col) == 0.0);
-    //                             CHECK(mass_flux1(row, col) == 0.0);
+    //                             REQUIRE(heat_flux1(row, col) == 0.0);
+    //                             REQUIRE(mass_flux1(row, col) == 0.0);
     //                         }
     //                         { // flow in the cement
     //                             const auto col{2ll};
@@ -2162,18 +2162,18 @@ TEST_CASE("GasFlow_test")
     //                                 pres = (P(row - 1ll, col) + P(row, col)) / 2;
     //                             }
     //                             const auto C{gas.specific_heat_capacity(temp, pres)};
-    //                             CHECK(heat_flux1(row, col) / C == cement_flow(row));
-    //                             CHECK(mass_flux1(row, col) == cement_flow(row));
+    //                             REQUIRE(heat_flux1(row, col) / C == cement_flow(row));
+    //                             REQUIRE(mass_flux1(row, col) == cement_flow(row));
     //                         }
     //                         for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
     //                         {
-    //                             CHECK(heat_flux1(row, col) == 0.0);
-    //                             CHECK(mass_flux1(row, col) == 0.0);
+    //                             REQUIRE(heat_flux1(row, col) == 0.0);
+    //                             REQUIRE(mass_flux1(row, col) == 0.0);
     //                         }
     //                     }
     // #pragma endregion
     // #pragma endregion
-    // #pragma region CHECK-JT
+    // #pragma region REQUIRE-JT
     //                     //                 const auto &flux2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
     //                     //                 const auto &flux2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
     //                     //                 const auto &pressure{P};
@@ -2182,14 +2182,14 @@ TEST_CASE("GasFlow_test")
 
     //                     //                 const auto JT_temporal_term{Properties::JT_FieldFactory::create_temporal(rates_factory)};
 
-    //                     //                 CHECK(JT_term.rows() == JT_temporal_term.rows());
-    //                     //                 CHECK(JT_term.cols() == JT_temporal_term.cols());
+    //                     //                 REQUIRE(JT_term.rows() == JT_temporal_term.rows());
+    //                     //                 REQUIRE(JT_term.cols() == JT_temporal_term.cols());
 
     //                     //                 for (auto row{0ll}; row < JT_term.rows(); ++row)
     //                     //                 {
     //                     //                     {
     //                     //                         const auto col{0ll};
-    //                     //                         CHECK_THAT(
+    //                     //                         REQUIRE_THAT(
     //                     //                             water.JT * (flux2_pos(row, col) * (pressure(row, col)) +
     //                     //                                         flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
     //                     //                             WithinRel(JT_term.value(row, col), tol));
@@ -2197,13 +2197,13 @@ TEST_CASE("GasFlow_test")
     //                     //                     for (auto col{1ll}; col < JT_term.cols() - 1ll; ++col)
     //                     //                     {
     //                     //                         // INFO("row: " << row << "col: " << col);
-    //                     //                         // CHECK_THAT(
+    //                     //                         // REQUIRE_THAT(
     //                     //                         //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
     //                     //                         //         flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
     //                     //                         //     WithinRel(JT_term.value(row, col), tol));
 
     //                     //                         INFO("row: " << row << "col: " << col);
-    //                     //                         CHECK_THAT(
+    //                     //                         REQUIRE_THAT(
     //                     //                             water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) +
     //                     //                                         flux2_neg(row, col + 1ll) * pressure(row, col + 1ll) -
     //                     //                                         flux2_pos(row, col) * pressure(row, col - 1ll)),
@@ -2211,12 +2211,12 @@ TEST_CASE("GasFlow_test")
     //                     //                     }
     //                     //                     {
     //                     //                         const auto col{JT_term.cols() - 1ll};
-    //                     //                         // CHECK_THAT(
+    //                     //                         // REQUIRE_THAT(
     //                     //                         //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
     //                     //                         //         flux2_neg(row, col + 1ll) * (-pressure(row, col))),
     //                     //                         //     WithinRel(JT_term.value(row, col), tol));
 
-    //                     //                         CHECK_THAT(
+    //                     //                         REQUIRE_THAT(
     //                     //                             water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) -
     //                     //                                         flux2_pos(row, col) * pressure(row, col - 1ll)),
     //                     //                             WithinRel(JT_term.value(row, col), tol));
@@ -2224,7 +2224,7 @@ TEST_CASE("GasFlow_test")
 
     //                     //                     {
     //                     //                         for (auto col{0ll}; col < left_margin; ++col)
-    //                     //                             CHECK(JT_temporal_term.value(row, col) == 0.0);
+    //                     //                             REQUIRE(JT_temporal_term.value(row, col) == 0.0);
     //                     //                     }
     //                     //                     {
     //                     //                         for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
@@ -2233,7 +2233,7 @@ TEST_CASE("GasFlow_test")
     //                     //                                            (rates_factory.pressure_field->P->value(row, col) -
     //                     //                                             rates_factory.pressure_field->P_prev->value(row, col))};
     //                     //                             INFO("row: " << row << ", col: " << col);
-    //                     //                             CHECK(ref == JT_temporal_term.value(row, col));
+    //                     //                             REQUIRE(ref == JT_temporal_term.value(row, col));
     //                     //                         }
     //                     //                     }
     //                     //                 }
@@ -2342,7 +2342,7 @@ TEST_CASE("GasFlow_test")
                         for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                         {
                             INFO("COMPRESSIBILITY row: " << row << ", col: " << col);
-                            CHECK_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
+                            REQUIRE_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
                         }
                     }
                 }
@@ -2368,7 +2368,7 @@ TEST_CASE("GasFlow_test")
                             const RealType K_actual{
                                 gas_fg.K(PointTD::T{T_val}, PointTD::P{P_val})};
                             INFO("K row: " << row << ", col: " << col);
-                            CHECK_THAT(K_actual, WithinRel(K_expected, exact_tol));
+                            REQUIRE_THAT(K_actual, WithinRel(K_expected, exact_tol));
                         }
                     }
                 }
@@ -2398,7 +2398,7 @@ TEST_CASE("GasFlow_test")
                             const RealType cp_val{1.0 + slope_cp * P_val};
                             const RealType expected{density_val * cp_val * volumes(row, col)};
                             INFO("HEATCAPACITY row: " << row << ", col: " << col);
-                            CHECK_THAT(hc(row, col), WithinRel(expected, exact_tol));
+                            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
                         }
                     }
                 }
@@ -2441,7 +2441,7 @@ TEST_CASE("GasFlow_test")
                             const RealType cp_face{1.0 + slope_cp * P_face};
                             const RealType expected{mass_flux2(row, face_col) * cp_face};
                             INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
-                            CHECK_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                            REQUIRE_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
                         }
                     }
                 }
