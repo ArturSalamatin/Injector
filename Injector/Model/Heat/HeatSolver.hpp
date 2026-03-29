@@ -195,7 +195,8 @@ namespace GPN
                         convection_factor.set_start(Base::guess);
                         // update nonlinear boundary conditions
                         bc.set_bc_type(cur_time, tau);
-                        Base::overall_guess = iterate_once();
+                        const auto tmp = iterate_once();
+                        Base::overall_guess = tmp; // copy assignment: keeps data() pointer stable so guess Map stays valid
 
                         // save the last guess
                         Base::state.cur_state = Base::guess;

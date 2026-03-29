@@ -2254,6 +2254,13 @@ TEST_CASE("GasFlow_test")
         data_fg["history"]["control_type"] = "RFP";
 
         // re-use shared grid and logs from outer scope
+        /*history — separate instance so it starts from step 0*/
+        const auto history_fg{make_history_ptr(data_fg)};
+        /*fresh initial T and P — PointGas loop already advanced overall_temperature/pressure*/
+        auto initial_temperature_fg{*initial_temperature_ptr};
+        auto &overall_temperature_fg{initial_temperature_fg.cur_state};
+        auto initial_pressure_fg{*initial_pressure_ptr};
+        auto &overall_pressure_fg{initial_pressure_fg.cur_state};
         /*fluid*/
         const PhaseFieldProperties::FieldGas gas_fg{make_field_gas(data_fg)};
         /*collector data factory*/
@@ -2261,27 +2268,27 @@ TEST_CASE("GasFlow_test")
             PhaseFieldProperties::FieldGas, GPN::Grids::CylinderGridRock>
             collector_data_factory_fg{
                 gas_fg, core_logs, grid2D_rocks,
-                overall_temperature, overall_pressure};
+                overall_temperature_fg, overall_pressure_fg};
         /*collector heat data factory*/
         const CollectorHeatDataFactory<
             PhaseFieldProperties::FieldGas, StructuredCylinderGrid2DAxisymmetric>
             collector_heat_data_factory_fg{
                 gas_fg, core_logs, core_heat_logs, extr_completion, grid2D,
-                overall_temperature, overall_pressure};
+                overall_temperature_fg, overall_pressure_fg};
         /*well*/
         const auto well_fg{
             make_well<GasWells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
                 core_logs, cross_flows,
-                history, gas_fg, grid2D_rocks,
-                overall_temperature, overall_pressure)};
+                history_fg, gas_fg, grid2D_rocks,
+                overall_temperature_fg, overall_pressure_fg)};
         /*pressure field*/
         auto ptr_pressure_field_fg{
             make_pressure_field_manager<GasHydrodynamic::
                                             CompressibleGasField>(
                 start_time, collector_data_factory_fg,
-                well_fg, history, grid2D_rocks,
-                overall_temperature, overall_pressure)};
+                well_fg, history_fg, grid2D_rocks,
+                overall_temperature_fg, overall_pressure_fg)};
         using CompressibleGasFieldFG_t = std::decay_t<decltype(*ptr_pressure_field_fg)>;
         auto &pressure_field_fg{*ptr_pressure_field_fg};
         /*rates field factory*/
@@ -2289,7 +2296,7 @@ TEST_CASE("GasFlow_test")
             make_rates_field_manager<GasFaceProperties::
                                          CompressibleGasRatesFactory>(
                 ptr_pressure_field_fg,
-                grid2D_rocks, well_fg, history, gas_fg)};
+                grid2D_rocks, well_fg, history_fg, gas_fg)};
         using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory_fg)>;
         auto &rates_factory_fg{*ptr_rates_factory_fg};
         /*temperature boundary conditions*/
@@ -2299,34 +2306,34 @@ TEST_CASE("GasFlow_test")
                 History,
                 CompressibleGasFieldFG_t,
                 GasRatesFactoryFG_t>>(
-                history, ptr_rates_factory_fg, *geotherma, grid2D),
+                history_fg, ptr_rates_factory_fg, *geotherma, grid2D),
             ptr_rates_factory_fg};
         /*temperature field manager*/
         auto ptr_temperature_field_fg{
             make_temperature_field_manager(
                 start_time, collector_heat_data_factory_fg,
-                ptr_rates_factory_fg, bc_fg, history, grid2D,
-                overall_temperature, overall_pressure)};
+                ptr_rates_factory_fg, bc_fg, history_fg, grid2D,
+                overall_temperature_fg, overall_pressure_fg)};
         auto &temperature_field_fg{*ptr_temperature_field_fg};
 
-        const auto &time_intervals_fg{history->time_steps};
+        const auto &time_intervals_fg{history_fg->time_steps};
         const auto numerical_step_fg{read_minor_step(data_fg)};
         RealType cur_time_fg{start_time};
-        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history->time_steps.size()); ++t_step)
+        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history_fg->time_steps.size()); ++t_step)
         {
-            history->advance();
+            history_fg->advance();
 
             const auto internal_step_count_fg{
                 static_cast<size_t>(
                     std::abs(std::ceil(time_intervals_fg[t_step] / numerical_step_fg)))};
             const RealType step_fg{time_intervals_fg[t_step] / internal_step_count_fg};
-            const auto record_fg{history->get_current_record()};
+            const auto record_fg{history_fg->get_current_record()};
 
             for (auto id{0ull}; id < internal_step_count_fg; ++id, cur_time_fg += step_fg)
             {
                 rates_factory_fg.set_flow_field(cur_time_fg, step_fg,
-                                                overall_temperature,
-                                                overall_pressure);
+                                                overall_temperature_fg,
+                                                overall_pressure_fg);
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
                 {
@@ -2353,8 +2360,8 @@ TEST_CASE("GasFlow_test")
                     // Verify K = density / viscosity at collector nodes.
                     // density(P) = 1.0 + 3e-7*P, viscosity(P) = 1.0 + 1e-7*P.
                     const RealType slope_rho{3.0e-7}, slope_mu{1.0e-7};
-                    const auto col_P{grid2D_rocks->map(overall_pressure)};
-                    const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    const auto col_P{grid2D_rocks->map(overall_pressure_fg)};
+                    const auto col_T{grid2D_rocks->map(overall_temperature_fg)};
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                     {
                         if (is_permeable(row) != 1.0)
@@ -2384,7 +2391,7 @@ TEST_CASE("GasFlow_test")
                     //     = (1 + slope_rho*P) * (1 + slope_cp*P) * volume
                     const RealType slope_rho{3.0e-7}, slope_cp{2.0e-7};
                     const auto hc{collector_heat_data_factory_fg.heatcapacity_field(
-                        overall_temperature, overall_pressure)};
+                        overall_temperature_fg, overall_pressure_fg)};
                     const auto &volumes{grid2D->volumes()};
 
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
@@ -2393,7 +2400,7 @@ TEST_CASE("GasFlow_test")
                             continue;
                         for (auto col{left_margin}; col < grid_r.mesh_size(); ++col)
                         {
-                            const RealType P_val{overall_pressure(row, col)};
+                            const RealType P_val{overall_pressure_fg(row, col)};
                             const RealType density_val{1.0 + slope_rho * P_val};
                             const RealType cp_val{1.0 + slope_cp * P_val};
                             const RealType expected{density_val * cp_val * volumes(row, col)};
@@ -2431,12 +2438,12 @@ TEST_CASE("GasFlow_test")
                                 continue;
                             RealType P_face;
                             if (face_col == 0ll)
-                                P_face = overall_pressure(row, 0ll);
+                                P_face = overall_pressure_fg(row, 0ll);
                             else if (face_col == nr)
-                                P_face = overall_pressure(row, nr - 1ll);
+                                P_face = overall_pressure_fg(row, nr - 1ll);
                             else
-                                P_face = (overall_pressure(row, face_col - 1ll) +
-                                          overall_pressure(row, face_col)) /
+                                P_face = (overall_pressure_fg(row, face_col - 1ll) +
+                                          overall_pressure_fg(row, face_col)) /
                                          2.0;
                             const RealType cp_face{1.0 + slope_cp * P_face};
                             const RealType expected{mass_flux2(row, face_col) * cp_face};

@@ -72,10 +72,11 @@ namespace GPN
                 const HistoryRecord_t &history_record)
             {
                 solver->advance(time_step);
-                // deep copy
-                T_prev = T;
-                // update the temperature field
+                // update the temperature field first, then save as T_prev
+                // so that previous_temperature() returns T_n (= the initial guess
+                // for the just-completed step) and matches Base::guess
                 T = get_solver()->get_state().cur_state;
+                T_prev = T;
 
                 set_time(time_step, history_record);
             }
