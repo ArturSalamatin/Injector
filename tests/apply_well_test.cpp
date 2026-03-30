@@ -217,7 +217,7 @@ TEST_CASE("apply_well_test")
       CHECK_THAT(cement_heat_cap(0ll), WithinRel(cement_heat_cap(i), tol));
     }
   }
-
+ 
   const auto core_data{make_core_logs(data, grid_z)};
 
   // CHECK core_data
