@@ -13,7 +13,6 @@
 
 #include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/Well.hpp>
@@ -34,7 +33,6 @@
 #include "includes/make_core_logs.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
-#include "includes/make_r_stencils.hpp"
 #include "includes/get_completion.hpp"
 #include "includes/make_water.hpp"
 #include "includes/IC_BC.hpp"
@@ -86,23 +84,6 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     const PhasePropertiesJT water{make_water(data)};
 #pragma endregion
 
-    /*completion*/
-    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
-        0.0, data["collector"]["thickness"].get<VR>())};
-    const auto z_minor_step{data["grid"]["z_minor_step"].get<RealType>()};
-    RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
-    const auto temp_grid_z{
-        Factory::create_axes<CoordinateTypes::Z>(
-            z_refiner, z_stencils)};
-    const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
-
-    // make grid2D
-    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
-    const auto r_well{well_holes.sandface_radius};
-    const VR r_stencils{well_holes.get_stencils(
-        data["grid"]["r_start"],
-        data["grid"]["r_end"])};
-
     /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
@@ -115,8 +96,8 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
 
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(completion)};
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
 
     /*hydro*/
     const auto core_logs{make_core_logs(data, grid_z)};
@@ -253,7 +234,7 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     const auto rMax{grid_r.dual_back()};
 
     const auto mu{water.viscosity};
-    const auto r_sandface{well_holes.sandface_radius};
+    const auto r_sandface{extr_completion.sandface_radius(0ll)};
     CHECK(r_sandface == grid_r.dual_nodes(3ll));
     CHECK(r_sandface == grid_rocks_r.dual_front());
     const auto &time_intervals{history->time_steps};
@@ -516,13 +497,13 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
                 {     // in permeable layers
                     { // in the cement
                         auto col{2ll};
-                        CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                        CHECK(grid_r.dual_nodes(col + 1ll) == extr_completion.sandface_radius(row));
                         INFO("col: " << col);
                         CHECK_THAT(P(row, col),
                                    WithinRel(
                                        P(row, col + 1ll) + rfp(row) * mu /
                                                                (2.0 * pi * k * h) *
-                                                               std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                                               std::log(grid_r.mesh_nodes(3ll) / extr_completion.sandface_radius(row)),
                                        tol));
                     }
                     // external contour
