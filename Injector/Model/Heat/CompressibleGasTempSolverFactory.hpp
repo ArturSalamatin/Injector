@@ -43,10 +43,10 @@ namespace GPN
             /// @brief generates the "energy" value:
             /// T*V*(m*rho*heat_capacity + (1-m)*rho*heat_capacity)
             /// for the given fields of T (argument) and P (set in ctor)
-            /// @param T current (guess) temperature field
+            /// @param T current (guess) temperature field — not used, coefficients frozen at T_n, P_{n+1}
             const GridNodeValues2D operator()([[maybe_unused]] const auto &T) const
             {
-                return collector_heat_data_factory.heatcapacity_field();
+                return collector_heat_data_factory.heatcapacity_field(temperature, pressure);
             }
 
             /// @brief generates the "energy" value:
@@ -56,16 +56,6 @@ namespace GPN
             {
                 return operator()(temperature);
             }
-
-            // /// @brief generates dE/dT, i.e., the product V*m*D(T*volumetric_heat_capacity)/D_T
-            // /// for the given fields of T (argument) and P (set in ctor)
-            // const GridNodeValues2D D_DT(const auto &T) const
-            // {
-            //     assert(T.rows() == P.rows());
-            //     assert(T.cols() == P.cols());
-            //     return pore_volume.array() * (T.array() * gas.volumetric_heat_capacity.D_DT(T, P) +
-            //                                   gas.volumetric_heat_capacity.(T, P));
-            // }
 
         protected:
             //    const Gas_t &gas;
@@ -214,20 +204,6 @@ namespace GPN
             {
                 return init_convection_impl(face_T);
             }
-
-            /// @brief generates the product mass_q*D_specific_heat_capacity/D_T
-            /// for the given fields of T and P
-            // const ConvectionFieldPair D_DT(const auto &T) const
-            // {
-            //     const FieldTD::T face_T{Base::face_value(T)};
-            //     assert(face_T.rows() == face_P.rows());
-            //     assert(face_T.cols() == face_P.cols());
-
-            //     const auto d_specific_heat_capacity{gas.specific_heat_capacity.D_DT(face_T, face_P)};
-            //     return ConvectionFieldPair{
-            //         face_heat_flux_pos * d_specific_heat_capacity,
-            //         face_mass_flux_neg * d_specific_heat_capacity};
-            // }
 
             const FaceValuesContainer &face_heat_flux_pos() const
             {
