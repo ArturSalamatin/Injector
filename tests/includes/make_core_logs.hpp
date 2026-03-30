@@ -1,12 +1,6 @@
 /**
- * @file make_history.hpp
- * @brief The file describes the History object creation from a json data
- *
- * 1. By default, an RFP pressure control is assumed. So, it is expected that the
- * nodes "collector->explicit->weights" and "history->rate" exist in the json file.
- *
- * 2. Bottomhole pressure control is introduced. So, instead of these two nodes one may expect
- * "history->control_type = bottomhole_pressure" and "history->dynamic->bottomhole_pressure".
+ * @file make_core_logs.hpp
+ * @brief The file describes the Logs::Rocks::CoreSampleLogs and Logs::Rocks::HeatSolidLogs objects creation from a json data
  *
  * @author Arthur Salamatin
  * @date 2026-01-21
