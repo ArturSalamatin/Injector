@@ -49,4 +49,10 @@ namespace GPN
             const ptr<Solver_t> solver;
         };
     } // EqSolver
+
+    namespace EqSolver
+    {
+        template <typename History_t, typename Solver_t>
+        SolverManager(ptr<History_t>, ptr<Solver_t>) -> SolverManager<History_t, Solver_t>;
+    }
 } // GPN

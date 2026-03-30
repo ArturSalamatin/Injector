@@ -168,13 +168,13 @@ TEST_CASE("horizontalflow_test")
       is_permeable_stencils,
       grid_z};
 
-  const Logs::Rocks::HeatLogs heat_logs{
+  const Logs::Rocks::HeatSolidLogs heat_solid_logs{
       solid_density_stencils,
       solid_specific_heatcapacity_stencils,
       solid_heatconductivity_stencils,
-      porosity.log_vals,
-      water,
       grid_z};
+  const Logs::Rocks::HeatLogs heat_logs{
+      heat_solid_logs, porosity, water};
 
   const Properties::Rocks::HeatProps heat_props{
       heat_logs, grid2D};

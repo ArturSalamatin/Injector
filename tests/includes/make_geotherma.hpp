@@ -2,13 +2,17 @@
 
 #include <vector>
 #include <exception>
+#include <memory>
 
 #include <nlohmann/json.hpp>
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/LogsFactory.hpp>
+#include <Injector/Solver/State2D.hpp>
 
 #include "generate_stencils_and_steps.hpp"
+#include "make_history.hpp"
+#include "IC_BC.hpp"
 
 using VR = std::vector<GPN::RealType>;
 
@@ -37,4 +41,32 @@ const GPN::Logs::Geotherma make_geotherma(const json &data, const auto grid_z)
     }
     else
         throw std::runtime_error("Incorrect radial grid descriptors.");
+}
+
+std::unique_ptr<const GPN::Logs::Geotherma> make_geotherma_uptr(const json &data, const auto grid_z)
+{
+    using namespace GPN;
+    return std::make_unique<GPN::Logs::Geotherma>(make_geotherma(data, grid_z));
+}
+
+std::shared_ptr<GPN::EqSolver::State::State2D> make_temperature_field_ptr(
+    const json &data,
+    const std::unique_ptr<const GPN::Logs::Geotherma> &geotherma,
+    const std::shared_ptr<const GPN::Grids::StructuredCylinderGrid2DAxisymmetric> grid2D)
+{
+    using namespace GPN;
+    const auto start_time{read_start_time(data)};
+    return std::make_shared<EqSolver::State::State2D>(
+        GPN::ICFactory(start_time, grid2D, *geotherma));
+}
+
+std::shared_ptr<GPN::EqSolver::State::State2D> make_pressure_field_ptr(
+    const json &data,
+    const GPN::Logs::ExternalPressure &ext_pressure,
+    const std::shared_ptr<const GPN::Grids::StructuredCylinderGrid2DAxisymmetric> grid2D)
+{
+    using namespace GPN;
+    const auto start_time{read_start_time(data)};
+    return std::make_shared<EqSolver::State::State2D>(
+        EqSolver::State::State2D::FillWithFunctor(*grid2D, FunctorIC{ext_pressure}, start_time));
 }
