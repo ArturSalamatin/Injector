@@ -4,8 +4,6 @@
 #include <cassert>
 #include <type_traits>
 
-#include <type_traits>
-
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Model/Heat/HeatSolver.hpp>
@@ -284,10 +282,10 @@ namespace GPN
         template <typename FlowFactory_t>
         struct JT
         {
-            JT(const cptr<FlowFactory_t> rates_factory,
+            JT(const cptr<FlowFactory_t> &rates_factory,
                const ptrdiff_t rows, const ptrdiff_t cols)
                 : rates_factory{rates_factory},
-                  _values{GridNodeValues2D::Zero(rows, cols)} {}
+                  _values{} {}
 
             void init(const RealType tau)
             {

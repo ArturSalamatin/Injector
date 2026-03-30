@@ -1777,6 +1777,7 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+                const GridNodeValues2D T_prev_col_fg{temperature_field_fg.previous_temperature()};
                 temperature_field_fg.set_temperature_field(step_fg, record_fg);
 
 #pragma region VERIFY-FIELD-GAS-HEATCAPACITY
@@ -1845,6 +1846,77 @@ TEST_CASE("GasFlow_test")
                             const RealType expected{mass_flux2(row, face_col) * cp_face};
                             INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
                             REQUIRE_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
+                {
+                    const auto &T_solver_fg{temperature_field_fg.get_solver()};
+                    const auto &rhs_T_fg{T_solver_fg->rhs};
+                    const GridNodeValues2D capacity_fg{
+                        collector_heat_data_factory_fg.heatcapacity_field(
+                            T_prev_col_fg, overall_pressure_fg)};
+                    const auto &heat_flux1_fg{rates_factory_fg.get_heat_flow_in_axes1()};
+                    const GridNodeValues2D jt_spatial{rates_factory_fg.get_spatial_JT_contribution()};
+                    const GridNodeValues2D jt_temporal{rates_factory_fg.get_temporal_JT_contribution()};
+
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const auto l{grid2D->to_linear(row, col)};
+                            INFO("TEMP-RHS-FG row: " << row << ", col: " << col);
+
+                            const auto base{
+                                capacity_fg(row, col) / step_fg * T_prev_col_fg(row, col)
+                                + jt_spatial(row, col) + jt_temporal(row, col) / step_fg};
+#pragma region FG-EAST-BOUNDARY
+                            if (col == nr - 1ll)
+                            {
+                                const auto ext_col_pressure{overall_pressure_fg(row, nr - 1ll)};
+                                const auto ext_col_pressure_prev{overall_pressure_fg(row, nr - 2ll)};
+                                if (ext_col_pressure < ext_col_pressure_prev)
+                                {
+                                    REQUIRE_THAT(rhs_T_fg(l),
+                                               WithinRel(base, exact_tol));
+                                }
+                                else
+                                {
+                                    REQUIRE_THAT(rhs_T_fg(l),
+                                               WithinRel(geotherma->operator()(row), exact_tol));
+                                }
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-SOUTH-BOUNDARY
+                            if (row == 0ll)
+                            {
+                                const auto flux_in{std::max(0.0, heat_flux1_fg(0ll, col))};
+                                const auto T_inlet{history_fg->temperature()};
+                                REQUIRE_THAT(rhs_T_fg(l),
+                                           WithinRel(base + flux_in * T_inlet, exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-NORTH-BOUNDARY
+                            if (row == nz - 1ll)
+                            {
+                                const auto T_bottom{geotherma->log_vals.tail(1ll)(0ll)};
+                                const auto flux_in{std::min(0.0, heat_flux1_fg(grid_z.dual_size() - 1ll, col))};
+                                REQUIRE_THAT(rhs_T_fg(l),
+                                           WithinRel(base + flux_in * T_bottom, exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-INTERIOR-CELLS
+                            REQUIRE_THAT(rhs_T_fg(l),
+                                       WithinRel(base, exact_tol));
+#pragma endregion
                         }
                     }
                 }
