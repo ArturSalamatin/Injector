@@ -20,6 +20,7 @@
 #include <Injector/Model/Collector/SomeCollector.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/History/History.hpp>
+#include <Injector/Model/Collector/LiquidCollector.hpp>
 
 template <template <typename, typename, typename, typename> typename Well_t,
     typename Gas_t>
@@ -41,4 +42,23 @@ auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::
         grid2D_rocks_ptr,
         overall_temperature,
         overall_pressure);
+}
+
+template <template <typename, typename, typename, typename> typename Well_t,
+    typename Fluid_t,
+    typename Grid2D_Rocks_t>
+auto make_well(const GPN::LiquidProperties::Rocks::RocksProps<Grid2D_Rocks_t> &rock_field_props,
+               const GPN::CrossFlow::CrossFlows &cross_flows,
+               const GPN::cptr<GPN::History> history,
+               const Fluid_t &fluid,
+               const GPN::cptr<Grid2D_Rocks_t> grid2D_rocks_ptr)
+{
+    using namespace GPN;
+
+    return std::make_shared<Well_t<GPN::History, Fluid_t, Grid2D_Rocks_t, GPN::CrossFlow::CrossFlows>>(
+        rock_field_props,
+        cross_flows,
+        history,
+        fluid,
+        grid2D_rocks_ptr);
 }

@@ -39,6 +39,7 @@
 #include "includes/make_water.hpp"
 #include "includes/IC_BC.hpp"
 #include "includes/make_pressure_field_manager.hpp"
+#include "includes/make_well.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -217,21 +218,14 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const CrossFlows cross_flows{
         from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
-    using Well_t =
-        decltype(WellReservoirFlowProfileControl{
-            rock_field_props,
-            cross_flows,
-            history,
-            water,
-            grid2D_rocks});
-
-    const ptr<Well_t> well{
-        std::make_shared<Well_t>(
+    const auto well{
+        make_well<Wells::ResFlowProfileControl::WellReservoirFlowProfileControl>(
             rock_field_props,
             cross_flows,
             history,
             water,
             grid2D_rocks)};
+    using Well_t = std::decay_t<decltype(*well)>;
 
 #pragma endregion
 
