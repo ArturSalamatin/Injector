@@ -41,12 +41,12 @@ namespace GPN
             {
             }
 
-            auto map(const CellVolumeContainer2D &field) const
+            auto map(const GridNodeValues2D &field) const
             {
                 assert(field.rows() == grid2D->first_coord().mesh_size());
                 assert(field.cols() == grid2D->second_coord().mesh_size());
 
-                return Eigen::Map<const CellVolumeContainer2D>{
+                return Eigen::Map<const GridNodeValues2D>{
                     field.data() + left_margin * grid2D->first_coord().mesh_size(),
                     grid2D->first_coord().mesh_size(),
                     grid2D->second_coord().mesh_size() - left_margin};

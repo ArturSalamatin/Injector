@@ -96,14 +96,14 @@ namespace GPN
                     t, t_step, get_history_record(),
                     pressure_field->get_rock_pressure());
 
-                const auto &P{get_pressure_field()};
+                const auto &overall_pressure{get_pressure_field()};
 
                 for (auto col{Grid2D_t::l_margin + 1ll}; col < second_size; ++col)
                 {
-                    for (auto row{0ll}; row < P.rows(); ++row)
+                    for (auto row{0ll}; row < overall_pressure.rows(); ++row)
                     {
-                        assert(!std::isnan(P.value(row, col - 1ll)) && !std::isinf(P.value(row, col - 1ll)));
-                        assert(!std::isnan(P.value(row, col)) && !std::isinf(P.value(row, col)));
+                        assert(!std::isnan(overall_pressure(row, col - 1ll)) && !std::isinf(overall_pressure(row, col - 1ll)));
+                        assert(!std::isnan(overall_pressure(row, col)) && !std::isinf(overall_pressure(row, col)));
                     }
                 }
 
@@ -112,7 +112,7 @@ namespace GPN
                 {
                     /*Properties::Pressure<Grid2D_t>*/
                     solution.times.push_back(t + t_step / 2.0);
-                    solution.states.emplace_back(P.values());
+                    solution.states.emplace_back(overall_pressure);
                 }
 
                 // volumetric heat flow field in two directions is calculated,
@@ -140,8 +140,11 @@ namespace GPN
 
                 // col loops through grid2D cols (for temperature and pressure)
                 // count loops through grid2D-rocks col (for permeability)
-                for (auto col{Grid2D_t::l_margin + 1ll}, count{0ll}; col < second_size; ++col, ++count)
-                    axes2_value.col(col) = hydrodynamic_rates(count, col, P); // = well->rfp
+                for (auto full_field_col{Grid2D_t::l_margin + 1ll}, collector_col{0ll}; 
+                    full_field_col < second_size; ++full_field_col, ++collector_col)
+                {
+                    axes2_value.col(full_field_col) = hydrodynamic_rates(collector_col, full_field_col, overall_pressure); // = well->rfp
+                }
 
                 if ((t < mid_time) && (t + t_step > mid_time))
                 {
@@ -150,13 +153,13 @@ namespace GPN
                     rates.states.emplace_back(axes2_value.rightCols(second_size + 1ll - Grid2D_t::l_margin));
                 }
 
+                // volumetric flow field in two directions is calculated,
+                // once the pressure field is calculated
                 hydrodynamic_flow_field =
                     std::make_shared<FaceProperties::ReservoirFlowField>(
                         axes1_value,
                         axes2_value);
 
-                // volumetric flow field in two directions is calculated,
-                // once the pressure field is calculated
                 heat_flow_field =
                     std::make_shared<FaceProperties::HeatFlowField>(
                         FaceProperties::ReservoirFlowField{
@@ -166,7 +169,7 @@ namespace GPN
                         std::move(heat_capacity_multiplier));
             }
 
-            const auto &get_pressure_field() const
+            const GridNodeValues2D &get_pressure_field() const
             {
                 return pressure_field->current_pressure();
             }
@@ -181,17 +184,20 @@ namespace GPN
                 return Properties::JT_FieldFactory::create_temporal(*this).values();
             }
 
-            const auto get_heat_flow_in_axes1() const
+            const auto &get_heat_flow_in_axes1() const
             {
-                return heat_flow_field->axes1_as_face_normal_pos + heat_flow_field->axes1_as_face_normal_neg;
+                assert(heat_flow_field != nullptr);
+                return heat_flow_field->axes1_as_face_normal;
             }
-            const auto get_heat_flow_in_axes2() const
+            const auto &get_heat_flow_in_axes2() const
             {
-                return heat_flow_field->axes2_as_face_normal_pos + heat_flow_field->axes2_as_face_normal_neg;
+                assert(heat_flow_field != nullptr);
+                return heat_flow_field->axes2_as_face_normal;
             }
 
             const auto &get_heat_flow_in_axes1_pos() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes1_as_face_normal_pos};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -200,6 +206,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes2_pos() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes2_as_face_normal_pos};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -208,6 +215,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes1_neg() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes1_as_face_normal_neg};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -216,6 +224,7 @@ namespace GPN
             }
             const auto &get_heat_flow_in_axes2_neg() const
             {
+                assert(heat_flow_field != nullptr);
                 const auto &values{heat_flow_field->axes2_as_face_normal_neg};
                 for (auto row{0ll}; row < values.rows(); ++row)
                     for (auto col{0ll}; col < values.cols(); ++col)
@@ -235,11 +244,10 @@ namespace GPN
             Solution rates;
 
             cptr<FaceProperties::ReservoirFlowField> hydrodynamic_flow_field;
+            cptr<FaceProperties::HeatFlowField> heat_flow_field;
 
         protected:
             const ptrdiff_t first_size, second_size;
-
-            cptr<FaceProperties::HeatFlowField> heat_flow_field;
 
             const auto get_history_record() const
             {

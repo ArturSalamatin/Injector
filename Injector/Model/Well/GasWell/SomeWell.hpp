@@ -22,6 +22,8 @@ namespace GPN
         struct SomeWell : public CrossFlow_t
         {
             using Base = CrossFlow_t;
+            
+            using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
             struct Solution1D
             {
@@ -72,12 +74,12 @@ namespace GPN
             SolutionPoint solutionPoint;
 
             SomeWell(
-                const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                    rock_field_props,
+                const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                 const CrossFlow_t &well_base,
                 const cptr<History_t> history,
                 const cptr<Grid2D_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure,
                 const Fluid_t &fluid)
                 : Base{well_base},
                   grid2D_rocks{grid2D_rocks},
@@ -90,17 +92,22 @@ namespace GPN
                           grid2D_rocks->first_coord().mesh_size(),
                           Grid2D_t::l_margin + 1ll)},
                   history{history},
-                  PI{set_productivity_index(rock_field_props, grid2D_rocks)},
-                  rock_field_props{rock_field_props},
-                  is_permeable{rock_field_props.base_hydrodynamics.is_permeable},
+                  PI{set_productivity_index(core_logs, grid2D_rocks)},
+                  core_logs{core_logs},
+                  is_permeable{core_logs.is_permeable},
+                  porosity{core_logs.porosity},
+                  ext_pressure{core_logs.ext_pressure},
                   bottom_pressure{0.0},
                   bottom_rate{0.0},
                   solution1D{history},
                   solutionPoint{history},
                   well_pressure{StepPropertyContainer::Constant(grid2D_rocks->first_coord().mesh_size(), 0.0)},
                   overall_temperature{overall_temperature},
+                  overall_pressure{overall_pressure},
                   collector_temperature{
                       grid2D_rocks->map(overall_temperature)},
+                  collector_pressure{
+                      grid2D_rocks->map(overall_pressure)},
                       fluid{fluid}
             {
                 static_assert(Grid2D_t::l_margin == 3ll);
@@ -184,12 +191,16 @@ namespace GPN
             const cptr<Grid2D_t> grid2D_rocks;
             const StepPropertyContainer PI;
             const cptr<History_t> history;
-            const GasProperties::Rocks::RocksProps<Grid2D_t> &
-                rock_field_props;
             const Logs::IsPermeable &is_permeable;
+            const Logs::Porosity &porosity;
+            const Logs::ExternalPressure &ext_pressure;
+
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
 
             const GridNodeValues2D &overall_temperature;
             const cMapGridNodeValues2D collector_temperature;
+            const GridNodeValues2D &overall_pressure;
+            const cMapGridNodeValues2D collector_pressure;
             const Fluid_t &fluid;
 
             const auto get_sandface_temperature() const
@@ -201,11 +212,11 @@ namespace GPN
 
         protected:
             /// @brief Sets constant part of productivity index, i.e., 2*pi*k*h/log(r_collector/r_sandface)
-            /// @param rock_field_props
+            /// @param core_logs
             /// @param grid2D_rocks
             /// @return
             static auto set_productivity_index(
-                const GasProperties::Rocks::RocksProps<Grid2D_t> &rock_field_props,
+                const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                 const ptr<const Grid2D_t> grid2D_rocks)
             {
                 // center of cell next to the well
@@ -213,15 +224,16 @@ namespace GPN
                 // sandface
                 const auto r2_face{grid2D_rocks->second_coord().dual_nodes(0ll)};
                 const auto two_pi{2.0 * std::numbers::pi_v<RealType>};
-                const auto is_permeable{rock_field_props.base_hydrodynamics.is_permeable.log_vals};
+                const auto is_permeable{core_logs.is_permeable.log_vals};
 
                 Eigen::ArrayX<RealType> out{
                     two_pi / std::log(r3 / r2_face) *
-                    rock_field_props.permeability_axes2.col(Grid2D_t::l_margin) *
+                    core_logs.permeability.log_vals *
                     grid2D_rocks->first_coord().volumes()};
 
                 for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                 {
+                    assert((is_permeable(row) == 0.0) || (is_permeable(row) == 1.0));
                     if (is_permeable(row) == 0.0)
                         out(row) = 0.0;
                 }

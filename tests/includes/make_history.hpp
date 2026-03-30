@@ -16,6 +16,7 @@
 
 #include <vector>
 #include <string>
+#include <memory>
 
 #include <nlohmann/json.hpp>
 
@@ -123,6 +124,11 @@ auto make_history(const json &data)
     else
         throw std::runtime_error("Incorrect history type descriptor.");
 #pragma endregion
+}
+
+std::shared_ptr<GPN::History> make_history_ptr(const json &data)
+{
+    return std::make_shared<GPN::History>(make_history(data));
 }
 
 auto read_minor_step(const json &data)
