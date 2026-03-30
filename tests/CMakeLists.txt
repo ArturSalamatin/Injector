@@ -140,7 +140,7 @@ add_custom_command(
     COMMENT "Copying gasflow_test_data.json and tables to output directory of GasFlow_test.\n"
 )
 
-# add_catch2_test(heat_gas_field_RFP_control_test)
+add_catch2_test(heat_gas_field_RFP_control_test)
 # add_custom_command(
 #     TARGET heat_gas_field_RFP_control_test
 #     POST_BUILD
