@@ -171,29 +171,29 @@ add_custom_command(
 #     COMMENT "Copying gasflow_test_data.json and tables to output directory of heat_gas_field_RFP_control_test.\n"
 # )
 
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:json_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
+#     DESTINATION $<TARGET_FILE_DIR:json_test>)
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
+#     DESTINATION ${PROJECT_BINARY_DIR})
     
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
+#     DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
+#     DESTINATION ${PROJECT_BINARY_DIR})
     
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
+#     DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
+#     DESTINATION ${PROJECT_BINARY_DIR})
     
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
+#     DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
+#     DESTINATION ${PROJECT_BINARY_DIR})
 
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
+#     DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
+# install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
+#     DESTINATION ${PROJECT_BINARY_DIR})
 
 
