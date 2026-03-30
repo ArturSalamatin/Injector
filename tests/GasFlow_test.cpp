@@ -1731,7 +1731,7 @@ TEST_CASE("GasFlow_test")
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
-        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history->time_steps.size()); ++t_step)
+        for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
             history->advance();
 

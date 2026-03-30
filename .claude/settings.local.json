@@ -1,11 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(''''keys:'''', list\\(d.keys\\(\\)\\)\\)\")",
-      "Bash(find d:/Lessons/Grants/2025/GPN/Injector/build -name *apply_well*)",
-      "Bash(find d:/Lessons/Grants/2025/GPN/Injector -name *apply_well*.exe)",
-      "Bash(\"./apply_well_test.exe\")",
-      "Bash(cmake --build . --target apply_well_test --config Debug)"
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --target compressible_fluid_field_bottom_pressure_control_test --config Debug)"
     ]
   }
 }
