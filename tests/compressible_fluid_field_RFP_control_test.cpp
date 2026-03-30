@@ -78,23 +78,14 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
     const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
 
-    const RealType zTop{0.0};
     const auto
         z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
     const auto thickness{data["collector"]["thickness"].get<VR>()};
-    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-    const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
 
     const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
-
-    // heat logs
-    const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
-    const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
-    const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
 
     const auto start_time{data["history"]["start_time"].get<RealType>()};
 
@@ -123,8 +114,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const AbstractRefinerRadial *r_refiner{
         make_r_refiner(data)};
 
-    const auto r_nodes{r_refiner->refine(r_stencils)};
-
     /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
@@ -152,12 +141,10 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
     auto initial_temperature{*initial_temperature_ptr};
     auto &overall_temperature{initial_temperature.cur_state};
-    auto collector_temperature{grid2D_rocks->map(overall_temperature)};
     /*pressure container*/
     auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
     auto initial_pressure{*initial_pressure_ptr};
     auto &overall_pressure{initial_pressure.cur_state};
-    auto collector_pressure{grid2D_rocks->map(overall_pressure)};
     /*heat*/
     const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const auto &solid_density{core_heat_logs.solid_density};
@@ -170,10 +157,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
         collector_data_factory{
             water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
             overall_temperature, overall_pressure};
-    const auto &collector_porosity_field{collector_data_factory.porosity_field()};
-    const auto &collector_permeability_field{collector_data_factory.permeability_field()};
-    const auto &collector_permeability_face_axes2{collector_data_factory.permeability_face_area_axes2()};
-
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
