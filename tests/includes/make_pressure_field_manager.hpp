@@ -50,26 +50,26 @@ auto make_pressure_field_manager(
         overall_pressure);
 }
 
-template <template <typename, typename, typename, typename, typename> typename RatesFactory_t,
-          typename Well_t,
-          typename Gas_t,
-          typename PressureField_t>
-auto make_rates_field_manager(
-    const GPN::cptr<PressureField_t> ptr_pressure_field,
-    const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
-    const GPN::cptr<Well_t> &well,
-    const GPN::cptr<GPN::History> history,
-    const Gas_t &gas)
-{
-    using namespace GPN;
+// template <template <typename, typename, typename, typename, typename> typename RatesFactory_t,
+//           typename Well_t,
+//           typename Gas_t,
+//           typename PressureField_t>
+// auto make_rates_field_manager(
+//     const GPN::cptr<PressureField_t> ptr_pressure_field,
+//     const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
+//     const GPN::cptr<Well_t> &well,
+//     const GPN::cptr<GPN::History> history,
+//     const Gas_t &gas)
+// {
+//     using namespace GPN;
 
-    return std::make_shared<RatesFactory_t<
-        GPN::Grids::CylinderGridRock, Well_t,
-        GPN::History, Gas_t, PressureField_t>>(
-        ptr_pressure_field,
-        grid2D_rocks_ptr, well,
-        history, gas);
-}
+//     return std::make_shared<RatesFactory_t<
+//         GPN::Grids::CylinderGridRock, Well_t,
+//         GPN::History, Gas_t, PressureField_t>>(
+//         ptr_pressure_field,
+//         grid2D_rocks_ptr, well,
+//         history, gas);
+// }
 
 template <template <typename, typename, typename, typename, typename> typename RatesFactory_t,
           typename Well_t,

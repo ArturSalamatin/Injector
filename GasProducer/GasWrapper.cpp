@@ -42,7 +42,7 @@
 // #include <Injector/Solver/State2D.hpp>
 // #include <Injector/Solver/InitialCondition.hpp>
 // #include <Injector/Solver/FullImplicit/Solver.hpp>
-// #include <Injector/Solver/SolverManager.hpp>
+#include <Injector/Solver/SolverManager.hpp>
 
 #include <tests/includes/get_completion.hpp>
 #include <tests/includes/make_geotherma.hpp>
@@ -177,7 +177,8 @@ namespace GasProducer
                 make_rates_field_manager<GasFaceProperties::
                                              CompressibleGasRatesFactory>(
                     ptr_pressure_field,
-                    grid2D_rocks, well, history, gas)};
+                    grid2D_rocks, well, history, gas,
+                    overall_temperature)};
             using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
             auto &rates_factory{*ptr_rates_factory};
             /*temperature boundary conditions*/
@@ -197,35 +198,9 @@ namespace GasProducer
                     overall_temperature, overall_pressure)};
             auto &temperature_field{*ptr_temperature_field};
 
-            const auto &time_intervals{history->time_steps};
-            const auto numerical_step{read_minor_step(data)};
-            RealType cur_time{start_time};
-
-            // SolverManager solver_manager{history, ptr_rates_factory, ptr_temperature_field};
-
-            for (auto t_step{0ll}; t_step < history->time_steps.size(); ++t_step)
-            {
-                history->advance();
-                auto internal_step_count{
-                    static_cast<size_t>(
-                        std::abs(std::ceil(time_intervals[t_step] / numerical_step)))};
-                if (internal_step_count % 2 == 0)
-                    ++internal_step_count;
-                const RealType step{time_intervals[t_step] / internal_step_count};
-                const auto record{history->get_current_record()};
-
-                for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
-                {
-                    const auto t{cur_time + step};
-                    // const auto &P_prev{pressure_field.current_pressure().values()};
-                    const auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
-                    const auto &overall_temperature{initial_state.cur_state};
-                    pressure_field.set_temperature_field(cur_time, initial_temperature_ptr->cur_state);
-                    rates_factory.set_flow_field(cur_time, step,
-                                                 overall_temperature,
-                                                 overall_pressure);
-                }
-            }
+            SolverManagerGas solver_manager{
+                history, ptr_rates_factory,
+                ptr_temperature_field};
 
             // saved temperature in computation domain
             // const auto &[times, states] = solver.solution();
@@ -272,7 +247,7 @@ namespace GasProducer
                     MeshNodesContainerT grid{MeshNodesContainerT::Zero(grid_r.dual_size())};
                     grid.tail(grid2D->second_coord().mesh_size()) = grid_r.mesh_nodes;
                     grid.head(3ll) = grid_r.mesh_nodes.head(3ll);
-                    grid(3ll) = completion.sandface_radius(z);
+                    grid(3ll) = extr_completion.sandface_radius(z);
 
                     if (core_logs.is_permeable(z) == 1.0)
                     {
@@ -538,7 +513,7 @@ namespace GasProducer
                 {
                     ofstream f{std::string{"output/geotherma.csv"}};
                     f << grid_z.mesh_nodes.transpose().format(commaFmt) << '\n';
-                    f << initial_state.cur_state.col(0ll).transpose().format(commaFmt) << '\n';
+                    f << (*geotherma).log_vals.transpose().format(commaFmt) << '\n';
                     f.close();
                 }
                 {
