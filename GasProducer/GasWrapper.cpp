@@ -225,37 +225,37 @@ namespace GasProducer
 
                     if (core_logs.is_permeable(z) == 1.0)
                     {
-                        // { // temperature in layers
-                        //     ofstream f{std::string{"output/t_layer_"} + std::to_string(layer_id) + std::string{".csv"}};
+                        { // temperature in layers
+                            ofstream f{std::string{"output/t_layer_"} + std::to_string(layer_id) + std::string{".csv"}};
 
-                        //     // print time ids
-                        //     f << sep;
-                        //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                        //         f << sep << t;
-                        //     f << '\n';
+                            // print time ids
+                            f << sep;
+                            for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                                f << sep << t;
+                            f << '\n';
 
-                        //     // print time moments
-                        //     f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
+                            // print time moments
+                            f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
 
-                        //     // prepare data to print
-                        //     GridNodeValues2D out_tt{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 2ll)};
-                        //     out_tt.col(0ll) = grid_r.dual_nodes.transpose();
-                        //     out_tt.col(1ll) = grid.transpose();
-                        //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                        //     {
-                        //         MeshNodesContainer out_t{MeshNodesContainer::Zero(size)};
-                        //         const auto T{states[t].cur_state.row(z).transpose()};
-                        //         out_t.head(3ll) = T.head(3ll);
-                        //         out_t.tail(size - 3ll) = T.tail(size - 3ll);
-                        //         out_t(3ll) = (out_t(2ll) + out_t(4ll)) / 2.0;
+                            // prepare data to print
+                            GridNodeValues2D out_tt{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 2ll)};
+                            out_tt.col(0ll) = grid_r.dual_nodes.transpose();
+                            out_tt.col(1ll) = grid.transpose();
+                            for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                            {
+                                MeshNodesContainer out_t{MeshNodesContainer::Zero(size)};
+                                const auto T{states[t].cur_state.row(z).transpose()};
+                                out_t.head(3ll) = T.head(3ll);
+                                out_t.tail(size - 3ll) = T.tail(size - 3ll);
+                                out_t(3ll) = (out_t(2ll) + out_t(4ll)) / 2.0;
 
-                        //         out_tt.col(t + 2ll) = out_t;
-                        //     }
-                        //     // print prepared data
-                        //     f << out_tt.format(commaFmt) << '\n';
+                                out_tt.col(t + 2ll) = out_t;
+                            }
+                            // print prepared data
+                            f << out_tt.format(commaFmt) << '\n';
 
-                        //     f.close();
-                        // }
+                            f.close();
+                        }
                         { // pressure in layers
                             ofstream f{std::string{"output/pressure/p_layer_"} + std::to_string(layer_id) + std::string{".csv"}};
 
