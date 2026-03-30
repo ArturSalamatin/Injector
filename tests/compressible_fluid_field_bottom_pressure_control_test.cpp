@@ -30,12 +30,16 @@
 
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_pressure_field_manager.hpp"
+#include "includes/make_temperature_field_manager.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/make_r_stencils.hpp"
 #include "includes/get_completion.hpp"
 #include "includes/make_water.hpp"
 #include "includes/IC_BC.hpp"
+#include "includes/make_core_logs.hpp"
+#include "includes/make_pressure_field_manager.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -137,25 +141,17 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
-    Logs::Rocks::CoreSampleLogs
-        core_logs{
-            is_permeable_stencils,
-            is_perforated_stencils,
-            porosity_stencils,
-            permeability_stencils,
-            grid_rocks_z};
-
+    const auto core_logs{make_core_logs(data, grid_rocks_z)};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
-
+    const auto &ext_pressure{core_logs.ext_pressure};
+    
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
-            medium_compressibility_stencils,
-            ext_pressure_stencils);
-    const auto &ext_pressure{base_hydrodynamics.ext_pressure};
+            medium_compressibility_stencils);
 
     LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
@@ -168,13 +164,13 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     CHECK(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
 #pragma region HEAT-SETTINGS
-    const Logs::Rocks::HeatLogs heat_logs{
+    const Logs::Rocks::HeatSolidLogs heat_solid_logs{
         solid_density_stencils,
         solid_specific_heatcapacity_stencils,
         solid_heatconductivity_stencils,
-        porosity_stencils,
-        water,
         grid_z};
+    const Logs::Rocks::HeatLogs heat_logs{
+        heat_solid_logs, porosity, water};
 
     Properties::Rocks::HeatProps heat_props{
         heat_logs, grid2D};
@@ -183,10 +179,17 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     FaceProperties::Rocks::HeatFaceProps heat_face_props{
         heat_props, grid2D};
     heat_face_props.apply_well(extr_completion);
-
-    std::unique_ptr<const Logs::Geotherma> geotherma{
-        make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid_z))};
+    /*temperature container*/
+    const auto geotherma{make_geotherma_uptr(data, grid_z)};
+    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+    auto initial_temperature{*initial_temperature_ptr};
+    auto &overall_temperature{initial_temperature.cur_state};
+    auto collector_temperature{grid2D_rocks->map(overall_temperature)};
+    /*pressure container*/
+    auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
+    auto initial_pressure{*initial_pressure_ptr};
+    auto &overall_pressure{initial_pressure.cur_state};
+    auto collector_pressure{grid2D_rocks->map(overall_pressure)};
 #pragma endregion
 
 #pragma region MAKE-HISTORY
@@ -225,33 +228,38 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     }
 
 #pragma endregion
-    using CompressibleFluidField_t =
-        decltype(CompressibleFluidField{
-            start_time,
-            water,
-            rock_field_props,
-            *well,
-            history,
-            grid2D_rocks});
+    /*collector data factory*/
+    const CollectorDataFactory<
+        PhasePropertiesJT, GPN::Grids::CylinderGridRock>
+        collector_data_factory{
+            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
+            overall_temperature, overall_pressure};
+    /*pressure field*/
     auto ptr_pressure_field{
-        make_shared<CompressibleFluidField_t>(
-            start_time,
-            water,
-            rock_field_props,
-            *well,
-            history,
-            grid2D_rocks)};
+        make_pressure_field_manager<Hydrodynamic::
+                                        CompressibleFluidField>(
+            start_time, collector_data_factory,
+            well, history, grid2D_rocks,
+            overall_temperature, overall_pressure)};
+    using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
     auto &pressure_field{*ptr_pressure_field};
 
     // rates field factory
-    using RatesFactory_t =
-        decltype(FaceProperties::CompressibleRatesFactory{
+    // using RatesFactory_t =
+    //     decltype(FaceProperties::CompressibleRatesFactory{
+    //         ptr_pressure_field,
+    //         grid2D_rocks, well, history, water});
+    // auto ptr_rates_factory{make_shared<RatesFactory_t>(
+    //     ptr_pressure_field,
+    //     grid2D_rocks, well, history, water)};
+    // RatesFactory_t &rates_factory{*ptr_rates_factory};
+    /*rates field factory*/
+    auto ptr_rates_factory{
+        make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
             ptr_pressure_field,
-            grid2D_rocks, well, history, water});
-    auto ptr_rates_factory{make_shared<RatesFactory_t>(
-        ptr_pressure_field,
-        grid2D_rocks, well, history, water)};
-    RatesFactory_t &rates_factory{*ptr_rates_factory};
+            grid2D_rocks, well, history, water)};
+    using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
+    auto &rates_factory{*ptr_rates_factory};
 
     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
     // boundary conditions
@@ -490,7 +498,7 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
             const auto rfp{well->RFP()};
             const auto Q{rfp.sum()};
 #pragma region CHECK-PRESSURE
-            const auto &P{pressure_field.current_pressure().values()};
+            const auto &P{pressure_field.current_pressure()};
             CHECK(rfp.rows() == grid_z.mesh_size());
 
             for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
@@ -778,8 +786,8 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
                     for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
                     {
                         const auto ref{porosity(row) * water.adiabatic_factor * grid2D->volume(row, col) *
-                                       (rates_factory.pressure_field->P->value(row, col) -
-                                        rates_factory.pressure_field->P_prev->value(row, col))};
+                                       (rates_factory.pressure_field->P(row, col) -
+                                        rates_factory.pressure_field->P_prev(row, col))};
                         INFO("row: " << row << ", col: " << col);
                         CHECK(ref == JT_temporal_term.value(row, col));
                     }

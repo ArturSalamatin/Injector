@@ -18,21 +18,23 @@ namespace GPN
     namespace Properties
     {
         /// @brief Interpolate physical property between nodes of 2D grid
-        /// @tparam Grid_t 2D grid
-        template <typename Grid_t>
+        /// @tparam Grid2D_t 2D grid
+        template <typename Grid2D_t>
         struct Field
         {
-            static_assert(Grid_t::Dim() == 2ull);
+            using Grid_type = Grid2D_t;
+
+            static_assert(Grid_type::Dim() == 2ull);
             static_assert(
                 std::is_same<
-                    typename Grid_t::Axes1,
+                    typename Grid_type::Axes1,
                     CoordinateTypes::Z>::value);
 
             Field(const Field &) noexcept = default;
             Field(Field &&) noexcept = default;
 
             Field(const GridNodeValues2D &vals,
-                  const cptr<Grid_t> grid)
+                  const cptr<Grid_type> grid)
                 : its_values{vals},
                   grid{grid}
             {
@@ -70,8 +72,6 @@ namespace GPN
             {
                 return its_values.cols();
             }
-
-            using Grid_type = Grid_t;
 
             const cptr<Grid_type> grid;
 
@@ -175,10 +175,22 @@ namespace GPN
 #pragma endregion
 #pragma region HEAT-PROPERTIES
         template <typename Grid2D_t>
-        using MediumHeatVolumetricCapacity = Field<Grids::StructuredCylinderGrid2DAxisymmetric>;
+        using MediumHeatVolumetricCapacity = Field<Grid2D_t>;
+
+        template <typename Grid2D_t>
+        using SolidHeatVolumetricCapacity = Field<Grid2D_t>;
+
+        template <typename Grid2D_t>
+        using FluidHeatVolumetricCapacity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
         using HeatConductivity = Field<Grid2D_t>;
+        
+        template <typename Grid2D_t>
+        using SolidHeatConductivity = Field<Grid2D_t>;
+        
+        template <typename Grid2D_t>
+        using FluidHeatConductivity = Field<Grid2D_t>;
 
         template <typename Grid2D_t>
         using MediumHeatConductivity = HeatConductivity<Grid2D_t>;

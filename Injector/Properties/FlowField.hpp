@@ -92,6 +92,26 @@ namespace GPN
         struct ReservoirFlowField
         {
             ReservoirFlowField(ReservoirFlowField &&) noexcept = default;
+            ReservoirFlowField &operator=(const ReservoirFlowField&) noexcept = default;
+            
+            /// @brief Default constructor for the flow field
+            /// @tparam Grid2D_t type of the 2D grid
+            /// @param grid2D the 2D grid
+            template <typename Grid2D_t>
+            ReservoirFlowField(
+                const Grid2D_t &grid2D)
+                : axes1_as_face_normal{
+                    FaceValuesContainer(
+                        grid2D.first_coord().dual_size(), 
+                        grid2D.second_coord().mesh_size())},
+                axes2_as_face_normal{
+                    FaceValuesContainer(
+                        grid2D.first_coord().mesh_size(), 
+                        grid2D.second_coord().dual_size())}
+                {
+                    axes1_as_face_normal.fill(0.0);
+                    axes2_as_face_normal.fill(0.0);
+                }
 
             ReservoirFlowField(
                 const FaceValuesContainer &axes1_value,
@@ -214,6 +234,8 @@ namespace GPN
         struct HeatFlowField
             : public ReservoirFlowField
         {
+            HeatFlowField &operator=(const HeatFlowField&) noexcept = default;
+            
             HeatFlowField(
                 ReservoirFlowField &&flow_field,
                 const RealType volumetric_heat_capacity)

@@ -39,12 +39,15 @@
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_r_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_water.hpp"
 #include "includes/get_completion.hpp"
 #include "includes/generate_stencils_and_steps.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
 #include "includes/IC_BC.hpp"
+#include "includes/make_core_logs.hpp"
+#include "includes/make_pressure_field_manager.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -85,15 +88,11 @@ TEST_CASE("HeatFlow_test")
         joule_thomson{data["fluid"]["joule_thomson"].get<RealType>()};
     /*collector*/
     const auto thickness{data["collector"]["thickness"].get<VR>()};
-    // const ptrdiff_t nLayers{thickness.size()};
     // hydrodynamic logs
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>(), 1e-12)};
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
-    const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
-    const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
+    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
     // heat logs
@@ -148,41 +147,17 @@ TEST_CASE("HeatFlow_test")
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
+    // const auto rMin{grid_r.dual_front()};
+    // const auto rMax{grid_r.dual_back()};
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
-    // cout << "radial dual grid stencils:\n"
-    //      << grid_r.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid:\n"
-    //      << grid2D->second_coord.dual_nodes.transpose() << endl;
-    // cout << "vertical grid:\n"
-    //      << grid2D->first_coord.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid cell centers:\n"
-    //      << grid2D->second_coord.mesh_nodes.transpose() << endl;
-    // cout << "vertical grid cell centers:\n"
-    //      << grid2D->first_coord.mesh_nodes.transpose() << endl;
-
-    // cout << "radial grid mesh steps:\n"
-    //      << grid2D->second_coord.mesh_steps.transpose() << endl;
-    // cout << "vertical grid mesh steps:\n"
-    //      << grid2D->first_coord.mesh_steps.transpose() << endl;
-
-    const Logs::Rocks::CoreSampleLogs core_logs{
-        is_permeable_stencils,
-        is_perforated_stencils,
-        porosity_stencils,
-        permeability_stencils,
-        grid_z};
+    const auto core_logs{make_core_logs(data, grid_z)};
 
     const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
-        medium_compressibility_stencils,
-        ext_pressure_stencils};
+        medium_compressibility_stencils};
 
     const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
@@ -190,13 +165,9 @@ TEST_CASE("HeatFlow_test")
             water,
             grid2D_rocks};
 
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const Logs::Rocks::HeatLogs heat_logs{
-        solid_density_stencils,
-        solid_specific_heatcapacity_stencils,
-        solid_heatconductivity_stencils,
-        porosity_stencils,
-        water,
-        grid_z};
+        core_heat_logs, core_logs.porosity, water};
 
     Properties::Rocks::HeatProps heat_props{
         heat_logs, grid2D};
@@ -210,15 +181,25 @@ TEST_CASE("HeatFlow_test")
         make_unique<Logs::Geotherma>(
             make_geotherma(data, grid_z))};
 
+    /*temperature and pressure containers*/
+    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+    auto initial_temperature{*initial_temperature_ptr};
+    auto &overall_temperature{initial_temperature.cur_state};
+
+    auto initial_pressure_ptr{make_pressure_field_ptr(data, core_logs.ext_pressure, grid2D)};
+    auto initial_pressure{*initial_pressure_ptr};
+    auto &overall_pressure{initial_pressure.cur_state};
+
+    const CollectorDataFactory<PhasePropertiesJT, GPN::Grids::CylinderGridRock>
+        collector_data_factory{
+            water, core_logs, make_compressibility(data, core_logs),
+            grid2D_rocks, overall_temperature, overall_pressure};
+
     SECTION("WellReservoirFlowProfileControl")
     {
         data["history"]["control_type"] = "RFP";
-        const RFP_weights RFP_w{
-            RFPFactory::create_from_container<Logs::RFP_weights>(
-                StepProperty{RFP_weights_stencils},
-                core_logs.is_permeable)};
-        const CrossFlows cross_flows{
-            from_coords, to_layers, RFP_w, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
 
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
@@ -238,23 +219,12 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 
         // fluid model for the pressure field
-        using CompressibleFluidField_t =
-            decltype(CompressibleFluidField{
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
-
         auto ptr_pressure_field{
-            make_shared<CompressibleFluidField_t>(
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<CompressibleFluidField>(
+                start_time, collector_data_factory,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
 
         // rates field factory
         using RatesFactory_t =
@@ -350,8 +320,8 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHolePressureControl")
     {
         data["history"]["control_type"] = "bottomhole_pressure";
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
             decltype(WellBottomHolePressureControl{
@@ -370,23 +340,12 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 
         // fluid model for the pressure field
-        using CompressibleFluidField_t =
-            decltype(CompressibleFluidField{
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
-
         auto ptr_pressure_field{
-            make_shared<CompressibleFluidField_t>(
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<CompressibleFluidField>(
+                start_time, collector_data_factory,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
 
         // rates field factory
         using RatesFactory_t =
@@ -482,8 +441,8 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHoleRateControl")
     {
         data["history"]["control_type"] = "bottomhole_rate";
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
             decltype(WellBottomHoleRateControl{
@@ -502,23 +461,12 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 
         // fluid model for the pressure field
-        using FluidField_t =
-            decltype(CompressibleFluidField{
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
-
         auto ptr_pressure_field{
-            make_shared<FluidField_t>(
-                start_time,
-                water,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<CompressibleFluidField>(
+                start_time, collector_data_factory,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using FluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
 
         // rates field factory
         using RatesFactory_t =
