@@ -40,6 +40,7 @@
 #include "includes/IC_BC.hpp"
 #include "includes/make_pressure_field_manager.hpp"
 #include "includes/make_well.hpp"
+#include "includes/make_cross_flow.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -52,7 +53,6 @@ using json = nlohmann::json;
 using namespace std;
 using namespace GPN;
 using namespace GPN::Logs;
-using namespace GPN::CrossFlow;
 using namespace GPN::Grids;
 using namespace GPN::Phases;
 using namespace GPN::Completion;
@@ -75,7 +75,6 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     data["history"]["control_type"] = "bottomhole_rate";
 
     /*collector*/
-    const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
     const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
 
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
@@ -181,8 +180,7 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-    const CrossFlows cross_flows{
-        from_coords, to_layers, core_logs.is_perforated};
+    const auto cross_flows{make_cross_flow(data, core_logs)};
 
     const auto well{
         make_well<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl>(

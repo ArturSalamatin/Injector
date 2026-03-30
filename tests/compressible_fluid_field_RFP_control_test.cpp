@@ -40,6 +40,7 @@
 #include "includes/IC_BC.hpp"
 #include "includes/make_pressure_field_manager.hpp"
 #include "includes/make_well.hpp"
+#include "includes/make_cross_flow.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -51,8 +52,6 @@ using json = nlohmann::json;
 
 using namespace std;
 using namespace GPN;
-using namespace GPN::Logs;
-using namespace GPN::CrossFlow;
 using namespace GPN::Grids;
 using namespace GPN::Phases;
 using namespace GPN::Completion;
@@ -75,12 +74,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     data["history"]["control_type"] = "RFP";
 
     /*collector*/
-    const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
-    const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
-
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
-
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
 
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
@@ -139,22 +133,17 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     REQUIRE(medium_compressibility_field.rows() == grid_rocks_z.mesh_size());
     REQUIRE(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
-
     const auto start_time{data["history"]["start_time"].get<RealType>()};
 
 #pragma region MAKE-HISTORY
     const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-    const Logs::RFP_weights RFP_w{
-        RFPFactory::create_from_container<Logs::RFP_weights>(
-            StepProperty{RFP_weights_stencils},
-            core_logs.is_permeable)};
-    const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, core_logs.is_perforated};
+    const auto cross_flows{make_cross_flow(data, core_logs)};
 
     const auto well{
-        make_well<Wells::ResFlowProfileControl::WellReservoirFlowProfileControl>(
+        make_well<Wells::ResFlowProfileControl::
+                      WellReservoirFlowProfileControl>(
             rock_field_props,
             cross_flows,
             history,
@@ -180,7 +169,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
     auto &rates_factory{*ptr_rates_factory};
 
-    const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
     // boundary conditions
     const GPN::Heat::HeatBC bc{
         grid2D,
@@ -251,7 +239,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
                                 REQUIRE_THAT(A.coeff(l, idx),
-                                           WithinRel(val, exact_tol));
+                                             WithinRel(val, exact_tol));
                             }
 
                             for (auto idx{l + 1ll}; idx < l + nz; ++idx)
@@ -263,7 +251,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                     (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
                                 REQUIRE_THAT(A.coeff(l, idx),
-                                           WithinRel(val, exact_tol));
+                                             WithinRel(val, exact_tol));
                             }
 
                             for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
@@ -282,7 +270,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                     (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
                                 REQUIRE_THAT(A.coeff(l, idx),
-                                           WithinRel(val, exact_tol));
+                                             WithinRel(val, exact_tol));
                             }
                             for (auto idx{l - nz + 1ll}; idx < l; ++idx)
                                 REQUIRE(A.coeff(l, idx) == 0.0);
@@ -295,7 +283,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                      1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
 
                             REQUIRE_THAT(A.coeff(l, l),
-                                       WithinRel(val, exact_tol));
+                                         WithinRel(val, exact_tol));
 
                             for (auto idx{l + 1ll}; idx < l + nz; ++idx)
                                 REQUIRE(A.coeff(l, idx) == 0.0);
@@ -305,7 +293,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                     -2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
                                     (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
                                 REQUIRE_THAT(A.coeff(l, idx),
-                                           WithinRel(val, exact_tol));
+                                             WithinRel(val, exact_tol));
                             }
                             for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
                                 REQUIRE(A.coeff(l, idx) == 0.0);
@@ -332,7 +320,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                             for (auto idx{0ll}; idx < l; ++idx)
                                 REQUIRE(A.coeff(l, idx) == 0.0);
                             REQUIRE_THAT(A.coeff(l, l),
-                                       WithinRel(grid2D_rocks->volume(row, col) / step, exact_tol));
+                                         WithinRel(grid2D_rocks->volume(row, col) / step, exact_tol));
                             for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
                                 REQUIRE(A.coeff(l, idx) == 0.0);
                         }
@@ -369,7 +357,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                                medium_compressibility_field.value(row, col) / step +
                                            rfp(row)};
                             REQUIRE_THAT(rhs(l),
-                                       WithinRel(val, exact_tol));
+                                         WithinRel(val, exact_tol));
                         }
                         for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
                         {
@@ -378,7 +366,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                            medium_compressibility_field.value(row, col) / step};
                             INFO("row: " << row << ", col: " << col << ", l: " << l);
                             REQUIRE_THAT(rhs(l),
-                                       WithinRel(val, exact_tol));
+                                         WithinRel(val, exact_tol));
                         }
                         {
                             const auto col{grid_rocks_r.mesh_size() - 1ll};
@@ -409,8 +397,8 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 const auto h{grid_z.control_volumes(row)};
                 const auto k{permeability(row)};
                 const auto beta{base_hydrodynamics.medium_compressibility(row)};
-                
-                                REQUIRE(r_sandface == extr_completion.sandface_radius(row));
+
+                REQUIRE(r_sandface == extr_completion.sandface_radius(row));
                 // pressure is const inside completion
                 for (auto col{0ll}; col < 2ll; ++col)
                     REQUIRE(P(row, col) == P(row, 2ll));
@@ -421,11 +409,11 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                         REQUIRE(grid_r.dual_nodes(col + 1ll) == r_sandface);
                         INFO("col: " << col);
                         REQUIRE_THAT(P(row, col),
-                                   WithinRel(
-                                       P(row, col + 1ll) + rfp(row) * mu /
-                                                               (2.0 * pi * k * h) *
-                                                               std::log(grid_r.mesh_nodes(3ll) / r_sandface),
-                                       tol));
+                                     WithinRel(
+                                         P(row, col + 1ll) + rfp(row) * mu /
+                                                                 (2.0 * pi * k * h) *
+                                                                 std::log(grid_r.mesh_nodes(3ll) / r_sandface),
+                                         tol));
                     }
                     if (beta == 0.0)
                     {
@@ -500,11 +488,11 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                             (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
                         const auto rate{rfp(row)};
                         REQUIRE_THAT(ref_rate,
-                                   WithinRel(
-                                       rate,
-                                       1e-4));
+                                     WithinRel(
+                                         rate,
+                                         1e-4));
                         REQUIRE_THAT(flux2(row, col),
-                                   WithinRel(C * rate, tol));
+                                     WithinRel(C * rate, tol));
                     }
                     for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
                     {
@@ -515,13 +503,12 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                             (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
                         INFO("row: " << row << ", col: " << col);
                         REQUIRE_THAT(flux2(row, col),
-                                   WithinRel(ref_rate, 1e-10));
+                                     WithinRel(ref_rate, 1e-10));
                     }
                     {
                         const auto col{grid_r.dual_size() - 1ll};
                         REQUIRE(flux2(row, col) == 0.0);
                     }
-
                 }
                 else
                 { // REQUIRE horizontal rates in impermeable layers
@@ -542,7 +529,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                         REQUIRE(flux2(row, col) == 0.0);
                     }
                 }
-
             }
 #pragma endregion
 #pragma region VERTICAL-RATES
@@ -554,9 +540,9 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 { // flow in the tube
                     const auto col{0ll};
                     REQUIRE_THAT(Q - well_loss_cum_sum,
-                               WithinRel(well_flow(row), tol));
+                                 WithinRel(well_flow(row), tol));
                     REQUIRE_THAT(C * (Q - well_loss_cum_sum),
-                               WithinRel(flux1(row, col), tol));
+                                 WithinRel(flux1(row, col), tol));
                     if (row < grid_z.mesh_size())
                         well_loss_cum_sum += wfp(row);
                 }
