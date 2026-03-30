@@ -33,22 +33,22 @@ include(Catch)
 # add_catch2_test(grid_test)
 # add_catch2_test(initialstate_test)
 # add_catch2_test(incompressible_fluid_field_test)
-# add_catch2_test(compressible_fluid_field_RFP_control_test)
-# add_custom_command(
-#     TARGET compressible_fluid_field_RFP_control_test
-#     POST_BUILD
-#     COMMAND ${CMAKE_COMMAND} -E copy
-#         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
-#         $<TARGET_FILE_DIR:GasFlow_test>/heatflow_test_data.json
-#     COMMAND ${CMAKE_COMMAND} -E copy
-#         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
-#         ${PROJECT_BINARY_DIR}/heatflow_test_data.json
-#     COMMENT "Copying heatflow_test_data.json to output directory of compressible_fluid_field_RFP_control_test.\n"
-# )
+add_catch2_test(compressible_fluid_field_RFP_control_test)
+add_custom_command(
+    TARGET compressible_fluid_field_RFP_control_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
+        $<TARGET_FILE_DIR:GasFlow_test>/heatflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
+        ${PROJECT_BINARY_DIR}/heatflow_test_data.json
+    COMMENT "Copying heatflow_test_data.json to output directory of compressible_fluid_field_RFP_control_test.\n"
+)
 # add_catch2_test(compressible_fluid_field_bottom_pressure_control_test)
 # add_catch2_test(compressible_fluid_field_rate_control_test)
 
-add_catch2_test(heat_compressible_fluid_field_RFP_control_test)
+# add_catch2_test(heat_compressible_fluid_field_RFP_control_test)
 
 # add_catch2_test(boundaryconditions_test)
 # add_catch2_test(interpolator_test)
