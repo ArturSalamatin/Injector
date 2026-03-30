@@ -61,6 +61,9 @@
 #include <tests/includes/make_cross_flow.hpp>
 #include <tests/includes/get_completion.hpp>
 
+
+#include <tests/includes/create_dirs.hpp>
+
 #include <Eigen/Core>
 
 #include <nlohmann/json.hpp>
@@ -89,7 +92,7 @@ namespace GasProducer
         static void choose_well(const json &data)
         {
 
-            cout << "Initialization is started." << endl;
+            cout << "Initialization is started..." << endl;
 
             /*grid overall*/
             const auto grid2D{make_cylinder_grid2D(data)};
@@ -111,10 +114,6 @@ namespace GasProducer
             const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
             /*cross flows*/
             const auto cross_flows{make_cross_flow(data, core_logs)};
-
-            cout << "Initialization is finished." << endl;
-            cout << "Simulation is started." << endl;
-            cout << "Please wait..." << endl;
 #pragma region
             /*history*/
             /*history*/
@@ -193,7 +192,12 @@ namespace GasProducer
             SolverManagerGas solver_manager{
                 history, ptr_rates_factory,
                 ptr_temperature_field};
+            cout << "Initialization is finished." << endl;
+            cout << "Simulation is started..." << endl;
             solver_manager.run(t_minor_step);
+            cout << "Simulation is finished." << endl;
+
+            cout << "File output generation is started..." << endl;
 
             // saved temperature in computation domain
             // const auto &[times, states] = solver.solution();
@@ -206,22 +210,7 @@ namespace GasProducer
             const auto &well_data{well->solution1D};
             const auto &w_times{well_data.times};
 
-            if (!fs::is_directory("output") || !fs::exists("output")) // Check if src folder exists
-            {
-                fs::create_directory("output"); // create src folder
-            }
-            if (!fs::is_directory("output/pressure") || !fs::exists("output/pressure")) // Check if src folder exists
-            {
-                fs::create_directory("output/pressure"); // create src folder
-            }
-            if (!fs::is_directory("output/rate") || !fs::exists("output/rate")) // Check if src folder exists
-            {
-                fs::create_directory("output/rate"); // create src folder
-            }
-            if (!fs::is_directory("output/well") || !fs::exists("output/well")) // Check if src folder exists
-            {
-                fs::create_directory("output/well"); // create src folder
-            }
+            create_dirs();
 
             try
             {
@@ -595,6 +584,9 @@ namespace GasProducer
             {
                 std::cerr << e.what() << '\n';
             }
+
+            cout << "number of saved time moments:       " << p_times.size() << endl;
+            cout << "File output generation is finished." << endl;
 #pragma endregion
         }
     };

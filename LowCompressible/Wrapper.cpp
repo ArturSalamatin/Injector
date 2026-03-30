@@ -230,22 +230,7 @@ struct WrapperFactory
         const auto &well_data{well->solution1D};
         const auto &w_times{well_data.times};
 
-        if (!fs::is_directory("output") || !fs::exists("output")) // Check if src folder exists
-        {
-            fs::create_directory("output"); // create src folder
-        }
-        if (!fs::is_directory("output/pressure") || !fs::exists("output/pressure")) // Check if src folder exists
-        {
-            fs::create_directory("output/pressure"); // create src folder
-        }
-        if (!fs::is_directory("output/rate") || !fs::exists("output/rate")) // Check if src folder exists
-        {
-            fs::create_directory("output/rate"); // create src folder
-        }
-        if (!fs::is_directory("output/well") || !fs::exists("output/well")) // Check if src folder exists
-        {
-            fs::create_directory("output/well"); // create src folder
-        }
+        create_dirs();
 
         try
         {
@@ -312,7 +297,7 @@ struct WrapperFactory
                         f << sep << sep << transfer_to_eigen(p_times).transpose().format(commaFmt) << '\n';
 
                         // prepare data to print
-                        GridNodeValues2D out_pp{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 2ll)};
+                        GridNodeValues2D out_pp{GridNodeValues2D::Zero(size, (ptrdiff_t)p_times.size() + 2ll)};
                         out_pp.col(0ll) = grid_r.dual_nodes.transpose();
                         out_pp.col(1ll) = grid.transpose();
                         for (auto t{0ll}; t < (ptrdiff_t)p_times.size(); ++t)
@@ -619,7 +604,7 @@ struct WrapperFactory
         {
             std::cerr << e.what() << '\n';
         }
-        
+
         cout << "number of saved time moments:       " << times.size() << endl;
         cout << "File output generation is finished." << endl;
 #pragma endregion
