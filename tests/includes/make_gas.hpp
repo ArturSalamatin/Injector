@@ -14,12 +14,12 @@ auto make_point_gas(const json &data)
     using namespace GPN::Phases;
 
     /*fluid*/
-    RealType
+    const RealType
         viscosity{data["fluid"]["viscosity"]},
         density{data["fluid"]["density"]},
-        specific_heat_capacity{data["fluid"]["specific_heat_capacity"]}
-    //   ,
-    //   heat_conductivity{data["fluid"]["heat_conductivity"]},
+        specific_heat_capacity{data["fluid"]["specific_heat_capacity"]},
+        heat_conductivity{data["fluid"]["heat_conductivity"]}
+       //,
     //   joule_thomson{data["fluid"]["joule_thomson"]},
     //   adiabatic_weight{data["fluid"]["adiabatic_weight"]}
     ;
@@ -27,16 +27,20 @@ auto make_point_gas(const json &data)
     return GasPhase::GasPointFactory::create(
         PhasePointProperties::Viscosity{viscosity},
         PhasePointProperties::Density{density},
-        PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity});
+        PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity},
+        PhasePointProperties::HeatConductivity{heat_conductivity});
 }
 
 auto make_field_gas(const json &data)
 {
     using namespace GPN;
     using namespace GPN::Phases;
+    
+    const RealType heat_conductivity{data["fluid"]["heat_conductivity"]};
 
     return GasPhase::GasFieldFactory::create(
         data["fluid"]["viscosity_path"],
         data["fluid"]["density_path"],
-        data["fluid"]["specific_heat_capacity_path"]);
+        data["fluid"]["specific_heat_capacity_path"],
+        PhasePointProperties::HeatConductivity{heat_conductivity});
 }

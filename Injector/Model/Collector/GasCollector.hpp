@@ -41,7 +41,6 @@ namespace GPN
 
                 GasRocksProps(
                     const Base_t &base_hydrodynamics,
-                    const auto &fluid,
                     const cptr<Grid2D_t> grid2D)
                     : Base{base_hydrodynamics, grid2D},
                       permeability_axes2{Properties::FieldFactory::create(base_hydrodynamics.permeability, grid2D)}
@@ -50,7 +49,7 @@ namespace GPN
                     assert(permeability_axes2.cols() == grid2D->second_coord().mesh_size());
                 }
 
-                Properties::Mobility<Grid2D_t>
+                Properties::Permeability<Grid2D_t>
                     permeability_axes2;
             };
 

@@ -29,9 +29,8 @@ namespace GPN
 
                 BaseHydrodynamics(
                     const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
-                    const auto &medium_compressibility_stencils,
-                    const auto &ext_pressure_stencils)
-                    : Base{core_logs, ext_pressure_stencils},
+                    const auto &medium_compressibility_stencils)
+                    : Base{core_logs},
                       medium_compressibility{Logs::MediumCompressibilityFactory::create(
                           medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid)}
                 {

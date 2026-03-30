@@ -29,7 +29,7 @@ namespace GPN
   };
 
   template <typename Grid_t_ptr>
-  auto ICFactory(RealType t0, const Grid_t_ptr grid, const Logs::Geotherma &geotherma)
+  auto ICFactory(const RealType t0, const Grid_t_ptr grid, const Logs::Geotherma &geotherma)
   {
     return EqSolver::State::State2D{EqSolver::State::State2D::FillWithFunctor(*grid, FunctorIC{geotherma}, t0)};
   }

@@ -3,6 +3,7 @@
 #include <vector>
 #include <algorithm>
 #include <iterator>
+#include <optional>
 
 #include <Injector/Grids/Defines.h>
 
@@ -222,11 +223,12 @@ namespace GPN
             CrossFlows(
                 const std::vector<RealType> &from_coords,
                 const std::vector<ptrdiff_t> &to_layers,
-                const Logs::RFP& rfp,
+                const Logs::RFP_weights& rfp,
                 const Logs::IsPerforated &is_perforated)
                 : cross_flow_handler{
                       from_coords, to_layers, is_perforated},
-                  is_perforated{is_perforated}
+                  is_perforated{is_perforated},
+                  volume_rfp_w{rfp}
             {
                 set_flux(rfp);
             }
@@ -236,9 +238,12 @@ namespace GPN
                 const Logs::IsPerforated &is_perforated)
                 : cross_flow_handler{
                       from_coords, to_layers, is_perforated},
-                  is_perforated{is_perforated}
+                  is_perforated{is_perforated},
+                  volume_rfp_w{std::nullopt}
             {
             }
+
+            const std::optional<const Logs::RFP_weights> volume_rfp_w;
 
             /// @brief Set distribution of verticle fluxes in cement, 
             /// and horizontal fluxes at sandface and tube walls
