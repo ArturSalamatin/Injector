@@ -142,18 +142,16 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
         VarExtrudedCasingFactory::create(completion)};
 
     const auto core_logs{make_core_logs(data, grid_rocks_z)};
-
     const auto &is_permeable{core_logs.is_permeable};
     const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
-
+    const auto &ext_pressure{core_logs.ext_pressure};
+    
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
             medium_compressibility_stencils);
-    const auto &ext_pressure{core_logs.ext_pressure};
-    const auto &medium_compressibility{base_hydrodynamics.medium_compressibility};
 
     LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
@@ -234,7 +232,7 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     const CollectorDataFactory<
         PhasePropertiesJT, GPN::Grids::CylinderGridRock>
         collector_data_factory{
-            water, core_logs, medium_compressibility, grid2D_rocks,
+            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
             overall_temperature, overall_pressure};
     /*pressure field*/
     auto ptr_pressure_field{
