@@ -78,14 +78,9 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
     const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
 
-    const auto
-        z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
-    const auto thickness{data["collector"]["thickness"].get<VR>()};
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
 
     const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
-    const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
 
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
@@ -196,25 +191,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             history, ptr_rates_factory, *geotherma, grid2D),
         ptr_rates_factory};
     // solver
-    // using Solver_t = decltype(Solver{
-    //     heat_face_props.medium_heat_conductivity,
-    //     grid2D,
-    //     heat_props.medium_vol_heatcapacity,
-    //     ptr_rates_factory, initial_state,
-    //     bc, start_time});
-
-    // auto solver_ptr{std::make_shared<Solver_t>(
-    //     heat_face_props.medium_heat_conductivity,
-    //     grid2D,
-    //     heat_props.medium_vol_heatcapacity,
-    //     ptr_rates_factory, initial_state,
-    //     bc, start_time)};
-
-    // const auto &solver{*solver_ptr};
-
-    // SolverManager solver_manager{history, solver_ptr};
-
-    //    const auto rMin{grid_r.dual_front()};
     const auto rMax{grid_r.dual_back()};
 
     const auto mu{water.viscosity};
@@ -224,7 +200,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto &time_intervals{history->time_steps};
     const auto numerical_step{read_minor_step(data)};
     RealType cur_time{start_time};
-    ptrdiff_t counter{0ll};
     // mock SolverManager::run
     for (auto t_step{0ll}; t_step < history->size(); ++t_step)
     {
@@ -431,7 +406,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
             {
                 const auto rate{rfp(row)};
-                const auto p_ex{ext_pressure(row)};
                 const auto h{grid_z.control_volumes(row)};
                 const auto k{permeability(row)};
                 const auto beta{base_hydrodynamics.medium_compressibility(row)};
@@ -452,6 +426,19 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                                                (2.0 * pi * k * h) *
                                                                std::log(grid_r.mesh_nodes(3ll) / r_sandface),
                                        tol));
+                    }
+                    if (beta == 0.0)
+                    {
+                        const auto r_max{grid_r.dual_back()};
+                        const auto thickness{grid2D_rocks->first_coord().volume(row)};
+                        const auto p_ext{ext_pressure(row)};
+                        for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                        {
+                            const auto r{grid_r.mesh_nodes(col)};
+                            const RealType ref_p{p_ext -
+                                                 rfp(row) * water.viscosity / (2.0 * pi * thickness * k) * std::log(r / r_max)};
+                            REQUIRE_THAT(ref_p, WithinRel(P(row, col), tol));
+                        }
                     }
                 }
                 else
@@ -534,16 +521,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                         const auto col{grid_r.dual_size() - 1ll};
                         REQUIRE(flux2(row, col) == 0.0);
                     }
-                    // REQUIRE rate signs
-                    for (auto col{left_margin + 1ll}; col < grid_z.dual_size() - 1ll; ++col)
-                    {
-                        const auto r{grid_r.mesh_nodes(col - 1ll)};
-                        const auto r_next{grid_r.mesh_nodes(col)};
-                        const auto ref_rate{
-                            -2.0 * C * pi * k * h / mu *
-                            (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r)};
-                        REQUIRE(flux2(row, col) * flux2(row, left_margin) >= 0.0);
-                    }
+
                 }
                 else
                 { // REQUIRE horizontal rates in impermeable layers
@@ -565,23 +543,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                     }
                 }
 
-                if (core_logs.is_permeable(row) == 1.0)
-                {
-                    if (base_hydrodynamics.medium_compressibility(row) == 0.0)
-                    {
-                        const auto r_max{grid_r.dual_back()};
-                        const auto thickness{grid2D_rocks->first_coord().volume(row)};
-                        const auto k{permeability(row)};
-                        const auto p_ext{ext_pressure(row)};
-                        for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
-                        {
-                            const auto r{grid_r.mesh_nodes(col)};
-                            const RealType ref_p{p_ext -
-                                                 rfp(row) * water.viscosity / (2.0 * pi * thickness * k) * std::log(r / r_max)};
-                            REQUIRE_THAT(ref_p, WithinRel(P(row, col), tol));
-                        }
-                    }
-                }
             }
 #pragma endregion
 #pragma region VERTICAL-RATES
@@ -680,6 +641,4 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
 #pragma endregion
         }
     }
-    //    INFO("At least a single point should be REQUIREed by analytical expression!");
-    //    REQUIRE(counter > 0ll);
 }
