@@ -20,6 +20,19 @@ namespace GPN
         {
         };
 
+        struct EmptyJT
+        {
+            EmptyJT(const ptrdiff_t rows, const ptrdiff_t cols)
+                : rows{rows}, cols{cols} {}
+            void init([[maybe_unused]] const RealType tau) {}
+            GridNodeValues2D values() const
+            {
+                return GridNodeValues2D::Zero(rows, cols);
+            }
+        private:
+            ptrdiff_t rows, cols;
+        };
+
         template <typename Coefs_t>
         struct EquationView
         {

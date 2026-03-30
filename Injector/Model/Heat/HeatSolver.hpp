@@ -132,7 +132,8 @@ namespace GPN
                     typename Capacity_t,
                     typename Laplace_t,
                     typename Convection_t,
-                    typename BC_t>
+                    typename BC_t,
+                    typename JT_t>
                 struct FullImplicitSolver : public GPN::EqSolver::BaseNonlinearSolver
                 {
                     using Base = GPN::EqSolver::BaseNonlinearSolver;
@@ -152,6 +153,7 @@ namespace GPN
                         Capacity_t &&time_factor,
                         Laplace_t &&laplace_factor,
                         Convection_t &&convection_factor,
+                        JT_t &&jt_factor,
                         const cptr<Grid2D_t> grid,
                         const auto &initial_state,
                         const BC_t &bc,
@@ -165,6 +167,7 @@ namespace GPN
                           time_factor{std::move(time_factor)},
                           laplace_factor{std::move(laplace_factor)},
                           convection_factor{std::move(convection_factor)},
+                          jt_factor{std::move(jt_factor)},
                           grid{grid},
                           bc{bc}
                     {
@@ -191,6 +194,7 @@ namespace GPN
                         // for the current guess.
                         // divide capacity factors by dt
                         time_factor.start_divide_by_time_step(tau);
+                        jt_factor.init(tau);
                         laplace_factor.set_start(Base::guess);
                         convection_factor.set_start(Base::guess);
                         // update nonlinear boundary conditions
@@ -357,7 +361,8 @@ namespace GPN
 
                     void assemble_RHS()
                     {
-                        Base::rhs = (time_factor.init_guess_by_dt.array() * Base::guess.array())
+                        Base::rhs = (time_factor.init_guess_by_dt.array() * Base::guess.array()
+                                    + jt_factor.values().array())
                                         .reshaped()
                                         .matrix();
 
@@ -399,6 +404,7 @@ namespace GPN
                     NonlinearTemporalTerm<Capacity_t> time_factor;
                     NonlinearLaplaceTerm<Laplace_t> laplace_factor;
                     NonlinearConvectionTerm<Convection_t> convection_factor;
+                    JT_t jt_factor;
                     // required to keep grid in memory ////
                     const cptr<Grid2D_t> grid; //////////////
                     ///////////////////////////////////////
