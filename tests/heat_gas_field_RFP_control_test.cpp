@@ -8,7 +8,6 @@
 #include <Injector/Grids/GridRefiners.hpp>
 #include <Injector/Grids/Map/Grids2DMap.hpp>
 
-#include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
@@ -26,12 +25,16 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "includes/transfer_to_eigen.hpp"
-#include "includes/make_r_stencils.hpp"
 #include "includes/set_is_permeable_stencils.hpp"
+#include "includes/make_grid2D.hpp"
+#include "includes/make_core_logs.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_gas.hpp"
 #include "includes/get_completion.hpp"
+#include "includes/make_cross_flow.hpp"
+#include "includes/make_well.hpp"
+#include "includes/make_pressure_field_manager.hpp"
 #include "includes/IC_BC.hpp"
 
 using namespace Catch;
@@ -61,183 +64,82 @@ TEST_CASE("GasFlow_test")
     data["history"]["control_type"] = "RFP";
 
     /*collector*/
-    const auto thickness{data["collector"]["thickness"].get<VR>()};
     // hydrodynamic logs
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto from_coords{std::vector<RealType>{}};
+
     const auto to_layers{std::vector<std::ptrdiff_t>{}};
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
 
-    /*grid*/
-    const auto
-        z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
-    //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
     /*history*/
     const auto t_minor_step{read_minor_step(data)};
     const auto start_time{read_start_time(data)};
-    /*temperatures*/
-    /*completion*/
-    // z-refiner
-    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
-        0.0, thickness)};
-    RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
-    const auto temp_grid_z{
-        Factory::create_axes<CoordinateTypes::Z>(
-            z_refiner, z_stencils)};
-    const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
-
-    // r_stencils
-    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
-    const VR r_stencils{
-        well_holes.get_stencils(
-            data["grid"]["r_start"].get<RealType>(),
-            data["grid"]["r_end"].get<RealType>())};
-    // r-refiner
-    const AbstractRefinerRadial *r_refiner{
-        make_r_refiner(data)};
-    /*END*/
-
-    const auto r_nodes{r_refiner->refine(r_stencils)};
-    // the grid itself
-    const auto grid2D{
-        Grids::CylinderGridFactory::create(
-            z_refiner, z_stencils,
-            r_nodes)};
+    /*grid*/
+    const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
-
-    const cptr<Grids::CylinderGridRock> grid2D_rocks{
-        make_shared<Grids::CylinderGridRock>(grid2D)};
+    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
-
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(completion)};
-
-    const Logs::Rocks::CoreSampleLogs core_logs{
+    // medium compressibility is not included in the logs set for the Gas
+    const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         is_permeable_stencils,
         is_perforated_stencils,
         porosity_stencils,
         permeability_stencils,
+        ext_pressure_stencils,
         grid_z};
+    const auto &core_logs{base_hydrodynamics};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
-    // medium compressibility is not included in the logs set for the Gas
-    const GasLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        core_logs,
-        // medium_compressibility_stencils,
-        ext_pressure_stencils};
     const auto &ext_pressure{base_hydrodynamics.ext_pressure};
-
-    const RFP_weights RFP_w{
-        RFPFactory::create_from_container<Logs::RFP_weights>(
-            StepProperty{RFP_weights_stencils},
-            core_logs.is_permeable)};
-
-    const CrossFlows cross_flows{
-        from_coords, to_layers, core_logs.is_perforated};
 
 #pragma region POINT-GAS
     {
         // make fluid
         const PhasePointProperties::PointGas gas{make_point_gas(data)};
-
-        const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
-            rock_field_props{
-                base_hydrodynamics,
-                gas,
-                grid2D_rocks};
-
-        // const GasLogs::Rocks::HeatLogs heat_logs{
-        //     solid_density_stencils,
-        //     solid_specific_heatcapacity_stencils,
-        //     solid_heatconductivity_stencils,
-        //     porosity_stencils,
-        //     gas,
-        //     grid_z};
-
-        // GasProperties::Rocks::HeatProps heat_props{
-        //     heat_logs, grid2D};
-        // heat_props.apply_well(extr_completion);
-
-        // GasFaceProperties::Rocks::HeatFaceProps heat_face_props{
-        //     heat_props, grid2D};
-        // heat_face_props.apply_well(extr_completion);
-
-        std::unique_ptr<const Logs::Geotherma> geotherma{
-            make_unique<Logs::Geotherma>(
-                make_geotherma(data, grid_z))};
-
-        // reservoir flow profile is not set in advance
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
-
+        const auto geotherma{make_geotherma_uptr(data, grid_z)};
+        auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+        auto initial_temperature{*initial_temperature_ptr};
+        auto &overall_temperature{initial_temperature.cur_state};
+        const auto &initial_state{overall_temperature};
+        auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
+        auto initial_pressure{*initial_pressure_ptr};
+        auto &overall_pressure{initial_pressure.cur_state};
+        const CollectorDataFactory<
+            PhasePointProperties::PointGas, GPN::Grids::CylinderGridRock>
+            collector_data_factory{
+                gas, core_logs, grid2D_rocks,
+                overall_temperature, overall_pressure};
+        const auto cross_flows{make_cross_flow(data, core_logs)};
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
-
-        // initial condition
-        const auto initial_temperature_ptr{
-            std::make_shared<EqSolver::State::State2D>(
-                GPN::ICFactory(start_time, grid2D, *geotherma))};
-        const auto initial_state{*initial_temperature_ptr};
-
-        using Well_t =
-            decltype(WellReservoirFlowProfileControl{
-                RFP_w,
-                rock_field_props,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state});
-
-        const ptr<Well_t> well{
-            std::make_shared<Well_t>(
-                RFP_w,
-                rock_field_props,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state)};
-
-        using CompressibleGasField_t =
-            decltype(GasHydrodynamic::CompressibleGasField{
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
-
+        const auto well{
+            make_well<GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl>(
+                core_logs, cross_flows,
+                history, gas, grid2D_rocks,
+                overall_temperature, overall_pressure)};
         auto ptr_pressure_field{
-            make_shared<CompressibleGasField_t>(
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<GasHydrodynamic::CompressibleGasField>(
+                start_time, collector_data_factory,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleGasField_t = std::decay_t<decltype(*ptr_pressure_field)>;
         auto &pressure_field{*ptr_pressure_field};
-
-        // rates field factory
-        using GasRatesFactory_t =
-            decltype(GasFaceProperties::CompressibleGasRatesFactory{
+        auto ptr_rates_factory{
+            make_rates_field_manager<GasFaceProperties::CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas});
-        auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, gas)};
+                grid2D_rocks, well, history, gas,
+                overall_temperature)};
+        using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         GasRatesFactory_t &rates_factory{*ptr_rates_factory};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
@@ -251,7 +153,7 @@ TEST_CASE("GasFlow_test")
 
         const auto mu{gas.viscosity};
         const auto rho{gas.density};
-        const auto r_sandface{well_holes.sandface_radius};
+        const auto r_sandface{extr_completion.sandface_radius(0ll)};
         CHECK(r_sandface == grid_r.dual_nodes(3ll));
         CHECK(r_sandface == grid_rocks_r.dual_front());
         const auto &time_intervals{history->time_steps};
@@ -278,14 +180,9 @@ TEST_CASE("GasFlow_test")
                     const auto collector_pressure_prev{ptr_pressure_field->get_rock_pressure()};
                     CHECK(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
-                    // const auto &P_prev{pressure_field.current_pressure().values()};
+                    // const auto &P_prev{pressure_field.current_pressure()};
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
-                    const auto &overall_pressure{ptr_pressure_field->current_pressure()};
-                    const auto &overall_temperature{initial_state.cur_state};
-                    pressure_field.set_temperature_field(cur_time, overall_temperature);
-                    rates_factory.set_flow_field(cur_time, step,
-                                                 overall_temperature,
-                                                 overall_pressure);
+                    rates_factory.set_flow_field(cur_time, step);
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure.cols() == grid_rocks_r.mesh_size());
 #pragma region VERIFY-PRESSURE-PROBLEM-MATRIX
@@ -464,7 +361,7 @@ TEST_CASE("GasFlow_test")
 
                     const auto mass_rfp{well->RFP()};
 #pragma region CHECK-PRESSURE
-                    const auto &P{pressure_field.current_pressure().values()};
+                    const auto &P{pressure_field.current_pressure()};
                     CHECK(mass_rfp.rows() == grid_z.mesh_size());
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
@@ -480,7 +377,7 @@ TEST_CASE("GasFlow_test")
                             { // in the cement
                                 // K = rho/mu
                                 auto col{2ll};
-                                CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                                CHECK(grid_r.dual_nodes(col + 1ll) == extr_completion.sandface_radius(row));
                                 const RealType temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                 const RealType pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
@@ -489,7 +386,7 @@ TEST_CASE("GasFlow_test")
                                            WithinRel(
                                                P(row, col + 1ll) + mass_rfp(row) /
                                                                        (2.0 * pi * k * h * K) *
-                                                                       std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                                                       std::log(grid_r.mesh_nodes(3ll) / extr_completion.sandface_radius(row)),
                                                tol));
                             }
                             { // in layers for incompressible fluid
@@ -844,89 +741,40 @@ TEST_CASE("GasFlow_test")
     {
         // make fluid
         const PhaseFieldProperties::FieldGas gas{make_field_gas(data)};
-
-        const GasProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
-            rock_field_props{
-                base_hydrodynamics,
-                gas,
-                grid2D_rocks};
-
-        // const GasLogs::Rocks::HeatLogs heat_logs{
-        //     solid_density_stencils,
-        //     solid_specific_heatcapacity_stencils,
-        //     solid_heatconductivity_stencils,
-        //     porosity_stencils,
-        //     gas,
-        //     grid_z};
-
-        // GasProperties::Rocks::HeatProps heat_props{
-        //     heat_logs, grid2D};
-        // heat_props.apply_well(extr_completion);
-
-        // GasFaceProperties::Rocks::HeatFaceProps heat_face_props{
-        //     heat_props, grid2D};
-        // heat_face_props.apply_well(extr_completion);
-
-        std::unique_ptr<const Logs::Geotherma> geotherma{
-            make_unique<Logs::Geotherma>(
-                make_geotherma(data, grid_z))};
-
+        const auto geotherma{make_geotherma_uptr(data, grid_z)};
+        auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+        auto initial_temperature{*initial_temperature_ptr};
+        auto &overall_temperature{initial_temperature.cur_state};
+        const auto &initial_state{overall_temperature};
+        auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
+        auto initial_pressure{*initial_pressure_ptr};
+        auto &overall_pressure{initial_pressure.cur_state};
+        const CollectorDataFactory<
+            PhaseFieldProperties::FieldGas, GPN::Grids::CylinderGridRock>
+            collector_data_factory{
+                gas, core_logs, grid2D_rocks,
+                overall_temperature, overall_pressure};
+        const auto cross_flows{make_cross_flow(data, core_logs)};
         const shared_ptr<History> history{
             make_shared<History>(make_history(data))};
-
-        // initial condition
-        const auto initial_temperature_ptr{
-            std::make_shared<EqSolver::State::State2D>(
-                GPN::ICFactory(start_time, grid2D, *geotherma))};
-        const auto initial_state{*initial_temperature_ptr};
-
-        using Well_t =
-            decltype(WellReservoirFlowProfileControl{
-                RFP_w,
-                rock_field_props,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state});
-
-        const ptr<Well_t> well{
-            std::make_shared<Well_t>(
-                RFP_w,
-                rock_field_props,
-                cross_flows,
-                history,
-                gas,
-                grid2D_rocks,
-                initial_state.cur_state)};
-
-        using CompressibleGasField_t =
-            decltype(GasHydrodynamic::CompressibleGasField{
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks});
-
+        const auto well{
+            make_well<GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl>(
+                core_logs, cross_flows,
+                history, gas, grid2D_rocks,
+                overall_temperature, overall_pressure)};
         auto ptr_pressure_field{
-            make_shared<CompressibleGasField_t>(
-                start_time,
-                gas,
-                rock_field_props,
-                *well,
-                history,
-                grid2D_rocks)};
+            make_pressure_field_manager<GasHydrodynamic::CompressibleGasField>(
+                start_time, collector_data_factory,
+                well, history, grid2D_rocks,
+                overall_temperature, overall_pressure)};
+        using CompressibleGasField_t = std::decay_t<decltype(*ptr_pressure_field)>;
         auto &pressure_field{*ptr_pressure_field};
-
-        // rates field factory
-        using GasRatesFactory_t =
-            decltype(GasFaceProperties::CompressibleGasRatesFactory{
+        auto ptr_rates_factory{
+            make_rates_field_manager<GasFaceProperties::CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas});
-        auto ptr_rates_factory{make_shared<GasRatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, gas)};
+                grid2D_rocks, well, history, gas,
+                overall_temperature)};
+        using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         GasRatesFactory_t &rates_factory{*ptr_rates_factory};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
@@ -940,7 +788,7 @@ TEST_CASE("GasFlow_test")
 
         const auto mu{gas.viscosity};
         const auto rho{gas.density};
-        const auto r_sandface{well_holes.sandface_radius};
+        const auto r_sandface{extr_completion.sandface_radius(0ll)};
         CHECK(r_sandface == grid_r.dual_nodes(3ll));
         CHECK(r_sandface == grid_rocks_r.dual_front());
         const auto &time_intervals{history->time_steps};
@@ -966,14 +814,9 @@ TEST_CASE("GasFlow_test")
                     const auto collector_pressure_prev{ptr_pressure_field->get_rock_pressure()};
                     CHECK(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
                     CHECK(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
-                    // const auto &P_prev{pressure_field.current_pressure().values()};
+                    // const auto &P_prev{pressure_field.current_pressure()};
                     const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
-                    const auto &overall_pressure{ptr_pressure_field->current_pressure().values()};
-                    const auto &overall_temperature{initial_state.cur_state};
-                    pressure_field.set_temperature_field(cur_time, overall_temperature);
-                    rates_factory.set_flow_field(cur_time, step,
-                                                 overall_temperature,
-                                                 overall_pressure);
+                    rates_factory.set_flow_field(cur_time, step);
 
                     const RealType mass_Q{well->RFP().sum()};
                     CHECK(collector_pressure.rows() == grid_rocks_z.mesh_size());
@@ -1154,7 +997,7 @@ TEST_CASE("GasFlow_test")
 
                     const auto mass_rfp{well->RFP()};
 #pragma region CHECK-PRESSURE
-                    const auto &P{pressure_field.current_pressure().values()};
+                    const auto &P{pressure_field.current_pressure()};
                     CHECK(mass_rfp.rows() == grid_z.mesh_size());
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
@@ -1170,7 +1013,7 @@ TEST_CASE("GasFlow_test")
                             { // in the cement
                                 // K = rho/mu
                                 auto col{2ll};
-                                CHECK(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                                CHECK(grid_r.dual_nodes(col + 1ll) == extr_completion.sandface_radius(row));
                                 const PointTD::T temp{(initial_state(row, col) + initial_state(row, col + 1ll)) / 2};
                                 const PointTD::P pres{collector_pressure(row, 0ll)};
                                 const RealType K{gas.K(temp, pres)};
@@ -1181,7 +1024,7 @@ TEST_CASE("GasFlow_test")
                                            WithinRel(
                                                P(row, col + 1ll) + mass_rfp(row) /
                                                                        (2.0 * pi * k * h * K) *
-                                                                       std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                                                       std::log(grid_r.mesh_nodes(3ll) / extr_completion.sandface_radius(row)),
                                                tol));
                             }
                             { // in layers for incompressible fluid
