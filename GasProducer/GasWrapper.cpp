@@ -52,7 +52,6 @@
 #include <tests/includes/IC_BC.hpp>
 #include <tests/includes/make_gas.hpp>
 #include <tests/includes/make_history.hpp>
-
 #include <tests/includes/set_is_permeable_stencils.hpp>
 #include <tests/includes/make_pressure_field_manager.hpp>
 #include <tests/includes/make_temperature_field_manager.hpp>
@@ -201,6 +200,7 @@ namespace GasProducer
             SolverManagerGas solver_manager{
                 history, ptr_rates_factory,
                 ptr_temperature_field};
+            solver_manager.run(t_minor_step);
 
             // saved temperature in computation domain
             // const auto &[times, states] = solver.solution();
