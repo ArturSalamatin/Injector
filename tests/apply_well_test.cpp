@@ -19,6 +19,7 @@
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_r_stencils.hpp"
 #include "includes/get_dist.hpp"
+#include "includes/make_core_logs.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -59,7 +60,7 @@ TEST_CASE("apply_well_test")
   const auto is_permeable_stencils{transfer_to_eigen(data["collector"]["is_permeable"])};
   const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"])};
   const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"])};
-  const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"], 1e-12)};
+  const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"])};
   const auto weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"])};
   // heat logs
   const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"])};
@@ -216,13 +217,8 @@ TEST_CASE("apply_well_test")
       CHECK_THAT(cement_heat_cap(0ll), WithinRel(cement_heat_cap(i), tol));
     }
   }
-
-  const Logs::Rocks::CoreSampleLogs core_data{
-      is_permeable_stencils,
-      is_perforated_stencils,
-      porosity_stencils,
-      permeability_stencils,
-      grid_z};
+ 
+  const auto core_data{make_core_logs(data, grid_z)};
 
   // CHECK core_data
   {
@@ -278,13 +274,8 @@ TEST_CASE("apply_well_test")
     CHECK_THAT(weights_stencils.sum(), WithinRel(1.0, tol));
   }
 
-  const Logs::Rocks::HeatLogs heat_logs{
-      solid_density_stencils,
-      solid_specific_heatcapacity_stencils,
-      solid_heatconductivity_stencils,
-      porosity_stencils,
-      water,
-      grid_z};
+  const auto heat_solid_logs{make_core_heat_logs(data, core_data)};
+  const Logs::Rocks::HeatLogs heat_logs{heat_solid_logs, core_data.porosity, water};
 
   // CHECK heat_logs
   {

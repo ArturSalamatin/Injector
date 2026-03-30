@@ -4,6 +4,11 @@
 
 #include <Injector/Grids/Defines.h>
 
+#include "transfer_to_eigen.hpp"
+
+#include <nlohmann/json.hpp>
+using json = nlohmann::json;
+
 using VR = std::vector<GPN::RealType>;
 
 

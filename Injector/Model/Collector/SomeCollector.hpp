@@ -679,6 +679,10 @@ namespace GPN
         {
             return core_logs.is_permeable;
         }
+        const auto &ext_pressure_log() const
+        {
+            return core_logs.ext_pressure;
+        }
 
     protected:
         const ptrdiff_t first_coord_size, second_coord_size;

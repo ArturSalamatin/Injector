@@ -62,13 +62,13 @@ TEST_CASE("hydrodynamicsolver_test")
         is_perforated_stencils,
         porosity_stencils,
         permeability_stencils,
+        ext_pressure_stencils,
         grid_z};
 
     const LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics{
             core_data,
             medium_compressibility_stencils,
-            ext_pressure_stencils,
         };
 
     const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D)>>
