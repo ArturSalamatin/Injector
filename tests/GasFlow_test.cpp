@@ -166,15 +166,16 @@ TEST_CASE("GasFlow_test")
                 ptr_rates_factory, bc, history, grid2D,
                 overall_temperature, overall_pressure)};
         auto &temperature_field{*ptr_temperature_field};
-
+{
         SolverManagerGas solver_manager{
             history, ptr_rates_factory, 
             ptr_temperature_field};
 
-        //solver_manager.run();
-
-
- 
+        solver_manager.run();
+        history->reset(); 
+        overall_pressure = initial_pressure.cur_state;
+        overall_temperature = initial_temperature.cur_state;
+}
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
