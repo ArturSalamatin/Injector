@@ -87,8 +87,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
 
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
-
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
 #pragma endregion
@@ -189,6 +187,8 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     heat_face_props.apply_well(extr_completion);
 
 #pragma endregion
+
+    const auto start_time{data["history"]["start_time"].get<RealType>()};
 
 #pragma region MAKE-HISTORY
     const ptr<History> history{make_shared<History>(make_history(data))};
