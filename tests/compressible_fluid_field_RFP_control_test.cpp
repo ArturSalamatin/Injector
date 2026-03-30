@@ -72,10 +72,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
     data["history"]["control_type"] = "RFP";
-
-    /*collector*/
-    const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
-
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
 #pragma endregion
@@ -121,7 +117,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
-            medium_compressibility_stencils);
+            read_compressibility_stensils(data));
 
     LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
