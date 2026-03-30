@@ -121,7 +121,7 @@ namespace GasProducer
             const auto t_minor_step{read_minor_step(data)};
             const auto history{make_history_ptr(data)};
             /*fluid*/
-            const PhasePointProperties::PointGas gas{make_point_gas(data)};
+            const auto gas{make_field_gas(data)};
             /*temperature container*/
             const auto geotherma{make_geotherma_uptr(data, grid_z)};
             auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
@@ -133,7 +133,7 @@ namespace GasProducer
             auto &overall_pressure{initial_pressure.cur_state};
             /*collector data factory*/
             const CollectorDataFactory<
-                PhasePointProperties::PointGas, GPN::Grids::CylinderGridRock>
+                PhaseFieldProperties::FieldGas, GPN::Grids::CylinderGridRock>
                 collector_data_factory{
                     gas, core_logs, grid2D_rocks,
                     overall_temperature, overall_pressure};
@@ -142,7 +142,7 @@ namespace GasProducer
             const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
             /*collector heat data factory*/
             const CollectorHeatDataFactory<
-                PhasePointProperties::PointGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+                PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
                 collector_heat_data_factory{
                     gas, core_logs, core_heat_logs, extr_completion, grid2D,
                     overall_temperature, overall_pressure};

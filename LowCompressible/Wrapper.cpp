@@ -55,6 +55,8 @@
 #include <tests/includes/make_grid2D.hpp>
 #include <tests/includes/make_cross_flow.hpp>
 
+#include <tests/includes/create_dirs.hpp>
+
 #include <Eigen/Core>
 
 #include <nlohmann/json.hpp>
