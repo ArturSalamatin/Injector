@@ -61,7 +61,6 @@
 #include <tests/includes/make_cross_flow.hpp>
 #include <tests/includes/get_completion.hpp>
 
-
 #include <tests/includes/create_dirs.hpp>
 
 #include <Eigen/Core>
@@ -86,14 +85,12 @@ namespace fs = std::filesystem;
 
 namespace GasProducer
 {
-    template <typename Well_t>
+    template <template <typename, typename, typename, typename> typename Well_t>
     struct WrapperFactory
     {
         static void choose_well(const json &data)
         {
-
             cout << "Initialization is started..." << endl;
-
             /*grid overall*/
             const auto grid2D{make_cylinder_grid2D(data)};
             const auto &grid_z{grid2D->first_coord()};
@@ -114,7 +111,6 @@ namespace GasProducer
             const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
             /*cross flows*/
             const auto cross_flows{make_cross_flow(data, core_logs)};
-#pragma region
             /*history*/
             /*history*/
             const auto start_time{read_start_time(data)};
@@ -137,9 +133,6 @@ namespace GasProducer
                 collector_data_factory{
                     gas, core_logs, grid2D_rocks,
                     overall_temperature, overall_pressure};
-            const auto &collector_porosity_field{collector_data_factory.porosity_field()};
-            const auto &collector_permeability_field{collector_data_factory.permeability_field()};
-            const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
             /*collector heat data factory*/
             const CollectorHeatDataFactory<
                 PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
@@ -597,21 +590,17 @@ namespace GasProducer
         if (control_type == "RFP")
         {
             std::cout << "RFP is used as well control condition...\n";
-            using Well_t = GPN::GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl<
-                History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
-            WrapperFactory<Well_t>::choose_well(data);
+            WrapperFactory<GPN::GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
         }
         // else if (control_type == "bottomhole_pressure")
         // {
         //     std::cout << "BHP is used as well control condition...\n";
-        //     using Well_t = GPN::GasWells::BotHolePresControl::WellBottomHolePressureControl<History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
-        //     WrapperFactory<Well_t>::choose_well(data);
+        // WrapperFactory<GPN::GasWells::BotHolePresControl::WellBottomHolePressureControl>::choose_well(data);
         // }
         // else if (control_type == "bottomhole_rate")
         // {
         //     std::cout << "BHR is used as well control condition...\n";
-        //     using Well_t = GPN::GasWells::BotHoleRateControl::WellBottomHoleRateControl<History, PhaseFieldProperties::FieldGas, Grids::CylinderGridRock, CrossFlows>;
-        //     WrapperFactory<Well_t>::choose_well(data);
+        // WrapperFactory<GPN::GasWells::BotHoleRateControl::WellBottomHoleRateControl>::choose_well(data);
         // }
         else
             throw std::runtime_error("Incorrect well control type.");
