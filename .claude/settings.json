@@ -1,8 +1,6 @@
 {
     "permissions": {
         "allow": [
-            "Bash(cmake *)",
-            "Bash(make *)",
             "Bash(grep *)",
             "Bash(find *)",
             "Bash(cd *)",
@@ -20,7 +18,12 @@
             "Bash(ninja *)",
             "Bash(make *)",
             "Bash(nmake *)",
-            "Bash(msbuild *)"
+            "Bash(msbuild *)",
+            "Bash(cmake --build * 2>&1 | tail *)",
+            "Bash(cmake --build * 2>&1 | head *)",
+            "Bash(cmake --build * | tail *)",
+            "Bash(cmake --build * | head *)",
+            "Bash(cmake --build * 2>&1 *)"
         ]
     },
     "model": {
