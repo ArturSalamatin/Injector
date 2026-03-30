@@ -225,7 +225,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
             history,
             water,
             grid2D_rocks)};
-    using Well_t = std::decay_t<decltype(*well)>;
 
 #pragma endregion
 
