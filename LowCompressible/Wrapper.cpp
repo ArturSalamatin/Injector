@@ -135,7 +135,7 @@ struct WrapperFactory
                 base_hydrodynamics,
                 water,
                 grid2D_rocks};
-
+/*well*/
         const auto well{
             make_well<Well_t>(
                 rock_field_props,
@@ -143,7 +143,7 @@ struct WrapperFactory
                 history,
                 water,
                 grid2D_rocks)};
-
+/*pressure field*/
         auto ptr_pressure_field{
             make_pressure_field_manager<Hydrodynamic::
                                             CompressibleFluidField>(

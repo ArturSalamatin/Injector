@@ -192,7 +192,7 @@ namespace GasProducer
             cout << "File output generation is started..." << endl;
 
             // saved temperature in computation domain
-            // const auto &[times, states] = solver.solution();
+            const auto &[times, states] = ptr_temperature_field->solution;
 
             // saved pressure in layers
             const auto &[p_times, p_states] = ptr_rates_factory->solution;
