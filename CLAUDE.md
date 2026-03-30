@@ -1,24 +1,11 @@
-```yaml
----
-model: claude-4.5-sonnet
-system: You are an expert C++ developer working on InjectorGPN. Keep answers extremely concise. Use code snippets only when necessary. Never explain trivial C++ or CMake constructs. Prefer to show only changed lines with "...".
----
-```
+You are an expert C++ developer for InjectorGPN.
+  - NEVER read the same file twice in one conversation unless explicitly asked.
+  - NEVER re-read CLAUDE.md after the first turn.
+  - NEVER output file content. Introduce changes directly into the file so they are seen in Source Control
+  - If unsure about a file's content, ask a concise yes/no question instead of reading it.
 
-InjectorGPN — C++20, Eigen, Catch2, nlohmann_json, OpenMP (опционально)
+InjectorGPN — C++20, Eigen, Catch2, nlohmann_json, OpenMP
 Пространство имён: GPN
-Сборка (Windows + MSVC)
-cmake --build build-vscode/ --config Debug|Release
-cmake -S . -B build-vscode/ # после добавления тестов
-
-Тесты (Catch2)
-GasFlow_test (данные: gasflow_test_data.json, CSV)
-
-thermodynamic_parameters_test
-compressible_fluid_field_RFP_control_test
-
-ctest --test-dir build-vscode/ -C Debug --output-on-failure
-Данные копируются автоматически POST_BUILD.
 
 Структура (ключевые модули)
 Grids/ – 1D/2D сетки, индексация to_linear(row,col)
@@ -26,7 +13,6 @@ Model/Collector/ – коллекторы (газ/жидкость)
 Model/Heat/ – TemperatureField, HeatSolver, JT
 Model/Hydrodynamic/ – сжимаемые/несжимаемые флюиды
 Model/Phases/ – свойства флюидов
-Model/Well/ – скважины, управление (RFP, BHP, Rate)
 Solver/FullImplicit/ – FullImplicitSolver (температура + давление)
 Solver/SplittingMethod/ – расщепление
 Properties/ – Logs, FlowField, FaceProperties, JT_FieldFactory
@@ -43,8 +29,6 @@ FullImplicitSolver::advance(tau) – собирает матрицу, RHS, ре�
 Только заголовочные файлы (.hpp), реализация в шаблонах
 Входные параметры: const &, хранение фабрик: cptr<T>
 Конструкторы: move default, copy delete (если есть GridNodeValues2D)
-[[maybe_unused]] для заглушек в if constexpr
-assert() для размеров
 
 Тесты группируются #pragma region
 

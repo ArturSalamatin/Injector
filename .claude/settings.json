@@ -1,18 +1,40 @@
 {
-  "permissions": {
-    "allow": [
-      "build *",
-      "cd *",
-      "cmake *",
-      "make *",
-      "grep *",
-      "find *",
-      "Bash(cmake *)",
-      "Bash(make *)",
-      "Bash(grep *)",
-      "Bash(find *)",
-      "Bash(cd *)",
-      "Bash(build *)"
-    ]
-  }
+    "permissions": {
+        "allow": [
+            "Bash(cmake *)",
+            "Bash(make *)",
+            "Bash(grep *)",
+            "Bash(find *)",
+            "Bash(cd *)",
+            "Bash(build *)"
+        ]
+    },
+    "model": {
+        "maxTokens": 1200,
+        "temperature": 0.2
+    },
+    "autoCompact": true,
+    "readOnlyCommands": [
+        "ls",
+        "cat",
+        "head",
+        "tail",
+        "grep",
+        "find",
+        "echo"
+    ],
+    "autoDiagnose": false,
+    "context": {
+        "include": [
+            "Model/",
+            "Solver/",
+            "Grids/",
+            "Properties/"
+        ],
+        "exclude": [
+            "tests/test_data/",
+            "build-vscode/",
+            "History/"
+        ]
+    }
 }
