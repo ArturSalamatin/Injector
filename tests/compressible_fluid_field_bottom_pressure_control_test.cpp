@@ -81,7 +81,6 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
 
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
 
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
 
@@ -120,13 +119,31 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
 
+    /*hydro*/
     const auto core_logs{make_core_logs(data, grid_z)};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &permeability{core_logs.permeability};
     const auto &porosity{core_logs.porosity};
     const auto &cell_thickness{grid2D_rocks->first_coord().volumes()};
     const auto &ext_pressure{core_logs.ext_pressure};
-    
+    /*temperature container*/
+    const auto geotherma{make_geotherma_uptr(data, grid_z)};
+    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
+    auto initial_temperature{*initial_temperature_ptr};
+    auto &overall_temperature{initial_temperature.cur_state};
+    /*pressure container*/
+    auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
+    auto initial_pressure{*initial_pressure_ptr};
+    auto &overall_pressure{initial_pressure.cur_state};
+    /*heat*/
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    /*collector data factory*/
+    const CollectorDataFactory<
+        PhasePropertiesJT, GPN::Grids::CylinderGridRock>
+        collector_data_factory{
+            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
+            overall_temperature, overall_pressure};
+
     LiquidLogs::Hydrodynamics::BaseHydrodynamics
         base_hydrodynamics(
             core_logs,
@@ -143,7 +160,6 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     CHECK(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
 #pragma region HEAT-SETTINGS
-    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
     const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
         heat_logs{
             core_heat_logs,
@@ -158,16 +174,6 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
         heat_props, grid2D};
     heat_face_props.apply_well(extr_completion);
 #pragma endregion
-
-    /*temperature container*/
-    const auto geotherma{make_geotherma_uptr(data, grid_z)};
-    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
-    auto initial_temperature{*initial_temperature_ptr};
-    auto &overall_temperature{initial_temperature.cur_state};
-    /*pressure container*/
-    auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
-    auto initial_pressure{*initial_pressure_ptr};
-    auto &overall_pressure{initial_pressure.cur_state};
 
     const auto start_time{data["history"]["start_time"].get<RealType>()};
 
@@ -199,12 +205,6 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
     }
 
 #pragma endregion
-    /*collector data factory*/
-    const CollectorDataFactory<
-        PhasePropertiesJT, GPN::Grids::CylinderGridRock>
-        collector_data_factory{
-            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
-            overall_temperature, overall_pressure};
     /*pressure field*/
     auto ptr_pressure_field{
         make_pressure_field_manager<Hydrodynamic::
