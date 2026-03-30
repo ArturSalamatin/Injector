@@ -92,7 +92,7 @@ namespace GPN
                         temperature_solver->set_temperature_field(step, record);
                         cur_time += step;
                     }
-                //    temperature_solver->save_state();
+                    temperature_solver->save_state();
                 }
                 assert(history->record_id() == history->size() - 1ll);
             }
