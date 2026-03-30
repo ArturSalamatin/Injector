@@ -3,9 +3,10 @@
     "density_path": "input/density.csv",
     "viscosity_path": "input/viscosity.csv",
     "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
-    "density": 1000,
-    "specific_heat_capacity": 4200,
-    "heat_conductivity": 1.00000
+    "heat_conductivity": 1.00000,
+    "joule_thomson": 0.3,
+    "adiabatic_weight": 1,
+    "adiabatic_factor": 1.0
   },
   "collector": {
     "external_pressure": 
@@ -14,9 +15,9 @@
     "is_perforated":[0.0, 1.0, 1.0,  0.0],
     "cross_flow":{
       "__comment": "from_coord is in meters; to_layers is in the layer of <collector> section starting from Zero",
-      "from_coord": [103.5],
-      "to_layers": [1]
-    },  
+      "from_coord": [],
+      "to_layers": []
+    },
     "porosity":     [0.0, 1.0,  1.0,  0.0],
     "permeability": [0.0, 7e-13, 7e-13, 0.0],
     "rate_division_types": ["KH", "explicit"],
@@ -47,7 +48,7 @@
     }
   },
   "grid": {
-    "z_minor_step": 1,
+    "z_minor_step": 20,
     "r_start": 0.0,
     "r_end": 10.11,
     "r_grid_type": "log",
