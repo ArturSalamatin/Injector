@@ -49,18 +49,27 @@ namespace GPN
             Gas(const Viscosity_t &viscosity_table,
                 const Density_t &density_table,
                 const SpecificHeatCapacity_t &specific_heat_capacity_table,
-                const HeatConductivity_t heat_conductivity)
+                const HeatConductivity_t heat_conductivity,
+                const RealType joule_thomson,
+                const RealType adiabatic_weight,
+                const RealType adiabatic_factor)
                 : Base{viscosity_table, density_table, specific_heat_capacity_table, heat_conductivity},
                   K{K_t{Base::density, Base::viscosity}},
                   volumetric_heat_capacity{
                       VolumeticHeatCapacity_t{
                           Base::density,
-                          Base::specific_heat_capacity}}
+                          Base::specific_heat_capacity}},
+                  JT{joule_thomson},
+                  adiabatic_weight{adiabatic_weight},
+                  adiabatic_factor{adiabatic_factor}
             {
             }
 
             const K_t K;
             const VolumeticHeatCapacity_t volumetric_heat_capacity;
+            const RealType JT;
+            const RealType adiabatic_weight;
+            const RealType adiabatic_factor;
         };
     } // Phases
 

@@ -72,7 +72,8 @@ TEST_CASE("thermodynamic_parameters_test")
                     PhasePointProperties::Viscosity{viscosity},
                     PhasePointProperties::Density{density},
                     PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity},
-                    PhasePointProperties::HeatConductivity{heat_conductivity})};
+                    PhasePointProperties::HeatConductivity{heat_conductivity},
+                    0.0, 0.0, 0.0)};
 
             REQUIRE(gas_point.viscosity(nullptr, nullptr) == viscosity);
             REQUIRE(gas_point.density(nullptr, nullptr) == density);
@@ -102,7 +103,8 @@ TEST_CASE("thermodynamic_parameters_test")
                     PhaseFieldProperties::Viscosity{viscosity},
                     PhaseFieldProperties::Density{density},
                     PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity},
-                    PhasePointProperties::HeatConductivity{heat_conductivity})};
+                    PhasePointProperties::HeatConductivity{heat_conductivity},
+                    0.0, 0.0, 0.0)};
 
             {
                 ptrdiff_t rows{5ll}, cols{14ll};
@@ -203,7 +205,8 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
         PhasePointProperties::Viscosity{viscosity_val},
         PhasePointProperties::Density{density_val},
         PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity_val},
-        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+        PhasePointProperties::HeatConductivity{heat_conductivity_val},
+        0.0, 0.0, 0.0)};
 
     // FieldGas with constant tables yielding the same values for any (T, P)
     const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(5, 250.0, 450.0)};
@@ -219,7 +222,8 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
         PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
-        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+        PhasePointProperties::HeatConductivity{heat_conductivity_val},
+        0.0, 0.0, 0.0)};
 
     const CollectorHeatDataFactory<PhasePointProperties::PointGas, Grids::StructuredCylinderGrid2DAxisymmetric>
         point_chdf{point_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
@@ -293,7 +297,8 @@ TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
         PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
-        PhasePointProperties::HeatConductivity{lambda_val})};
+        PhasePointProperties::HeatConductivity{lambda_val},
+        0.0, 0.0, 0.0)};
 
     // T_field constant at T=300 (within T_axis range); P_field varies per column
     const RealType T_val{300.0};
@@ -382,7 +387,8 @@ TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
         PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
-        PhasePointProperties::HeatConductivity{lambda_val})};
+        PhasePointProperties::HeatConductivity{lambda_val},
+        0.0, 0.0, 0.0)};
 
     // P_field constant at P=3e5 (within P_axis range); T_field varies per row
     const RealType P_val{3e5};
