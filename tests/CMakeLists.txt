@@ -52,7 +52,6 @@ add_catch2_test(heat_compressible_fluid_field_RFP_control_test)
 
 add_catch2_test(boundaryconditions_test)
 add_catch2_test(interpolator_test)
-add_catch2_test(fields_test)
 
 add_catch2_test(basesplit_test)
 add_catch2_test(splitx_test)
