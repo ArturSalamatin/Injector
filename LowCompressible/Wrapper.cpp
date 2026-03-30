@@ -80,52 +80,7 @@ struct WrapperFactory
 {
     static void choose_well(const json &data)
     {
-        cout << "Initialization is started." << endl;
-
-        /*START*/
-        // input parameters
-        /*fluid*/
-        RealType
-            viscosity{data["fluid"]["viscosity"].get<RealType>()},
-            density{data["fluid"]["density"].get<RealType>()},
-            capacity{data["fluid"]["specific_heat_capacity"].get<RealType>()},
-            heat_conductivity{data["fluid"]["heat_conductivity"].get<RealType>()},
-            joule_thomson{data["fluid"]["joule_thomson"].get<RealType>()};
-        /*collector*/
-        const auto thickness{data["collector"]["thickness"].get<VR>()};
-        // hydrodynamic logs
-        const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
-        const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
-        const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
-        const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
-        const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
-        const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-        const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
-        const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-        const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
-        const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
-        const auto is_permeable_stencils{
-            set_is_permeable_stencils(
-                is_perforated_stencils, to_layers)};
-
-        // heat logs
-        /*grid*/
-        const RealType
-            rMin{data["grid"]["r_start"].get<RealType>()},
-            rMax{data["grid"]["r_end"].get<RealType>()},
-            q{data["grid"]["r_log_grid"]["q"].get<RealType>()},
-            r_max_step{data["grid"]["r_log_grid"]["r_max_step"].get<RealType>()},
-            z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
-        /*history*/
-
-        const auto &data2 = data["collector"]["geotherma"]["interpolate"];
-        const VR geotherma_nodes{data2["z_nodes"].get<VR>()};
-        const VR geotherma_vals{data2["t_vals"].get<VR>()};
-        const RealType z_top{data2["z_top"].get<RealType>()};
-
-        cout << "Simulation is started." << endl;
-        cout << "Please wait..." << endl;
-#pragma region
+        cout << "Initialization is started..." << endl;
         /*grid overall*/
         const auto grid2D{make_cylinder_grid2D(data)};
         const auto &grid_z{grid2D->first_coord()};
@@ -153,10 +108,6 @@ struct WrapperFactory
         const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
         /*cross flows*/
         const auto cross_flows{make_cross_flow(data, core_logs)};
-
-        cout << "Initialization is finished." << endl;
-        cout << "Simulation is started." << endl;
-        cout << "Please wait..." << endl;
         /*history*/
         const auto start_time{read_start_time(data)};
         const auto t_minor_step{read_minor_step(data)};
@@ -261,7 +212,12 @@ struct WrapperFactory
 
         SolverManager solver_manager{history, solver_ptr};
 
+        cout << "Initialization is finished." << endl;
+        cout << "Simulation is started..." << endl;
         solver_manager.run(t_minor_step);
+        cout << "Simulation is finished." << endl;
+
+        cout << "File output generation is started..." << endl;
 
         // saved temperature in computation domain
         const auto &[times, states] = solver.solution();
@@ -663,6 +619,9 @@ struct WrapperFactory
         {
             std::cerr << e.what() << '\n';
         }
+        
+        cout << "number of saved time moments:       " << times.size() << endl;
+        cout << "File output generation is finished." << endl;
 #pragma endregion
     }
 };
@@ -672,26 +631,21 @@ Wrapper::Wrapper(const json &data)
     const std::string control_type{data["history"].value<std::string>("control_type", "RFP")};
     if (control_type == "RFP")
     {
-        std::cout << "Reservoir flow profile is used as well control condition...\n";
+        std::cout << "RFP is used as well control condition...\n";
         WrapperFactory<GPN::Wells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
     }
     else if (control_type == "bottomhole_pressure")
     {
-        std::cout << "Bottomhole pressure is used as well control condition...\n";
+        std::cout << "BHP is used as well control condition...\n";
         WrapperFactory<GPN::Wells::BotHolePresControl::WellBottomHolePressureControl>::choose_well(data);
     }
     else if (control_type == "bottomhole_rate")
     {
-        std::cout << "Bottomhole rate is used as well control condition...\n";
+        std::cout << "BHR is used as well control condition...\n";
         WrapperFactory<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl>::choose_well(data);
     }
     else
         throw std::runtime_error("Incorrect well control type.");
-}
-
-std::vector<RealType> Wrapper::get_times() const
-{
-    return time;
 }
 
 Wrapper::~Wrapper()

@@ -49,7 +49,7 @@
     }
   },
   "grid": {
-    "z_minor_step": 1,
+    "z_minor_step": 20,
     "r_start": 0.0,
     "r_end": 10.11,
     "r_grid_type": "log",
