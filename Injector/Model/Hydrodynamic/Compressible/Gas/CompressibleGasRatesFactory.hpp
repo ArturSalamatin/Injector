@@ -45,9 +45,11 @@ namespace GPN
                 const cptr<Grid2D_t> grid2D_rocks,
                 const ptr<Well_t> well,
                 const ptr<History_t> history,
-                const Fluid_t &fluid)
+                const Fluid_t &fluid,
+                const GridNodeValues2D &overall_temperature)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
-                  kh_factor{pressure_field->face_permeability_axes2()}
+                  kh_factor{pressure_field->face_permeability_axes2()},
+                  overall_temperature{overall_temperature}
             {
                 const auto &face_permeability{pressure_field->face_permeability_axes2()};
                 assert(face_permeability.rows() == first_size);
@@ -63,11 +65,10 @@ namespace GPN
             /// @brief set the flow field at the next time moment
             /// @param t current time moment
             /// @param t_step step to the next time moment
-            /// @param T temperature at the entire computation domain (well+rocks)
-            /// @param P pressure at the entire computation domain (well+rocks)
-            void set_flow_field(
-                double t, RealType t_step, const auto &T, const auto &P)
+            void set_flow_field(double t, RealType t_step)
             {
+                const auto &T{overall_temperature};
+                const auto &P{Base::get_pressure_field()};
                 const auto &kh{kh_factor};
                 const auto &gas{fluid};
                 const auto margin{grid2D_rocks->l_margin};
@@ -174,6 +175,7 @@ namespace GPN
             /// @brief for the gas phase it is just permeability,
             /// multiplied by 2*pi*h
             const FaceValuesContainer kh_factor;
+            const GridNodeValues2D &overall_temperature;
 
         private:
             // static auto set_kh_factor(const auto &permeability, const auto &h)
