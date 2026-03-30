@@ -79,6 +79,8 @@ install(FILES ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
 
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/gas_launch.json
     DESTINATION $<TARGET_FILE_DIR:GasProducer>)
+install(FILES ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
+    DESTINATION $<TARGET_FILE_DIR:GasProducer>)
 
 # copy tables for viscosity, density and specific_heat_capacity
 add_custom_command(

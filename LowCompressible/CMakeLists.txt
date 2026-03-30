@@ -79,3 +79,5 @@ install(FILES ${PROJECT_SOURCE_DIR}/LowCompressible/separators.json
 
 install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
     DESTINATION $<TARGET_FILE_DIR:LowCompressible>)
+install(FILES ${PROJECT_SOURCE_DIR}/LowCompressible/separators.json
+    DESTINATION $<TARGET_FILE_DIR:LowCompressible>)
