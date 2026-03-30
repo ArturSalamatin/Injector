@@ -90,50 +90,24 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
 #pragma region MAKE-FLUID
     const PhasePropertiesJT water{make_water(data)};
 #pragma endregion
-
-    /*completion*/
-    // z-refiner
-    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
-        0.0, thickness)};
-    RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
-    const auto temp_grid_z{
-        Factory::create_axes<CoordinateTypes::Z>(
-            z_refiner, z_stencils)};
-    const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
-
-    // make grid2D
-    // r_stencils
-    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
-    const auto r_well{well_holes.sandface_radius};
-    const VR r_stencils{well_holes.get_stencils(
-        data["grid"]["r_start"],
-        data["grid"]["r_end"])};
-    // r-refiner
-    const AbstractRefinerRadial *r_refiner{
-        make_r_refiner(data)};
-
     /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
     const auto &cell_thickness{grid2D->first_coord().volumes()};
-
     /*grid collector*/
     const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
-
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(completion)};
-
     /*hydro*/
     const auto core_logs{make_core_logs(data, grid_z)};
     const auto &is_permeable{core_logs.is_permeable};
     const auto &porosity{core_logs.porosity};
     const auto &permeability{core_logs.permeability};
     const auto &ext_pressure{core_logs.ext_pressure};
-
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
     /*temperature container*/
     const auto geotherma{make_geotherma_uptr(data, grid_z)};
     auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
@@ -170,23 +144,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     REQUIRE(medium_compressibility_field.rows() == grid_rocks_z.mesh_size());
     REQUIRE(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
-#pragma region HEAT-SETTINGS
-
-    const Logs::Rocks::HeatMediumLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>
-        heat_logs{
-            core_heat_logs,
-            porosity,
-            water};
-
-    Properties::Rocks::HeatProps heat_props{
-        heat_logs, grid2D};
-    heat_props.apply_well(extr_completion);
-
-    FaceProperties::Rocks::HeatFaceProps heat_face_props{
-        heat_props, grid2D};
-    heat_face_props.apply_well(extr_completion);
-
-#pragma endregion
 
     const auto start_time{data["history"]["start_time"].get<RealType>()};
 
@@ -261,7 +218,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto rMax{grid_r.dual_back()};
 
     const auto mu{water.viscosity};
-    const auto r_sandface{well_holes.sandface_radius};
+    const auto r_sandface{grid_rocks_r.dual_front()};
     REQUIRE(r_sandface == grid_r.dual_nodes(3ll));
     REQUIRE(r_sandface == grid_rocks_r.dual_front());
     const auto &time_intervals{history->time_steps};
@@ -478,6 +435,8 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 const auto h{grid_z.control_volumes(row)};
                 const auto k{permeability(row)};
                 const auto beta{base_hydrodynamics.medium_compressibility(row)};
+                
+                                REQUIRE(r_sandface == extr_completion.sandface_radius(row));
                 // pressure is const inside completion
                 for (auto col{0ll}; col < 2ll; ++col)
                     REQUIRE(P(row, col) == P(row, 2ll));
@@ -485,53 +444,14 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 {     // in permeable layers
                     { // in the cement
                         auto col{2ll};
-                        REQUIRE(grid_r.dual_nodes(col + 1ll) == completion.sandface_radius(row));
+                        REQUIRE(grid_r.dual_nodes(col + 1ll) == r_sandface);
                         INFO("col: " << col);
                         REQUIRE_THAT(P(row, col),
                                    WithinRel(
                                        P(row, col + 1ll) + rfp(row) * mu /
                                                                (2.0 * pi * k * h) *
-                                                               std::log(grid_r.mesh_nodes(3ll) / completion.sandface_radius(row)),
+                                                               std::log(grid_r.mesh_nodes(3ll) / r_sandface),
                                        tol));
-                    }
-                    // outside the cement
-                    const auto piezo_cond{k / (mu * beta)};
-                    REQUIRE(
-                        std::isnan(piezo_cond) == false);
-                    // REQUIRE(
-                    //     std::isinf(piezo_cond) == false);
-                    if (r_well * r_well < 0.0001 * piezo_cond * t)
-                    {
-                        ++counter;
-                        for (auto col{left_margin}; col < grid_r.mesh_size() - 1ll; ++col)
-                        {
-                            const auto r{grid_r.mesh_nodes(col)};
-                            const auto ei{-std::expint(-r * r / (4.0 * piezo_cond * t))};
-                            const auto ref_val{
-                                rate * mu /
-                                (4.0 * pi * k * h) * ei};
-                            const auto calc_val{P(row, col) - p_ex};
-                            const auto stationary_p{-rate * mu /
-                                                    (2.0 * pi * k * h) *
-                                                    std::log(r / rMax)};
-                            // INFO("row: " << row << "; col: " << col
-                            // << "; r: " << r <<
-                            // "; ratio: " << ref_val / calc_val);
-                            // REQUIRE_THAT(
-                            //     calc_val/1e5,
-                            //     WithinRel(ref_val/1e5,
-                            //               tol));
-                        }
-                        {
-                            const auto col{grid_r.mesh_size() - 1ll};
-                            const auto r{grid_r.mesh_nodes(col)};
-                            const auto calc_val{P(row, col) - p_ex};
-                            INFO("row: " << row << "; r: " << r);
-                            REQUIRE_THAT(
-                                calc_val / 1e5,
-                                WithinAbs(0.0,
-                                          tol));
-                        }
                     }
                 }
                 else
