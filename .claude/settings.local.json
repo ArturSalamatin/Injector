@@ -1,7 +1,23 @@
 {
   "permissions": {
     "allow": [
-      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --target compressible_fluid_field_bottom_pressure_control_test --config Debug)"
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --target compressible_fluid_field_bottom_pressure_control_test --config Debug)",
+      "Bash(cmake --build build --config Release)",
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --config Release)",
+      "Bash(wait)",
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --config Release --target compressible_fluid_field_bottom_pressure_control_test compressible_fluid_field_rate_control_test)",
+      "Bash(./compressible_fluid_field_bottom_pressure_control_test.exe)",
+      "Bash(./compressible_fluid_field_rate_control_test.exe)",
+      "Bash(./heat_compressible_fluid_field_RFP_control_test.exe)",
+      "Bash(./HeatFlow_test.exe)",
+      "Bash(./heat_gas_field_RFP_control_test.exe)",
+      "Bash(cmake -S d:/Lessons/Grants/2025/GPN/Injector_copy -B d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode -G \"Visual Studio 17 2022\")",
+      "Bash(cmake --build build-vscode --config Release --target heat_gas_field_RFP_control_test)",
+      "Bash(cmake --build build-vscode --config Release)",
+      "Bash(for exe:*)",
+      "Bash(do echo:*)",
+      "Bash(./$exe)",
+      "Bash(done)"
     ]
   }
 }
