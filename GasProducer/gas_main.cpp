@@ -19,15 +19,11 @@ int main()
     ifstream f("gas_launch.json");
     json data = json::parse(f);
 
-    cout << "GasProducer Simulator is started." << endl;
-    cout << "Please wait..." << endl;
+    cout << "GasProducer Simulator is started..." << endl;
     const auto t_start{chrono::high_resolution_clock::now()};
     GasProducer::Wrapper *instance = new GasProducer::Wrapper(data);
     const auto t_end{chrono::high_resolution_clock::now()};
     cout << "Elapsed time:                       " << (t_end - t_start).count() * 1E-9 << " seconds\n";
-
-    const auto &t = instance->get_times();
-    cout << "number of saved time moments:       " << t.size() << endl;
 
     delete instance;
 
