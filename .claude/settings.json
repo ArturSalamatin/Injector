@@ -19,11 +19,10 @@
             "Bash(make *)",
             "Bash(nmake *)",
             "Bash(msbuild *)",
-            "Bash(cmake --build * 2>&1 | tail *)",
-            "Bash(cmake --build * 2>&1 | head *)",
-            "Bash(cmake --build * | tail *)",
-            "Bash(cmake --build * | head *)",
-            "Bash(cmake --build * 2>&1 *)"
+            "Bash(cmake * 2>&1 *)",
+            "Bash(cmake * | *)",
+            "Bash(ctest * 2>&1 *)",
+            "Bash(ctest * | *)"
         ]
     },
     "model": {
