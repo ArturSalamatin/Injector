@@ -15,6 +15,8 @@
 
 #include <Injector/Properties/Logs.hpp>
 
+#include <Injector/Solver/SolverManager.hpp>
+
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -164,10 +166,19 @@ TEST_CASE("GasFlow_test")
                 overall_temperature, overall_pressure)};
         auto &temperature_field{*ptr_temperature_field};
 
+        SolverManagerGas solver_manager{
+            history, ptr_rates_factory, 
+            ptr_temperature_field};
+
+        //solver_manager.run();
+
+
+ 
+
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
-        for (auto t_step{0ll}; t_step < static_cast<ptrdiff_t>(history->time_steps.size()); ++t_step)
+        for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
             history->advance();
 
