@@ -204,13 +204,15 @@ TEST_CASE("solvermanager_test")
       FaceProperties::FlowFactory::zero_flow(
           core_data.is_permeable, *grid2D)};
 
-  const Logs::Rocks::HeatLogs heat_logs{
+  const Logs::Rocks::HeatSolidLogs heat_solid_logs{
       solid_density_stencils,
       solid_specific_heatcapacity_stencils,
       solid_heatconductivity_stencils,
-      porosity_stencils,
-      water,
       grid_z};
+  const auto porosity_log{
+      Logs::PorosityFactory::create(porosity_stencils, is_permeable_stencils, grid_z)};
+  const Logs::Rocks::HeatLogs heat_logs{
+      heat_solid_logs, porosity_log, water};
 
   const Properties::Rocks::HeatProps heat_props{
       heat_logs, grid2D};
