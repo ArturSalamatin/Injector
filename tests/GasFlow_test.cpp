@@ -60,9 +60,6 @@ TEST_CASE("GasFlow_test")
     json data = json::parse(f);
     data["history"]["control_type"] = "RFP";
 
-    /*collector*/
-    // hydrodynamic logs
-    const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     /*grid overall*/
     const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
