@@ -7,7 +7,20 @@
             "Bash(find *)",
             "Bash(cd *)",
             "Bash(build *)",
-            "Bash(python3 *)"
+            "Bash(python3 *)",
+            "Bash(sed *)",
+            "Bash(cp *)",
+            "Bash(mv *)",
+            "Bash(cmake *)",
+            "Bash(cmake --build *)",
+            "Bash(cmake --install *)",
+            "Bash(cmake --preset *)",
+            "Bash(ctest *)",
+            "Bash(cpack *)",
+            "Bash(ninja *)",
+            "Bash(make *)",
+            "Bash(nmake *)",
+            "Bash(msbuild *)"
         ]
     },
     "model": {
@@ -37,5 +50,7 @@
             "build-vscode/",
             "History/"
         ]
-    }
+    },
+    "autoEdit": true,
+    "skipConfirmation": true
 }

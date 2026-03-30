@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector_copy/build-vscode --target compressible_fluid_field_bottom_pressure_control_test --config Debug)"
+    ]
+  }
+}
