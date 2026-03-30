@@ -25,12 +25,17 @@
 
 using VR = std::vector<GPN::RealType>;
 
+auto read_compressibility_stensils(const json &data)
+{
+    using namespace GPN;
+    return transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>());
+}
+
 auto make_compressibility(const json &data, const auto &core_logs)
 {
     using namespace GPN;
-    const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
     return GPN::Logs::MediumCompressibilityFactory::create(
-                          medium_compressibility_stencils, core_logs.is_permeable_stencils, core_logs.grid);
+        read_compressibility_stensils(data), core_logs.is_permeable_stencils, core_logs.grid);
 }
 
 auto make_core_logs(const json &data, const GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z> &grid_z)
@@ -51,7 +56,7 @@ auto make_core_logs(const json &data, const GPN::Grids::AxesGrid<GPN::Coordinate
         grid_z};
 }
 
-template<typename Grid2D_Rocks_t>
+template <typename Grid2D_Rocks_t>
 auto make_field_gas_medium_properties(
     const auto &log_properties,
     const GPN::PhaseFieldProperties::FieldGas &field_gas,
@@ -70,7 +75,7 @@ auto make_field_gas_medium_properties(
         overall_pressure);
 }
 
-template<typename Grid2D_Rocks_t>
+template <typename Grid2D_Rocks_t>
 auto make_point_gas_medium_properties(
     const auto &log_properties,
     const GPN::PhasePointProperties::PointGas &point_gas,
