@@ -142,8 +142,7 @@ namespace GasProducer
 
             /*well*/
             const auto well{
-                make_well<GasWells::ResFlowProfileControl::
-                              WellReservoirFlowProfileControl>(
+                make_well<Well_t>(
                     core_logs, cross_flows,
                     history, gas, grid2D_rocks,
                     overall_temperature, overall_pressure)};
