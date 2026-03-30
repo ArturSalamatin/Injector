@@ -146,7 +146,8 @@ TEST_CASE("GasFlow_test")
             make_rates_field_manager<GasFaceProperties::
                                          CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas)};
+                grid2D_rocks, well, history, gas,
+                overall_temperature)};
         using GasRatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
         /*temperature boundary conditions*/
@@ -193,9 +194,7 @@ TEST_CASE("GasFlow_test")
                 const auto t{cur_time + step};
                 const GridNodeValues2D P_prev_col{pressure_field.previous_collector_pressure()};
                 const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
-                rates_factory.set_flow_field(cur_time, step,
-                                             overall_temperature,
-                                             overall_pressure);
+                rates_factory.set_flow_field(cur_time, step);
 
 #pragma region TEST-PRESSURE-MATRIX
                 {
@@ -1709,7 +1708,8 @@ TEST_CASE("GasFlow_test")
             make_rates_field_manager<GasFaceProperties::
                                          CompressibleGasRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, gas)};
+                grid2D_rocks, well, history, gas,
+                overall_temperature)};
         using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
         /*temperature boundary conditions*/
@@ -1744,9 +1744,7 @@ TEST_CASE("GasFlow_test")
 
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
-                rates_factory.set_flow_field(cur_time, step,
-                                                overall_temperature,
-                                                overall_pressure);
+                rates_factory.set_flow_field(cur_time, step);
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
                 {
