@@ -5,7 +5,11 @@
 #include <nlohmann/json.hpp>
 
 #include <Injector/Grids/Defines.h>
+#include <Injector/Grids/GridsFactory.hpp>
+
 #include <Injector/Model/Completion.hpp>
+
+#include "set_is_permeable_stencils.hpp"
 
 using json = nlohmann::json;
 
@@ -105,4 +109,29 @@ const auto get_completion(const json &data, const auto &grid_z)
     }
 
     return casing;
+}
+
+
+const auto get_completion(const json &data)
+{
+    using namespace GPN;
+
+    const auto
+        z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m  
+    const auto is_permeable_stencils{set_is_permeable_stencils(data)};  
+    const auto thickness{data["collector"]["thickness"].get<VR>()};
+
+    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
+        0.0, thickness)};
+    Grids::RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
+    const auto temp_grid_z{
+        Grids::Factory::create_axes<CoordinateTypes::Z>(
+            z_refiner, z_stencils)};
+
+            return get_completion(data, temp_grid_z);
+}
+
+const auto get_extr_completion(const json &data)
+{
+        return GPN::Completion::VarExtrudedCasingFactory::create(get_completion(data));
 }

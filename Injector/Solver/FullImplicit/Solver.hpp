@@ -571,6 +571,6 @@ namespace GPN
                     }
                 }
             };
-        } // SplittingMethod
+        } // FullImplicit
     } // EqSolver
 } // GPN

@@ -39,6 +39,7 @@
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_r_stencils.hpp"
 #include "includes/make_history.hpp"
+#include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_water.hpp"
 #include "includes/get_completion.hpp"
@@ -85,15 +86,11 @@ TEST_CASE("HeatFlow_test")
         joule_thomson{data["fluid"]["joule_thomson"].get<RealType>()};
     /*collector*/
     const auto thickness{data["collector"]["thickness"].get<VR>()};
-    // const ptrdiff_t nLayers{thickness.size()};
     // hydrodynamic logs
     const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
     const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
     const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>(), 1e-12)};
-    const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
-    const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
-    const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
-    const auto is_permeable_stencils{set_is_permeable_stencils(is_perforated_stencils, to_layers)};
+    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
     const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
     const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
     // heat logs
@@ -148,29 +145,11 @@ TEST_CASE("HeatFlow_test")
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    const auto rMin{grid_r.dual_front()};
-    const auto rMax{grid_r.dual_back()};
+    // const auto rMin{grid_r.dual_front()};
+    // const auto rMax{grid_r.dual_back()};
 
     const ExtrudedCasing extr_completion{
         VarExtrudedCasingFactory::create(completion)};
-
-    // cout << "radial dual grid stencils:\n"
-    //      << grid_r.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid:\n"
-    //      << grid2D->second_coord.dual_nodes.transpose() << endl;
-    // cout << "vertical grid:\n"
-    //      << grid2D->first_coord.dual_nodes.transpose() << endl;
-
-    // cout << "radial grid cell centers:\n"
-    //      << grid2D->second_coord.mesh_nodes.transpose() << endl;
-    // cout << "vertical grid cell centers:\n"
-    //      << grid2D->first_coord.mesh_nodes.transpose() << endl;
-
-    // cout << "radial grid mesh steps:\n"
-    //      << grid2D->second_coord.mesh_steps.transpose() << endl;
-    // cout << "vertical grid mesh steps:\n"
-    //      << grid2D->first_coord.mesh_steps.transpose() << endl;
 
     const Logs::Rocks::CoreSampleLogs core_logs{
         is_permeable_stencils,
@@ -213,12 +192,8 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellReservoirFlowProfileControl")
     {
         data["history"]["control_type"] = "RFP";
-        const RFP_weights RFP_w{
-            RFPFactory::create_from_container<Logs::RFP_weights>(
-                StepProperty{RFP_weights_stencils},
-                core_logs.is_permeable)};
-        const CrossFlows cross_flows{
-            from_coords, to_layers, RFP_w, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
 
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
@@ -350,8 +325,8 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHolePressureControl")
     {
         data["history"]["control_type"] = "bottomhole_pressure";
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
             decltype(WellBottomHolePressureControl{
@@ -482,8 +457,8 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHoleRateControl")
     {
         data["history"]["control_type"] = "bottomhole_rate";
-        const CrossFlows cross_flows{
-            from_coords, to_layers, core_logs.is_perforated};
+        const CrossFlows cross_flows{make_cross_flow(
+            data, core_logs.is_permeable, core_logs.is_perforated)};
         const shared_ptr<History> history{make_shared<History>(make_history(data))};
         using Well_t =
             decltype(WellBottomHoleRateControl{
