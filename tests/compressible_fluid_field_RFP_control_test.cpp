@@ -310,11 +310,11 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
         for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
         {
             const auto t{cur_time + step};
-            const auto collector_pressure_prev{ptr_pressure_field->get_rock_pressure()};
-            REQUIRE(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
-            REQUIRE(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
             // const auto &P_prev{pressure_field.current_pressure().values()};
             rates_factory.set_flow_field(cur_time, step);
+            const auto collector_pressure_prev{pressure_field.previous_collector_pressure()};
+            REQUIRE(collector_pressure_prev.rows() == grid_rocks_z.mesh_size());
+            REQUIRE(collector_pressure_prev.cols() == grid_rocks_r.mesh_size());
             const auto collector_pressure{ptr_pressure_field->get_rock_pressure()};
             REQUIRE(collector_pressure.rows() == grid_rocks_z.mesh_size());
             REQUIRE(collector_pressure.cols() == grid_rocks_r.mesh_size());
