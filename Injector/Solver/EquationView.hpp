@@ -4,6 +4,7 @@
 #include <vector>
 
 #include <Eigen/SparseCore>
+#include <Eigen/SparseLU>
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/Solver/State2D.hpp>
