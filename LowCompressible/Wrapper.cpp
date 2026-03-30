@@ -75,7 +75,7 @@ using namespace GPN::EqSolver::FullImplicit;
 
 namespace fs = std::filesystem;
 
-template <typename Well_t>
+template <template <typename, typename, typename, typename> typename Well_t>
 struct WrapperFactory
 {
     static void choose_well(const json &data)
@@ -102,14 +102,12 @@ struct WrapperFactory
         const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
         const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
         const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>())};
-        const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
         const auto from_coords{data["collector"]["cross_flow"]["from_coord"].get<VR>()};
         const auto to_layers{data["collector"]["cross_flow"]["to_layers"].get<std::vector<std::ptrdiff_t>>()};
         const auto is_permeable_stencils{
             set_is_permeable_stencils(
                 is_perforated_stencils, to_layers)};
 
-        const auto RFP_weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"].get<VR>())};
         // heat logs
         /*grid*/
         const RealType
@@ -119,9 +117,6 @@ struct WrapperFactory
             r_max_step{data["grid"]["r_log_grid"]["r_max_step"].get<RealType>()},
             z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
         /*history*/
-        const RealType
-            start_time{read_start_time(data)};
-        const RealType t_minor_step{read_minor_step(data)};
 
         const auto &data2 = data["collector"]["geotherma"]["interpolate"];
         const VR geotherma_nodes{data2["z_nodes"].get<VR>()};
@@ -164,6 +159,7 @@ struct WrapperFactory
         cout << "Please wait..." << endl;
         /*history*/
         const auto start_time{read_start_time(data)};
+        const auto t_minor_step{read_minor_step(data)};
         const auto history{make_history_ptr(data)};
         // make fluid
         const PhasePropertiesJT water{make_water(data)};
@@ -184,13 +180,10 @@ struct WrapperFactory
             collector_data_factory{
                 water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
                 overall_temperature, overall_pressure};
-        const auto &collector_porosity_field{collector_data_factory.porosity_field()};
-        const auto &collector_permeability_field{collector_data_factory.permeability_field()};
-        const auto &collector_permeability_face_area_axes2{collector_data_factory.permeability_face_area_axes2()};
         LiquidLogs::Hydrodynamics::BaseHydrodynamics
             base_hydrodynamics(
                 core_logs,
-                read_compressibility_stencils(data));
+                read_compressibility_stensils(data));
 
         LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
@@ -218,9 +211,17 @@ struct WrapperFactory
         auto ptr_rates_factory{
             make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, water)};
+                grid2D_rocks, well, history, water, overall_temperature)};
         using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
+
+        const Logs::Rocks::HeatMediumLogs<
+            GPN::Grids::AxesGrid<GPN::
+                                     CoordinateTypes::Z>>
+            heat_logs{
+                core_heat_logs,
+                porosity,
+                water};
 
         Properties::Rocks::HeatProps heat_props{
             heat_logs, grid2D};
@@ -230,6 +231,7 @@ struct WrapperFactory
             heat_props, grid2D};
         heat_face_props.apply_well(extr_completion);
 
+        const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -254,6 +256,8 @@ struct WrapperFactory
             heat_props.medium_vol_heatcapacity,
             ptr_rates_factory, initial_state,
             bc, start_time)};
+
+        const auto &solver{*solver_ptr};
 
         SolverManager solver_manager{history, solver_ptr};
 
@@ -669,26 +673,17 @@ Wrapper::Wrapper(const json &data)
     if (control_type == "RFP")
     {
         std::cout << "Reservoir flow profile is used as well control condition...\n";
-        using Well_t = GPN::Wells::ResFlowProfileControl::WellReservoirFlowProfileControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
-        WrapperFactory<Well_t>::choose_well(data);
+        WrapperFactory<GPN::Wells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
     }
     else if (control_type == "bottomhole_pressure")
     {
         std::cout << "Bottomhole pressure is used as well control condition...\n";
-        using Well_t = GPN::Wells::BotHolePresControl::WellBottomHolePressureControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
-        WrapperFactory<Well_t>::choose_well(data);
+        WrapperFactory<GPN::Wells::BotHolePresControl::WellBottomHolePressureControl>::choose_well(data);
     }
     else if (control_type == "bottomhole_rate")
     {
         std::cout << "Bottomhole rate is used as well control condition...\n";
-        using Well_t = GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
-        WrapperFactory<Well_t>::choose_well(data);
-    }
-    else if (control_type == "bottomhole_rate")
-    {
-        std::cout << "Bottomhole rate is used as well control condition...\n";
-        using Well_t = GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl<History, PhasePropertiesJT, Grids::CylinderGridRock, CrossFlows>;
-        WrapperFactory<Well_t>::choose_well(data);
+        WrapperFactory<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl>::choose_well(data);
     }
     else
         throw std::runtime_error("Incorrect well control type.");
