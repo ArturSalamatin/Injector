@@ -60,7 +60,7 @@ TEST_CASE("apply_well_test")
   const auto is_permeable_stencils{transfer_to_eigen(data["collector"]["is_permeable"])};
   const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"])};
   const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"])};
-  const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"], 1e-12)};
+  const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"])};
   const auto weights_stencils{transfer_to_eigen(data["collector"]["explicit"]["weights"])};
   // heat logs
   const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"])};
