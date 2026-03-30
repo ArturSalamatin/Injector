@@ -104,18 +104,11 @@ namespace GasProducer
             /*collector*/
             /*hydro*/
             const auto core_logs{make_core_logs(data, grid_z)};
-            const auto &is_permeable{core_logs.is_permeable};
-            const auto &porosity{core_logs.porosity};
-            const auto &permeability{core_logs.permeability};
             const auto &ext_pressure{core_logs.ext_pressure};
             /*completion*/
             const auto extr_completion{get_extr_completion(data)};
             /*heat*/
             const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
-            const auto &solid_density{core_heat_logs.solid_density};
-            const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
-            const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
-            const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
             /*cross flows*/
             const auto cross_flows{make_cross_flow(data, core_logs)};
 
@@ -124,7 +117,9 @@ namespace GasProducer
             cout << "Please wait..." << endl;
 #pragma region
             /*history*/
+            /*history*/
             const auto start_time{read_start_time(data)};
+            const auto t_minor_step{read_minor_step(data)};
             const auto history{make_history_ptr(data)};
             /*fluid*/
             const PhasePointProperties::PointGas gas{make_point_gas(data)};
@@ -133,12 +128,10 @@ namespace GasProducer
             auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
             auto initial_temperature{*initial_temperature_ptr};
             auto &overall_temperature{initial_temperature.cur_state};
-            auto collector_temperature{grid2D_rocks->map(overall_temperature)};
             /*pressure container*/
             auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
             auto initial_pressure{*initial_pressure_ptr};
             auto &overall_pressure{initial_pressure.cur_state};
-            auto collector_pressure{grid2D_rocks->map(overall_pressure)};
             /*collector data factory*/
             const CollectorDataFactory<
                 PhasePointProperties::PointGas, GPN::Grids::CylinderGridRock>
