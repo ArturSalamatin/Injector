@@ -1,6 +1,9 @@
 #pragma once
 
 #include <limits>
+#include <tuple>
+#include <cassert>
+#include <cmath>
 
 namespace GPN
 {
@@ -8,14 +11,14 @@ namespace GPN
     {
         template <
             typename History_t,
-            typename Solver_t>
+            typename... Solver_t>
         struct SolverManager
         {
             SolverManager(
                 const ptr<History_t> history,
-                const ptr<Solver_t> solver)
+                const ptr<Solver_t>... solvers)
                 : history{history},
-                  solver{solver}
+                  solvers{std::make_tuple(solvers...)}
             {
             }
 
@@ -36,23 +39,28 @@ namespace GPN
                     if(internal_step_count % 2 == 0)
                         ++internal_step_count;
                     const RealType step{time_intervals[t_step] / internal_step_count};
-                    // loop within the histroy entry
+                    // loop within the history entry
                     // with the numerical scheme time step
                     for (size_t id{0ull}; id < internal_step_count; ++id)
-                        solver->advance(step);
-                    solver->save_state();
+                    {
+                        // call advance() for every solver in the pack
+                        std::apply([step](auto&... s) { (s->advance(step), ...); }, solvers);
+                    }
+                    // call save_state() for every solver after finishing internal steps
+                    std::apply([](auto&... s) { (s->save_state(), ...); }, solvers);
                 }
-                assert(history->record_id() == history->size()-1ll);
+                assert(history->record_id() == history->size() - 1ll);
             }
 
             const ptr<History_t> history;
-            const ptr<Solver_t> solver;
+            const std::tuple<ptr<Solver_t>...> solvers;
         };
     } // EqSolver
 
     namespace EqSolver
     {
-        template <typename History_t, typename Solver_t>
-        SolverManager(ptr<History_t>, ptr<Solver_t>) -> SolverManager<History_t, Solver_t>;
+        // deduction guide for variadic template
+        template <typename History_t, typename... Solver_t>
+        SolverManager(ptr<History_t>, ptr<Solver_t>...) -> SolverManager<History_t, Solver_t...>;
     }
 } // GPN
