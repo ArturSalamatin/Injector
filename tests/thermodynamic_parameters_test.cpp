@@ -1,5 +1,5 @@
-#include <iostream>
 #include <fstream>
+#include <iostream>
 
 #include <Eigen/Dense>
 
@@ -36,29 +36,29 @@ TEST_CASE("thermodynamic_parameters_test")
         ptrdiff_t rows{5ll}, cols{14ll};
         RealType val{1.0};
         const auto a_prop{TDProperty::set_const(val, rows, cols)};
-        CHECK(rows == a_prop.rows());
-        CHECK(cols == a_prop.cols());
+        REQUIRE(rows == a_prop.rows());
+        REQUIRE(cols == a_prop.cols());
         for (auto col{0ll}; col < a_prop.cols(); ++col)
         {
             for (auto row{0ll}; row < a_prop.rows(); ++row)
             {
-                CHECK(a_prop(row, col) == val);
+                REQUIRE(a_prop(row, col) == val);
             }
         }
 
         const T a_temp{T{a_prop}};
         const auto a_pres{P{a_prop}};
 
-        CHECK(rows == a_temp.rows());
-        CHECK(cols == a_temp.cols());
-        CHECK(rows == a_pres.rows());
-        CHECK(cols == a_pres.cols());
+        REQUIRE(rows == a_temp.rows());
+        REQUIRE(cols == a_temp.cols());
+        REQUIRE(rows == a_pres.rows());
+        REQUIRE(cols == a_pres.cols());
         for (auto col{0ll}; col < a_temp.cols(); ++col)
         {
             for (auto row{0ll}; row < a_temp.rows(); ++row)
             {
-                CHECK(a_temp(row, col) == val);
-                CHECK(a_pres(row, col) == val);
+                REQUIRE(a_temp(row, col) == val);
+                REQUIRE(a_pres(row, col) == val);
             }
         }
 
@@ -72,19 +72,20 @@ TEST_CASE("thermodynamic_parameters_test")
                     PhasePointProperties::Viscosity{viscosity},
                     PhasePointProperties::Density{density},
                     PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity},
-                    PhasePointProperties::HeatConductivity{heat_conductivity})};
+                    PhasePointProperties::HeatConductivity{heat_conductivity},
+                    0.0, 0.0, 0.0)};
 
-            CHECK(gas_point.viscosity(nullptr, nullptr) == viscosity);
-            CHECK(gas_point.density(nullptr, nullptr) == density);
-            CHECK(gas_point.K(nullptr, nullptr) == density / viscosity);
+            REQUIRE(gas_point.viscosity(nullptr, nullptr) == viscosity);
+            REQUIRE(gas_point.density(nullptr, nullptr) == density);
+            REQUIRE(gas_point.K(nullptr, nullptr) == density / viscosity);
 
-            CHECK(gas_point.viscosity.D_DT(nullptr, nullptr) == 0.0);
-            CHECK(gas_point.density.D_DT(nullptr, nullptr) == 0.0);
-            CHECK(gas_point.K.D_DT(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.viscosity.D_DT(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.density.D_DT(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.K.D_DT(nullptr, nullptr) == 0.0);
 
-            CHECK(gas_point.viscosity.D_DP(nullptr, nullptr) == 0.0);
-            CHECK(gas_point.density.D_DP(nullptr, nullptr) == 0.0);
-            CHECK(gas_point.K.D_DP(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.viscosity.D_DP(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.density.D_DP(nullptr, nullptr) == 0.0);
+            REQUIRE(gas_point.K.D_DP(nullptr, nullptr) == 0.0);
         }
         {
             GasPhase::TableLinearPropertyFactory factory{
@@ -102,7 +103,8 @@ TEST_CASE("thermodynamic_parameters_test")
                     PhaseFieldProperties::Viscosity{viscosity},
                     PhaseFieldProperties::Density{density},
                     PhaseFieldProperties::SpecificHeatCapacity{specific_heat_capacity},
-                    PhasePointProperties::HeatConductivity{heat_conductivity})};
+                    PhasePointProperties::HeatConductivity{heat_conductivity},
+                    0.0, 0.0, 0.0)};
 
             {
                 ptrdiff_t rows{5ll}, cols{14ll};
@@ -113,18 +115,12 @@ TEST_CASE("thermodynamic_parameters_test")
                 const auto a_pres{FieldTD::P{a_prop}};
 
                 const auto calc_visc{gas_field.viscosity(a_temp, a_pres)};
-                std::cout << "viscosity:\n"
-                          << calc_visc.transpose() << std::endl;
                 const auto calc_dens{gas_field.density(a_temp, a_pres)};
-                std::cout << "density:\n"
-                          << calc_dens.transpose() << std::endl;
                 const auto calc_K{gas_field.K(a_temp, a_pres)};
-                std::cout << "K:\n"
-                          << calc_K.transpose() << std::endl;
 
-                CHECK(calc_visc(0ll, 0ll) == viscosity(a_temp, a_pres)(0ll, 0ll));
-                CHECK(calc_dens(0ll, 0ll) == density(a_temp, a_pres)(0ll, 0ll));
-                CHECK(calc_K(0ll, 0ll) ==
+                REQUIRE(calc_visc(0ll, 0ll) == viscosity(a_temp, a_pres)(0ll, 0ll));
+                REQUIRE(calc_dens(0ll, 0ll) == density(a_temp, a_pres)(0ll, 0ll));
+                REQUIRE(calc_K(0ll, 0ll) ==
                       density(a_temp, a_pres)(0ll, 0ll) /
                           viscosity(a_temp, a_pres)(0ll, 0ll));
             }
@@ -149,7 +145,7 @@ TEST_CASE("thermodynamic_parameters_test")
             //     << "exact: " << factory(t, p)
             //     << ", interp: " << viscosity(PointTD::T{t}, PointTD::P{p})
             //     << std::endl;
-            CHECK_THAT(factory(t, p),
+            REQUIRE_THAT(factory(t, p),
                        WithinRel(
                            viscosity(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
@@ -159,7 +155,7 @@ TEST_CASE("thermodynamic_parameters_test")
             //     << "exact: " << factory.D_DP(t, p)
             //     << ", interp: " << viscosity.D_DP(PointTD::T{t}, PointTD::P{p})
             //     << std::endl;
-            CHECK_THAT(factory.D_DP(t, p),
+            REQUIRE_THAT(factory.D_DP(t, p),
                        WithinRel(
                            viscosity.D_DP(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
@@ -169,7 +165,7 @@ TEST_CASE("thermodynamic_parameters_test")
             //     << "exact: " << factory.D_DT(t, p)
             //     << ", interp: " << viscosity.D_DT(PointTD::T{t}, PointTD::P{p})
             //     << std::endl;
-            CHECK_THAT(factory.D_DT(t, p),
+            REQUIRE_THAT(factory.D_DT(t, p),
                        WithinRel(
                            viscosity.D_DT(PointTD::T{t}, PointTD::P{p}),
                            exact_tol));
@@ -209,7 +205,8 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
         PhasePointProperties::Viscosity{viscosity_val},
         PhasePointProperties::Density{density_val},
         PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity_val},
-        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+        PhasePointProperties::HeatConductivity{heat_conductivity_val},
+        0.0, 0.0, 0.0)};
 
     // FieldGas with constant tables yielding the same values for any (T, P)
     const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(5, 250.0, 450.0)};
@@ -225,7 +222,8 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
         PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
             ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
-        PhasePointProperties::HeatConductivity{heat_conductivity_val})};
+        PhasePointProperties::HeatConductivity{heat_conductivity_val},
+        0.0, 0.0, 0.0)};
 
     const CollectorHeatDataFactory<PhasePointProperties::PointGas, Grids::StructuredCylinderGrid2DAxisymmetric>
         point_chdf{point_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
@@ -235,10 +233,10 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
     const auto point_hc{point_chdf.heatcapacity_field(T_field, P_field)};
     const auto field_hc{field_chdf.heatcapacity_field(T_field, P_field)};
 
-    CHECK(point_hc.rows() == nrows);
-    CHECK(point_hc.cols() == ncols);
-    CHECK(field_hc.rows() == nrows);
-    CHECK(field_hc.cols() == ncols);
+    REQUIRE(point_hc.rows() == nrows);
+    REQUIRE(point_hc.cols() == ncols);
+    REQUIRE(field_hc.rows() == nrows);
+    REQUIRE(field_hc.cols() == ncols);
 
     // Col 0 is the wellbore column: PointGas applies an area correction to
     // fluid_vol_heatcapacity there, while FieldGas heatcapacity_field(T,P)
@@ -247,8 +245,188 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
     {
         for (ptrdiff_t row{0ll}; row < nrows; ++row)
         {
-            CHECK_THAT(point_hc(row, col),
+            REQUIRE_THAT(point_hc(row, col),
                        WithinRel(field_hc(row, col), exact_tol));
+        }
+    }
+}
+
+TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
+{
+    using namespace GPN;
+
+    std::ifstream f("gasflow_test_data.json");
+    REQUIRE(f.is_open());
+    json data = json::parse(f);
+
+    const auto grid2D{make_cylinder_grid2D(data)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto core_logs{make_core_logs(data, grid_z)};
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto extr_completion{get_extr_completion(data)};
+
+    const ptrdiff_t nrows{grid2D->first_coord().mesh_size()};
+    const ptrdiff_t ncols{grid2D->second_coord().mesh_size()};
+
+    // Table axes: 2 T-nodes (constant in T), 5 P-nodes (linear in P)
+    const RealType P_min{1e5}, P_max{5e5};
+    const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(2, 250.0, 350.0)};
+    const MeshNodesContainer P_axis{MeshNodesContainer::LinSpaced(5, P_min, P_max)};
+    const ptrdiff_t nT{T_axis.rows()}, nP{P_axis.rows()};
+
+    // Property definitions: base + slope * P, constant in T
+    const RealType rho0{5.0},    slope_rho{1e-5};
+    const RealType cp0{1000.0},  slope_cp{1e-4};
+    const RealType mu0{1e-3},    slope_mu{1e-10};
+    const RealType lambda_val{0.65};
+
+    // Fill tables: table(i, j) = base + slope * P_axis(j), same for both T rows
+    GridNodeValues2D dens_table(nT, nP), cp_table(nT, nP), visc_table(nT, nP);
+    for (ptrdiff_t j{0ll}; j < nP; ++j)
+    {
+        const RealType Pj{P_axis(j)};
+        dens_table.col(j).fill(rho0 + slope_rho * Pj);
+        cp_table.col(j).fill(cp0 + slope_cp * Pj);
+        visc_table.col(j).fill(mu0 + slope_mu * Pj);
+    }
+
+    const auto field_gas{GasPhase::GasFieldFactory::create(
+        PhaseFieldProperties::Viscosity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, visc_table}},
+        PhaseFieldProperties::Density{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
+        PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
+        PhasePointProperties::HeatConductivity{lambda_val},
+        0.0, 0.0, 0.0)};
+
+    // T_field constant at T=300 (within T_axis range); P_field varies per column
+    const RealType T_val{300.0};
+    const GridNodeValues2D T_field{GridNodeValues2D::Constant(nrows, ncols, T_val)};
+
+    GridNodeValues2D P_field(nrows, ncols);
+    for (ptrdiff_t col{0ll}; col < ncols; ++col)
+    {
+        const RealType P_val{P_min + (P_max - P_min) * (col + 1.0) / (ncols + 1.0)};
+        P_field.col(col).fill(P_val);
+    }
+
+    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+
+    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
+
+    REQUIRE(hc.rows() == nrows);
+    REQUIRE(hc.cols() == ncols);
+
+    const auto &porosity = chdf.porosity_field().values();
+    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
+    const auto &volumes   = chdf.volume_field();
+
+    for (ptrdiff_t col{0ll}; col < ncols; ++col)
+    {
+        const RealType P_val{P_field(0ll, col)};
+        const RealType density_val{rho0 + slope_rho * P_val};
+        const RealType cp_val{cp0 + slope_cp * P_val};
+        const RealType vhc_val{density_val * cp_val};
+
+        for (ptrdiff_t row{0ll}; row < nrows; ++row)
+        {
+            const RealType expected{
+                (porosity(row, col) * vhc_val
+                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
+                * volumes(row, col)};
+            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
+        }
+    }
+}
+
+TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
+{
+    using namespace GPN;
+
+    std::ifstream f("gasflow_test_data.json");
+    REQUIRE(f.is_open());
+    json data = json::parse(f);
+
+    const auto grid2D{make_cylinder_grid2D(data)};
+    const auto &grid_z{grid2D->first_coord()};
+    const auto core_logs{make_core_logs(data, grid_z)};
+    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+    const auto extr_completion{get_extr_completion(data)};
+
+    const ptrdiff_t nrows{grid2D->first_coord().mesh_size()};
+    const ptrdiff_t ncols{grid2D->second_coord().mesh_size()};
+
+    // Table axes: 5 T-nodes (linear in T), 2 P-nodes (constant in P)
+    const RealType T_min{250.0}, T_max{450.0};
+    const MeshNodesContainer T_axis{MeshNodesContainer::LinSpaced(5, T_min, T_max)};
+    const MeshNodesContainer P_axis{MeshNodesContainer::LinSpaced(2, 1e5, 5e5)};
+    const ptrdiff_t nT{T_axis.rows()}, nP{P_axis.rows()};
+
+    // Property definitions: base + slope * T, constant in P
+    const RealType rho0{5.0},    slope_rho{1e-2};
+    const RealType cp0{1000.0},  slope_cp{0.5};
+    const RealType mu0{1e-3},    slope_mu{1e-6};
+    const RealType lambda_val{0.65};
+
+    // Fill tables: table(i, j) = base + slope * T_axis(i), same for both P cols
+    GridNodeValues2D dens_table(nT, nP), cp_table(nT, nP), visc_table(nT, nP);
+    for (ptrdiff_t i{0ll}; i < nT; ++i)
+    {
+        const RealType Ti{T_axis(i)};
+        dens_table.row(i).fill(rho0 + slope_rho * Ti);
+        cp_table.row(i).fill(cp0 + slope_cp * Ti);
+        visc_table.row(i).fill(mu0 + slope_mu * Ti);
+    }
+
+    const auto field_gas{GasPhase::GasFieldFactory::create(
+        PhaseFieldProperties::Viscosity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, visc_table}},
+        PhaseFieldProperties::Density{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, dens_table}},
+        PhaseFieldProperties::SpecificHeatCapacity{PhaseFieldProperties::SomePhaseTableProperty{
+            ColumnTD::T{T_axis}, ColumnTD::P{P_axis}, cp_table}},
+        PhasePointProperties::HeatConductivity{lambda_val},
+        0.0, 0.0, 0.0)};
+
+    // P_field constant at P=3e5 (within P_axis range); T_field varies per row
+    const RealType P_val{3e5};
+    const GridNodeValues2D P_field{GridNodeValues2D::Constant(nrows, ncols, P_val)};
+
+    GridNodeValues2D T_field(nrows, ncols);
+    for (ptrdiff_t row{0ll}; row < nrows; ++row)
+    {
+        const RealType T_val{T_min + (T_max - T_min) * (row + 1.0) / (nrows + 1.0)};
+        T_field.row(row).fill(T_val);
+    }
+
+    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
+        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
+
+    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
+
+    REQUIRE(hc.rows() == nrows);
+    REQUIRE(hc.cols() == ncols);
+
+    const auto &porosity = chdf.porosity_field().values();
+    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
+    const auto &volumes   = chdf.volume_field();
+
+    for (ptrdiff_t row{0ll}; row < nrows; ++row)
+    {
+        const RealType T_val{T_field(row, 0ll)};
+        const RealType density_val{rho0 + slope_rho * T_val};
+        const RealType cp_val{cp0 + slope_cp * T_val};
+        const RealType vhc_val{density_val * cp_val};
+
+        for (ptrdiff_t col{0ll}; col < ncols; ++col)
+        {
+            const RealType expected{
+                (porosity(row, col) * vhc_val
+                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
+                * volumes(row, col)};
+            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
         }
     }
 }

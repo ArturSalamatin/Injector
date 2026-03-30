@@ -2,6 +2,7 @@
 
 #include <numbers>
 #include <memory>
+#include <type_traits>
 
 #include <Injector/Grids/Defines.h>
 
@@ -12,8 +13,11 @@
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluidSolver.hpp>
 #include <Injector/Model/ReservoirProduction/CompressibleFluidSolverFactory.hpp>
 #include <Injector/Model/Heat/HeatSolver.hpp>
+#include <Injector/Model/Heat/CompressibleGasTempSolverFactory.hpp>
+#include <Injector/Model/Phases/GasPhaseProperties.hpp>
 
 #include <Injector/Solver/State2D.hpp>
+#include <Injector/Solver/EquationView.hpp>
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 
 namespace GPN
@@ -26,12 +30,18 @@ namespace GPN
             typename Grid2D_t, typename Fluid_t, typename History_t>
         struct TemperatureField
         {
+            using JT_t = std::conditional_t<
+                std::is_same_v<Fluid_t, PhasePointProperties::PointGas>,
+                GPN::EqSolver::EmptyJT,
+                CompressibleGasTempSolverFactory::JT<FlowFactory_t>>;
+
             using Solver_t = GPN::EqSolver::Heat::FullImplicit::FullImplicitSolver<
                 Grid2D_t,
                 CompressibleGasTempSolverFactory::Capacity<CollectorHeatDataFactory_t>,
                 CompressibleGasTempSolverFactory::Laplace<CollectorHeatDataFactory_t>,
                 CompressibleGasTempSolverFactory::Convection<FlowFactory_t>,
-                HeatBC<FlowFactory_t>>;
+                HeatBC<FlowFactory_t>,
+                JT_t>;
 
             TemperatureField(
                 const RealType start_time,
@@ -72,10 +82,11 @@ namespace GPN
                 const HistoryRecord_t &history_record)
             {
                 solver->advance(time_step);
-                // deep copy
-                T_prev = T;
-                // update the temperature field
+                // update the temperature field first, then save as T_prev
+                // so that previous_temperature() returns T_n (= the initial guess
+                // for the just-completed step) and matches Base::guess
                 T = get_solver()->get_state().cur_state;
+                T_prev = T;
 
                 set_time(time_step, history_record);
             }

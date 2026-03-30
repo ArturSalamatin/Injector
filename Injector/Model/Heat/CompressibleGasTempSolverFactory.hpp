@@ -7,6 +7,7 @@
 #include <Injector/Grids/Defines.h>
 #include <Injector/Properties/PhysicalField.hpp>
 #include <Injector/Model/Heat/HeatSolver.hpp>
+#include <Injector/Solver/EquationView.hpp>
 
 namespace GPN
 {
@@ -278,6 +279,28 @@ namespace GPN
             Convection(const Convection &) = default;
         };
 
+        template <typename FlowFactory_t>
+        struct JT
+        {
+            JT(const cptr<FlowFactory_t> &rates_factory,
+               const ptrdiff_t rows, const ptrdiff_t cols)
+                : rates_factory{rates_factory},
+                  _values{} {}
+
+            void init(const RealType tau)
+            {
+                _values = (rates_factory->get_spatial_JT_contribution().array()
+                         + rates_factory->get_temporal_JT_contribution().array() / tau)
+                              .matrix();
+            }
+
+            const GridNodeValues2D &values() const { return _values; }
+
+        private:
+            const cptr<FlowFactory_t> rates_factory;
+            GridNodeValues2D _values;
+        };
+
         template <
             typename Gas_t,
             typename TemperatureField_t,
@@ -296,9 +319,20 @@ namespace GPN
             const cptr<Grid2D_t> grid2D)
         {
             using Solver_t = typename TemperatureField_t::Solver_t;
+            using JT_t = typename TemperatureField_t::JT_t;
 
             const auto &temperature{temperature_field.get_temperature()};
             const auto &pressure{temperature_field.get_pressure()};
+            const ptrdiff_t rows{temperature.rows()};
+            const ptrdiff_t cols{temperature.cols()};
+
+            JT_t jt_factor = [&]() -> JT_t {
+                if constexpr (std::is_same_v<JT_t, GPN::EqSolver::EmptyJT>)
+                    return JT_t{rows, cols};
+                else
+                    return JT_t{rates_factory, rows, cols};
+            }();
+
             return std::make_unique<Solver_t>(
                 Capacity{
                     collector_heat_data_factory,
@@ -312,6 +346,7 @@ namespace GPN
                     rates_factory,
                     temperature,
                     pressure},
+                std::move(jt_factor),
                 grid2D,
                 temperature,
                 bc, cur_time);
