@@ -20,7 +20,7 @@
 #include <Injector/Model/Collector/SomeCollector.hpp>
 #include <Injector/Model/Collector/MediumProperties.hpp>
 
-#include "includes/transfer_to_eigen.hpp"
+#include "transfer_to_eigen.hpp"
 #include "set_is_permeable_stencils.hpp"
 
 using VR = std::vector<GPN::RealType>;
