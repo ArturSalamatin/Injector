@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "build *",
+      "cd *",
+      "cmake *",
+      "make *",
+      "grep *",
+      "find *",
+      "Bash(cmake *)",
+      "Bash(make *)",
+      "Bash(grep *)",
+      "Bash(find *)",
+      "Bash(cd *)",
+      "Bash(build *)"
+    ]
+  }
+}
