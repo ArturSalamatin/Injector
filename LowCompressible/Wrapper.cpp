@@ -190,22 +190,13 @@ struct WrapperFactory
         LiquidLogs::Hydrodynamics::BaseHydrodynamics
             base_hydrodynamics(
                 core_logs,
-                medium_compressibility_stencils);
+                read_compressibility_stencils(data));
 
         LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
             rock_field_props{
                 base_hydrodynamics,
                 water,
                 grid2D_rocks};
-        const auto &medium_compressibility_field{
-            rock_field_props.medium_compressibility};
-
-        const Logs::RFP_weights RFP_w{
-            Logs::RFPFactory::create_from_container<Logs::RFP_weights>(
-                Logs::StepProperty{RFP_weights_stencils},
-                core_logs.is_permeable)};
-        const CrossFlows cross_flows{
-            from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
         const auto well{
             make_well<Well_t>(
@@ -230,7 +221,6 @@ struct WrapperFactory
                 grid2D_rocks, well, history, water)};
         using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
         auto &rates_factory{*ptr_rates_factory};
-
 
         Properties::Rocks::HeatProps heat_props{
             heat_logs, grid2D};

@@ -163,6 +163,8 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
     const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
     const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
+    /*cross flows*/
+    const auto cross_flows{make_cross_flow(data, core_logs)};
     /*collector data factory*/
     const CollectorDataFactory<
         PhasePropertiesJT, GPN::Grids::CylinderGridRock>
@@ -210,12 +212,6 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-    const Logs::RFP_weights RFP_w{
-        RFPFactory::create_from_container<Logs::RFP_weights>(
-            StepProperty{RFP_weights_stencils},
-            core_logs.is_permeable)};
-    const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, core_logs.is_perforated};
 
     using Well_t =
         decltype(WellReservoirFlowProfileControl{
