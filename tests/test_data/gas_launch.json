@@ -12,11 +12,11 @@
     "external_pressure": 
                  [   0.0, 260,  260,  0.0],
     "thickness": [   100, 2,   3,    21 ],
-    "is_perforated":[0.0, 1.0, 1.0,  0.0],
+    "is_perforated":[0.0, 0.0, 1.0,  0.0],
     "cross_flow":{
       "__comment": "from_coord is in meters; to_layers is in the layer of <collector> section starting from Zero",
-      "from_coord": [],
-      "to_layers": []
+      "from_coord": [103.5],
+      "to_layers": [1]
     },
     "porosity":     [0.0, 1.0,  1.0,  0.0],
     "permeability": [0.0, 7e-13, 7e-13, 0.0],
