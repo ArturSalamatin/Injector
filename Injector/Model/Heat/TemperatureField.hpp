@@ -30,6 +30,19 @@ namespace GPN
             typename Grid2D_t, typename Fluid_t, typename History_t>
         struct TemperatureField
         {
+
+            struct Solution
+            {
+                Solution(const auto history)
+                {
+                    times.reserve(history->size());
+                    states.reserve(history->size());
+                }
+
+                std::vector<RealType> times;
+                std::vector<EqSolver::State::State2D> states;
+            };
+
             using JT_t = std::conditional_t<
                 std::is_same_v<Fluid_t, PhasePointProperties::PointGas>,
                 GPN::EqSolver::EmptyJT,
@@ -66,13 +79,22 @@ namespace GPN
                   // initialize const reference
                   overall_pressure{overall_pressure},
                   first_size{grid2D->first_coord().mesh_size()},
-                  second_size{grid2D->second_coord().mesh_size()}
+                  second_size{grid2D->second_coord().mesh_size()},
+                  solution{history}
             {
                 solver =
                     CompressibleGasTempSolverFactory::create_solver_ptr(
                         fluid, *this, mass_flux_factory,
                         collector_heat_data_factory, bc,
                         current_time, grid2D);
+            }
+
+            Solution solution;
+            void save_state()
+            {
+                /*Properties::Pressure<Grid2D_t>*/
+                solution.times.push_back(current_time);
+                solution.states.emplace_back(get_temperature());
             }
 
             template <
@@ -95,7 +117,6 @@ namespace GPN
             {
                 return T;
             }
-
 
             const GridNodeValues2D &current_temperature() const
             {
