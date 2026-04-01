@@ -36,6 +36,8 @@
 #include <Injector/Solver/SolverManager.hpp>
 
 #include "includes/make_grid2D.hpp"
+#include "includes/make_well.hpp"
+#include "includes/make_temperature_field_manager.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
@@ -119,9 +121,7 @@ TEST_CASE("HeatFlow_test")
         heat_props, grid2D};
     heat_face_props.apply_well(extr_completion);
 
-    std::unique_ptr<const Logs::Geotherma> geotherma{
-        make_unique<Logs::Geotherma>(
-            make_geotherma(data, grid_z))};
+    auto geotherma{make_geotherma_uptr(data, grid_z)};
 
     /*temperature and pressure containers*/
     auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
@@ -140,44 +140,35 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellReservoirFlowProfileControl")
     {
         data["history"]["control_type"] = "RFP";
-        const CrossFlows cross_flows{make_cross_flow(
-            data, core_logs.is_permeable, core_logs.is_perforated)};
+#pragma region MAKE-HISTORY
+        const ptr<History> history{make_shared<History>(make_history(data))};
+#pragma endregion
+#pragma region MAKE-WELL
+        const auto cross_flows{make_cross_flow(data, core_logs)};
 
-        const shared_ptr<History> history{make_shared<History>(make_history(data))};
-        using Well_t =
-            decltype(WellReservoirFlowProfileControl{
-                rock_field_props,
-                cross_flows,
-                history,
-                water,
-                grid2D_rocks});
-
-        const ptr<Well_t> well{
-            std::make_shared<Well_t>(
+        const auto well{
+            make_well<Wells::ResFlowProfileControl::
+                          WellReservoirFlowProfileControl>(
                 rock_field_props,
                 cross_flows,
                 history,
                 water,
                 grid2D_rocks)};
+#pragma endregion
 
-        // fluid model for the pressure field
         auto ptr_pressure_field{
-            make_pressure_field_manager<CompressibleFluidField>(
+            make_pressure_field_manager<Hydrodynamic::CompressibleFluidField>(
                 start_time, collector_data_factory,
                 well, history, grid2D_rocks,
                 overall_temperature, overall_pressure)};
         using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
 
-        // rates field factory
-        using RatesFactory_t =
-            decltype(FaceProperties::CompressibleRatesFactory{
+        auto ptr_rates_factory{
+            make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
                 ptr_pressure_field,
-                grid2D_rocks, well, history, water});
-        auto ptr_rates_factory{make_shared<RatesFactory_t>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, water)};
-        // initial condition
-        const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
+                grid2D_rocks, well, history, water)};
+        using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
+
         // boundary conditions
         const GPN::Heat::HeatBC bc{
             grid2D,
@@ -187,25 +178,20 @@ TEST_CASE("HeatFlow_test")
                 RatesFactory_t>>(
                 history, ptr_rates_factory, *geotherma, grid2D),
             ptr_rates_factory};
-        // solver
 
-        using Solver_t = decltype(Solver{
-            heat_face_props.medium_heat_conductivity,
-            grid2D,
-            heat_props.medium_vol_heatcapacity,
-            ptr_rates_factory, initial_state,
-            bc, start_time});
+        // temperature field manager
+        const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
+            collector_heat_data_factory{
+                water, core_logs, core_heat_logs, extr_completion,
+                grid2D, overall_temperature, overall_pressure};
 
-        auto solver_ptr{std::make_shared<Solver_t>(
-            heat_face_props.medium_heat_conductivity,
-            grid2D,
-            heat_props.medium_vol_heatcapacity,
-            ptr_rates_factory, initial_state,
-            bc, start_time)};
+        auto ptr_temperature_field{
+            make_temperature_field_manager(
+                start_time, collector_heat_data_factory,
+                ptr_rates_factory, bc, history, grid2D,
+                overall_temperature, overall_pressure)};
 
-        const auto &solver{*solver_ptr};
-
-        SolverManager solver_manager{history, solver_ptr};
+        SolverManagerGas solver_manager{history, ptr_rates_factory, ptr_temperature_field};
 
         solver_manager.run(t_minor_step);
 
@@ -226,7 +212,7 @@ TEST_CASE("HeatFlow_test")
         //     f.close();
         // }
         // maximum principle
-        const auto &[times, states] = solver.solution();
+        const auto &[times, states] = ptr_temperature_field->solution;
         // overall heat balance
         RealType cur_heat_incr = 0.0;
         RealType cum_inlet_heat = 0.0;
