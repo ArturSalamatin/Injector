@@ -22,7 +22,9 @@
             "Bash(cmake * 2>&1 *)",
             "Bash(cmake * | *)",
             "Bash(ctest * 2>&1 *)",
-            "Bash(ctest * | *)"
+            "Bash(ctest * | *)",
+            "Bash(git *)",
+            "Bash(cd * && git *)"
         ]
     },
     "model": "claude-sonnet-4-6",
