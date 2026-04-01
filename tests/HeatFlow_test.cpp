@@ -47,6 +47,7 @@
 #include "includes/IC_BC.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_pressure_field_manager.hpp"
+#include "includes/run_heat_test.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -156,44 +157,18 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 #pragma endregion
 
-        auto ptr_pressure_field{
-            make_pressure_field_manager<Hydrodynamic::CompressibleFluidField>(
-                start_time, collector_data_factory,
-                well, history, grid2D_rocks,
-                overall_temperature, overall_pressure)};
-        using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
-
-        auto ptr_rates_factory{
-            make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-                ptr_pressure_field,
-                grid2D_rocks, well, history, water)};
-        using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
-
-        // boundary conditions
-        const GPN::Heat::HeatBC bc{
-            grid2D,
-            std::make_shared<GPN::FunctorBC<
-                History,
-                CompressibleFluidField_t,
-                RatesFactory_t>>(
-                history, ptr_rates_factory, *geotherma, grid2D),
-            ptr_rates_factory};
-
-        // temperature field manager
         const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
             collector_heat_data_factory{
                 water, core_logs, core_heat_logs, extr_completion,
                 grid2D, overall_temperature, overall_pressure};
 
-        auto ptr_temperature_field{
-            make_temperature_field_manager(
-                start_time, collector_heat_data_factory,
-                ptr_rates_factory, bc, history, grid2D,
-                overall_temperature, overall_pressure)};
-
-        SolverManagerGas solver_manager{history, ptr_rates_factory, ptr_temperature_field};
-
-        solver_manager.run(t_minor_step);
+        auto [ptr_rates_factory, ptr_temperature_field] =
+            run_heat_test<Hydrodynamic::CompressibleFluidField, CollectorDataFactory>(
+                well, history,
+                start_time, t_minor_step, water,
+                collector_data_factory, collector_heat_data_factory,
+                grid2D_rocks, grid2D, *geotherma,
+                overall_temperature, overall_pressure);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -202,22 +177,11 @@ TEST_CASE("HeatFlow_test")
         const auto precision{1e-5};
 
         const auto &rates_factory{*ptr_rates_factory};
-        // {
-        //     string path{std::string{"flow_field.txt"}};
-        //     ofstream f{path};
-        //     f << (rates_factory.get_heat_flow_in_axes1() / precision).round() * precision << endl
-        //       << endl;
-        //     f << (rates_factory.get_heat_flow_in_axes2() / precision).round() * precision << endl
-        //       << endl;
-        //     f.close();
-        // }
         // maximum principle
         const auto &[times, states] = ptr_temperature_field->solution;
         // overall heat balance
         RealType cur_heat_incr = 0.0;
         RealType cum_inlet_heat = 0.0;
-        //  cout << "volumetric heat capacity\n"
-        //       << heat_props.medium_vol_heatcapacity.its_values << endl;
         for (auto t{1ll}; t < (ptrdiff_t)times.size(); ++t)
         {
             cur_heat_incr +=
@@ -229,20 +193,8 @@ TEST_CASE("HeatFlow_test")
                 history->rates(t - 1ll) *
                 water.volumetric_heat_capacity * (history->temps(t - 1ll) /*- initial_temperature*/);
 
-            for (auto t{1ll}; t < (ptrdiff_t)times.size(); ++t)
-            {
-                cur_heat_incr +=
-                    ((states[t].cur_state - states[t - 1ll].cur_state) *
-                     heat_props.medium_vol_heatcapacity.values() * grid2D->volumes())
-                        .sum();
-                cum_inlet_heat +=
-                    (times[t] - times[t - 1ll]) *
-                    history->rates(t - 1ll) *
-                    water.volumetric_heat_capacity * (history->temps(t - 1ll) /*- initial_temperature*/);
-
-                RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
-                //    CHECK(rel_tol < 0.05);
-            }
+            RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
+            //    CHECK(rel_tol < 0.05);
         }
     }
     SECTION("WellBottomHolePressureControl")
@@ -263,45 +215,18 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 #pragma endregion
 
-        // fluid model for the pressure field
-        auto ptr_pressure_field{
-            make_pressure_field_manager<CompressibleFluidField>(
-                start_time, collector_data_factory,
-                well, history, grid2D_rocks,
-                overall_temperature, overall_pressure)};
-        using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
-
-        auto ptr_rates_factory{
-            make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-                ptr_pressure_field,
-                grid2D_rocks, well, history, water)};
-        using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
-
-        // boundary conditions
-        const GPN::Heat::HeatBC bc{
-            grid2D,
-            std::make_shared<GPN::FunctorBC<
-                History,
-                CompressibleFluidField_t,
-                RatesFactory_t>>(
-                history, ptr_rates_factory, *geotherma, grid2D),
-            ptr_rates_factory};
-
-        // temperature field manager
         const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
             collector_heat_data_factory{
                 water, core_logs, core_heat_logs, extr_completion,
                 grid2D, overall_temperature, overall_pressure};
 
-        auto ptr_temperature_field{
-            make_temperature_field_manager(
-                start_time, collector_heat_data_factory,
-                ptr_rates_factory, bc, history, grid2D,
-                overall_temperature, overall_pressure)};
-
-        SolverManagerGas solver_manager{history, ptr_rates_factory, ptr_temperature_field};
-
-        solver_manager.run(t_minor_step);
+        auto [ptr_rates_factory, ptr_temperature_field] =
+            run_heat_test<CompressibleFluidField, CollectorDataFactory>(
+                well, history,
+                start_time, t_minor_step, water,
+                collector_data_factory, collector_heat_data_factory,
+                grid2D_rocks, grid2D, *geotherma,
+                overall_temperature, overall_pressure);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -348,45 +273,18 @@ TEST_CASE("HeatFlow_test")
                 grid2D_rocks)};
 #pragma endregion
 
-        // fluid model for the pressure field
-        auto ptr_pressure_field{
-            make_pressure_field_manager<CompressibleFluidField>(
-                start_time, collector_data_factory,
-                well, history, grid2D_rocks,
-                overall_temperature, overall_pressure)};
-        using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
-
-        auto ptr_rates_factory{
-            make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-                ptr_pressure_field,
-                grid2D_rocks, well, history, water)};
-        using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
-
-        // boundary conditions
-        const GPN::Heat::HeatBC bc{
-            grid2D,
-            std::make_shared<GPN::FunctorBC<
-                History,
-                CompressibleFluidField_t,
-                RatesFactory_t>>(
-                history, ptr_rates_factory, *geotherma, grid2D),
-            ptr_rates_factory};
-
-        // temperature field manager
         const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
             collector_heat_data_factory{
                 water, core_logs, core_heat_logs, extr_completion,
                 grid2D, overall_temperature, overall_pressure};
 
-        auto ptr_temperature_field{
-            make_temperature_field_manager(
-                start_time, collector_heat_data_factory,
-                ptr_rates_factory, bc, history, grid2D,
-                overall_temperature, overall_pressure)};
-
-        SolverManagerGas solver_manager{history, ptr_rates_factory, ptr_temperature_field};
-
-        solver_manager.run(t_minor_step);
+        auto [ptr_rates_factory, ptr_temperature_field] =
+            run_heat_test<CompressibleFluidField, CollectorDataFactory>(
+                well, history,
+                start_time, t_minor_step, water,
+                collector_data_factory, collector_heat_data_factory,
+                grid2D_rocks, grid2D, *geotherma,
+                overall_temperature, overall_pressure);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
