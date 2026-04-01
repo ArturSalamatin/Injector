@@ -2,52 +2,18 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-#include <numbers>
-#include <cmath>
-#include <vector>
 
-#include <Injector/Grids/Defines.h>
-
-#include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Grids/Grids2D.hpp>
-#include <Injector/Grids/Map/Grids2DMap.hpp>
-#include <Injector/Grids/GridRefiners.hpp>
-
-#include <Injector/History/History.hpp>
-
-#include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Collector/LiquidCollector.hpp>
-#include <Injector/Model/Well/Well.hpp>
-#include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/WellBottomHolePressureControl.hpp>
 #include <Injector/Model/Well/WellBottomHoleRateControl.hpp>
-#include <Injector/Model/Well/CrossFlow.hpp>
-#include <Injector/Model/Hydrodynamic/Compressible/CompressibleRatesFactory.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluid.hpp>
-#include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
-#include <Injector/Model/Completion.hpp>
-#include <Injector/Model/ExtrudedCasingFactory.hpp>
 
-#include <Injector/Properties/Logs.hpp>
-#include <Injector/Properties/FlowField.hpp>
-#include <Injector/Properties/Factory.hpp>
 #include <Injector/Solver/FullImplicit/Solver.hpp>
-#include <Injector/Solver/SolverManager.hpp>
 
-#include "includes/make_grid2D.hpp"
+#include "includes/run_heat_test.hpp"
 #include "includes/make_well.hpp"
-#include "includes/make_temperature_field_manager.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_cross_flow.hpp"
-#include "includes/make_geotherma.hpp"
-#include "includes/make_water.hpp"
-#include "includes/get_completion.hpp"
-#include "includes/generate_stencils_and_steps.hpp"
-#include "includes/IC_BC.hpp"
-#include "includes/make_core_logs.hpp"
-#include "includes/make_pressure_field_manager.hpp"
-#include "includes/run_heat_test.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -77,66 +43,10 @@ TEST_CASE("HeatFlow_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
 
-    /*history*/
     const auto t_minor_step{read_minor_step(data)};
     const auto start_time{read_start_time(data)};
 
-    /*fluid*/
-    const PhasePropertiesJT water{make_water(data)};
-
-    /*grid overall*/
-    const auto grid2D{make_cylinder_grid2D(data)};
-    const auto &grid_z{grid2D->first_coord()};
-    const auto &grid_r{grid2D->second_coord()};
-
-    /*grid collector*/
-    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
-    constexpr auto left_margin{3ll};
-    const auto &grid_rocks_z{grid2D_rocks->first_coord()};
-    const auto &grid_rocks_r{grid2D_rocks->second_coord()};
-
-    /*completion*/
-    const auto extr_completion{get_extr_completion(data)};
-
-    const auto core_logs{make_core_logs(data, grid_z)};
-
-    const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
-        core_logs,
-        read_compressibility_stensils(data)};
-
-    const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
-        rock_field_props{
-            base_hydrodynamics,
-            water,
-            grid2D_rocks};
-
-    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
-    const Logs::Rocks::HeatLogs heat_logs{
-        core_heat_logs, core_logs.porosity, water};
-
-    Properties::Rocks::HeatProps heat_props{
-        heat_logs, grid2D};
-    heat_props.apply_well(extr_completion);
-
-    FaceProperties::Rocks::HeatFaceProps heat_face_props{
-        heat_props, grid2D};
-    heat_face_props.apply_well(extr_completion);
-
-    auto geotherma{make_geotherma_uptr(data, grid_z)};
-
-    /*temperature and pressure containers*/
-    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
-    auto initial_temperature{*initial_temperature_ptr};
-    auto &overall_temperature{initial_temperature.cur_state};
-
-    auto initial_pressure_ptr{make_pressure_field_ptr(data, core_logs.ext_pressure, grid2D)};
-    auto initial_pressure{*initial_pressure_ptr};
-    auto &overall_pressure{initial_pressure.cur_state};
-
-    const CollectorDataFactory<PhasePropertiesJT, GPN::Grids::CylinderGridRock>
-        collector_data_factory{
-            water, core_logs, make_compressibility(data, core_logs),
-            grid2D_rocks, overall_temperature, overall_pressure};
+    auto ctx{make_heat_test_context(data)};
 
     SECTION("WellReservoirFlowProfileControl")
     {
@@ -145,30 +55,21 @@ TEST_CASE("HeatFlow_test")
         const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, core_logs)};
+        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
 
         const auto well{
             make_well<Wells::ResFlowProfileControl::
                           WellReservoirFlowProfileControl>(
-                rock_field_props,
+                ctx.rock_field_props,
                 cross_flows,
                 history,
-                water,
-                grid2D_rocks)};
+                ctx.water,
+                ctx.grid2D_rocks)};
 #pragma endregion
-
-        const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
-            collector_heat_data_factory{
-                water, core_logs, core_heat_logs, extr_completion,
-                grid2D, overall_temperature, overall_pressure};
 
         auto [ptr_rates_factory, ptr_temperature_field] =
             run_heat_test<Hydrodynamic::CompressibleFluidField, CollectorDataFactory>(
-                well, history,
-                start_time, t_minor_step, water,
-                collector_data_factory, collector_heat_data_factory,
-                grid2D_rocks, grid2D, *geotherma,
-                overall_temperature, overall_pressure);
+                ctx, well, history, start_time, t_minor_step);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -186,12 +87,12 @@ TEST_CASE("HeatFlow_test")
         {
             cur_heat_incr +=
                 ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 heat_props.medium_vol_heatcapacity.values() * grid2D->volumes())
+                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
                     .sum();
             cum_inlet_heat +=
                 (times[t] - times[t - 1ll]) *
                 history->rates(t - 1ll) *
-                water.volumetric_heat_capacity * (history->temps(t - 1ll) /*- initial_temperature*/);
+                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
 
             RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
             //    CHECK(rel_tol < 0.05);
@@ -204,29 +105,20 @@ TEST_CASE("HeatFlow_test")
         const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, core_logs)};
+        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
 
         const auto well{
             make_well<WellBottomHolePressureControl>(
-                rock_field_props,
+                ctx.rock_field_props,
                 cross_flows,
                 history,
-                water,
-                grid2D_rocks)};
+                ctx.water,
+                ctx.grid2D_rocks)};
 #pragma endregion
-
-        const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
-            collector_heat_data_factory{
-                water, core_logs, core_heat_logs, extr_completion,
-                grid2D, overall_temperature, overall_pressure};
 
         auto [ptr_rates_factory, ptr_temperature_field] =
             run_heat_test<CompressibleFluidField, CollectorDataFactory>(
-                well, history,
-                start_time, t_minor_step, water,
-                collector_data_factory, collector_heat_data_factory,
-                grid2D_rocks, grid2D, *geotherma,
-                overall_temperature, overall_pressure);
+                ctx, well, history, start_time, t_minor_step);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -244,12 +136,12 @@ TEST_CASE("HeatFlow_test")
         {
             cur_heat_incr +=
                 ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 heat_props.medium_vol_heatcapacity.values() * grid2D->volumes())
+                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
                     .sum();
             cum_inlet_heat +=
                 (times[t] - times[t - 1ll]) *
                 history->rates(t - 1ll) *
-                water.volumetric_heat_capacity * (history->temps(t - 1ll) /*- initial_temperature*/);
+                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
 
             RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
             //    CHECK(rel_tol < 0.05);
@@ -262,29 +154,20 @@ TEST_CASE("HeatFlow_test")
         const ptr<History> history{make_shared<History>(make_history(data))};
 #pragma endregion
 #pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, core_logs)};
+        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
 
         const auto well{
             make_well<WellBottomHoleRateControl>(
-                rock_field_props,
+                ctx.rock_field_props,
                 cross_flows,
                 history,
-                water,
-                grid2D_rocks)};
+                ctx.water,
+                ctx.grid2D_rocks)};
 #pragma endregion
-
-        const CollectorHeatDataFactory<PhasePropertiesJT, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
-            collector_heat_data_factory{
-                water, core_logs, core_heat_logs, extr_completion,
-                grid2D, overall_temperature, overall_pressure};
 
         auto [ptr_rates_factory, ptr_temperature_field] =
             run_heat_test<CompressibleFluidField, CollectorDataFactory>(
-                well, history,
-                start_time, t_minor_step, water,
-                collector_data_factory, collector_heat_data_factory,
-                grid2D_rocks, grid2D, *geotherma,
-                overall_temperature, overall_pressure);
+                ctx, well, history, start_time, t_minor_step);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -302,16 +185,15 @@ TEST_CASE("HeatFlow_test")
         {
             cur_heat_incr +=
                 ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 heat_props.medium_vol_heatcapacity.values() * grid2D->volumes())
+                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
                     .sum();
             cum_inlet_heat +=
                 (times[t] - times[t - 1ll]) *
                 history->rates(t - 1ll) *
-                water.volumetric_heat_capacity * (history->temps(t - 1ll) /*- initial_temperature*/);
+                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
 
             RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
             //    CHECK(rel_tol < 0.05);
         }
     }
-
 }
