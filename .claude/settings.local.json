@@ -17,7 +17,19 @@
       "Bash(for exe:*)",
       "Bash(do echo:*)",
       "Bash(./$exe)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(cmake --build d:/Lessons/Grants/2025/GPN/Injector/build/debug --target InjectorTests -j8)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target HeatFlow_test --config Debug -j8)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target HeatFlow_test --config Release -j8)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target compressible_fluid_field_RFP_control_test --config Debug -j8)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target compressible_fluid_field_RFP_control_test --config Release -j8)",
+      "Bash(ctest -R \"HeatFlow_test|compressible_fluid_field_RFP\" -C Debug --output-on-failure)",
+      "Bash(ctest -R \"HeatFlow_test|compressible_fluid_field_RFP\" -C Release --output-on-failure)",
+      "Bash(cmake --build build/Debug --target InjectorTests -j4)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target InjectorTests -j4)",
+      "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target HeatFlow_test -j4)",
+      "Bash(ctest -R HeatFlow --output-on-failure)",
+      "Bash(ctest -C Debug -R HeatFlow --output-on-failure)"
     ]
   }
 }
