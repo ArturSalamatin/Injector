@@ -50,31 +50,7 @@ TEST_CASE("HeatFlow_test")
                               CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
-
-        // assert solution
-        const double tol = 1E-11;
-        const auto precision{1e-5};
-
-        const auto &rates_factory{*ptr_rates_factory};
-        // maximum principle
         const auto &[times, states] = ptr_temperature_field->solution;
-        // overall heat balance
-        RealType cur_heat_incr = 0.0;
-        RealType cum_inlet_heat = 0.0;
-        for (auto t{1ll}; t < (ptrdiff_t)times.size(); ++t)
-        {
-            cur_heat_incr +=
-                ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
-                    .sum();
-            cum_inlet_heat +=
-                (times[t] - times[t - 1ll]) *
-                history->rates(t - 1ll) *
-                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
-
-            RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
-            //    CHECK(rel_tol < 0.05);
-        }
     }
     SECTION("WellBottomHolePressureControl")
     {
@@ -86,31 +62,7 @@ TEST_CASE("HeatFlow_test")
                               CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
-
-        // assert solution
-        const double tol = 1E-11;
-        const auto precision{1e-5};
-
-        const auto &rates_factory{*ptr_rates_factory};
-        // maximum principle
         const auto &[times, states] = ptr_temperature_field->solution;
-        // overall heat balance
-        RealType cur_heat_incr = 0.0;
-        RealType cum_inlet_heat = 0.0;
-        for (auto t{1ll}; t < (ptrdiff_t)times.size(); ++t)
-        {
-            cur_heat_incr +=
-                ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
-                    .sum();
-            cum_inlet_heat +=
-                (times[t] - times[t - 1ll]) *
-                history->rates(t - 1ll) *
-                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
-
-            RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
-            //    CHECK(rel_tol < 0.05);
-        }
     }
     SECTION("WellBottomHoleRateControl")
     {
@@ -122,30 +74,6 @@ TEST_CASE("HeatFlow_test")
                               CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
-
-        // assert solution
-        const double tol = 1E-11;
-        const auto precision{1e-5};
-
-        const auto &rates_factory{*ptr_rates_factory};
-        // maximum principle
         const auto &[times, states] = ptr_temperature_field->solution;
-        // overall heat balance
-        RealType cur_heat_incr = 0.0;
-        RealType cum_inlet_heat = 0.0;
-        for (auto t{1ll}; t < (ptrdiff_t)times.size(); ++t)
-        {
-            cur_heat_incr +=
-                ((states[t].cur_state - states[t - 1ll].cur_state) *
-                 ctx.heat_props.medium_vol_heatcapacity.values() * ctx.grid2D->volumes())
-                    .sum();
-            cum_inlet_heat +=
-                (times[t] - times[t - 1ll]) *
-                history->rates(t - 1ll) *
-                ctx.water.volumetric_heat_capacity * (history->temps(t - 1ll));
-
-            RealType rel_tol = std::abs(2.0 * (cur_heat_incr - cum_inlet_heat) / (cur_heat_incr + cum_inlet_heat));
-            //    CHECK(rel_tol < 0.05);
-        }
     }
 }
