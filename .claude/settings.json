@@ -24,7 +24,8 @@
             "Bash(ctest * 2>&1 *)",
             "Bash(ctest * | *)",
             "Bash(git *)",
-            "Bash(cd * && git *)"
+            "Bash(cd * && git *)",
+            "Bash(*)"
         ]
     },
     "model": "claude-sonnet-4-6",

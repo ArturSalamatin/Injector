@@ -29,7 +29,8 @@
       "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target InjectorTests -j4)",
       "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target HeatFlow_test -j4)",
       "Bash(ctest -R HeatFlow --output-on-failure)",
-      "Bash(ctest -C Debug -R HeatFlow --output-on-failure)"
+      "Bash(ctest -C Debug -R HeatFlow --output-on-failure)",
+      "Bash(xargs grep:*)"
     ]
   }
 }
