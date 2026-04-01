@@ -9,12 +9,9 @@
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 #include <Injector/Solver/SolverManager.hpp>
 
-#include "includes/make_heat_test_context.hpp"
+#include "includes/run_heat_test.hpp"
 #include "includes/transfer_to_eigen.hpp"
 #include "includes/make_pressure_field_manager.hpp"
-#include "includes/make_well.hpp"
-#include "includes/make_cross_flow.hpp"
-#include "includes/make_history.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -66,54 +63,17 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     REQUIRE(medium_compressibility_field.rows() == grid_rocks_z.mesh_size());
     REQUIRE(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
-    const auto start_time{read_start_time(data)};
-
-#pragma region MAKE-HISTORY
-    const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
-
-    const auto well{
-        make_well<Wells::ResFlowProfileControl::
-                      WellReservoirFlowProfileControl>(
-            ctx.rock_field_props,
-            cross_flows,
-            history,
-            ctx.water,
-            ctx.grid2D_rocks)};
-
-#pragma endregion
-
-    auto ptr_pressure_field{
-        make_pressure_field_manager<Hydrodynamic::
-                                        CompressibleFluidField>(
-            start_time, ctx.collector_data_factory,
-            well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+    auto [well, ptr_pressure_field, ptr_rates_factory, history] =
+        make_well_pressure_and_rates<Wells::ResFlowProfileControl::WellReservoirFlowProfileControl,
+                                     Hydrodynamic::CompressibleFluidField,
+                                     CollectorDataFactory>(ctx, data);
     using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
     auto &pressure_field{*ptr_pressure_field};
-
-    // rates field factory
-    auto ptr_rates_factory{
-        make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-            ptr_pressure_field,
-            ctx.grid2D_rocks, well, history, ctx.water)};
     using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
     auto &rates_factory{*ptr_rates_factory};
 
-    // boundary conditions
-    const GPN::Heat::HeatBC bc{
-        ctx.grid2D,
-        std::make_shared<GPN::FunctorBC<
-            History,
-            CompressibleFluidField_t,
-            RatesFactory_t>>(
-            history, ptr_rates_factory, *ctx.geotherma, ctx.grid2D),
-        ptr_rates_factory};
-    // solver
     const auto rMax{grid_r.dual_back()};
-
+    const auto start_time{read_start_time(data)};
     const auto mu{water.viscosity};
     const auto r_sandface{grid_rocks_r.dual_front()};
     REQUIRE(r_sandface == grid_r.dual_nodes(3ll));

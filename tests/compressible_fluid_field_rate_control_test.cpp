@@ -10,12 +10,9 @@
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 #include <Injector/Solver/SolverManager.hpp>
 
-#include "includes/make_heat_test_context.hpp"
+#include "includes/run_heat_test.hpp"
 #include "includes/transfer_to_eigen.hpp"
-#include "includes/make_history.hpp"
 #include "includes/make_pressure_field_manager.hpp"
-#include "includes/make_well.hpp"
-#include "includes/make_cross_flow.hpp"
 #include "includes/IC_BC.hpp"
 
 #include <nlohmann/json.hpp>
@@ -67,23 +64,17 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     CHECK(medium_compressibility_field.rows() == grid_rocks_z.mesh_size());
     CHECK(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
-
-#pragma region MAKE-HISTORY
-    const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
-
-    const auto well{
-        make_well<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl>(
-            ctx.rock_field_props,
-            cross_flows,
-            history,
-            ctx.water,
-            ctx.grid2D_rocks)};
+    auto [well, ptr_pressure_field, ptr_rates_factory, history] =
+        make_well_pressure_and_rates<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl,
+                                     Hydrodynamic::CompressibleFluidField,
+                                     CollectorDataFactory>(ctx, data);
+    using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
+    auto &pressure_field{*ptr_pressure_field};
+    using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
+    auto &rates_factory{*ptr_rates_factory};
 
     const auto &PI{well->PI};
+#pragma region VERIFY-PI
     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
     {
         const auto r3{grid_rocks_r.mesh_nodes(0ll)};
@@ -94,57 +85,11 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
         CHECK_THAT(PI(row), WithinRel(val, exact_tol));
         CHECK(PI(row) >= 0.0);
     }
-
 #pragma endregion
-    auto ptr_pressure_field{
-        make_pressure_field_manager<Hydrodynamic::
-                                        CompressibleFluidField>(
-            start_time, ctx.collector_data_factory,
-            well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
-    using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
-    auto &pressure_field{*ptr_pressure_field};
-
-    /*rates field factory*/
-    auto ptr_rates_factory{
-        make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-            ptr_pressure_field,
-            ctx.grid2D_rocks, well, history, ctx.water)};
-    using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
-    auto &rates_factory{*ptr_rates_factory};
-
-    const auto initial_state{GPN::ICFactory(start_time, ctx.grid2D, *ctx.geotherma)};
-    // boundary conditions
-    const GPN::Heat::HeatBC bc{
-        ctx.grid2D,
-        std::make_shared<GPN::FunctorBC<
-            History,
-            CompressibleFluidField_t,
-            RatesFactory_t>>(
-            history, ptr_rates_factory, *ctx.geotherma, ctx.grid2D),
-        ptr_rates_factory};
-    // solver
-    using Solver_t = decltype(Solver{
-        ctx.heat_face_props.medium_heat_conductivity,
-        ctx.grid2D,
-        ctx.heat_props.medium_vol_heatcapacity,
-        ptr_rates_factory, initial_state,
-        bc, start_time});
-
-    auto solver_ptr{std::make_shared<Solver_t>(
-        ctx.heat_face_props.medium_heat_conductivity,
-        ctx.grid2D,
-        ctx.heat_props.medium_vol_heatcapacity,
-        ptr_rates_factory, initial_state,
-        bc, start_time)};
-
-    const auto &solver{*solver_ptr};
-
-    SolverManager solver_manager{history, solver_ptr};
 
     //    const auto rMin{grid_r.dual_front()};
     const auto rMax{grid_r.dual_back()};
-
+    const auto start_time{read_start_time(data)};
     const auto mu{water.viscosity};
     const auto r_sandface{ctx.extr_completion.sandface_radius(0ll)};
     CHECK(r_sandface == grid_r.dual_nodes(3ll));

@@ -69,6 +69,33 @@ template <
     template <typename, typename, typename, typename> typename Well_t,
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
     template <typename, typename> typename CollectorDataFactory_t>
+auto make_well_pressure_and_rates(
+    HeatTestContext<GPN::Grids::CylinderGridRock> &ctx,
+    const nlohmann::json &data)
+{
+    const auto history{make_history_ptr(data)};
+    const auto start_time{read_start_time(data)};
+    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
+    const auto well{make_well<Well_t>(ctx.rock_field_props, cross_flows, history, ctx.water, ctx.grid2D_rocks)};
+
+    auto ptr_pressure_field{
+        make_pressure_field_manager<PressureField_t>(
+            start_time, ctx.collector_data_factory,
+            well, history, ctx.grid2D_rocks,
+            *ctx.overall_temperature, *ctx.overall_pressure)};
+
+    auto ptr_rates_factory{
+        make_rates_field_manager<GPN::FaceProperties::CompressibleRatesFactory>(
+            ptr_pressure_field,
+            ctx.grid2D_rocks, well, history, ctx.water)};
+
+    return std::make_tuple(well, ptr_pressure_field, ptr_rates_factory, history);
+}
+
+template <
+    template <typename, typename, typename, typename> typename Well_t,
+    template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
+    template <typename, typename> typename CollectorDataFactory_t>
 auto make_well_and_run(
     HeatTestContext<GPN::Grids::CylinderGridRock> &ctx,
     const nlohmann::json &data)
