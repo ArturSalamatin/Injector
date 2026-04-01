@@ -11,9 +11,6 @@
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 
 #include "includes/run_heat_test.hpp"
-#include "includes/make_well.hpp"
-#include "includes/make_history.hpp"
-#include "includes/make_cross_flow.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -43,33 +40,14 @@ TEST_CASE("HeatFlow_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
 
-    const auto t_minor_step{read_minor_step(data)};
-    const auto start_time{read_start_time(data)};
-
-    auto ctx{make_heat_test_context(data)};
-
     SECTION("WellReservoirFlowProfileControl")
     {
         data["history"]["control_type"] = "RFP";
-#pragma region MAKE-HISTORY
-        const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
-
-        const auto well{
-            make_well<Wells::ResFlowProfileControl::
-                          WellReservoirFlowProfileControl>(
-                ctx.rock_field_props,
-                cross_flows,
-                history,
-                ctx.water,
-                ctx.grid2D_rocks)};
-#pragma endregion
-
-        auto [ptr_rates_factory, ptr_temperature_field] =
-            run_heat_test<Hydrodynamic::CompressibleFluidField, CollectorDataFactory>(
-                ctx, well, history, start_time, t_minor_step);
+        auto ctx{make_heat_test_context(data)};
+        auto [ptr_rates_factory, ptr_temperature_field, history] =
+            make_well_and_run<Wells::ResFlowProfileControl::WellReservoirFlowProfileControl,
+                              Hydrodynamic::CompressibleFluidField,
+                              CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -101,24 +79,11 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHolePressureControl")
     {
         data["history"]["control_type"] = "bottomhole_pressure";
-#pragma region MAKE-HISTORY
-        const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
-
-        const auto well{
-            make_well<WellBottomHolePressureControl>(
-                ctx.rock_field_props,
-                cross_flows,
-                history,
-                ctx.water,
-                ctx.grid2D_rocks)};
-#pragma endregion
-
-        auto [ptr_rates_factory, ptr_temperature_field] =
-            run_heat_test<CompressibleFluidField, CollectorDataFactory>(
-                ctx, well, history, start_time, t_minor_step);
+        auto ctx{make_heat_test_context(data)};
+        auto [ptr_rates_factory, ptr_temperature_field, history] =
+            make_well_and_run<WellBottomHolePressureControl,
+                              CompressibleFluidField,
+                              CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 
@@ -150,24 +115,11 @@ TEST_CASE("HeatFlow_test")
     SECTION("WellBottomHoleRateControl")
     {
         data["history"]["control_type"] = "bottomhole_rate";
-#pragma region MAKE-HISTORY
-        const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-        const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
-
-        const auto well{
-            make_well<WellBottomHoleRateControl>(
-                ctx.rock_field_props,
-                cross_flows,
-                history,
-                ctx.water,
-                ctx.grid2D_rocks)};
-#pragma endregion
-
-        auto [ptr_rates_factory, ptr_temperature_field] =
-            run_heat_test<CompressibleFluidField, CollectorDataFactory>(
-                ctx, well, history, start_time, t_minor_step);
+        auto ctx{make_heat_test_context(data)};
+        auto [ptr_rates_factory, ptr_temperature_field, history] =
+            make_well_and_run<WellBottomHoleRateControl,
+                              CompressibleFluidField,
+                              CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
 

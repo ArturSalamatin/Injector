@@ -16,6 +16,9 @@
 #include "IC_BC.hpp"
 #include "make_pressure_field_manager.hpp"
 #include "make_temperature_field_manager.hpp"
+#include "make_history.hpp"
+#include "make_cross_flow.hpp"
+#include "make_well.hpp"
 
 template <
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
@@ -60,4 +63,22 @@ auto run_heat_test(
     solver_manager.run(t_minor_step);
 
     return std::make_pair(ptr_rates_factory, ptr_temperature_field);
+}
+
+template <
+    template <typename, typename, typename, typename> typename Well_t,
+    template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
+    template <typename, typename> typename CollectorDataFactory_t>
+auto make_well_and_run(
+    HeatTestContext<GPN::Grids::CylinderGridRock> &ctx,
+    const nlohmann::json &data)
+{
+    const auto history{make_history_ptr(data)};
+    const auto t_minor_step{read_minor_step(data)};
+    const auto start_time{read_start_time(data)};
+    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
+    const auto well{make_well<Well_t>(ctx.rock_field_props, cross_flows, history, ctx.water, ctx.grid2D_rocks)};
+    auto [ptr_rates_factory, ptr_temperature_field] = run_heat_test<PressureField_t, CollectorDataFactory_t>(
+        ctx, well, history, start_time, t_minor_step);
+    return std::make_tuple(ptr_rates_factory, ptr_temperature_field, history);
 }
