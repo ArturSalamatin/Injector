@@ -4,6 +4,7 @@
 
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Model/Well/GasWell/WellBottomHolePressureControl.hpp>
+#include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasFluid.hpp>
@@ -122,6 +123,7 @@ TEST_CASE("GasFlow_test")
                 const auto &overall_temperature{*ctx.overall_temperature};
                 const auto &overall_pressure{*ctx.overall_pressure};
                 const auto collector_pressure{ctx.grid2D_rocks->map(*ctx.overall_pressure)};
+                const auto collector_temperature{ctx.grid2D_rocks->map(*ctx.overall_temperature)};
                 const auto &gas{ctx.gas};
 
 #pragma region TEST-PRESSURE-MATRIX
@@ -148,13 +150,22 @@ TEST_CASE("GasFlow_test")
                                     REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l};
+                                    const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                    const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                    const auto K_val{gas.K(T_val, P_val)};
+                                    const auto dK_dP{gas.K.D_DP(T_val, P_val)};
+                                    const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                    const auto dp{p_wf - collector_pressure(row, col)};
+                                    const auto laplace{
+                                        2.0 * pi * k * h * K_val *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
                                     const auto val{
                                         grid2D_rocks->volume(row, col) *
                                             medium_compressibility / step +
-                                        2.0 * pi * k * h * gas.K(nullptr, nullptr) *
-                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                        laplace +
+                                        well->PI(row) * (K_val + dp * dK_dP)};
 
-                                    INFO("row: " << row << ", col: " << ", ratio: " << A.coeff(l, idx) / val / pi / 2.0);
+                                    INFO("row: " << row << ", col: " << col << ", ratio: " << A.coeff(l, idx) / val);
                                     REQUIRE_THAT(A.coeff(l, idx),
                                                  WithinRel(val, exact_tol));
                                 }
@@ -163,8 +174,11 @@ TEST_CASE("GasFlow_test")
                                     REQUIRE(A.coeff(l, idx) == 0.0);
                                 {
                                     const auto idx{l + nz};
+                                    const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                    const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                    const auto K_val{gas.K(T_val, P_val)};
                                     const auto val{
-                                        -2.0 * pi * permeability(row) * cell_thickness(row) * gas.K(nullptr, nullptr) *
+                                        -2.0 * pi * permeability(row) * cell_thickness(row) * K_val *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
                                     REQUIRE_THAT(A.coeff(l, idx),
