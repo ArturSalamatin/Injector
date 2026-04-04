@@ -46,7 +46,7 @@ TEST_CASE("GasFlow_test")
     ifstream f("gasflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
-    data["history"]["control_type"] = "BHP";
+    data["history"]["control_type"] = "bottomhole_pressure";
 
     const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
     auto ctx{make_gas_test_context(point_gas, data)};
@@ -159,6 +159,7 @@ TEST_CASE("GasFlow_test")
                                     const auto laplace{
                                         2.0 * pi * k * h * K_val *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    // A(l,l) = capacity/dt + laplace(→right) + PI*(K + dp*dK/dP)
                                     const auto val{
                                         grid2D_rocks->volume(row, col) *
                                             medium_compressibility / step +
@@ -1610,7 +1611,7 @@ TEST_CASE("GasFlow_test")
         ifstream f_fg("gasflow_field_gas_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
-        data_fg["history"]["control_type"] = "BHP";
+        data_fg["history"]["control_type"] = "bottomhole_pressure";
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, ctx, data_fg)};
