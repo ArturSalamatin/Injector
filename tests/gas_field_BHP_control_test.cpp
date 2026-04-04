@@ -284,17 +284,23 @@ TEST_CASE("GasFlow_test")
                         {
 #pragma region SANDFACE-BOUNDARY
                             {
-                                // col == 0 in collector == col == left_margin in overall grid
+                                // col == 0 in collector
                                 const auto col{0ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
-                                const auto temp{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
-                                const auto pres{(P(row, left_margin) + P(row, left_margin + 1ll)) / 2};
-                                const auto K{gas.K(temp, pres)};
-                                // R_0 = -mass_rfp(row)        <- sandface flux (boundary condition)
+                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                // BHP sandface flux: PI * K * (p_wf - p_collector)
+                                const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
+                                const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
+                                const auto pres_right{(P(row, left_margin) + P(row, left_margin + 1ll)) / 2};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                // R_0 = -bhp_flux        <- sandface BHP flux
                                 //       + kh(row,0)*K*(P_0 - P_1)  <- flux to right neighbour
                                 const auto R{
-                                    -mass_rfp(row) +
-                                    kh(row, 0ll) * K * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
+                                    -bhp_flux +
+                                    kh(row, 0ll) * K_right * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
                                 INFO("row: " << row << ", col: " << col);
                                 REQUIRE_THAT(R, WithinAbs(0.0, tol));
                             }
