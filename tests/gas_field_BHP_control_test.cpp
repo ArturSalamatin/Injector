@@ -420,8 +420,15 @@ TEST_CASE("GasFlow_test")
                                 auto col{grid_r.mesh_size() - 1ll};
                                 REQUIRE(P(row, col) == ctx.core_logs.ext_pressure(row));
                             }
-                            // outside the cement
-                            // multiply A by collector_pressure to obtain rhs vector
+                            { // verify BHP sandface flux: mass_rfp = PI * K * (p_wf - p_collector)
+                                const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
+                                INFO("row: " << row << ", mass_rate: " << mass_rate << ", expected_rfp: " << expected_rfp);
+                                REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
+                            }
                         }
                         else
                         {
