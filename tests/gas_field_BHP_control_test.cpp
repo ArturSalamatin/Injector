@@ -520,18 +520,16 @@ TEST_CASE("GasFlow_test")
                                 // pressure at the face boundary
                                 const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
                                 // K = rho/mu
-                                const auto K{gas.K(temp, pres)};
-                                const auto r{grid_r.mesh_nodes(col)};
-                                const auto ref_mass_rate{
-                                    -2.0 * pi * k * h * K *
-                                    (P(row, col) - P(row, col - 1ll)) / std::log(r / r_sandface)};
+                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
                                 const auto mass_rate{mass_rfp(row)};
+                                // BHP sandface flux: PI * K_sandface * (p_wf - p_collector)
+                                const auto K_sf{gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{collector_pressure(row, 0ll)})};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto ref_mass_rate{well->PI(row) * K_sf * (p_wf - collector_pressure(row, 0ll))};
                                 {
-                                    INFO("row: " << row << ", col: " << col << ", volume_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ctx.core_logs.ext_pressure(row));
+                                    INFO("row: " << row << ", col: " << col << ", mass_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ctx.core_logs.ext_pressure(row));
                                     REQUIRE_THAT(ref_mass_rate,
-                                                 WithinRel(
-                                                     mass_rate,
-                                                     tol));
+                                                 WithinRel(mass_rate, tol));
                                 }
                                 {
                                     REQUIRE_THAT(mass_flux2(row, col),
