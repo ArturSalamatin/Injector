@@ -1,46 +1,17 @@
 
-#include <vector>
 #include <fstream>
 #include <numbers>
 #include <cmath>
 
-#include <Injector/Grids/Defines.h>
-
-#include <Injector/Grids/GridsFactory.hpp>
-#include <Injector/Grids/Grids2D.hpp>
-#include <Injector/Grids/Map/Grids2DMap.hpp>
-#include <Injector/Grids/GridRefiners.hpp>
-
-#include <Injector/Model/Collector/LiquidCollector.hpp>
-#include <Injector/Model/Phases/FluidFactory.hpp>
-#include <Injector/Model/Well/WellHoles.hpp>
-#include <Injector/Model/Well/WellFactory.hpp>
-#include <Injector/Model/Well/CrossFlow.hpp>
-#include <Injector/Model/Well/Well.hpp>
 #include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
-
 #include <Injector/Model/Hydrodynamic/Compressible/CompressibleRatesFactory.hpp>
-#include <Injector/Model/Hydrodynamic/Compressible/CompressibleFluid.hpp>
-#include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
-
-#include <Injector/Properties/LogsFactory.hpp>
 #include <Injector/Properties/JT_FieldFactory.hpp>
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 #include <Injector/Solver/SolverManager.hpp>
 
+#include "includes/run_heat_test.hpp"
 #include "includes/transfer_to_eigen.hpp"
-#include "includes/make_history.hpp"
-#include "includes/make_grid2D.hpp"
-#include "includes/make_core_logs.hpp"
-#include "includes/make_geotherma.hpp"
-#include "includes/set_is_permeable_stencils.hpp"
-#include "includes/make_r_stencils.hpp"
-#include "includes/get_completion.hpp"
-#include "includes/make_water.hpp"
-#include "includes/IC_BC.hpp"
 #include "includes/make_pressure_field_manager.hpp"
-#include "includes/make_well.hpp"
-#include "includes/make_cross_flow.hpp"
 
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -52,6 +23,7 @@ using json = nlohmann::json;
 
 using namespace std;
 using namespace GPN;
+using namespace GPN::Logs;
 using namespace GPN::Grids;
 using namespace GPN::Phases;
 using namespace GPN::Completion;
@@ -59,8 +31,6 @@ using namespace GPN::Hydrodynamic;
 using namespace GPN::Wells::ResFlowProfileControl;
 using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::FullImplicit;
-
-using VR = std::vector<GPN::RealType>;
 
 const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
@@ -72,113 +42,38 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
     data["history"]["control_type"] = "RFP";
-#pragma region MAKE-FLUID
-    const PhasePropertiesJT water{make_water(data)};
-#pragma endregion
-    /*grid overall*/
-    const auto grid2D{make_cylinder_grid2D(data)};
-    const auto &grid_z{grid2D->first_coord()};
-    const auto &grid_r{grid2D->second_coord()};
-    const auto &cell_thickness{grid2D->first_coord().volumes()};
-    /*grid collector*/
-    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
-    constexpr auto left_margin{3ll};
-    const auto &grid_rocks_z{grid2D_rocks->first_coord()};
-    const auto &grid_rocks_r{grid2D_rocks->second_coord()};
-    /*hydro*/
-    const auto core_logs{make_core_logs(data, grid_z)};
-    const auto &is_permeable{core_logs.is_permeable};
-    const auto &porosity{core_logs.porosity};
-    const auto &permeability{core_logs.permeability};
-    const auto &ext_pressure{core_logs.ext_pressure};
-    /*completion*/
-    const auto extr_completion{get_extr_completion(data)};
-    /*temperature container*/
-    const auto geotherma{make_geotherma_uptr(data, grid_z)};
-    auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
-    auto initial_temperature{*initial_temperature_ptr};
-    auto &overall_temperature{initial_temperature.cur_state};
-    /*pressure container*/
-    auto initial_pressure_ptr{make_pressure_field_ptr(data, ext_pressure, grid2D)};
-    auto initial_pressure{*initial_pressure_ptr};
-    auto &overall_pressure{initial_pressure.cur_state};
-    /*heat*/
-    const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
-    const auto &solid_density{core_heat_logs.solid_density};
-    const auto &solid_specific_heatcapacity{core_heat_logs.solid_specific_heatcapacity};
-    const auto &solid_heat_conductivity{core_heat_logs.solid_heat_conductivity};
-    const auto &solid_vol_heatcapacity{core_heat_logs.solid_vol_heatcapacity};
-    /*cross flows*/
-    const auto cross_flows{make_cross_flow(data, core_logs)};
-    /*collector data factory*/
-    const CollectorDataFactory<
-        PhasePropertiesJT, GPN::Grids::CylinderGridRock>
-        collector_data_factory{
-            water, core_logs, make_compressibility(data, core_logs), grid2D_rocks,
-            overall_temperature, overall_pressure};
-    LiquidLogs::Hydrodynamics::BaseHydrodynamics
-        base_hydrodynamics(
-            core_logs,
-            read_compressibility_stensils(data));
 
-    LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
-        rock_field_props{
-            base_hydrodynamics,
-            water,
-            grid2D_rocks};
-    const auto &medium_compressibility_field{
-        rock_field_props.medium_compressibility};
+    auto ctx{make_heat_test_context(data)};
+
+    const auto &water{ctx.water};
+    const auto &grid2D{ctx.grid2D};
+    const auto &grid2D_rocks{ctx.grid2D_rocks};
+    const auto &grid_z{ctx.grid2D->first_coord()};
+    const auto &grid_r{ctx.grid2D->second_coord()};
+    const auto &cell_thickness{ctx.grid2D->first_coord().volumes()};
+    const auto &grid_rocks_z{ctx.grid2D_rocks->first_coord()};
+    const auto &grid_rocks_r{ctx.grid2D_rocks->second_coord()};
+    constexpr auto left_margin{3ll};
+    const auto &is_permeable{ctx.core_logs.is_permeable};
+    const auto &porosity{ctx.core_logs.porosity};
+    const auto &permeability{ctx.core_logs.permeability};
+    const auto &ext_pressure{ctx.core_logs.ext_pressure};
+    const auto &medium_compressibility_field{ctx.rock_field_props.medium_compressibility};
+
     REQUIRE(medium_compressibility_field.rows() == grid_rocks_z.mesh_size());
     REQUIRE(medium_compressibility_field.cols() == grid_rocks_r.mesh_size());
 
-    const auto start_time{data["history"]["start_time"].get<RealType>()};
-
-#pragma region MAKE-HISTORY
-    const ptr<History> history{make_shared<History>(make_history(data))};
-#pragma endregion
-#pragma region MAKE-WELL
-    const auto cross_flows{make_cross_flow(data, core_logs)};
-
-    const auto well{
-        make_well<Wells::ResFlowProfileControl::
-                      WellReservoirFlowProfileControl>(
-            rock_field_props,
-            cross_flows,
-            history,
-            water,
-            grid2D_rocks)};
-
-#pragma endregion
-
-    auto ptr_pressure_field{
-        make_pressure_field_manager<Hydrodynamic::
-                                        CompressibleFluidField>(
-            start_time, collector_data_factory,
-            well, history, grid2D_rocks,
-            overall_temperature, overall_pressure)};
+    auto [well, ptr_pressure_field, ptr_rates_factory, history] =
+        make_well_pressure_and_rates<Wells::ResFlowProfileControl::WellReservoirFlowProfileControl,
+                                     Hydrodynamic::CompressibleFluidField,
+                                     CollectorDataFactory>(ctx, data);
     using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
     auto &pressure_field{*ptr_pressure_field};
-
-    // rates field factory
-    auto ptr_rates_factory{
-        make_rates_field_manager<FaceProperties::CompressibleRatesFactory>(
-            ptr_pressure_field,
-            grid2D_rocks, well, history, water)};
     using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
     auto &rates_factory{*ptr_rates_factory};
 
-    // boundary conditions
-    const GPN::Heat::HeatBC bc{
-        grid2D,
-        std::make_shared<GPN::FunctorBC<
-            History,
-            CompressibleFluidField_t,
-            RatesFactory_t>>(
-            history, ptr_rates_factory, *geotherma, grid2D),
-        ptr_rates_factory};
-    // solver
     const auto rMax{grid_r.dual_back()};
-
+    const auto start_time{read_start_time(data)};
     const auto mu{water.viscosity};
     const auto r_sandface{grid_rocks_r.dual_front()};
     REQUIRE(r_sandface == grid_r.dual_nodes(3ll));
@@ -394,9 +289,9 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 const auto rate{rfp(row)};
                 const auto h{grid_z.control_volumes(row)};
                 const auto k{permeability(row)};
-                const auto beta{base_hydrodynamics.medium_compressibility(row)};
+                const auto beta{ctx.base_hydrodynamics.medium_compressibility(row)};
 
-                REQUIRE(r_sandface == extr_completion.sandface_radius(row));
+                REQUIRE(r_sandface == ctx.extr_completion.sandface_radius(row));
                 // pressure is const inside completion
                 for (auto col{0ll}; col < 2ll; ++col)
                     REQUIRE(P(row, col) == P(row, 2ll));
@@ -466,7 +361,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                 const auto k{permeability(row)};
                 const auto h{grid_z.volume(row)};
 
-                if (core_logs.is_permeable(row) == 1.0)
+                if (ctx.core_logs.is_permeable(row) == 1.0)
                 { // REQUIRE horizontal rates in permeable layer
                     {
                         const auto col{0ll};
