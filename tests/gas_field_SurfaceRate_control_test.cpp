@@ -116,6 +116,8 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                 rates_factory.set_flow_field(cur_time, step);
                 const auto collector_pressure{ctx.grid2D_rocks->map(*ctx.overall_pressure)};
                 const auto collector_temperature{ctx.grid2D_rocks->map(*ctx.overall_temperature)};
+                const auto &overall_temperature{*ctx.overall_temperature};
+                const auto &overall_pressure{*ctx.overall_pressure};
                 const auto &gas{ctx.gas};
 
 #pragma region TEST-PRESSURE-MATRIX
@@ -284,6 +286,66 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                         REQUIRE_THAT(A.coeff(field_size, field_size), WithinRel(diag_sum, tol));
                     }
 #pragma endregion
+                }
+#pragma endregion
+#pragma region TEST-PRESSURE
+                {
+                    const auto r_sandface{grid_r.dual_nodes(3ll)};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &P{pressure_field.current_pressure()};
+                    for (auto col{0ll}; col < P.cols(); ++col)
+                        for (auto row{0ll}; row < P.rows(); ++row)
+                            REQUIRE(P(row, col) == overall_pressure(row, col));
+                    REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        const auto mass_rate{mass_rfp(row)};
+                        const auto p_ex{ctx.core_logs.ext_pressure(row)};
+                        for (auto col{0ll}; col < 2ll; ++col)
+                            REQUIRE(P(row, col) == P(row, 2ll));
+                        if (is_permeable(row) == 1.0)
+                        {
+                            {
+                                const auto col{2ll};
+                                REQUIRE(r_sandface == ctx.extr_completion.sandface_radius(row));
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(temp, pres)};
+                                REQUIRE_THAT(P(row, col),
+                                             WithinRel(
+                                                 P(row, col + 1ll) + mass_rate /
+                                                     (2.0 * pi * permeability(row) * cell_thickness(row) * K) *
+                                                     std::log(grid_r.mesh_nodes(3ll) / r_sandface),
+                                                 tol));
+                            }
+                            for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto r_ext{grid_r.mesh_back()};
+                                const auto r{grid_r.mesh_nodes(col)};
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(temp, pres)};
+                                if (std::abs(P(row, col)) < 1e-10)
+                                    REQUIRE_THAT(P(row, col),
+                                                 WithinAbs(
+                                                     p_ex - mass_rate / (2.0 * pi * permeability(row) * cell_thickness(row) * K) *
+                                                         std::log(r / r_ext),
+                                                     tol));
+                                else
+                                    REQUIRE_THAT(P(row, col),
+                                                 WithinRel(
+                                                     p_ex - mass_rate / (2.0 * pi * permeability(row) * cell_thickness(row) * K) *
+                                                         std::log(r / r_ext),
+                                                     tol));
+                            }
+                            REQUIRE(P(row, grid_r.mesh_size() - 1ll) == p_ex);
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
+                                REQUIRE(P(row, col) == p_ex);
+                        }
+                    }
                 }
 #pragma endregion
 #pragma region TEST-RHS
