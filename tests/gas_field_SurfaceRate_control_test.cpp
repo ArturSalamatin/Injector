@@ -286,6 +286,80 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+#pragma region TEST-RHS
+                {
+                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto &kh{rates_factory.kh_factor};
+
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region SANDFACE-BOUNDARY
+                            {
+                                const auto col{0ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto temp{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
+                                const auto pres{(P(row, left_margin) + P(row, left_margin + 1ll)) / 2};
+                                const auto K{gas.K(temp, pres)};
+                                const auto R{
+                                    -well->RFP()(row) +
+                                    kh(row, 0ll) * K * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
+                                INFO("TEST-RHS SANDFACE row=" << row);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto full_col{col + left_margin};
+                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2};
+                                const auto pres_left{(P(row, full_col - 1ll) + P(row, full_col)) / 2};
+                                const auto K_left{gas.K(temp_left, pres_left)};
+                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2};
+                                const auto pres_right{(P(row, full_col) + P(row, full_col + 1ll)) / 2};
+                                const auto K_right{gas.K(temp_right, pres_right)};
+                                const auto R{
+                                    kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
+                                    kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
+                                INFO("TEST-RHS INTERNAL row=" << row << " col=" << col);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region EXTERNAL-BOUNDARY
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                REQUIRE_THAT(collector_pressure(row, col),
+                                             WithinRel(ctx.core_logs.ext_pressure(row), exact_tol));
+                            }
+#pragma endregion
+                        }
+                    }
+#pragma region BALANCE-EQUATION
+                    {
+                        const auto field_size{grid2D_rocks->mesh_size()};
+                        const auto p_ref  = well->p_bot();
+                        const auto T_ref  = well->T_ref;
+                        const auto rho_h  = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
+                        const auto g      = Gravity::value();
+                        RealType flux_sum{0.0};
+                        for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                        {
+                            if (is_permeable(row) != 1.0) continue;
+                            const auto dz   = grid_rocks_z.coordinate(row) - history->z_ref;
+                            const auto p_wf = p_ref + rho_h * g * dz;
+                            const auto p_z  = collector_pressure(row, 0ll);
+                            const auto K    = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
+                            flux_sum += well->PI(row) * K * (p_wf - p_z);
+                        }
+                        const auto expected = well->rho_s * history->rate() - flux_sum;
+                        INFO("BALANCE-EQUATION rhs");
+                        REQUIRE_THAT(rhs(field_size), WithinAbs(expected, tol));
+                    }
+#pragma endregion
+                }
+#pragma endregion
             }
         }
     }
