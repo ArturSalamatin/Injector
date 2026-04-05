@@ -30,7 +30,7 @@
     },
     "model": "claude-sonnet-4-6",
     "env": {
-        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "2500"
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "3500"
     },
     "autoCompact": true,
     "readOnlyCommands": [
