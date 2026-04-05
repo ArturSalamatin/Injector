@@ -149,7 +149,7 @@ namespace GPN
                                  return bc_factory.boundary_condition_factory(Base::guess);
                          }()}
                 {
-                    assert(A_size == grid->mesh_size());
+                    assert(A_size == grid->mesh_size() + BC_t::added_unknowns());
                 }
 
                 auto iterate_once()
@@ -210,7 +210,7 @@ namespace GPN
                 {
                     const auto &is_permeable{time_factor.factor.is_permeable()};
                     // total nmbr of cells outside the sandface
-                    assert(A_size == grid->mesh_size());
+                    assert(A_size == grid->mesh_size() + BC_t::added_unknowns());
 
                     // vector for the sparse matrix coefficients
                     TripletContainer tripletList;
@@ -221,8 +221,8 @@ namespace GPN
                     const auto &tau_factor{time_factor.cur_D_guess_DP_by_dt};
                     const auto &K{laplace_factor.cur_guess};
                     const auto &DKDP{laplace_factor.cur_D_guess_DP};
-                    assert(A_size == tau_factor.size());
-                    assert(A_size - first_coord_size == K.size());
+                    assert(A_size - BC_t::added_unknowns() == tau_factor.size());
+                    assert(A_size - BC_t::added_unknowns() - first_coord_size == K.size());
 
                     const auto sz{second_coord_size - 1ll};
                     const auto temp{(((Base::guess.rightCols(sz) - Base::guess.leftCols(sz)) * DKDP) / 2.0).eval()};
