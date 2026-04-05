@@ -30,6 +30,7 @@ FullImplicitSolver::advance(tau) – собирает матрицу, RHS, ре�
 Входные параметры: const &, хранение фабрик: cptr<T>
 Конструкторы: move default, copy delete (если есть GridNodeValues2D)
 dynamic_cast не используется
+use clean design
 
 Тесты группируются #pragma region
 
