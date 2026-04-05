@@ -18,7 +18,6 @@
 #include <Injector/Model/Phases/FluidFactory.hpp>
 #include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Well/Well.hpp>
-#include <Injector/Model/Well/WellHoles.hpp>
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/WellBottomHolePressureControl.hpp>
@@ -36,15 +35,13 @@
 #include <Injector/Solver/FullImplicit/Solver.hpp>
 #include <Injector/Solver/SolverManager.hpp>
 
-#include "includes/transfer_to_eigen.hpp"
-#include "includes/make_r_stencils.hpp"
+#include "includes/make_grid2D.hpp"
 #include "includes/make_history.hpp"
 #include "includes/make_cross_flow.hpp"
 #include "includes/make_geotherma.hpp"
 #include "includes/make_water.hpp"
 #include "includes/get_completion.hpp"
 #include "includes/generate_stencils_and_steps.hpp"
-#include "includes/set_is_permeable_stencils.hpp"
 #include "includes/IC_BC.hpp"
 #include "includes/make_core_logs.hpp"
 #include "includes/make_pressure_field_manager.hpp"
@@ -77,87 +74,32 @@ TEST_CASE("HeatFlow_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
 
-    /*START*/
-    // input parameters
-    /*fluid*/
-    RealType
-        viscosity{data["fluid"]["viscosity"].get<RealType>()},
-        density{data["fluid"]["density"].get<RealType>()},
-        capacity{data["fluid"]["specific_heat_capacity"].get<RealType>()},
-        heat_conductivity{data["fluid"]["heat_conductivity"].get<RealType>()},
-        joule_thomson{data["fluid"]["joule_thomson"].get<RealType>()};
-    /*collector*/
-    const auto thickness{data["collector"]["thickness"].get<VR>()};
-    // hydrodynamic logs
-    const auto is_perforated_stencils{transfer_to_eigen(data["collector"]["is_perforated"].get<VR>())};
-    const auto porosity_stencils{transfer_to_eigen(data["collector"]["porosity"].get<VR>())};
-    const auto permeability_stencils{transfer_to_eigen(data["collector"]["permeability"].get<VR>(), 1e-12)};
-    const auto is_permeable_stencils{set_is_permeable_stencils(data)};
-    const auto ext_pressure_stencils{transfer_to_eigen(data["collector"]["external_pressure"].get<VR>(), 1e5)};
-    const auto medium_compressibility_stencils{transfer_to_eigen(data["collector"]["medium_compressibility"].get<VR>())};
-    // heat logs
-    const auto solid_heatconductivity_stencils{transfer_to_eigen(data["collector"]["heatConductivity"].get<VR>())};
-    const auto solid_density_stencils{transfer_to_eigen(data["collector"]["solidDensity"].get<VR>())};
-    const auto solid_specific_heatcapacity_stencils{transfer_to_eigen(data["collector"]["solidSpecificHeatCapacity"].get<VR>())};
-    /*grid*/
-    const auto
-        z_minor_step{data["grid"]["z_minor_step"].get<RealType>()}; // m
-    //  const ptrdiff_t rNodes{data["grid"]["rNodes"]};
     /*history*/
     const auto t_minor_step{read_minor_step(data)};
     const auto start_time{read_start_time(data)};
-    /*temperatures*/
-    /*completion*/
-    // z-refiner
-    const auto z_stencils{Grids::Factory::generate_dual_grid_stencils_from_steps(
-        0.0, thickness)};
-    RefinerVerticle z_refiner{z_minor_step, is_permeable_stencils};
-    const auto temp_grid_z{
-        Factory::create_axes<CoordinateTypes::Z>(
-            z_refiner, z_stencils)};
-    const Casing<VarRing> completion{get_completion(data, temp_grid_z)};
-    /*END*/
 
-    // make fluid
+    /*fluid*/
     const PhasePropertiesJT water{make_water(data)};
 
-    // make grid2D
-    // r_stencils
-    const auto well_holes{WellHoles{WellHolesFactory::create(completion)}};
-    const VR r_stencils{
-        well_holes.get_stencils(
-            data["grid"]["r_start"].get<RealType>(),
-            data["grid"]["r_end"].get<RealType>())};
-    // r-refiner
-    const AbstractRefinerRadial *r_refiner{
-        make_r_refiner(data)};
-
-    const auto r_nodes{r_refiner->refine(r_stencils)};
-    // the grid itself
-    const auto grid2D{
-        Grids::CylinderGridFactory::create(
-            z_refiner, z_stencils,
-            r_nodes)};
+    /*grid overall*/
+    const auto grid2D{make_cylinder_grid2D(data)};
     const auto &grid_z{grid2D->first_coord()};
     const auto &grid_r{grid2D->second_coord()};
 
-    const cptr<Grids::CylinderGridRock> grid2D_rocks{
-        make_shared<Grids::CylinderGridRock>(grid2D)};
+    /*grid collector*/
+    const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
     constexpr auto left_margin{3ll};
     const auto &grid_rocks_z{grid2D_rocks->first_coord()};
     const auto &grid_rocks_r{grid2D_rocks->second_coord()};
 
-    // const auto rMin{grid_r.dual_front()};
-    // const auto rMax{grid_r.dual_back()};
-
-    const ExtrudedCasing extr_completion{
-        VarExtrudedCasingFactory::create(completion)};
+    /*completion*/
+    const auto extr_completion{get_extr_completion(data)};
 
     const auto core_logs{make_core_logs(data, grid_z)};
 
     const LiquidLogs::Hydrodynamics::BaseHydrodynamics base_hydrodynamics{
         core_logs,
-        medium_compressibility_stencils};
+        read_compressibility_stensils(data)};
 
     const LiquidProperties::Rocks::RocksProps<std::decay_t<decltype(*grid2D_rocks)>>
         rock_field_props{
