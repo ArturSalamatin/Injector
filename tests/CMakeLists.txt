@@ -23,16 +23,16 @@ include(Catch)
 # include_directories("${CMAKE_CURRENT_SOURCE_DIR}/..") 
 
 # Create test executable
-# add_catch2_test(stride_test)
-# add_catch2_test(json_test)
+add_catch2_test(stride_test)
+add_catch2_test(json_test)
 
-# add_catch2_test(water_test)
-# add_catch2_test(casing_test)
-# add_catch2_test(cross_flow_test)
+add_catch2_test(water_test)
+add_catch2_test(casing_test)
+add_catch2_test(cross_flow_test)
 
-# add_catch2_test(grid_test)
-# add_catch2_test(initialstate_test)
-# add_catch2_test(incompressible_fluid_field_test)
+add_catch2_test(grid_test)
+add_catch2_test(initialstate_test)
+add_catch2_test(incompressible_fluid_field_test)
 add_catch2_test(compressible_fluid_field_RFP_control_test)
 add_custom_command(
     TARGET compressible_fluid_field_RFP_control_test
@@ -45,31 +45,31 @@ add_custom_command(
         ${PROJECT_BINARY_DIR}/heatflow_test_data.json
     COMMENT "Copying heatflow_test_data.json to output directory of compressible_fluid_field_RFP_control_test.\n"
 )
-# add_catch2_test(compressible_fluid_field_bottom_pressure_control_test)
-# add_catch2_test(compressible_fluid_field_rate_control_test)
+add_catch2_test(compressible_fluid_field_bottom_pressure_control_test)
+add_catch2_test(compressible_fluid_field_rate_control_test)
 
-# add_catch2_test(heat_compressible_fluid_field_RFP_control_test)
+add_catch2_test(heat_compressible_fluid_field_RFP_control_test)
 
-# add_catch2_test(boundaryconditions_test)
-# add_catch2_test(interpolator_test)
+add_catch2_test(boundaryconditions_test)
+add_catch2_test(interpolator_test)
 
-# add_catch2_test(basesplit_test)
-# add_catch2_test(splitx_test)
-# add_catch2_test(splity_test)
+add_catch2_test(basesplit_test)
+add_catch2_test(splitx_test)
+add_catch2_test(splity_test)
 
-# add_catch2_test(well_test)
-# add_catch2_test(apply_well_test)
-# add_catch2_test(flowfield_test)
-# add_catch2_test(hydrodynamicsolver_test)
+add_catch2_test(well_test)
+add_catch2_test(apply_well_test)
+add_catch2_test(flowfield_test)
+add_catch2_test(hydrodynamicsolver_test)
 
-# add_catch2_test(splitting_solver_constvalProblem)
+add_catch2_test(splitting_solver_constvalProblem)
 
-# add_catch2_test(horizontalflow_test)
-# add_catch2_test(HeatFlow_test)
+add_catch2_test(horizontalflow_test)
+add_catch2_test(HeatFlow_test)
 
-# add_catch2_test(history_test)
-# add_catch2_test(geotherma_test)
-# add_catch2_test(hydrostatic_pressure_test)
+add_catch2_test(history_test)
+add_catch2_test(geotherma_test)
+add_catch2_test(hydrostatic_pressure_test)
 
 
 add_catch2_test(thermodynamic_parameters_test)
@@ -171,29 +171,29 @@ add_custom_command(
     COMMENT "Copying gasflow_test_data.json and tables to output directory of heat_gas_field_RFP_control_test.\n"
 )
 
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-#     DESTINATION $<TARGET_FILE_DIR:json_test>)
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-#     DESTINATION ${PROJECT_BINARY_DIR})
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
+    DESTINATION $<TARGET_FILE_DIR:json_test>)
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
+    DESTINATION ${PROJECT_BINARY_DIR})
     
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-#     DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-#     DESTINATION ${PROJECT_BINARY_DIR})
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
+    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
+    DESTINATION ${PROJECT_BINARY_DIR})
     
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
-#     DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
-#     DESTINATION ${PROJECT_BINARY_DIR})
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
+    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
+    DESTINATION ${PROJECT_BINARY_DIR})
     
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-#     DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-#     DESTINATION ${PROJECT_BINARY_DIR})
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
+    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
+    DESTINATION ${PROJECT_BINARY_DIR})
 
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-#     DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-# install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-#     DESTINATION ${PROJECT_BINARY_DIR})
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
+    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
+install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
+    DESTINATION ${PROJECT_BINARY_DIR})
 
 
