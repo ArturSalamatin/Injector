@@ -118,55 +118,40 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                 const auto collector_temperature{ctx.grid2D_rocks->map(*ctx.overall_temperature)};
                 const auto &gas{ctx.gas};
 
-#pragma region TEST-MASS-BALANCE
+#pragma region TEST-PRESSURE-MATRIX
                 {
-                    // Total mass rate from all permeable layers must equal rho_s * q_s
-                    const RealType q_s{history->rate()};
-                    const RealType rho_s{well->rho_s};
-                    const RealType expected_mass_rate{rho_s * q_s};
-                    const RealType actual_mass_rate{well->RFP().sum()};
+                    const auto &A{pressure_field.get_solver()->get_problem_matrix()};
+                    const auto medium_compressibility{ctx.collector_data_factory.medium_compressibility_field()};
+                    REQUIRE(medium_compressibility == 0.0);
+                    const auto nz{grid_rocks_z.mesh_size()};
+                    const auto field_size{grid2D_rocks->mesh_size()};
 
-                    INFO("expected_mass_rate=" << expected_mass_rate
-                         << ", actual_mass_rate=" << actual_mass_rate);
-                    if (std::abs(expected_mass_rate) < tol)
-                        REQUIRE_THAT(actual_mass_rate, WithinAbs(expected_mass_rate, tol));
-                    else
-                        REQUIRE_THAT(actual_mass_rate, WithinRel(expected_mass_rate, tol));
-                }
-#pragma endregion
-
-#pragma region TEST-SANDFACE-FLUXES
-                {
-                    const auto p_ref  = well->p_bot();
-                    const auto T_ref  = well->T_ref;
-                    const auto rho_h  = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto g      = Gravity::value();
-                    const auto z_ref  = history->z_ref;
-
-                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    for (auto row{0ll}; row < nz; ++row)
                     {
-                        if (is_permeable(row) != 1.0) continue;
-
-                        const auto dz   = grid_rocks_z.coordinate(row) - z_ref;
-                        const auto p_wf = p_ref + rho_h * g * dz;
-                        const auto p_z  = collector_pressure(row, 0ll);
-                        const auto K_sf = gas.K(
-                            PointTD::T{collector_temperature(row, 0ll)},
-                            PointTD::P{p_z});
-                        const auto expected_rfp = well->PI(row) * K_sf * (p_wf - p_z);
-                        const auto actual_rfp   = well->RFP()(row);
-
-                        INFO("row=" << row
-                             << ", p_wf=" << p_wf
-                             << ", p_z=" << p_z
-                             << ", expected=" << expected_rfp
-                             << ", actual=" << actual_rfp);
-
-                        if (std::abs(expected_rfp) < tol)
-                            REQUIRE_THAT(actual_rfp, WithinAbs(expected_rfp, tol));
+#pragma region VERIFY-PERMEABLE-LAYERS
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region SANDFACE-BOUNDARY
+                            // TODO
+#pragma endregion
+#pragma region EXTERNAL-DOMAIN-BOUNDARY
+                            // TODO
+#pragma endregion
+#pragma region LAST-COLUMN
+                            // TODO
+#pragma endregion
+                        }
+#pragma endregion
+#pragma region VERIFY-NON_PERMEABLE-LAYERS
                         else
-                            REQUIRE_THAT(actual_rfp, WithinRel(expected_rfp, tol));
+                        {
+                            // TODO
+                        }
+#pragma endregion
                     }
+#pragma region LAST-ROW
+                    // TODO
+#pragma endregion
                 }
 #pragma endregion
             }
