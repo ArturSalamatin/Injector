@@ -4,6 +4,7 @@
 
 #include <Injector/Properties/Logs.hpp>
 #include <Injector/Properties/Factory.hpp>
+#include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 
 namespace GPN
 {
@@ -321,26 +322,21 @@ namespace GPN
             const RealType z_ref;
 
             /// @brief Create log of hydrostatic pressure based on Gravity and z-grid
-            /// @param nodes Reference z-nodes for geotherma table
-            /// @param vals Reference t-values for geotherma
-            /// @param z_bot Coordinate of bottomhole, where pressure is set
-            /// @param P_bot Coordinate of bottomhole, where pressure is set
-            /// @param q_grid Mesh nodes for pressure calculation
+            /// @param P_bot Bottomhole pressure
             /// @return
             HydrostaticPressure create(
                 const RealType P_bot) const
             {
-            //    assert(P_bot >= fluid.density * Gravity::value() * z_ref);
+                const auto rho_ref{get_density_ref(P_bot)};
                 return {
                     StepPropertyGrid{
                         StepPropertyContainer{
-                            (fluid.density * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
+                            (rho_ref * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
                         grid_z}};
             }
 
-            /// @brief Create const-value geotherms
+            /// @brief Create const-value pressure log
             /// @param P_bot Const pressure value
-            /// @param q_grid Mesh nodes for pressure calculation
             /// @return
             HydrostaticPressure create_const(
                 const RealType P_bot) const
@@ -352,6 +348,13 @@ namespace GPN
             }
 
         private:
+            RealType get_density_ref(const RealType P_bot) const
+            {
+                if constexpr (std::is_arithmetic_v<std::decay_t<decltype(fluid.density)>>)
+                    return fluid.density;
+                else
+                    return fluid.density(PointTD::T{0.0}, PointTD::P{P_bot});
+            }
         };
 
         namespace InternalUse
