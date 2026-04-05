@@ -52,6 +52,12 @@ auto make_cross_flow(
         return CrossFlows{
             from_coords, to_layers, is_perforated};
     }
+    else if (control_type == "surface_rate")
+    {
+        const RealType rho_s{data["history"]["rho_s"].get<RealType>()};
+        return CrossFlows{
+            from_coords, to_layers, is_perforated, rho_s};
+    }
     else
         throw std::runtime_error("Incorrect history control type.");
 }
