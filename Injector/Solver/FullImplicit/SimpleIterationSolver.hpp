@@ -132,7 +132,22 @@ namespace GPN
                       time_factor{std::move(time_factor)},
                       laplace_factor{std::move(laplace_factor)},
                       grid{grid},
-                      bc{bc_factory.boundary_condition_factory(Base::guess)}
+                      bc{[&]()
+                         {
+                             if constexpr (BC_t::added_unknowns() > 0ll)
+                             {
+                                 auto bc_obj = bc_factory.boundary_condition_factory(
+                                     Base::guess,
+                                     Eigen::Map<Eigen::VectorX<RealType>>(
+                                         this->overall_guess.data() + Base::field_size,
+                                         BC_t::added_unknowns()));
+                                 this->overall_guess.tail(BC_t::added_unknowns()) =
+                                     bc_factory.initial_added_unknowns();
+                                 return bc_obj;
+                             }
+                             else
+                                 return bc_factory.boundary_condition_factory(Base::guess);
+                         }()}
                 {
                     assert(A_size == grid->mesh_size());
                 }
