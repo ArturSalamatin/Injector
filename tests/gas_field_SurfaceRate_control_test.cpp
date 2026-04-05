@@ -132,25 +132,157 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                         if (is_permeable(row) == 1.0)
                         {
 #pragma region SANDFACE-BOUNDARY
-                            // TODO
+                            {
+                                const auto col{0ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto h{cell_thickness(row)};
+                                const auto k{permeability(row)};
+                                // diagonal: capacity/dt + K*kh(sandface)
+                                {
+                                    const auto val{
+                                        grid2D_rocks->volume(row, col) *
+                                            medium_compressibility / step +
+                                        2.0 * pi * k * h * gas.K(nullptr, nullptr) *
+                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    REQUIRE_THAT(A.coeff(l, l), WithinRel(val, exact_tol));
+                                }
+                                // right neighbour (col+1)
+                                {
+                                    const auto idx{l + nz};
+                                    const auto val{
+                                        -2.0 * pi * k * h * gas.K(nullptr, nullptr) *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, exact_tol));
+                                }
+                                // all other main block entries are zero
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                for (auto idx{l + 1ll}; idx < l + nz; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                for (auto idx{l + nz + 1ll}; idx < field_size; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
 #pragma endregion
 #pragma region EXTERNAL-DOMAIN-BOUNDARY
-                            // TODO
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE(A.coeff(l, l) == 1.0);
+                                for (auto idx{l + 1ll}; idx < field_size; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                // last column (p_ref) for external boundary row: zero
+                                REQUIRE(A.coeff(l, field_size) == 0.0);
+                            }
+#pragma endregion
+#pragma region INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto h{cell_thickness(row)};
+                                const auto k{permeability(row)};
+                                // left neighbour
+                                {
+                                    const auto idx{l - nz};
+                                    const auto val{
+                                        -2.0 * pi * k * h * gas.K(nullptr, nullptr) *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, exact_tol));
+                                }
+                                // diagonal
+                                {
+                                    const auto val{
+                                        grid2D_rocks->volume(row, col) *
+                                            medium_compressibility / step +
+                                        2.0 * pi * k * h * gas.K(nullptr, nullptr) *
+                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)) +
+                                             1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
+                                    REQUIRE_THAT(A.coeff(l, l), WithinRel(val, exact_tol));
+                                }
+                                // right neighbour
+                                {
+                                    const auto idx{l + nz};
+                                    const auto val{
+                                        -2.0 * pi * k * h * gas.K(nullptr, nullptr) *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, exact_tol));
+                                }
+                                // last column: zero for internal cells
+                                REQUIRE(A.coeff(l, field_size) == 0.0);
+                            }
 #pragma endregion
 #pragma region LAST-COLUMN
-                            // TODO
+                            // A(l_sandface, field_size) = PI(row)*K*(1 + drho_h*g*dz)
+                            {
+                                const auto col{0ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto p_ref  = well->p_bot();
+                                const auto T_ref  = well->T_ref;
+                                const auto drho_h = gas.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
+                                const auto g      = Gravity::value();
+                                const auto dz     = grid_rocks_z.coordinate(row) - history->z_ref;
+                                const auto p_z    = collector_pressure(row, 0ll);
+                                const auto K      = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
+                                const auto expected = well->PI(row) * K * (1.0 + drho_h * g * dz);
+                                INFO("LAST-COLUMN row=" << row);
+                                REQUIRE_THAT(A.coeff(l, field_size), WithinRel(expected, tol));
+                            }
 #pragma endregion
                         }
 #pragma endregion
 #pragma region VERIFY-NON_PERMEABLE-LAYERS
                         else
                         {
-                            // TODO
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                REQUIRE_THAT(A.coeff(l, l), WithinRel(1.0, exact_tol));
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                for (auto idx{l + 1ll}; idx <= field_size; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
                         }
 #pragma endregion
                     }
 #pragma region LAST-ROW
-                    // TODO
+                    // A(field_size, field_size) = sum d_flux_d_pref over permeable rows
+                    // A(field_size, l_sandface) = -PI(row)*(K + dp*dK_dP) for each permeable row
+                    {
+                        const auto p_ref  = well->p_bot();
+                        const auto T_ref  = well->T_ref;
+                        const auto rho_h  = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
+                        const auto drho_h = gas.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
+                        const auto g      = Gravity::value();
+                        RealType diag_sum{0.0};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            if (is_permeable(row) != 1.0) continue;
+                            const auto dz     = grid_rocks_z.coordinate(row) - history->z_ref;
+                            const auto p_wf   = p_ref + rho_h * g * dz;
+                            const auto p_z    = collector_pressure(row, 0ll);
+                            const auto dp     = p_wf - p_z;
+                            const auto T_v    = PointTD::T{collector_temperature(row, 0ll)};
+                            const auto P_v    = PointTD::P{p_z};
+                            const auto K      = gas.K(T_v, P_v);
+                            const auto dK     = gas.K.D_DP(T_v, P_v);
+                            const auto d_flux_d_pref = well->PI(row) * K * (1.0 + drho_h * g * dz);
+                            diag_sum += d_flux_d_pref;
+                            const auto l = grid2D_rocks->to_linear(row, 0ll);
+                            const auto expected_off = -well->PI(row) * (K + dp * dK);
+                            INFO("LAST-ROW off-diag row=" << row);
+                            REQUIRE_THAT(A.coeff(field_size, l), WithinRel(expected_off, tol));
+                            // all other entries in this last-row that are not sandface col=0 should be 0
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                const auto lc = grid2D_rocks->to_linear(row, col);
+                                REQUIRE(A.coeff(field_size, lc) == 0.0);
+                            }
+                        }
+                        INFO("LAST-ROW diagonal");
+                        REQUIRE_THAT(A.coeff(field_size, field_size), WithinRel(diag_sum, tol));
+                    }
 #pragma endregion
                 }
 #pragma endregion
