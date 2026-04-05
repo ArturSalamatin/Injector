@@ -27,26 +27,26 @@
 
 template <
     typename FlowFactory_t,
-    typename Gas_t>
+    typename Gas_t,
+    typename CollectorGrid2D_t = GPN::Grids::StructuredCylinderGrid2DAxisymmetric,
+    typename SolverGrid2D_t = GPN::Grids::StructuredCylinderGrid2DAxisymmetric>
 auto make_temperature_field_manager(
     const GPN::RealType start_time,
-    const GPN::CollectorHeatDataFactory<
-            Gas_t, GPN::Grids::StructuredCylinderGrid2DAxisymmetric> &
+    const GPN::CollectorHeatDataFactory<Gas_t, CollectorGrid2D_t> &
         collector_heat_data_factory,
     const GPN::cptr<FlowFactory_t> mass_flux_factory,
     const GPN::Heat::HeatBC<FlowFactory_t> &bc,
     const GPN::cptr<GPN::History> history,
-    const GPN::cptr<GPN::Grids::StructuredCylinderGrid2DAxisymmetric> grid2D_ptr,
+    const GPN::cptr<SolverGrid2D_t> grid2D_ptr,
     GPN::GridNodeValues2D &overall_temperature,
     const GPN::GridNodeValues2D &overall_pressure)
 {
     using namespace GPN;
 
     return std::make_shared<Heat::TemperatureField<
-        CollectorHeatDataFactory<
-            Gas_t, GPN::Grids::StructuredCylinderGrid2DAxisymmetric>,
+        CollectorHeatDataFactory<Gas_t, CollectorGrid2D_t>,
         FlowFactory_t,
-        GPN::Grids::StructuredCylinderGrid2DAxisymmetric, Gas_t,
+        SolverGrid2D_t, Gas_t,
         GPN::History>>(
         start_time,
         collector_heat_data_factory,

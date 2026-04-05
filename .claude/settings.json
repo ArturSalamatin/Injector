@@ -22,12 +22,15 @@
             "Bash(cmake * 2>&1 *)",
             "Bash(cmake * | *)",
             "Bash(ctest * 2>&1 *)",
-            "Bash(ctest * | *)"
+            "Bash(ctest * | *)",
+            "Bash(git *)",
+            "Bash(cd * && git *)",
+            "Bash(*)"
         ]
     },
-    "model": {
-        "maxTokens": 1200,
-        "temperature": 0.2
+    "model": "claude-sonnet-4-6",
+    "env": {
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "3500"
     },
     "autoCompact": true,
     "readOnlyCommands": [
