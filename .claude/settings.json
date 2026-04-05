@@ -1,18 +1,36 @@
 {
     "permissions": {
         "allow": [
-            "Bash(cmake *)",
-            "Bash(make *)",
             "Bash(grep *)",
             "Bash(find *)",
             "Bash(cd *)",
             "Bash(build *)",
-            "Bash(python3 *)"
+            "Bash(python3 *)",
+            "Bash(sed *)",
+            "Bash(cp *)",
+            "Bash(mv *)",
+            "Bash(cmake *)",
+            "Bash(cmake --build *)",
+            "Bash(cmake --install *)",
+            "Bash(cmake --preset *)",
+            "Bash(ctest *)",
+            "Bash(cpack *)",
+            "Bash(ninja *)",
+            "Bash(make *)",
+            "Bash(nmake *)",
+            "Bash(msbuild *)",
+            "Bash(cmake * 2>&1 *)",
+            "Bash(cmake * | *)",
+            "Bash(ctest * 2>&1 *)",
+            "Bash(ctest * | *)",
+            "Bash(git *)",
+            "Bash(cd * && git *)",
+            "Bash(*)"
         ]
     },
-    "model": {
-        "maxTokens": 1200,
-        "temperature": 0.2
+    "model": "claude-sonnet-4-6",
+    "env": {
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "3500"
     },
     "autoCompact": true,
     "readOnlyCommands": [
@@ -37,5 +55,7 @@
             "build-vscode/",
             "History/"
         ]
-    }
+    },
+    "autoEdit": true,
+    "skipConfirmation": true
 }

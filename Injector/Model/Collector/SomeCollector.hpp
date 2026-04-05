@@ -144,99 +144,6 @@ namespace GPN
                 const MediumHeatVolumetricCapacity medium_vol_heatcapacity;
             };
 
-            /// @brief Collector logs required for heat balance simulations
-            /// @tparam Grid1D_t grid type in the verticle z-direction
-            template <typename Grid2D_t, typename Fluid_t>
-            struct HeatMediumFieldFactory
-            {
-                using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
-
-                const Logs::HeatConductivity &medium_heat_conductivity_log() const
-                {
-                    return its_medium_heat_conductivity_log;
-                }
-                const Properties::Porosity<Grid2D_t> &porosity_field() const
-                {
-                    return its_porosity_field;
-                }
-                const Properties::SolidHeatVolumetricCapacity<Grid2D_t> &solid_vol_heatcapacity_field() const
-                {
-                    return its_solid_vol_heatcapacity_field;
-                }
-                const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity_field() const
-                {
-                    return Properties::MediumHeatVolumetricCapacity<Grid2D_t>{
-                        GridNodeValues2D{
-                            (1.0 - porosity_field().values()) * solid_vol_heatcapacity_field().values() +
-                            porosity_field().values() * gas.volumetric_heat_capacity(overall_temperature, overall_pressure)},
-                        grid2D};
-                }
-
-                const GridNodeValues2D &volumes() const
-                {
-                    return grid2D->volumes();
-                }
-
-                HeatMediumFieldFactory(
-                    const CoreSampleLogs<Grid1D_t> &core_logs,
-                    const HeatSolidLogs<Grid1D_t> &core_heat_logs,
-                    const Completion::ExtrudedCasing &extr_completion,
-                    const cptr<Grid2D_t> grid2D,
-                    const GPN::GridNodeValues2D &overall_temperature,
-                    const GPN::GridNodeValues2D &overall_pressure,
-                    const Fluid_t &gas)
-                    : core_logs{core_logs},
-                      core_heat_logs{core_heat_logs},
-                      gas{gas},
-                      grid2D{grid2D},
-                      overall_temperature{overall_temperature},
-                      overall_pressure{overall_pressure},
-                      extr_completion{extr_completion},
-                      its_medium_heat_conductivity_log{
-                          Logs::HeatConductivity{
-                              StepPropertyGrid{
-                                  StepPropertyContainer{
-                                      core_logs.porosity * gas.heat_conductivity +
-                                      (1.0 - core_logs.porosity) * core_heat_logs.solid_heat_conductivity},
-                                  core_logs.grid}}},
-                      its_porosity_field{Properties::FieldFactory::create(core_logs.porosity, grid2D)},
-                      its_solid_vol_heatcapacity_field{Properties::FieldFactory::create(core_heat_logs.solid_vol_heatcapacity, grid2D)}
-                {
-                    assert(this->its_medium_heat_conductivity_log.size() == core_logs.grid.dual_nodes.size() - 1ll);
-                    assert(this->medium_vol_heatcapacity.size() == core_logs.grid.dual_nodes.size() - 1ll);
-
-                    its_porosity_field.col(0ll) = 1.0;
-                    its_porosity_field.col(1ll) = 0.0;
-                    its_porosity_field.col(2ll) = 0.0;
-
-                    its_solid_vol_heatcapacity_field.col(0ll) = 0.0;
-                    its_solid_vol_heatcapacity_field.col(1ll) =
-                        extr_completion.casing_volumetric_heat_capacity() *
-                        extr_completion.casing_area() /
-                        grid2D->face_area_axes1(1ll);
-                    its_solid_vol_heatcapacity_field.col(2ll) =
-                        extr_completion.cement_volumetric_heat_capacity();
-                }
-
-            protected:
-                const GPN::GridNodeValues2D &overall_temperature;
-                const GPN::GridNodeValues2D &overall_pressure;
-                const Logs::HeatConductivity its_medium_heat_conductivity_log;
-                const Logs::MediumHeatVolumetricCapacity medium_vol_heatcapacity;
-
-                Properties::Porosity<Grid2D_t> its_porosity_field;
-
-                Properties::SolidHeatVolumetricCapacity<Grid2D_t> its_solid_vol_heatcapacity_field;
-
-                const CoreSampleLogs<Grid1D_t> &core_logs;
-                const HeatSolidLogs<Grid1D_t> &core_heat_logs;
-                const Completion::ExtrudedCasing &extr_completion;
-                const Fluid_t &gas;
-                const cptr<Grid2D_t> grid2D;
-            };
-
-            /// @brief Collector logs required for heat balance simulations
-            /// @tparam Grid1D_t grid type in the verticle z-direction
             template <typename Grid1D_t>
             using HeatLogs = HeatMediumLogs<Grid1D_t>;
         } // Rocks
@@ -1487,6 +1394,170 @@ namespace GPN
 
             return (1.0 - porosity_field) * solid_vol_heatcapacity_field +
                    porosity_field * a_fluid_vol_heatcapacity;
+        }
+#pragma endregion
+    };
+
+    template <typename Grid2D_t>
+    struct CollectorHeatDataFactory<PhasePropertiesJT, Grid2D_t>
+        : public BaseCollectorHeatDataFactory<Grid2D_t>
+    {
+        using Base = BaseCollectorHeatDataFactory<Grid2D_t>;
+        using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
+        using fluid_type = PhasePropertiesJT;
+
+        template <typename Completion_t>
+        CollectorHeatDataFactory(
+            const fluid_type &fluid,
+            const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
+            const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_temperature*/,
+            [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/)
+            : Base{core_logs, core_heat_logs, completion, grid2D},
+              fluid_ref{fluid},
+              first_coord_size{grid2D->first_coord().mesh_size()},
+              second_coord_size{grid2D->second_coord().mesh_size()},
+              fluid_vol_heatcapacity{make_fluid_vol_heatcapacity(fluid, completion, grid2D), grid2D},
+              medium_vol_heatcapacity{
+                  make_medium_vol_heatcapacity(
+                      fluid, completion,
+                      this->porosity_field().values(),
+                      this->solid_vol_heatcapacity_field().values(), grid2D),
+                  grid2D},
+              heat_conductivity_area_face{
+                  make_medium_heat_conductivity_area_face(
+                      (1.0 - this->porosity_field().values()) * this->solid_heat_conductivity_axes1.values() +
+                          this->porosity_field().values() * make_fluid_heat_conductivity_axes1(fluid, completion, grid2D),
+                      (1.0 - this->porosity_field().values()) * this->solid_heat_conductivity_axes2.values() +
+                          this->porosity_field().values() * make_fluid_heat_conductivity_axes2(fluid, completion, grid2D),
+                      grid2D)}
+        {
+        }
+
+        const auto static make_medium_heat_conductivity_area_face(
+            GridNodeValues2D axes1,
+            GridNodeValues2D axes2,
+            const cptr<Grid2D_t> grid2D)
+        {
+            axes1 = axes1.rowwise() * grid2D->face_area_axes1.transpose();
+            axes2 = axes2.colwise() * grid2D->face_area_axes2.transpose();
+            return FaceProperties::FaceInterpolatedFieldFactory::create(
+                Properties::Field{axes1, grid2D},
+                Properties::Field{axes2, grid2D},
+                grid2D);
+        }
+
+        const auto &fluid_vol_heatcapacity_field() const
+        {
+            return fluid_vol_heatcapacity.values();
+        }
+        const auto &medium_vol_heatcapacity_field() const
+        {
+            return medium_vol_heatcapacity.values();
+        }
+        const auto heatcapacity_field() const
+        {
+            return medium_vol_heatcapacity_field() * Base::volume_field();
+        }
+        const auto heatcapacity_field(
+            [[maybe_unused]] const auto & /*T*/,
+            [[maybe_unused]] const auto & /*P*/) const
+        {
+            return heatcapacity_field();
+        }
+
+        const auto &laplace_factor() const
+        {
+            return heat_conductivity_area_face;
+        }
+
+        template <typename Direction_t>
+        const auto directed_laplace_factor() const
+        {
+            if constexpr (std::is_same_v<Direction_t, FaceValueAxes1>)
+                return laplace_factor_axes_1();
+            if constexpr (std::is_same_v<Direction_t, FaceValueAxes2>)
+                return laplace_factor_axes_2();
+        }
+
+        const auto &fluid() const { return fluid_ref; }
+
+    protected:
+        const auto &laplace_factor_axes_1() const
+        {
+            assert(heat_conductivity_area_face.face_vals_axes1.rows() == Base::grid2D->first_coord().mesh_size() - 1ll);
+            assert(heat_conductivity_area_face.face_vals_axes1.cols() == Base::grid2D->second_coord().mesh_size());
+            return heat_conductivity_area_face.face_vals_axes1;
+        }
+        const auto &laplace_factor_axes_2() const
+        {
+            assert(heat_conductivity_area_face.face_vals_axes2.rows() == Base::grid2D->first_coord().mesh_size());
+            assert(heat_conductivity_area_face.face_vals_axes2.cols() == Base::grid2D->second_coord().mesh_size() - 1ll);
+            return heat_conductivity_area_face.face_vals_axes2;
+        }
+
+        const ptrdiff_t first_coord_size, second_coord_size;
+        const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
+        const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
+        const fluid_type &fluid_ref;
+
+#pragma region MAKE-METHODS
+        template <typename Completion_t>
+        const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
+            const fluid_type &fluid,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a{GridNodeValues2D::Constant(
+                grid2D->first_coord().mesh_size(),
+                grid2D->second_coord().mesh_size(),
+                fluid.heat_conductivity)};
+            const auto &flow = completion.front();
+            a.col(0ll) = fluid.heat_conductivity * flow.area() / grid2D->face_area_axes1(0ll);
+            return a;
+        }
+
+        template <typename Completion_t>
+        const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
+            const fluid_type &fluid,
+            [[maybe_unused]] const Completion_t & /*completion*/,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a{GridNodeValues2D::Constant(
+                grid2D->first_coord().mesh_size(),
+                grid2D->second_coord().mesh_size(),
+                fluid.heat_conductivity)};
+            a.col(0ll) = std::numeric_limits<RealType>::infinity();
+            return a;
+        }
+
+        template <typename Completion_t>
+        static const GridNodeValues2D make_fluid_vol_heatcapacity(
+            const fluid_type &fluid,
+            const Completion_t &completion,
+            const cptr<Grid2D_t> grid2D)
+        {
+            GridNodeValues2D a{GridNodeValues2D::Constant(
+                grid2D->first_coord().mesh_size(),
+                grid2D->second_coord().mesh_size(),
+                fluid.volumetric_heat_capacity)};
+            a.col(0ll) = a.col(0ll) * completion.flow().area() / grid2D->face_area_axes1(0ll);
+            return a;
+        }
+
+        template <typename Completion_t>
+        static GridNodeValues2D make_medium_vol_heatcapacity(
+            const fluid_type &fluid,
+            const Completion_t &completion,
+            const auto &porosity_field,
+            const auto &solid_vol_heatcapacity_field,
+            const cptr<Grid2D_t> grid2D)
+        {
+            return (1.0 - porosity_field) * solid_vol_heatcapacity_field +
+                   porosity_field * make_fluid_vol_heatcapacity(fluid, completion, grid2D);
         }
 #pragma endregion
     };
