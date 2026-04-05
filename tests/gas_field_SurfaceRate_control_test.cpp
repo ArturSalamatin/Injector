@@ -603,6 +603,7 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                 }
 #pragma endregion
 
+                const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 temperature_field.set_temperature_field(step, record);
 #pragma region TEST-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
                 {
@@ -1079,6 +1080,56 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+#pragma endregion
+#pragma region TEST-TEMPERATURE-RHS
+                {
+                    const auto &T_solver{temperature_field.get_solver()};
+                    const auto &rhs_T{T_solver->rhs};
+                    const GridNodeValues2D capacity{ctx.collector_heat_data_factory.heatcapacity_field()};
+                    const auto &heat_flux1_t{rates_factory.get_heat_flow_in_axes1()};
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const auto l{grid2D->to_linear(row, col)};
+                            INFO("row: " << row << ", col: " << col);
+                            const auto base{capacity(row, col) / step * T_prev_col(row, col)};
+#pragma region EAST-BOUNDARY
+                            if (col == nr - 1ll)
+                            {
+                                if (overall_pressure(row, nr - 1ll) < overall_pressure(row, nr - 2ll))
+                                    REQUIRE_THAT(rhs_T(l), WithinRel(base, exact_tol));
+                                else
+                                    REQUIRE_THAT(rhs_T(l), WithinRel(ctx.geotherma->operator()(row), exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region SOUTH-BOUNDARY
+                            if (row == 0ll)
+                            {
+                                const auto flux_in{std::max(0.0, heat_flux1_t(0ll, col))};
+                                REQUIRE_THAT(rhs_T(l), WithinRel(base + flux_in * history->temperature(), exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region NORTH-BOUNDARY
+                            if (row == nz - 1ll)
+                            {
+                                const auto T_bottom{ctx.geotherma->log_vals.tail(1ll)(0ll)};
+                                const auto flux_in{std::min(0.0, heat_flux1_t(grid_z.dual_size() - 1ll, col))};
+                                REQUIRE_THAT(rhs_T(l), WithinRel(base + flux_in * T_bottom, exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region INTERIOR-CELLS
+                            REQUIRE_THAT(rhs_T(l), WithinRel(base, exact_tol));
+#pragma endregion
                         }
                     }
                 }
