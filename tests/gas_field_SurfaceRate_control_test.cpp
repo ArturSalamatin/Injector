@@ -1138,4 +1138,242 @@ TEST_CASE("GasFlow_SurfaceRate_test")
         }
     }
 #pragma endregion
+
+#pragma region FIELD-GAS
+    {
+        ifstream f_fg("gasflow_field_gas_test_data.json");
+        REQUIRE(f_fg.is_open());
+        json data_fg = json::parse(f_fg);
+        data_fg["history"]["control_type"] = "surface_rate";
+        data_fg["history"]["rho_s"] = 1.0;
+
+        const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
+        auto ctx_fg{make_gas_test_context(field_gas, ctx, data_fg)};
+
+        auto [well_fg, ptr_pressure_field_fg, ptr_rates_factory_fg, history_fg] =
+            make_gas_well_pressure_and_rates<
+                GasWells::SurfaceRateControl::WellSurfaceRateControl,
+                GasHydrodynamic::CompressibleGasField>(ctx_fg, ctx, data_fg);
+
+        using CompressibleGasFieldFG_t = std::decay_t<decltype(*ptr_pressure_field_fg)>;
+        using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory_fg)>;
+        auto &pressure_field_fg{*ptr_pressure_field_fg};
+        auto &rates_factory_fg{*ptr_rates_factory_fg};
+
+        const auto start_time_fg{read_start_time(data_fg)};
+        const GPN::Heat::HeatBC bc_fg{
+            ctx_fg.grid2D,
+            std::make_shared<GPN::FunctorBC<
+                History,
+                CompressibleGasFieldFG_t,
+                GasRatesFactoryFG_t>>(
+                history_fg, ptr_rates_factory_fg, *ctx_fg.geotherma, ctx_fg.grid2D),
+            ptr_rates_factory_fg};
+        auto ptr_temperature_field_fg{
+            make_temperature_field_manager(
+                start_time_fg, ctx_fg.collector_heat_data_factory,
+                ptr_rates_factory_fg, bc_fg, history_fg, ctx_fg.grid2D,
+                *ctx_fg.overall_temperature, *ctx_fg.overall_pressure)};
+        auto &temperature_field_fg{*ptr_temperature_field_fg};
+
+        const auto &time_intervals_fg{history_fg->time_steps};
+        const auto numerical_step_fg{read_minor_step(data_fg)};
+        RealType cur_time_fg{start_time_fg};
+        for (auto t_step{0ll}; t_step < history_fg->size(); ++t_step)
+        {
+            history_fg->advance();
+            const auto internal_step_count{
+                static_cast<size_t>(
+                    std::abs(std::ceil(time_intervals_fg[t_step] / numerical_step_fg)))};
+            const RealType step_fg{time_intervals_fg[t_step] / internal_step_count};
+            const auto record_fg{history_fg->get_current_record()};
+
+            for (auto id{0ull}; id < internal_step_count; ++id, cur_time_fg += step_fg)
+            {
+                rates_factory_fg.set_flow_field(cur_time_fg, step_fg);
+                const auto &overall_temperature_fg{*ctx_fg.overall_temperature};
+                const auto &overall_pressure_fg{*ctx_fg.overall_pressure};
+                const auto &gas_fg{ctx_fg.gas};
+
+#pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
+                {
+                    const RealType slope_rho{3.0e-7};
+                    const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0) continue;
+                        for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                        {
+                            INFO("COMPRESSIBILITY row: " << row << ", col: " << col);
+                            REQUIRE_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-K
+                {
+                    const RealType slope_rho{3.0e-7}, slope_mu{1.0e-7};
+                    const auto col_P{grid2D_rocks->map(overall_pressure_fg)};
+                    const auto col_T{grid2D_rocks->map(overall_temperature_fg)};
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0) continue;
+                        for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                        {
+                            const RealType P_val{col_P(row, col)}, T_val{col_T(row, col)};
+                            const RealType K_expected{(1.0 + slope_rho * P_val) / (1.0 + slope_mu * P_val)};
+                            INFO("K row: " << row << ", col: " << col);
+                            REQUIRE_THAT(gas_fg.K(PointTD::T{T_val}, PointTD::P{P_val}), WithinRel(K_expected, exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+                const GridNodeValues2D T_prev_col_fg{temperature_field_fg.previous_temperature()};
+                temperature_field_fg.set_temperature_field(step_fg, record_fg);
+
+#pragma region VERIFY-FIELD-GAS-HEATCAPACITY
+                {
+                    const RealType slope_rho{3.0e-7}, slope_cp{2.0e-7};
+                    const auto hc{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                        overall_temperature_fg, overall_pressure_fg)};
+                    const auto &volumes{ctx_fg.grid2D->volumes()};
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0) continue;
+                        for (auto col{left_margin}; col < grid_r.mesh_size(); ++col)
+                        {
+                            const RealType P_val{overall_pressure_fg(row, col)};
+                            INFO("HEATCAPACITY row: " << row << ", col: " << col);
+                            REQUIRE_THAT(hc(row, col),
+                                         WithinRel((1.0 + slope_rho * P_val) * (1.0 + slope_cp * P_val) * volumes(row, col), exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-HEAT-FLUX-AXES2
+                {
+                    const RealType slope_cp{2.0e-7};
+                    const auto heat_flux2_fg{
+                        (rates_factory_fg.get_heat_flow_in_axes2_neg() +
+                         rates_factory_fg.get_heat_flow_in_axes2_pos()).eval()};
+                    const auto mass_flux2_fg{rates_factory_fg.hydrodynamic_flow_field->axes2_as_face_normal};
+                    const ptrdiff_t nr_fg{grid_r.mesh_size()};
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) != 1.0) continue;
+                        for (auto face_col{left_margin}; face_col < nr_fg; ++face_col)
+                        {
+                            if (mass_flux2_fg(row, face_col) == 0.0) continue;
+                            const RealType P_face{
+                                (face_col == 0ll) ? overall_pressure_fg(row, 0ll) :
+                                (face_col == nr_fg) ? overall_pressure_fg(row, nr_fg - 1ll) :
+                                (overall_pressure_fg(row, face_col - 1ll) + overall_pressure_fg(row, face_col)) / 2.0};
+                            INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
+                            REQUIRE_THAT(heat_flux2_fg(row, face_col),
+                                         WithinRel(mass_flux2_fg(row, face_col) * (1.0 + slope_cp * P_face), exact_tol));
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
+                {
+                    const auto &T_solver_fg{temperature_field_fg.get_solver()};
+                    const auto &rhs_T_fg{T_solver_fg->rhs};
+                    const GridNodeValues2D capacity_fg{
+                        ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                            T_prev_col_fg, overall_pressure_fg)};
+                    const auto &heat_flux1_fg{rates_factory_fg.get_heat_flow_in_axes1()};
+                    const GridNodeValues2D jt_spatial{rates_factory_fg.get_spatial_JT_contribution()};
+                    const GridNodeValues2D jt_temporal{rates_factory_fg.get_temporal_JT_contribution()};
+                    const auto nz_fg{grid_z.mesh_size()};
+                    const auto nr_fg{grid_r.mesh_size()};
+
+                    for (auto row{0ll}; row < nz_fg; ++row)
+                    {
+                        for (auto col{0ll}; col < nr_fg; ++col)
+                        {
+                            const auto l{ctx_fg.grid2D->to_linear(row, col)};
+                            INFO("TEMP-RHS-FG row: " << row << ", col: " << col);
+                            const auto base{capacity_fg(row, col) / step_fg * T_prev_col_fg(row, col) + jt_spatial(row, col) + jt_temporal(row, col) / step_fg};
+#pragma region FG-EAST-BOUNDARY
+                            if (col == nr_fg - 1ll)
+                            {
+                                if (overall_pressure_fg(row, nr_fg - 1ll) < overall_pressure_fg(row, nr_fg - 2ll))
+                                    REQUIRE_THAT(rhs_T_fg(l), WithinRel(base, exact_tol));
+                                else
+                                    REQUIRE_THAT(rhs_T_fg(l), WithinRel(ctx_fg.geotherma->operator()(row), exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-SOUTH-BOUNDARY
+                            if (row == 0ll)
+                            {
+                                const auto flux_in{std::max(0.0, heat_flux1_fg(0ll, col))};
+                                REQUIRE_THAT(rhs_T_fg(l), WithinRel(base + flux_in * history_fg->temperature(), exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-NORTH-BOUNDARY
+                            if (row == nz_fg - 1ll)
+                            {
+                                const auto T_bottom{ctx_fg.geotherma->log_vals.tail(1ll)(0ll)};
+                                const auto flux_in{std::min(0.0, heat_flux1_fg(ctx_fg.grid2D->first_coord().dual_size() - 1ll, col))};
+                                REQUIRE_THAT(rhs_T_fg(l), WithinRel(base + flux_in * T_bottom, exact_tol));
+                                continue;
+                            }
+#pragma endregion
+#pragma region FG-INTERIOR-CELLS
+                            REQUIRE_THAT(rhs_T_fg(l), WithinRel(base, exact_tol));
+#pragma endregion
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region TEST-RATES-FG
+                {
+                    const auto mass_rfp_fg{well_fg->RFP()};
+                    const RealType mass_Q_fg{well_fg->RFP().sum()};
+                    // surface-rate balance
+                    {
+                        const RealType expected{well_fg->rho_s * history_fg->rate()};
+                        INFO("FG VERTICAL-BALANCE");
+                        if (std::abs(expected) < tol)
+                            REQUIRE_THAT(mass_Q_fg, WithinAbs(expected, tol));
+                        else
+                            REQUIRE_THAT(mass_Q_fg, WithinRel(expected, tol));
+                    }
+                    // sandface fluxes
+                    {
+                        const auto col_P_fg{grid2D_rocks->map(overall_pressure_fg)};
+                        const auto col_T_fg{grid2D_rocks->map(overall_temperature_fg)};
+                        const auto p_ref_fg  = well_fg->p_bot();
+                        const auto T_ref_fg  = well_fg->T_ref;
+                        const auto rho_h_fg  = gas_fg.density(PointTD::T{T_ref_fg}, PointTD::P{p_ref_fg});
+                        const auto g_fg      = Gravity::value();
+                        for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                        {
+                            if (is_permeable(row) != 1.0) continue;
+                            const auto dz   = grid_rocks_z.coordinate(row) - history_fg->z_ref;
+                            const auto p_wf = p_ref_fg + rho_h_fg * g_fg * dz;
+                            const auto p_z  = col_P_fg(row, 0ll);
+                            const auto K_sf = gas_fg.K(PointTD::T{col_T_fg(row, 0ll)}, PointTD::P{p_z});
+                            const auto expected_rfp = well_fg->PI(row) * K_sf * (p_wf - p_z);
+                            INFO("FG HORIZONTAL row=" << row);
+                            if (std::abs(expected_rfp) < tol)
+                                REQUIRE_THAT(mass_rfp_fg(row), WithinAbs(expected_rfp, tol));
+                            else
+                                REQUIRE_THAT(mass_rfp_fg(row), WithinRel(expected_rfp, tol));
+                        }
+                    }
+                }
+#pragma endregion
+            }
+        }
+    }
+#pragma endregion
 }
