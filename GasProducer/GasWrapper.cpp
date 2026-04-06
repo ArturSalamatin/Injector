@@ -591,7 +591,7 @@ namespace GasProducer
             std::cout << "RFP is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
         }
-        else if (control_type == "bottomhole_pressure")
+        else if (control_type == "BHP")
         {
             std::cout << "BHP is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::BHPControl::WellBHPControl>::choose_well(data);

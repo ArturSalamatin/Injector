@@ -613,12 +613,12 @@ Wrapper::Wrapper(const json &data)
         std::cout << "RFP is used as well control condition...\n";
         WrapperFactory<GPN::Wells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
     }
-    else if (control_type == "bottomhole_pressure")
+    else if (control_type == "BHP")
     {
         std::cout << "BHP is used as well control condition...\n";
         WrapperFactory<GPN::Wells::BotHolePresControl::WellBottomHolePressureControl>::choose_well(data);
     }
-    else if (control_type == "bottomhole_rate")
+    else if (control_type == "BHR")
     {
         std::cout << "BHR is used as well control condition...\n";
         WrapperFactory<GPN::Wells::BotHoleRateControl::WellBottomHoleRateControl>::choose_well(data);
