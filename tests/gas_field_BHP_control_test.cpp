@@ -480,6 +480,146 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region VERIFY-FIELD-GAS-PRESSURE-RHS
+                {
+                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &kh{rates_factory.kh_factor};
+
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region FG-RHS-SANDFACE-BOUNDARY
+                            {
+                                const auto col{0ll};
+                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
+                                const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
+                                const auto pres_right{(overall_pressure(row, left_margin) + overall_pressure(row, left_margin + 1ll)) / 2};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                const auto R{
+                                    -bhp_flux +
+                                    kh(row, 0ll) * K_right * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
+                                INFO("FG RHS SANDFACE row: " << row);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto full_col{col + left_margin};
+                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2};
+                                const auto pres_left{(overall_pressure(row, full_col - 1ll) + overall_pressure(row, full_col)) / 2};
+                                const auto K_left{gas.K(PointTD::T{temp_left}, PointTD::P{pres_left})};
+                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2};
+                                const auto pres_right{(overall_pressure(row, full_col) + overall_pressure(row, full_col + 1ll)) / 2};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                const auto R{
+                                    kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
+                                    kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
+                                INFO("FG RHS INTERNAL row: " << row << ", col: " << col);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-EXTERNAL-BOUNDARY
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                INFO("FG RHS EXT row: " << row);
+                                REQUIRE_THAT(collector_pressure(row, col),
+                                             WithinRel(ctx_fg.core_logs.ext_pressure(row), exact_tol));
+                            }
+#pragma endregion
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                INFO("FG RHS IMPERM row: " << row << ", col: " << col);
+                                REQUIRE(collector_pressure(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                            }
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-PRESSURE
+                {
+                    const auto r_sandface{grid_r.dual_nodes(3ll)};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &P{pressure_field.current_pressure()};
+                    for (auto col{0ll}; col < P.cols(); ++col)
+                        for (auto row{0ll}; row < P.rows(); ++row)
+                            REQUIRE(P(row, col) == overall_pressure(row, col));
+
+                    REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        const auto mass_rate{mass_rfp(row)};
+                        const auto p_ex{ctx_fg.core_logs.ext_pressure(row)};
+                        const auto h{cell_thickness(row)};
+                        const auto k{permeability(row)};
+                        for (auto col{0ll}; col < 2ll; ++col)
+                            REQUIRE(P(row, col) == P(row, 2ll));
+                        if (is_permeable(row) == 1.0)
+                        {
+                            {
+                                auto col{2ll};
+                                REQUIRE(r_sandface == ctx_fg.extr_completion.sandface_radius(row));
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                INFO("FG PRESSURE cement col: " << col);
+                                REQUIRE_THAT(P(row, col),
+                                             WithinRel(
+                                                 P(row, col + 1ll) + mass_rate /
+                                                                         (2.0 * pi * k * h * K) *
+                                                                         std::log(grid_r.mesh_nodes(3ll) / r_sandface),
+                                                 tol));
+                            }
+                            for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto r_ext{grid_r.mesh_back()};
+                                const auto r{grid_r.mesh_nodes(col)};
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                INFO("FG PRESSURE layer row: " << row << ", col: " << col);
+                                const auto expected{ctx_fg.core_logs.ext_pressure(row) - mass_rate /
+                                                                                              (2.0 * pi * k * h * K) *
+                                                                                              std::log(r / r_ext)};
+                                if (std::abs(P(row, col)) < 1e-10)
+                                    REQUIRE_THAT(P(row, col), WithinAbs(expected, tol));
+                                else
+                                    REQUIRE_THAT(P(row, col), WithinRel(expected, tol));
+                            }
+                            {
+                                auto col{grid_r.mesh_size() - 1ll};
+                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                            }
+                            {
+                                const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
+                                INFO("FG PRESSURE BHP flux row: " << row);
+                                REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
+                            }
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
+                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                        }
+                    }
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
                 {
                     const auto &T_solver{temperature_field.get_solver()};
