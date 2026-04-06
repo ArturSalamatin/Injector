@@ -2311,6 +2311,64 @@ TEST_CASE("GasFlow_test")
                             }
                     }
 #pragma endregion
+
+#pragma region FG-TEST-Q1
+                    {
+                        const auto &q1{rates_factory.get_heat_flow_in_axes1()};
+                        const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                        const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                        const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+                        REQUIRE(q1.rows() == nz + 1ll);
+                        REQUIRE(q1.cols() == nr);
+                        for (auto row{0ll}; row < nz + 1ll; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("FG-Q1 row: " << row << ", col: " << col);
+                                RealType T_face, P_face;
+                                if (row == 0ll) { T_face = overall_temperature(0ll, col); P_face = overall_pressure(0ll, col); }
+                                else if (row == nz) { T_face = overall_temperature(nz - 1ll, col); P_face = overall_pressure(nz - 1ll, col); }
+                                else { T_face = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2.0; P_face = (overall_pressure(row - 1ll, col) + overall_pressure(row, col)) / 2.0; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto expected_q1{mass_flux1(row, col) * C};
+                                REQUIRE_THAT(q1(row, col), WithinRel(expected_q1, exact_tol));
+                                const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
+                                const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
+                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q1_pos(row, col), WithinAbs(expected_pos, tol));
+                                else REQUIRE_THAT(q1_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q1_neg(row, col), WithinAbs(expected_neg, tol));
+                                else REQUIRE_THAT(q1_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TEST-Q2
+                    {
+                        const auto &q2{rates_factory.get_heat_flow_in_axes2()};
+                        const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                        const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                        const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+                        REQUIRE(q2.rows() == nz);
+                        REQUIRE(q2.cols() == nr + 1ll);
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr + 1ll; ++col)
+                            {
+                                INFO("FG-Q2 row: " << row << ", col: " << col);
+                                RealType T_face, P_face;
+                                if (col == 0ll) { T_face = overall_temperature(row, 0ll); P_face = overall_pressure(row, 0ll); }
+                                else if (col == nr) { T_face = overall_temperature(row, nr - 1ll); P_face = overall_pressure(row, nr - 1ll); }
+                                else { T_face = (overall_temperature(row, col - 1ll) + overall_temperature(row, col)) / 2.0; P_face = (overall_pressure(row, col - 1ll) + overall_pressure(row, col)) / 2.0; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto expected_q2{mass_flux2(row, col) * C};
+                                REQUIRE_THAT(q2(row, col), WithinRel(expected_q2, exact_tol));
+                                const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
+                                const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
+                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q2_pos(row, col), WithinAbs(expected_pos, tol));
+                                else REQUIRE_THAT(q2_pos(row, col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q2_neg(row, col), WithinAbs(expected_neg, tol));
+                                else REQUIRE_THAT(q2_neg(row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                    }
+#pragma endregion
                 }
 #pragma endregion
 
