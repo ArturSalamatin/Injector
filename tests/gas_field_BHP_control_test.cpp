@@ -124,7 +124,6 @@ TEST_CASE("GasFlow_test")
                 const auto collector_pressure{ctx_fg.grid2D_rocks->map(overall_pressure)};
                 const auto &gas{ctx_fg.gas};
 
-                
 #pragma region VERIFY-FIELD-GAS-PRESSURE-MATRIX
                 {
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
