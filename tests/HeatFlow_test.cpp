@@ -54,7 +54,7 @@ TEST_CASE("HeatFlow_test")
     }
     SECTION("WellBottomHolePressureControl")
     {
-        data["history"]["control_type"] = "bottomhole_pressure";
+        data["history"]["control_type"] = "BHP";
         auto ctx{make_heat_test_context(data)};
         auto [ptr_rates_factory, ptr_temperature_field, history] =
             make_well_and_run<WellBottomHolePressureControl,
@@ -66,7 +66,7 @@ TEST_CASE("HeatFlow_test")
     }
     SECTION("WellBottomHoleRateControl")
     {
-        data["history"]["control_type"] = "bottomhole_rate";
+        data["history"]["control_type"] = "BHR";
         auto ctx{make_heat_test_context(data)};
         auto [ptr_rates_factory, ptr_temperature_field, history] =
             make_well_and_run<WellBottomHoleRateControl,
