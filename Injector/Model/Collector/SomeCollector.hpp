@@ -566,7 +566,7 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          0.0*core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                          GPN::GridNodeValues2D::Zero(grid2D_rocks->first_coord().mesh_size(), grid2D_rocks->second_coord().mesh_size())
                                   .rowwise() *
                               grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
@@ -582,7 +582,7 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create axes1 mobility = k*mu in every cell
                       Properties::Field{
-                          0.0*core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                          GPN::GridNodeValues2D::Zero(grid2D_rocks->first_coord().mesh_size(), grid2D_rocks->second_coord().mesh_size())
                             //   .rowwise() *
                             //       grid2D_rocks->face_area_axes1.transpose()
                               / gas.viscosity,
@@ -714,7 +714,7 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          0.0*core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                          GPN::GridNodeValues2D::Zero(grid2D_rocks->first_coord().mesh_size(), grid2D_rocks->second_coord().mesh_size())
                                   .rowwise() *
                               grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
@@ -730,7 +730,8 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create mass mobility = k*rho/mu*S in every cell
                       Properties::Field{
-                          0.0*core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size()).rowwise() *
+                          GPN::GridNodeValues2D::Zero(grid2D_rocks->first_coord().mesh_size(), grid2D_rocks->second_coord().mesh_size())
+                                    .rowwise() *
                               grid2D_rocks->second_coord().volumes().transpose() *
                               gas.K(nullptr, nullptr),
                           grid2D_rocks},
@@ -855,7 +856,7 @@ namespace GPN
                   FaceProperties::FaceInterpolatedFieldFactory::create(
                       // create permeability in every cell
                       Properties::Field{
-                          0.0*core_logs.permeability.log_vals.replicate(1ll, grid2D_rocks->second_coord().mesh_size())
+                          GPN::GridNodeValues2D::Zero(grid2D_rocks->first_coord().mesh_size(), grid2D_rocks->second_coord().mesh_size())
                                   .rowwise() *
                               grid2D_rocks->face_area_axes1.transpose(),
                           grid2D_rocks},
