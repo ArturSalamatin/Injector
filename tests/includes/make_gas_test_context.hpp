@@ -51,31 +51,6 @@ struct GasTestContext
     {
     }
 
-    // Partial construction: reuses grid/logs/completion from base_ctx,
-    // but builds its own gas, geotherma, T/P from data_own.
-    // Used when FIELD-GAS shares structural context with POINT-GAS.
-    template <typename BaseGas_t>
-    GasTestContext(const Gas_t &gas_, const GasTestContext<BaseGas_t> &base_ctx, const json &data_own)
-        : gas{gas_},
-          grid2D{base_ctx.grid2D},
-          grid2D_rocks{base_ctx.grid2D_rocks},
-          extr_completion{base_ctx.extr_completion},
-          core_logs{base_ctx.core_logs},
-          core_heat_logs{base_ctx.core_heat_logs},
-          geotherma{make_geotherma_uptr(data_own, grid2D->first_coord())},
-          initial_temperature_ptr{make_temperature_field_ptr(data_own, geotherma, grid2D)},
-          initial_temperature{*initial_temperature_ptr},
-          initial_pressure_ptr{make_pressure_field_ptr(data_own, base_ctx.core_logs.ext_pressure, grid2D)},
-          initial_pressure{*initial_pressure_ptr},
-          overall_temperature{&initial_temperature.cur_state},
-          overall_pressure{&initial_pressure.cur_state},
-          collector_data_factory{gas, core_logs, grid2D_rocks,
-                                 *overall_temperature, *overall_pressure},
-          collector_heat_data_factory{gas, core_logs, core_heat_logs, extr_completion,
-                                      grid2D, *overall_temperature, *overall_pressure}
-    {
-    }
-
     GasTestContext(const GasTestContext &) = delete;
     GasTestContext(GasTestContext &&) = default;
 
@@ -101,10 +76,4 @@ template <typename Gas_t>
 auto make_gas_test_context(const Gas_t &gas, const json &data)
 {
     return GasTestContext<Gas_t>{gas, data};
-}
-
-template <typename Gas_t, typename BaseGas_t>
-auto make_gas_test_context(const Gas_t &gas, const GasTestContext<BaseGas_t> &base_ctx, const json &data_own)
-{
-    return GasTestContext<Gas_t>{gas, base_ctx, data_own};
 }

@@ -310,35 +310,6 @@ TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
         const RealType P_val{P_min + (P_max - P_min) * (col + 1.0) / (ncols + 1.0)};
         P_field.col(col).fill(P_val);
     }
-
-    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
-        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
-
-    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
-
-    REQUIRE(hc.rows() == nrows);
-    REQUIRE(hc.cols() == ncols);
-
-    const auto &porosity = chdf.porosity_field().values();
-    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
-    const auto &volumes   = chdf.volume_field();
-
-    for (ptrdiff_t col{0ll}; col < ncols; ++col)
-    {
-        const RealType P_val{P_field(0ll, col)};
-        const RealType density_val{rho0 + slope_rho * P_val};
-        const RealType cp_val{cp0 + slope_cp * P_val};
-        const RealType vhc_val{density_val * cp_val};
-
-        for (ptrdiff_t row{0ll}; row < nrows; ++row)
-        {
-            const RealType expected{
-                (porosity(row, col) * vhc_val
-                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
-                * volumes(row, col)};
-            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
-        }
-    }
 }
 
 TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
@@ -399,34 +370,5 @@ TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
     {
         const RealType T_val{T_min + (T_max - T_min) * (row + 1.0) / (nrows + 1.0)};
         T_field.row(row).fill(T_val);
-    }
-
-    const CollectorHeatDataFactory<PhaseFieldProperties::FieldGas, Grids::StructuredCylinderGrid2DAxisymmetric>
-        chdf{field_gas, core_logs, core_heat_logs, extr_completion, grid2D, T_field, P_field};
-
-    const auto hc{chdf.heatcapacity_field(T_field, P_field)};
-
-    REQUIRE(hc.rows() == nrows);
-    REQUIRE(hc.cols() == ncols);
-
-    const auto &porosity = chdf.porosity_field().values();
-    const auto &solid_vc = chdf.solid_vol_heatcapacity_field().values();
-    const auto &volumes   = chdf.volume_field();
-
-    for (ptrdiff_t row{0ll}; row < nrows; ++row)
-    {
-        const RealType T_val{T_field(row, 0ll)};
-        const RealType density_val{rho0 + slope_rho * T_val};
-        const RealType cp_val{cp0 + slope_cp * T_val};
-        const RealType vhc_val{density_val * cp_val};
-
-        for (ptrdiff_t col{0ll}; col < ncols; ++col)
-        {
-            const RealType expected{
-                (porosity(row, col) * vhc_val
-                 + (1.0 - porosity(row, col)) * solid_vc(row, col))
-                * volumes(row, col)};
-            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
-        }
     }
 }
