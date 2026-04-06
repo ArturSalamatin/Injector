@@ -1845,6 +1845,70 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region FG-TEST-RHS
+                {
+                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &kh{rates_factory.kh_factor};
+                    const auto collector_temperature{ctx_fg.grid2D_rocks->map(overall_temperature)};
+                    const auto collector_pressure_rocks{ctx_fg.grid2D_rocks->map(overall_pressure)};
+
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region FG-RHS-SANDFACE-BOUNDARY
+                            {
+                                const auto col{0ll};
+                                const auto temp{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2.0};
+                                const auto pres{(P(row, left_margin) + P(row, left_margin + 1ll)) / 2.0};
+                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                const auto R{
+                                    -mass_rfp(row) +
+                                    kh(row, 0ll) * K * (collector_pressure_rocks(row, 0ll) - collector_pressure_rocks(row, 1ll))};
+                                INFO("FG-RHS row: " << row << ", col: " << col);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto full_col{col + left_margin};
+                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2.0};
+                                const auto pres_left{(P(row, full_col - 1ll) + P(row, full_col)) / 2.0};
+                                const auto K_left{gas.K(PointTD::T{temp_left}, PointTD::P{pres_left})};
+                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2.0};
+                                const auto pres_right{(P(row, full_col) + P(row, full_col + 1ll)) / 2.0};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                const auto R{
+                                    kh(row, col - 1ll) * K_left * (collector_pressure_rocks(row, col) - collector_pressure_rocks(row, col - 1ll)) -
+                                    kh(row, col) * K_right * (collector_pressure_rocks(row, col + 1ll) - collector_pressure_rocks(row, col))};
+                                INFO("FG-RHS row: " << row << ", col: " << col);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-EXTERNAL-BOUNDARY
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                INFO("FG-RHS external row: " << row << ", col: " << col);
+                                REQUIRE_THAT(collector_pressure_rocks(row, col),
+                                             WithinRel(ctx_fg.core_logs.ext_pressure(row), exact_tol));
+                            }
+#pragma endregion
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                INFO("FG-RHS non-perm row: " << row << ", col: " << col);
+                                REQUIRE(collector_pressure_rocks(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                            }
+                        }
+                    }
+                }
+#pragma endregion
+
                 temperature_field.set_temperature_field(step, record);
 
 #pragma region VERIFY-FIELD-GAS-HEATCAPACITY
