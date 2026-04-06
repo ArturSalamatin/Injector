@@ -992,10 +992,12 @@ namespace GPN
               porosity{make_porosity_field(core_logs, grid2D), grid2D},
               solid_vol_heatcapacity{make_solid_vol_heatcapacity(core_heat_logs, completion, grid2D), grid2D},
               solid_heat_conductivity_axes1{make_solid_heat_conductivity_axes1(core_heat_logs, completion, grid2D), grid2D},
-              solid_heat_conductivity_axes2{make_solid_heat_conductivity_axes2(core_heat_logs, completion, grid2D), grid2D}
+              solid_heat_conductivity_axes2{make_solid_heat_conductivity_axes2(core_heat_logs, completion, grid2D), grid2D},
+              flow{completion.flow()}
         {
         }
 
+        
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
         const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
         const Properties::Porosity<Grid2D_t> porosity;
@@ -1020,6 +1022,7 @@ namespace GPN
         }
 #pragma region MAKE-METHODS
     protected:
+        const GPN::Completion::ExtrudedRing &flow;
         const GridNodeValues2D static make_porosity_field(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const cptr<Grid2D_t> grid2D)
@@ -1042,6 +1045,8 @@ namespace GPN
             GridNodeValues2D a_solid_vol_heatcapacity{
                 core_heat_logs.solid_vol_heatcapacity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
+            // first column -- flow in the tube
+            // do nothing
             // second column -- from tube inner radius to column outer radius
             a_solid_vol_heatcapacity.col(1ll) =
                 completion.casing_volumetric_heat_capacity() *
@@ -1091,7 +1096,7 @@ namespace GPN
                 core_heat_logs.solid_heat_conductivity.log_vals
                     .replicate(1ll, grid2D->second_coord().mesh_size())};
             // solid heat conductivity in the zero column, inside the cell
-            // is not used. So, doe not cjange it at all
+            // is not used. So, does not change it at all
             // a_solid_heat_conductivity.col(0ll) = 1.0;
             // put values for cementOuter at medium_vol_heatcapacity.col(1ll).
             // CementOuter is a part of col(1ll)
@@ -1217,7 +1222,7 @@ namespace GPN
 
         const GridNodeValues2D heatcapacity_field(const auto &T, const auto &P) const
         {
-            return (this->porosity_field().values() * gas.volumetric_heat_capacity(FieldTD::T{T}, FieldTD::P{P})
+            return (this->porosity_field().values() * make_fluid_heat_capacity(FieldTD::T{T}, FieldTD::P{P})
                     + (1.0 - this->porosity_field().values()) * this->solid_vol_heatcapacity_field().values())
                    * Base::volume_field();
         }
@@ -1241,6 +1246,16 @@ namespace GPN
         const fluid_type &gas;
 
 #pragma region MAKE-METHODS
+        const GridNodeValues2D make_fluid_heat_capacity(
+            const FieldTD::T &T, const FieldTD::P &P) const
+        {
+            GridNodeValues2D a_fluid_heat_capacity{
+                gas.volumetric_heat_capacity(T, P)};
+            a_fluid_heat_capacity.col(0ll) *=
+                Base::flow.area() / Base::grid2D->face_area_axes1(0ll);
+            return a_fluid_heat_capacity;
+        }
+
         template <typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
             const fluid_type &gas,
