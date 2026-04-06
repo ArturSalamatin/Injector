@@ -1701,21 +1701,20 @@ TEST_CASE("GasFlow_test")
 
 #pragma region VERIFY-FIELD-GAS-K
                 {
-                    // Verify K = density / viscosity at collector nodes.
-                    // density(P) = 1.0 + 3e-7*P, viscosity(P) = 1.0 + 1e-7*P.
-                    const RealType slope_rho{3.0e-7}, slope_mu{1.0e-7};
-                    const auto col_P{grid2D_rocks->map(overall_pressure)};
+                    // Verify K = density / viscosity at collector nodes
                     const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    const auto col_P{grid2D_rocks->map(overall_pressure)};
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                     {
-                        if (is_permeable(row) != 1.0)
+                        if (is_permeable(row) == 0.0)
                             continue;
                         for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                         {
                             const RealType P_val{col_P(row, col)};
                             const RealType T_val{col_T(row, col)};
                             const RealType K_expected{
-                                (1.0 + slope_rho * P_val) / (1.0 + slope_mu * P_val)};
+                                gas.density(PointTD::T{T_val}, PointTD::P{P_val}) /
+                                gas.viscosity(PointTD::T{T_val}, PointTD::P{P_val})};
                             const RealType K_actual{
                                 gas.K(PointTD::T{T_val}, PointTD::P{P_val})};
                             INFO("K row: " << row << ", col: " << col);
@@ -1731,24 +1730,58 @@ TEST_CASE("GasFlow_test")
 #pragma region VERIFY-FIELD-GAS-HEATCAPACITY
                 {
                     // heatcapacity_field uses T^n (overall_temperature) and P^{n+1} (overall_pressure).
-                    // For permeable cells col>=left_margin: porosity=1, so:
-                    //   C = gas.density(T,P) * gas.specific_heat_capacity(T,P) * volume
-                    //     = (1 + slope_rho*P) * (1 + slope_cp*P) * volume
-                    const RealType slope_rho{3.0e-7}, slope_cp{2.0e-7};
                     const auto hc{ctx_fg.collector_heat_data_factory.heatcapacity_field(
                         overall_temperature, overall_pressure)};
                     const auto &volumes{grid2D->volumes()};
+                    const Eigen::ArrayX<RealType> flow_face_ratio{extr_completion.flow().area() /
+                                                                  grid2D->face_area_axes1(0ll)};
+                    const Eigen::ArrayX<RealType> casing_face_ratio{extr_completion.casing_area() /
+                                                                    grid2D->face_area_axes1(1ll)};
+                    const Eigen::ArrayX<RealType> cement_face_ratio{extr_completion.cement_area() /
+                                                                    grid2D->face_area_axes1(2ll)};
 
                     for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
                     {
-                        if (is_permeable(row) != 1.0)
-                            continue;
+                        const auto h{cell_thickness(row)};
+                        {
+                            const auto col{0ll};
+                            const RealType T_val{overall_temperature(row, col)};
+                            const RealType P_val{overall_pressure(row, col)};
+                            const RealType expected{
+                                gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val}) *
+                                volumes(row, col) * flow_face_ratio(row)};
+                            INFO("HEATCAPACITY row: " << row << ", col: " << col);
+                            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
+                        }
+                        {
+                            const auto col{1ll};
+                            const RealType T_val{overall_temperature(row, col)};
+                            const RealType P_val{overall_pressure(row, col)};
+                            const RealType expected{
+                                h *
+                                (Tube.linear_heat_capacity(row) +
+                                 Annulus.linear_heat_capacity(row) +
+                                 Column.linear_heat_capacity(row))};
+                            INFO("HEATCAPACITY row: " << row << ", col: " << col);
+                            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
+                        }
+                        {
+                            const auto col{2ll};
+                            const RealType T_val{overall_temperature(row, col)};
+                            const RealType P_val{overall_pressure(row, col)};
+                            const RealType expected{
+                                h * Sandface.linear_heat_capacity(row)};
+                            INFO("HEATCAPACITY row: " << row << ", col: " << col);
+                            REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
+                        }
                         for (auto col{left_margin}; col < grid_r.mesh_size(); ++col)
                         {
+                            const RealType T_val{overall_temperature(row, col)};
                             const RealType P_val{overall_pressure(row, col)};
-                            const RealType density_val{1.0 + slope_rho * P_val};
-                            const RealType cp_val{1.0 + slope_cp * P_val};
-                            const RealType expected{density_val * cp_val * volumes(row, col)};
+                            const RealType expected{
+                                (porosity(row) * gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val}) +
+                                 (1.0 - porosity(row)) * solid_vol_heatcapacity(row)) *
+                                volumes(row, col)};
                             INFO("HEATCAPACITY row: " << row << ", col: " << col);
                             REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
                         }
