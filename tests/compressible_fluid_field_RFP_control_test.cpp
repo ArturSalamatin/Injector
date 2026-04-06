@@ -344,6 +344,7 @@ TEST_CASE("compressible_fluid_field_RFP_control_test")
                                     2.0 * pi * permeability(row) * cell_thickness(row) / water.viscosity *
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
 
+                                INFO("row: " << row << ", col: " << col << ", l: " << l << ", idx: " << idx);
                                 REQUIRE_THAT(A.coeff(l, idx),
                                            WithinRel(val, exact_tol));
                             }
