@@ -1749,6 +1749,8 @@ TEST_CASE("GasFlow_test")
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
                 {
+                    const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    const auto col_P{grid2D_rocks->map(overall_pressure)};
                     // After Newton solve P is updated to P^{n+1}.
                     // For our linear table density(P) = 1.0 + slope_rho * P,
                     // D_DP is exactly slope_rho regardless of T or P.
