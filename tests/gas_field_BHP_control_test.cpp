@@ -38,8 +38,8 @@ using namespace GPN::GasWells::BHPControl;
 using namespace GPN::EqSolver;
 
 const RealType exact_tol{1e-12};
-const RealType heat_flux_tol{1e-7}; // relaxed: Eigen vectorized vs scalar loop rounding
-const RealType tol{1e-8};
+const RealType heat_flux_tol{1e-12}; // relaxed: Eigen vectorized vs scalar loop rounding
+const RealType tol{1e-10};
 const RealType pi{std::numbers::pi};
 
 TEST_CASE("GasFlow_test")
@@ -1683,6 +1683,8 @@ TEST_CASE("GasFlow_test")
                 rates_factory.set_flow_field(cur_time, step);
                 const auto &overall_temperature{*ctx_fg.overall_temperature};
                 const auto &overall_pressure{*ctx_fg.overall_pressure};
+                const auto collector_temperature{ctx_fg.grid2D_rocks->map(overall_temperature)};
+                const auto collector_pressure{ctx_fg.grid2D_rocks->map(overall_pressure)};
                 const auto &gas{ctx_fg.gas};
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
@@ -1733,7 +1735,6 @@ TEST_CASE("GasFlow_test")
                     }
                 }
 #pragma endregion
-
                 const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 temperature_field.set_temperature_field(step, record);
 
@@ -1818,36 +1819,30 @@ TEST_CASE("GasFlow_test")
 
                     for (auto row{0ll}; row < nz; ++row)
                     {
-                        // face_col in [left_margin, nr): face between cell (col-1) and cell (col)
                         for (auto face_col{0ll}; face_col < nr + 1ll; ++face_col)
                         {
+                            RealType P_face, T_face;
+                            if (face_col == 0ll)
                             {
-                                RealType P_face,
-                                    T_face;
-                                if (face_col == 0ll)
-                                {
-                                    T_face = overall_temperature(row, 0ll);
-                                    P_face = overall_pressure(row, 0ll);
-                                }
-                                else if (face_col == nr)
-                                {
-                                    T_face = overall_temperature(row, nr - 1ll);
-                                    P_face = overall_pressure(row, nr - 1ll);
-                                }
-                                else
-                                {
-                                    T_face = (overall_temperature(row, face_col - 1ll) +
-                                              overall_temperature(row, face_col)) /
-                                             2.0;
-                                    P_face = (overall_pressure(row, face_col - 1ll) +
-                                              overall_pressure(row, face_col)) /
-                                             2.0;
-                                }
-                                const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
-                                const RealType expected{mass_flux2(row, face_col)};
-                                INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
-                                REQUIRE_THAT(heat_flux2(row, face_col)/cp_face, WithinRel(expected, heat_flux_tol));
+                                T_face = overall_temperature(row, 0ll);
+                                P_face = overall_pressure(row, 0ll);
                             }
+                            else if (face_col == nr)
+                            {
+                                T_face = overall_temperature(row, nr - 1ll);
+                                P_face = overall_pressure(row, nr - 1ll);
+                            }
+                            else
+                            {
+                                T_face = (overall_temperature(row, face_col - 1ll) +
+                                          overall_temperature(row, face_col)) / 2.0;
+                                P_face = (overall_pressure(row, face_col - 1ll) +
+                                          overall_pressure(row, face_col)) / 2.0;
+                            }
+                            const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                            const RealType expected{mass_flux2(row, face_col)};
+                            INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col << ", cp: " << cp_face);
+                            REQUIRE_THAT(heat_flux2(row, face_col) / cp_face, WithinRel(expected, heat_flux_tol));
                         }
                     }
                 }
@@ -1856,7 +1851,7 @@ TEST_CASE("GasFlow_test")
                 {
                     const ptrdiff_t nz{grid_z.mesh_size()};
                     const ptrdiff_t nr{grid_r.mesh_size()};
-                    // For horizontal (axes2) faces, heat_flux = mass_flux * cp(T_face, P_face)
+                    // For vertical (axes1) faces, heat_flux = mass_flux * cp(T_face, P_face)
                     // where T_face and P_face are averages of neighbouring cells (internal faces)
                     // or boundary values (boundary faces).
                     const auto &heat_flux1{
@@ -1869,12 +1864,11 @@ TEST_CASE("GasFlow_test")
                     REQUIRE(heat_flux1.rows() == nz + 1ll);
                     REQUIRE(heat_flux1.cols() == nr);
 
-                    for (auto face_row{0ll}; face_row < nz; ++face_row)
+                    for (auto face_row{0ll}; face_row < nz + 1ll; ++face_row)
                     {
                         for (auto col{0ll}; col < nr; ++col)
                         {
-                            RealType P_face,
-                                T_face;
+                            RealType P_face, T_face;
                             if (face_row == 0ll)
                             {
                                 T_face = overall_temperature(face_row, col);
@@ -1888,16 +1882,14 @@ TEST_CASE("GasFlow_test")
                             else
                             {
                                 T_face = (overall_temperature(face_row - 1ll, col) +
-                                          overall_temperature(face_row, col)) /
-                                         2.0;
+                                          overall_temperature(face_row, col)) / 2.0;
                                 P_face = (overall_pressure(face_row - 1ll, col) +
-                                          overall_pressure(face_row, col)) /
-                                         2.0;
+                                          overall_pressure(face_row, col)) / 2.0;
                             }
                             const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
                             const RealType expected{mass_flux1(face_row, col)};
-                            INFO("HEAT-FLUX-AXES1 face_row: " << face_row << ", col: " << col);
-                            REQUIRE_THAT(heat_flux1(face_row, col)/cp_face, WithinRel(expected, heat_flux_tol));
+                            INFO("HEAT-FLUX-AXES1 face_row: " << face_row << ", col: " << col << ", cp: " << cp_face);
+                            REQUIRE_THAT(heat_flux1(face_row, col) / cp_face, WithinRel(expected, heat_flux_tol));
                         }
                     }
                 }

@@ -38,7 +38,7 @@ using namespace GPN::EqSolver;
 
 const RealType exact_tol{1e-12};
 const RealType heat_flux_tol{1e-7}; // relaxed: Eigen vectorized vs scalar loop rounding
-const RealType tol{1e-8};
+const RealType tol{1e-10};
 const RealType pi{std::numbers::pi};
 
 TEST_CASE("GasFlow_test")
