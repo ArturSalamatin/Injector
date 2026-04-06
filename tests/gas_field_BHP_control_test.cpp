@@ -132,10 +132,11 @@ TEST_CASE("GasFlow_test")
                 {
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
                     const auto medium_compressibility{ctx.collector_data_factory.medium_compressibility_field()};
+                    // Point gas is an incompressible fluid, and its compressibility is a zero-value scalar
                     REQUIRE(medium_compressibility == 0.0);
 
                     const auto nz{grid_rocks_z.mesh_size()};
-                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    for (auto row{0ll}; row < nz; ++row)
                     {
                         const auto h{cell_thickness(row)};
                         const auto k{permeability(row)};
