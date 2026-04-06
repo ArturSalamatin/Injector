@@ -1735,6 +1735,46 @@ TEST_CASE("GasFlow_test")
                 overall_temperature, overall_pressure)};
         auto &temperature_field{*ptr_temperature_field};
 
+#pragma region VERIFY-FIELD-GAS-PERMEABILITY-AXES2
+        {
+            // Verify permeability at faces normal to r
+            for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+            {
+                for (auto col{0ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                {
+                    const RealType perm_actual{collector_data_factory.permeability_face_area_axes2()(row, col)};
+                    if (is_permeable(row) == 0.0)
+                    {
+                        INFO("permeability row: " << row << ", col: " << col);
+                        REQUIRE(perm_actual == 0.0);
+                    }
+                    else
+                    {
+                        const RealType perm_expected{
+                            permeability(row) / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)) *
+                            grid2D_rocks->face_area_axes2(row)};
+                        INFO("permeability row: " << row << ", col: " << col);
+                        REQUIRE_THAT(perm_actual, WithinRel(perm_expected, exact_tol));
+                    }
+                }
+            }
+        }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-PERMEABILITY-AXES1
+        {
+            // Verify permeability at faces normal to r
+            for (auto row{0ll}; row < grid_rocks_z.mesh_size() - 1ll; ++row)
+            {
+                for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                {
+                    const RealType perm_actual{collector_data_factory.permeability_face_area_axes1()(row, col)};
+                    INFO("permeability row: " << row << ", col: " << col);
+                    REQUIRE(perm_actual == 0.0);
+                }
+            }
+        }
+#pragma endregion
+
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
@@ -1779,14 +1819,12 @@ TEST_CASE("GasFlow_test")
 
 #pragma region VERIFY-FIELD-GAS-K
                 {
-                    // Verify K = density / viscosity at collector nodes.
-                    // density(P) = 1.0 + 3e-7*P, viscosity(P) = 1.0 + 1e-7*P.
-                    const RealType slope_rho{3.0e-7}, slope_mu{1.0e-7};
-                    const auto col_P{grid2D_rocks->map(overall_pressure)};
+                    // Verify K = density / viscosity at collector nodes
                     const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    const auto col_P{grid2D_rocks->map(overall_pressure)};
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                     {
-                        if (is_permeable(row) != 1.0)
+                        if (is_permeable(row) == 0.0)
                             continue;
                         for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                         {
@@ -1850,7 +1888,7 @@ TEST_CASE("GasFlow_test")
                             const RealType T_val{overall_temperature(row, col)};
                             const RealType P_val{overall_pressure(row, col)};
                             const RealType expected{
-                                h* Sandface.linear_heat_capacity(row)};
+                                h * Sandface.linear_heat_capacity(row)};
                             INFO("HEATCAPACITY row: " << row << ", col: " << col);
                             REQUIRE_THAT(hc(row, col), WithinRel(expected, exact_tol));
                         }
