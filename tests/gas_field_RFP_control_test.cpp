@@ -2786,6 +2786,14 @@ TEST_CASE("GasFlow_test")
                                 continue;
                             }
 #pragma endregion
+#pragma region FG-WEST-BOUNDARY
+                            // col=0: BC_II(0.0) — no added flux, rhs unchanged
+                            if (col == 0ll)
+                            {
+                                REQUIRE_THAT(rhs_T(l), WithinRel(base, exact_tol));
+                                continue;
+                            }
+#pragma endregion
 #pragma region FG-INTERIOR-CELLS
                             REQUIRE_THAT(rhs_T(l),
                                          WithinRel(base, exact_tol));
