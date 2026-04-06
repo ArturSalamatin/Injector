@@ -50,7 +50,7 @@ TEST_CASE("GasFlow_test")
         ifstream f("gasflow_test_data.json");
         REQUIRE(f.is_open());
         json data = json::parse(f);
-        data["history"]["control_type"] = "bottomhole_pressure";
+        data["history"]["control_type"] = "BHP";
 
         const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
         auto ctx{make_gas_test_context(point_gas, data)};
@@ -1614,7 +1614,7 @@ TEST_CASE("GasFlow_test")
         ifstream f_fg("gasflow_field_gas_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
-        data_fg["history"]["control_type"] = "bottomhole_pressure";
+        data_fg["history"]["control_type"] = "BHP";
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, data_fg)};

@@ -237,7 +237,8 @@
       "control_type": "RFP",
       "control types": [
          "RFP",
-         "bottomhole_pressure"
+         "BHP",
+         "BHR"
       ],
       "dynamic": {
          "t_major_step": [
