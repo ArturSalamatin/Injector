@@ -777,6 +777,157 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region VERIFY-FIELD-GAS-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
+                {
+                    REQUIRE(true); // sentinel
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+
+#pragma region FG-POROSITY
+                    {
+                        const auto &por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("FG POROSITY row: " << row << ", col: " << col);
+                                if (col == 0ll)
+                                    REQUIRE_THAT(por(row, col), WithinRel(1.0, exact_tol));
+                                else if (col == 1ll || col == 2ll)
+                                    REQUIRE(por(row, col) == 0.0);
+                                else
+                                    REQUIRE_THAT(por(row, col), WithinRel(ctx_fg.core_logs.porosity(row), exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-SOLID-VOL-HEATCAPACITY
+                    {
+                        const auto &solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto face_area_1{grid2D->face_area_axes1(1ll)};
+                        const auto casing_C{ctx_fg.extr_completion.casing_volumetric_heat_capacity()};
+                        const auto casing_area{ctx_fg.extr_completion.casing_area()};
+                        const auto cement_C{ctx_fg.extr_completion.cement_volumetric_heat_capacity()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("FG SOLID-C row: " << row << ", col: " << col);
+                                if (col == 1ll)
+                                    REQUIRE_THAT(solid_C(row, col), WithinRel(casing_C(row) * casing_area(row) / face_area_1, exact_tol));
+                                else if (col == 2ll)
+                                    REQUIRE_THAT(solid_C(row, col), WithinRel(cement_C(row), exact_tol));
+                                else
+                                    REQUIRE_THAT(solid_C(row, col), WithinRel(ctx_fg.core_heat_logs.solid_vol_heatcapacity(row), exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-CAPACITY
+                    {
+                        // For FieldGas, heatcapacity_field requires (T, P) arguments
+                        const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                            overall_temperature, overall_pressure)};
+                        const auto por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        const auto solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto &volumes{grid2D->volumes()};
+                        const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                            (ctx_fg.extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto fluid_C_base{gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                const auto fluid_C{col == 0ll ? fluid_C_base * flow_area_correction(row) : fluid_C_base};
+                                const auto m{por(row, col)};
+                                const auto expected{(m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
+                                INFO("FG CAPACITY row: " << row << ", col: " << col);
+                                REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-MEDIUM-VOL-HEATCAPACITY
+                    {
+                        // Verify: capacity / volume == porosity * fluid_C + (1-porosity) * solid_C
+                        const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                            overall_temperature, overall_pressure)};
+                        const auto por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        const auto solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto &volumes{grid2D->volumes()};
+                        const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                            (ctx_fg.extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto fluid_C_base{gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                const auto fluid_C{col == 0ll ? fluid_C_base * flow_area_correction(row) : fluid_C_base};
+                                const auto m{por(row, col)};
+                                const auto medium_C{m * fluid_C + (1.0 - m) * solid_C(row, col)};
+                                INFO("FG MEDIUM-C row: " << row << ", col: " << col);
+                                REQUIRE_THAT(capacity(row, col) / volumes(row, col), WithinRel(medium_C, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-SOLID-LAM1
+                    {
+                        const auto &solid_lam1{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        const auto face_area_1{grid2D->face_area_axes1(1ll)};
+                        const auto face_area_2{grid2D->face_area_axes1(2ll)};
+                        const auto casing_lam{ctx_fg.extr_completion.integral_vertical_casing_heat_conductivity()};
+                        const auto casing_area{ctx_fg.extr_completion.casing_area()};
+                        const auto cement_lam{ctx_fg.extr_completion.integral_vertical_cement_heat_conductivity()};
+                        const auto cement_area{ctx_fg.extr_completion.cement_area()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("FG SOLID-LAM1 row: " << row << ", col: " << col);
+                                if (col == 1ll)
+                                    REQUIRE_THAT(solid_lam1(row, col), WithinRel(casing_lam(row) * casing_area(row) / face_area_1, exact_tol));
+                                else if (col == 2ll)
+                                    REQUIRE_THAT(solid_lam1(row, col), WithinRel(cement_lam(row) * cement_area(row) / face_area_2, exact_tol));
+                                else
+                                    REQUIRE_THAT(solid_lam1(row, col), WithinRel(ctx_fg.core_heat_logs.solid_heat_conductivity(row), exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-SOLID-LAM2
+                    {
+                        const auto &solid_lam2{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        const auto &sandface{ctx_fg.extr_completion.back()};
+                        const auto sandface_lam{sandface.heat_conductivity()};
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("FG SOLID-LAM2 row: " << row << ", col: " << col);
+                                if (col == 2ll)
+                                    REQUIRE_THAT(solid_lam2(row, col), WithinRel(sandface_lam(row), exact_tol));
+                                else
+                                    REQUIRE_THAT(solid_lam2(row, col), WithinRel(ctx_fg.core_heat_logs.solid_heat_conductivity(row), exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
                 {
                     const auto &T_solver{temperature_field.get_solver()};
