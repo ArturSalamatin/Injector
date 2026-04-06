@@ -2110,6 +2110,53 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region FG-TEST-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
+                {
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+
+#pragma region FG-TEST-POROSITY
+                    {
+                        const auto &por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("POROSITY row: " << row << ", col: " << col);
+                                if (col == 0ll)
+                                    REQUIRE_THAT(por(row, col), WithinRel(1.0, exact_tol));
+                                else if (col == 1ll || col == 2ll)
+                                    REQUIRE(por(row, col) == 0.0);
+                                else
+                                    REQUIRE_THAT(por(row, col), WithinRel(ctx_fg.core_logs.porosity(row), exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TEST-SOLID-VOL-HEATCAPACITY
+                    {
+                        const auto &solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto face_area_1{grid2D->face_area_axes1(1ll)};
+                        const auto casing_C{extr_completion.casing_volumetric_heat_capacity()};
+                        const auto casing_area{extr_completion.casing_area()};
+                        const auto cement_C{extr_completion.cement_volumetric_heat_capacity()};
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                INFO("SOLID-C row: " << row << ", col: " << col);
+                                if (col == 1ll)
+                                    REQUIRE_THAT(solid_C(row, col),
+                                                 WithinRel(casing_C(row) * casing_area(row) / face_area_1, exact_tol));
+                                else if (col == 2ll)
+                                    REQUIRE_THAT(solid_C(row, col), WithinRel(cement_C(row), exact_tol));
+                                else
+                                    REQUIRE_THAT(solid_C(row, col),
+                                                 WithinRel(solid_vol_heatcapacity(row), exact_tol));
+                            }
+                    }
+#pragma endregion
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-HEAT-FLUX-AXES2
                 {
                     const ptrdiff_t nz{grid_z.mesh_size()};
