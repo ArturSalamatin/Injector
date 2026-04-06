@@ -1817,9 +1817,9 @@ TEST_CASE("GasFlow_test")
                                              2.0;
                                 }
                                 const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
-                                const RealType expected{mass_flux2(row, face_col) * cp_face};
+                                const RealType expected{mass_flux2(row, face_col)};
                                 INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
-                                REQUIRE_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                                REQUIRE_THAT(heat_flux2(row, face_col)/cp_face, WithinRel(expected, exact_tol));
                             }
                         }
                     }
@@ -1868,9 +1868,9 @@ TEST_CASE("GasFlow_test")
                                          2.0;
                             }
                             const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
-                            const RealType expected{mass_flux1(face_row, col) * cp_face};
+                            const RealType expected{mass_flux1(face_row, col)};
                             INFO("HEAT-FLUX-AXES1 face_row: " << face_row << ", col: " << col);
-                            REQUIRE_THAT(heat_flux1(face_row, col), WithinRel(expected, exact_tol));
+                            REQUIRE_THAT(heat_flux1(face_row, col)/cp_face, WithinRel(expected, exact_tol));
                         }
                     }
                 }
