@@ -2623,6 +2623,108 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region FG-TEST-TEMPERATURE-MATRIX
+                {
+                    const auto &A_T{temperature_field.get_solver()->A};
+                    const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                        overall_temperature, overall_pressure)};
+                    const auto &D1{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                    const auto &D2{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                    const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                    const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                    const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                    const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const auto l{grid2D->to_linear(row, col)};
+
+                            if (col == nr - 1ll)
+                            {
+                                const auto p_ext{overall_pressure(row, nr - 1ll)};
+                                const auto p_prev{overall_pressure(row, nr - 2ll)};
+                                const bool is_type_I{p_ext >= p_prev};
+                                for (auto ri{0ll}; ri < nz; ++ri)
+                                    for (auto ci{0ll}; ci < nr; ++ci)
+                                    {
+                                        const auto idx{grid2D->to_linear(ri, ci)};
+                                        const auto actual{A_T.coeff(l, idx)};
+                                        INFO("FG-TM EAST row: " << row << ", ri: " << ri << ", ci: " << ci);
+                                        if (is_type_I)
+                                        { if (ri == row && ci == col) REQUIRE_THAT(actual, WithinRel(1.0, exact_tol)); else REQUIRE(actual == 0.0); }
+                                    }
+                                continue;
+                            }
+
+                            for (auto ri{0ll}; ri < nz; ++ri)
+                            {
+                                for (auto ci{0ll}; ci < nr; ++ci)
+                                {
+                                    const auto idx{grid2D->to_linear(ri, ci)};
+                                    const auto actual{A_T.coeff(l, idx)};
+                                    INFO("FG-TM row: " << row << ", col: " << col << ", ri: " << ri << ", ci: " << ci);
+
+                                    if (ri == row && ci == col)
+                                    {
+#pragma region FG-TM-MAIN-DIAGONAL
+                                        RealType diag{capacity(row, col) / step};
+                                        if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                        if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                        if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                        if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                        if (std::abs(diag) < tol) REQUIRE_THAT(actual, WithinAbs(diag, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row - 1ll && ci == col)
+                                    {
+#pragma region FG-TM-UPPER-AXES1
+                                        const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row + 1ll && ci == col)
+                                    {
+#pragma region FG-TM-LOWER-AXES1
+                                        const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row && ci == col - 1ll)
+                                    {
+#pragma region FG-TM-LEFT-AXES2
+                                        const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row && ci == col + 1ll)
+                                    {
+#pragma region FG-TM-RIGHT-AXES2
+                                        const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else
+                                    {
+                                        REQUIRE(actual == 0.0);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
                 {
                     const auto &T_solver{temperature_field.get_solver()};
