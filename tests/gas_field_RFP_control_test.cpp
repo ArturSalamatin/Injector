@@ -2154,6 +2154,32 @@ TEST_CASE("GasFlow_test")
                             }
                     }
 #pragma endregion
+
+#pragma region FG-TEST-CAPACITY
+                    {
+                        const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                            overall_temperature, overall_pressure)};
+                        const auto por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        const auto solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                        const auto &volumes{grid2D->volumes()};
+                        const Eigen::ArrayX<RealType> flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto fluid_C{
+                                    col == 0ll
+                                        ? gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val}) * flow_area_correction(row)
+                                        : gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                const auto m{por(row, col)};
+                                const auto expected{(m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
+                                INFO("FG-CAPACITY row: " << row << ", col: " << col);
+                                REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                            }
+                    }
+#pragma endregion
                 }
 #pragma endregion
 
