@@ -124,6 +124,447 @@ TEST_CASE("GasFlow_test")
                 const auto collector_pressure{ctx_fg.grid2D_rocks->map(overall_pressure)};
                 const auto &gas{ctx_fg.gas};
 
+#pragma region VERIFY-FIELD-GAS-PRESSURE-MATRIX
+                {
+                    const auto &A{pressure_field.get_solver()->get_problem_matrix()};
+                    const auto nz{grid_rocks_z.mesh_size()};
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        const auto h{cell_thickness(row)};
+                        const auto k{permeability(row)};
+                        bool flag{(is_permeable(row) == 1.0) || (is_permeable(row) == 0.0)};
+                        REQUIRE(flag);
+#pragma region FG-VERIFY-PERMEABLE-LAYERS
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region FG-SANDFACE-BOUNDARY
+                            {
+                                const auto col{0ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto dK_dP{gas.K.D_DP(T_val, P_val)};
+                                const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto dp{p_wf - collector_pressure(row, col)};
+                                const auto laplace{
+                                    2.0 * pi * k * h * K_val *
+                                    (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                {
+                                    const auto idx{l};
+                                    const auto val{
+                                        grid2D_rocks->volume(row, col) *
+                                            medium_c(row, col) / step +
+                                        laplace +
+                                        well->PI(row) * (K_val + dp * dK_dP)};
+                                    INFO("FG PRESSURE-MATRIX SANDFACE diag row: " << row);
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
+                                }
+                                for (auto idx{l + 1ll}; idx < l + nz; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                {
+                                    const auto idx{l + nz};
+                                    const auto val{
+                                        -2.0 * pi * k * h * K_val *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
+                                }
+                                for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
+#pragma endregion
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
+                                for (auto idx{0ll}; idx < l - nz; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                {
+                                    const auto idx{l - nz};
+                                    const auto T_left{PointTD::T{(collector_temperature(row, col - 1ll) + collector_temperature(row, col)) / 2.0}};
+                                    const auto P_left{PointTD::P{(collector_pressure(row, col - 1ll) + collector_pressure(row, col)) / 2.0}};
+                                    const auto K_left{gas.K(T_left, P_left)};
+                                    const auto val{
+                                        -2.0 * pi * k * h * K_left *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
+                                }
+                                for (auto idx{l - nz + 1ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                {
+                                    const auto T_left{PointTD::T{(collector_temperature(row, col - 1ll) + collector_temperature(row, col)) / 2.0}};
+                                    const auto P_left{PointTD::P{(collector_pressure(row, col - 1ll) + collector_pressure(row, col)) / 2.0}};
+                                    const auto K_left{gas.K(T_left, P_left)};
+                                    const auto T_right{PointTD::T{(collector_temperature(row, col) + collector_temperature(row, col + 1ll)) / 2.0}};
+                                    const auto P_right{PointTD::P{(collector_pressure(row, col) + collector_pressure(row, col + 1ll)) / 2.0}};
+                                    const auto K_right{gas.K(T_right, P_right)};
+                                    const auto val{
+                                        grid2D_rocks->volume(row, col) * medium_c(row, col) / step +
+                                        2.0 * pi * k * h * K_right *
+                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col))) +
+                                        2.0 * pi * k * h * K_left *
+                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
+                                    INFO("FG PRESSURE-MATRIX INTERIOR diag row: " << row << ", col: " << col);
+                                    REQUIRE_THAT(A.coeff(l, l), WithinRel(val, tol));
+                                }
+                                for (auto idx{l + 1ll}; idx < l + nz; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                {
+                                    const auto idx{l + nz};
+                                    const auto T_right{PointTD::T{(collector_temperature(row, col) + collector_temperature(row, col + 1ll)) / 2.0}};
+                                    const auto P_right{PointTD::P{(collector_pressure(row, col) + collector_pressure(row, col + 1ll)) / 2.0}};
+                                    const auto K_right{gas.K(T_right, P_right)};
+                                    const auto val{
+                                        -2.0 * pi * k * h * K_right *
+                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
+                                }
+                                for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
+#pragma region FG-EXTERNAL-DOMAIN-BOUNDARY
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE(A.coeff(l, l) == 1.0);
+                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
+#pragma endregion
+                        }
+#pragma endregion
+#pragma region FG-VERIFY-NON_PERMEABLE-LAYERS
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE_THAT(A.coeff(l, l), WithinRel(1.0, exact_tol));
+                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
+#pragma region FG-EXTERNAL-DOMAIN-BOUNDARY-NP
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                const auto l{grid2D_rocks->to_linear(row, col)};
+                                for (auto idx{0ll}; idx < l; ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                                REQUIRE(A.coeff(l, l) == 1.0);
+                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
+                                    REQUIRE(A.coeff(l, idx) == 0.0);
+                            }
+#pragma endregion
+                        }
+#pragma endregion
+                    }
+                }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-PRESSURE-RHS
+                {
+                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &kh{rates_factory.kh_factor};
+
+                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                    {
+                        if (is_permeable(row) == 1.0)
+                        {
+#pragma region FG-RHS-SANDFACE-BOUNDARY
+                            {
+                                const auto col{0ll};
+                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
+                                const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
+                                const auto pres_right{(overall_pressure(row, left_margin) + overall_pressure(row, left_margin + 1ll)) / 2};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                const auto R{
+                                    -bhp_flux +
+                                    kh(row, 0ll) * K_right * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
+                                INFO("FG RHS SANDFACE row: " << row);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-INTERNAL-CELLS
+                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto full_col{col + left_margin};
+                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2};
+                                const auto pres_left{(overall_pressure(row, full_col - 1ll) + overall_pressure(row, full_col)) / 2};
+                                const auto K_left{gas.K(PointTD::T{temp_left}, PointTD::P{pres_left})};
+                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2};
+                                const auto pres_right{(overall_pressure(row, full_col) + overall_pressure(row, full_col + 1ll)) / 2};
+                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
+                                const auto R{
+                                    kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
+                                    kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
+                                INFO("FG RHS INTERNAL row: " << row << ", col: " << col);
+                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
+                            }
+#pragma endregion
+#pragma region FG-RHS-EXTERNAL-BOUNDARY
+                            {
+                                const auto col{grid_rocks_r.mesh_size() - 1ll};
+                                INFO("FG RHS EXT row: " << row);
+                                REQUIRE_THAT(collector_pressure(row, col),
+                                             WithinRel(ctx_fg.core_logs.ext_pressure(row), exact_tol));
+                            }
+#pragma endregion
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
+                            {
+                                INFO("FG RHS IMPERM row: " << row << ", col: " << col);
+                                REQUIRE(collector_pressure(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                            }
+                        }
+                    }
+                }
+#pragma endregion
+
+#pragma region VERIFY-FIELD-GAS-PRESSURE
+                {
+                    const auto r_sandface{grid_r.dual_nodes(3ll)};
+                    const auto mass_rfp{well->RFP()};
+                    const auto &P{pressure_field.current_pressure()};
+                    for (auto col{0ll}; col < P.cols(); ++col)
+                        for (auto row{0ll}; row < P.rows(); ++row)
+                            REQUIRE(P(row, col) == overall_pressure(row, col));
+
+                    REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        const auto mass_rate{mass_rfp(row)};
+                        const auto p_ex{ctx_fg.core_logs.ext_pressure(row)};
+                        const auto h{cell_thickness(row)};
+                        const auto k{permeability(row)};
+                        for (auto col{0ll}; col < 2ll; ++col)
+                            REQUIRE(P(row, col) == P(row, 2ll));
+                        if (is_permeable(row) == 1.0)
+                        {
+                            {
+                                auto col{2ll};
+                                REQUIRE(r_sandface == ctx_fg.extr_completion.sandface_radius(row));
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                INFO("FG PRESSURE cement col: " << col);
+                                REQUIRE_THAT(P(row, col),
+                                             WithinRel(
+                                                 P(row, col + 1ll) + mass_rate /
+                                                                         (2.0 * pi * k * h * K) *
+                                                                         std::log(grid_r.mesh_nodes(3ll) / r_sandface),
+                                                 tol));
+                            }
+                            for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
+                            {
+                                const auto r_ext{grid_r.mesh_back()};
+                                const auto r{grid_r.mesh_nodes(col)};
+                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
+                                const RealType pres{collector_pressure(row, 0ll)};
+                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                INFO("FG PRESSURE layer row: " << row << ", col: " << col);
+                                const auto expected{ctx_fg.core_logs.ext_pressure(row) - mass_rate /
+                                                                                              (2.0 * pi * k * h * K) *
+                                                                                              std::log(r / r_ext)};
+                                if (std::abs(P(row, col)) < 1e-10)
+                                    REQUIRE_THAT(P(row, col), WithinAbs(expected, tol));
+                                else
+                                    REQUIRE_THAT(P(row, col), WithinRel(expected, tol));
+                            }
+                            {
+                                auto col{grid_r.mesh_size() - 1ll};
+                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                            }
+                            {
+                                const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
+                                const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
+                                const auto K_val{gas.K(T_val, P_val)};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
+                                INFO("FG PRESSURE BHP flux row: " << row);
+                                REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
+                            }
+                        }
+                        else
+                        {
+                            for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
+                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
+                        }
+                    }
+                }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-RATES
+                {
+                    const auto r_sandface{grid_r.dual_nodes(3ll)};
+                    const auto &P{pressure_field.current_pressure()};
+                    const auto mass_rfp{well->RFP()};
+                    const RealType mass_Q{well->RFP().sum()};
+                    const auto &heat_flux1{rates_factory.get_heat_flow_in_axes1()};
+                    const auto mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+                    REQUIRE(heat_flux1.rows() == grid_z.dual_size());
+                    REQUIRE(heat_flux1.cols() == grid_r.mesh_size());
+                    const auto heat_flux2{
+                        (rates_factory.get_heat_flow_in_axes2_neg() +
+                         rates_factory.get_heat_flow_in_axes2_pos()).eval()};
+                    const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+                    REQUIRE(heat_flux2.rows() == grid_z.mesh_size());
+                    REQUIRE(heat_flux2.cols() == grid_r.dual_size());
+                    const auto mass_wfp{well->WFP()};
+                    REQUIRE(mass_wfp.rows() == grid_z.mesh_size());
+                    REQUIRE_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
+                    REQUIRE_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
+                    const auto cement_flow{well->verticle_cement_flow()};
+                    REQUIRE(cement_flow.rows() == grid_z.dual_size());
+                    const auto well_flow{well->verticle_well_flow()};
+                    REQUIRE(well_flow.rows() == grid_z.dual_size());
+                    RealType well_loss_cum_sum{0.0};
+                    const auto &kh{rates_factory.kh_factor};
+                    const auto &r{grid_r.mesh_nodes};
+                    REQUIRE(kh.cols() + 4ll == r.rows());
+                    REQUIRE(rates_factory.get_heat_flow_in_axes2_neg().cols() ==
+                            grid2D->second_coord().mesh_size() + 1ll);
+
+#pragma region FG-HORIZONTAL-RATES
+                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    {
+                        const auto k{permeability(row)};
+                        const auto h{cell_thickness(row)};
+                        if (ctx_fg.core_logs.is_permeable(row) == 1.0)
+                        {
+                            for (auto col{0ll}; col < kh.cols(); ++col)
+                                REQUIRE_THAT(kh(row, col),
+                                             WithinRel(2 * pi * h * k / std::log(r(col + 4ll) / r(col + 3ll)), tol));
+                            {
+                                const auto col{0ll};
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
+                            }
+                            for (auto col{1ll}; col < left_margin; ++col)
+                            {
+                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
+                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                                REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_wfp(row), tol));
+                            }
+                            {
+                                const auto col{left_margin};
+                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
+                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                const auto mass_rate{mass_rfp(row)};
+                                const auto K_sf{gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{collector_pressure(row, 0ll)})};
+                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto ref_mass_rate{well->PI(row) * K_sf * (p_wf - collector_pressure(row, 0ll))};
+                                REQUIRE_THAT(ref_mass_rate, WithinRel(mass_rate, tol));
+                                REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_rate, tol));
+                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_rate, tol));
+                            }
+                            for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
+                            {
+                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
+                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
+                                const auto r_face{grid_r.mesh_nodes(col - 1ll)};
+                                const auto r_next{grid_r.mesh_nodes(col)};
+                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                                const auto mass_ref_rate{
+                                    -2.0 * pi * k * h * K *
+                                    (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r_face)};
+                                if (std::abs(mass_ref_rate) < tol)
+                                {
+                                    REQUIRE_THAT(mass_flux2(row, col), WithinAbs(mass_ref_rate, tol));
+                                    REQUIRE_THAT(mass_flux2(row, col), WithinAbs(mass_rfp(row), tol));
+                                    REQUIRE_THAT(heat_flux2(row, col) / C, WithinAbs(mass_ref_rate, tol));
+                                }
+                                else
+                                {
+                                    REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_ref_rate, tol));
+                                    REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_rfp(row), tol));
+                                    REQUIRE_THAT(heat_flux2(row, col) / C, WithinRel(mass_ref_rate, tol));
+                                }
+                            }
+                            {
+                                const auto col{grid_r.dual_size() - 1ll};
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
+                            }
+                        }
+                        else
+                        {
+                            REQUIRE(mass_flux2(row, 0ll) == 0.0);
+                            REQUIRE(heat_flux2(row, 0ll) == 0.0);
+                            for (auto col{1ll}; col < left_margin; ++col)
+                            {
+                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
+                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
+                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                                REQUIRE(mass_flux2(row, col) == mass_wfp(row));
+                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_wfp(row), tol));
+                            }
+                            for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
+                            {
+                                REQUIRE(mass_flux2(row, col) == 0.0);
+                                REQUIRE(heat_flux2(row, col) == 0.0);
+                            }
+                        }
+                    }
+#pragma endregion
+#pragma region FG-VERTICAL-RATES
+                    for (auto row{0ll}; row < grid_z.dual_size(); ++row)
+                    {
+                        {
+                            const auto col{0ll};
+                            REQUIRE_THAT(mass_Q - well_loss_cum_sum, WithinRel(well_flow(row), tol));
+                            RealType temp, pres;
+                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
+                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
+                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
+                            const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                            REQUIRE_THAT((mass_Q - well_loss_cum_sum), WithinRel(heat_flux1(row, col) / C, tol));
+                            if (row < grid_z.mesh_size()) well_loss_cum_sum += mass_wfp(row);
+                        }
+                        {
+                            const auto col{1ll};
+                            REQUIRE(heat_flux1(row, col) == 0.0);
+                            REQUIRE(mass_flux1(row, col) == 0.0);
+                        }
+                        {
+                            const auto col{2ll};
+                            RealType temp, pres;
+                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
+                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
+                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
+                            const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
+                            REQUIRE(heat_flux1(row, col) / C == cement_flow(row));
+                            REQUIRE(mass_flux1(row, col) == cement_flow(row));
+                        }
+                        for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
+                        {
+                            REQUIRE(heat_flux1(row, col) == 0.0);
+                            REQUIRE(mass_flux1(row, col) == 0.0);
+                        }
+                    }
+#pragma endregion
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
                 {
                     const auto col_T{grid2D_rocks->map(overall_temperature)};
@@ -145,7 +586,6 @@ TEST_CASE("GasFlow_test")
                     }
                 }
 #pragma endregion
-
 #pragma region VERIFY-FIELD-GAS-K
                 {
                     // Verify K = density / viscosity at collector nodes
@@ -334,449 +774,6 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
-#pragma region VERIFY-FIELD-GAS-PRESSURE-MATRIX
-                {
-                    const auto &A{pressure_field.get_solver()->get_problem_matrix()};
-                    const auto nz{grid_rocks_z.mesh_size()};
-                    for (auto row{0ll}; row < nz; ++row)
-                    {
-                        const auto h{cell_thickness(row)};
-                        const auto k{permeability(row)};
-                        bool flag{(is_permeable(row) == 1.0) || (is_permeable(row) == 0.0)};
-                        REQUIRE(flag);
-#pragma region FG-VERIFY-PERMEABLE-LAYERS
-                        if (is_permeable(row) == 1.0)
-                        {
-#pragma region FG-SANDFACE-BOUNDARY
-                            {
-                                const auto col{0ll};
-                                const auto l{grid2D_rocks->to_linear(row, col)};
-                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
-                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
-                                const auto K_val{gas.K(T_val, P_val)};
-                                const auto dK_dP{gas.K.D_DP(T_val, P_val)};
-                                const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
-                                const auto dp{p_wf - collector_pressure(row, col)};
-                                const auto laplace{
-                                    2.0 * pi * k * h * K_val *
-                                    (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
-                                for (auto idx{0ll}; idx < l; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                {
-                                    const auto idx{l};
-                                    const auto val{
-                                        grid2D_rocks->volume(row, col) *
-                                            medium_c(row, col) / step +
-                                        laplace +
-                                        well->PI(row) * (K_val + dp * dK_dP)};
-                                    INFO("FG PRESSURE-MATRIX SANDFACE diag row: " << row);
-                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
-                                }
-                                for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                {
-                                    const auto idx{l + nz};
-                                    const auto val{
-                                        -2.0 * pi * k * h * K_val *
-                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
-                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
-                                }
-                                for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                            }
-#pragma endregion
-                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
-                            {
-                                const auto l{grid2D_rocks->to_linear(row, col)};
-                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
-                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
-                                const auto K_val{gas.K(T_val, P_val)};
-                                const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
-                                for (auto idx{0ll}; idx < l - nz; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                {
-                                    const auto idx{l - nz};
-                                    const auto T_left{PointTD::T{(collector_temperature(row, col - 1ll) + collector_temperature(row, col)) / 2.0}};
-                                    const auto P_left{PointTD::P{(collector_pressure(row, col - 1ll) + collector_pressure(row, col)) / 2.0}};
-                                    const auto K_left{gas.K(T_left, P_left)};
-                                    const auto val{
-                                        -2.0 * pi * k * h * K_left *
-                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
-                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
-                                }
-                                for (auto idx{l - nz + 1ll}; idx < l; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                {
-                                    const auto T_left{PointTD::T{(collector_temperature(row, col - 1ll) + collector_temperature(row, col)) / 2.0}};
-                                    const auto P_left{PointTD::P{(collector_pressure(row, col - 1ll) + collector_pressure(row, col)) / 2.0}};
-                                    const auto K_left{gas.K(T_left, P_left)};
-                                    const auto T_right{PointTD::T{(collector_temperature(row, col) + collector_temperature(row, col + 1ll)) / 2.0}};
-                                    const auto P_right{PointTD::P{(collector_pressure(row, col) + collector_pressure(row, col + 1ll)) / 2.0}};
-                                    const auto K_right{gas.K(T_right, P_right)};
-                                    const auto val{
-                                        grid2D_rocks->volume(row, col) * medium_c(row, col) / step +
-                                        2.0 * pi * k * h * K_right *
-                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col))) +
-                                        2.0 * pi * k * h * K_left *
-                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col) / grid_rocks_r.mesh_nodes(col - 1ll)))};
-                                    INFO("FG PRESSURE-MATRIX INTERIOR diag row: " << row << ", col: " << col);
-                                    REQUIRE_THAT(A.coeff(l, l), WithinRel(val, tol));
-                                }
-                                for (auto idx{l + 1ll}; idx < l + nz; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                {
-                                    const auto idx{l + nz};
-                                    const auto T_right{PointTD::T{(collector_temperature(row, col) + collector_temperature(row, col + 1ll)) / 2.0}};
-                                    const auto P_right{PointTD::P{(collector_pressure(row, col) + collector_pressure(row, col + 1ll)) / 2.0}};
-                                    const auto K_right{gas.K(T_right, P_right)};
-                                    const auto val{
-                                        -2.0 * pi * k * h * K_right *
-                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
-                                    REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
-                                }
-                                for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                            }
-#pragma region FG-EXTERNAL-DOMAIN-BOUNDARY
-                            {
-                                const auto col{grid_rocks_r.mesh_size() - 1ll};
-                                const auto l{grid2D_rocks->to_linear(row, col)};
-                                for (auto idx{0ll}; idx < l; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                REQUIRE(A.coeff(l, l) == 1.0);
-                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                            }
-#pragma endregion
-                        }
-#pragma endregion
-#pragma region FG-VERIFY-NON_PERMEABLE-LAYERS
-                        else
-                        {
-                            for (auto col{0ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
-                            {
-                                const auto l{grid2D_rocks->to_linear(row, col)};
-                                for (auto idx{0ll}; idx < l; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                REQUIRE_THAT(A.coeff(l, l), WithinRel(1.0, exact_tol));
-                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                            }
-#pragma region FG-EXTERNAL-DOMAIN-BOUNDARY-NP
-                            {
-                                const auto col{grid_rocks_r.mesh_size() - 1ll};
-                                const auto l{grid2D_rocks->to_linear(row, col)};
-                                for (auto idx{0ll}; idx < l; ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                                REQUIRE(A.coeff(l, l) == 1.0);
-                                for (auto idx{l + 1ll}; idx < A.cols(); ++idx)
-                                    REQUIRE(A.coeff(l, idx) == 0.0);
-                            }
-#pragma endregion
-                        }
-#pragma endregion
-                    }
-                }
-#pragma endregion
-
-#pragma region VERIFY-FIELD-GAS-PRESSURE-RHS
-                {
-                    const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
-                    const auto &P{pressure_field.current_pressure()};
-                    const auto mass_rfp{well->RFP()};
-                    const auto &kh{rates_factory.kh_factor};
-
-                    for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
-                    {
-                        if (is_permeable(row) == 1.0)
-                        {
-#pragma region FG-RHS-SANDFACE-BOUNDARY
-                            {
-                                const auto col{0ll};
-                                const auto T_val{PointTD::T{collector_temperature(row, col)}};
-                                const auto P_val{PointTD::P{collector_pressure(row, col)}};
-                                const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
-                                const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
-                                const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
-                                const auto pres_right{(overall_pressure(row, left_margin) + overall_pressure(row, left_margin + 1ll)) / 2};
-                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
-                                const auto R{
-                                    -bhp_flux +
-                                    kh(row, 0ll) * K_right * (collector_pressure(row, 0ll) - collector_pressure(row, 1ll))};
-                                INFO("FG RHS SANDFACE row: " << row);
-                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
-                            }
-#pragma endregion
-#pragma region FG-RHS-INTERNAL-CELLS
-                            for (auto col{1ll}; col < grid_rocks_r.mesh_size() - 1ll; ++col)
-                            {
-                                const auto full_col{col + left_margin};
-                                const auto temp_left{(overall_temperature(row, full_col - 1ll) + overall_temperature(row, full_col)) / 2};
-                                const auto pres_left{(overall_pressure(row, full_col - 1ll) + overall_pressure(row, full_col)) / 2};
-                                const auto K_left{gas.K(PointTD::T{temp_left}, PointTD::P{pres_left})};
-                                const auto temp_right{(overall_temperature(row, full_col) + overall_temperature(row, full_col + 1ll)) / 2};
-                                const auto pres_right{(overall_pressure(row, full_col) + overall_pressure(row, full_col + 1ll)) / 2};
-                                const auto K_right{gas.K(PointTD::T{temp_right}, PointTD::P{pres_right})};
-                                const auto R{
-                                    kh(row, col - 1ll) * K_left * (collector_pressure(row, col) - collector_pressure(row, col - 1ll)) -
-                                    kh(row, col) * K_right * (collector_pressure(row, col + 1ll) - collector_pressure(row, col))};
-                                INFO("FG RHS INTERNAL row: " << row << ", col: " << col);
-                                REQUIRE_THAT(R, WithinAbs(0.0, tol));
-                            }
-#pragma endregion
-#pragma region FG-RHS-EXTERNAL-BOUNDARY
-                            {
-                                const auto col{grid_rocks_r.mesh_size() - 1ll};
-                                INFO("FG RHS EXT row: " << row);
-                                REQUIRE_THAT(collector_pressure(row, col),
-                                             WithinRel(ctx_fg.core_logs.ext_pressure(row), exact_tol));
-                            }
-#pragma endregion
-                        }
-                        else
-                        {
-                            for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
-                            {
-                                INFO("FG RHS IMPERM row: " << row << ", col: " << col);
-                                REQUIRE(collector_pressure(row, col) == ctx_fg.core_logs.ext_pressure(row));
-                            }
-                        }
-                    }
-                }
-#pragma endregion
-
-#pragma region VERIFY-FIELD-GAS-PRESSURE
-                {
-                    const auto r_sandface{grid_r.dual_nodes(3ll)};
-                    const auto mass_rfp{well->RFP()};
-                    const auto &P{pressure_field.current_pressure()};
-                    for (auto col{0ll}; col < P.cols(); ++col)
-                        for (auto row{0ll}; row < P.rows(); ++row)
-                            REQUIRE(P(row, col) == overall_pressure(row, col));
-
-                    REQUIRE(mass_rfp.rows() == grid_z.mesh_size());
-                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
-                    {
-                        const auto mass_rate{mass_rfp(row)};
-                        const auto p_ex{ctx_fg.core_logs.ext_pressure(row)};
-                        const auto h{cell_thickness(row)};
-                        const auto k{permeability(row)};
-                        for (auto col{0ll}; col < 2ll; ++col)
-                            REQUIRE(P(row, col) == P(row, 2ll));
-                        if (is_permeable(row) == 1.0)
-                        {
-                            {
-                                auto col{2ll};
-                                REQUIRE(r_sandface == ctx_fg.extr_completion.sandface_radius(row));
-                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
-                                const RealType pres{collector_pressure(row, 0ll)};
-                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
-                                INFO("FG PRESSURE cement col: " << col);
-                                REQUIRE_THAT(P(row, col),
-                                             WithinRel(
-                                                 P(row, col + 1ll) + mass_rate /
-                                                                         (2.0 * pi * k * h * K) *
-                                                                         std::log(grid_r.mesh_nodes(3ll) / r_sandface),
-                                                 tol));
-                            }
-                            for (auto col{3ll}; col < grid_r.mesh_size() - 1ll; ++col)
-                            {
-                                const auto r_ext{grid_r.mesh_back()};
-                                const auto r{grid_r.mesh_nodes(col)};
-                                const RealType temp{(overall_temperature(row, col) + overall_temperature(row, col + 1ll)) / 2};
-                                const RealType pres{collector_pressure(row, 0ll)};
-                                const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
-                                INFO("FG PRESSURE layer row: " << row << ", col: " << col);
-                                const auto expected{ctx_fg.core_logs.ext_pressure(row) - mass_rate /
-                                                                                              (2.0 * pi * k * h * K) *
-                                                                                              std::log(r / r_ext)};
-                                if (std::abs(P(row, col)) < 1e-10)
-                                    REQUIRE_THAT(P(row, col), WithinAbs(expected, tol));
-                                else
-                                    REQUIRE_THAT(P(row, col), WithinRel(expected, tol));
-                            }
-                            {
-                                auto col{grid_r.mesh_size() - 1ll};
-                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
-                            }
-                            {
-                                const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
-                                const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
-                                const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
-                                const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
-                                INFO("FG PRESSURE BHP flux row: " << row);
-                                REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
-                            }
-                        }
-                        else
-                        {
-                            for (auto col{0ll}; col < grid_r.mesh_size(); ++col)
-                                REQUIRE(P(row, col) == ctx_fg.core_logs.ext_pressure(row));
-                        }
-                    }
-                }
-#pragma endregion
-
-#pragma region VERIFY-FIELD-GAS-RATES
-                {
-                    const auto r_sandface{grid_r.dual_nodes(3ll)};
-                    const auto &P{pressure_field.current_pressure()};
-                    const auto mass_rfp{well->RFP()};
-                    const RealType mass_Q{well->RFP().sum()};
-                    const auto &heat_flux1{rates_factory.get_heat_flow_in_axes1()};
-                    const auto mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
-                    REQUIRE(heat_flux1.rows() == grid_z.dual_size());
-                    REQUIRE(heat_flux1.cols() == grid_r.mesh_size());
-                    const auto heat_flux2{
-                        (rates_factory.get_heat_flow_in_axes2_neg() +
-                         rates_factory.get_heat_flow_in_axes2_pos()).eval()};
-                    const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
-                    REQUIRE(heat_flux2.rows() == grid_z.mesh_size());
-                    REQUIRE(heat_flux2.cols() == grid_r.dual_size());
-                    const auto mass_wfp{well->WFP()};
-                    REQUIRE(mass_wfp.rows() == grid_z.mesh_size());
-                    REQUIRE_THAT(mass_wfp.sum(), WithinRel(mass_Q, exact_tol));
-                    REQUIRE_THAT(mass_rfp.sum(), WithinRel(mass_wfp.sum(), exact_tol));
-                    const auto cement_flow{well->verticle_cement_flow()};
-                    REQUIRE(cement_flow.rows() == grid_z.dual_size());
-                    const auto well_flow{well->verticle_well_flow()};
-                    REQUIRE(well_flow.rows() == grid_z.dual_size());
-                    RealType well_loss_cum_sum{0.0};
-                    const auto &kh{rates_factory.kh_factor};
-                    const auto &r{grid_r.mesh_nodes};
-                    REQUIRE(kh.cols() + 4ll == r.rows());
-                    REQUIRE(rates_factory.get_heat_flow_in_axes2_neg().cols() ==
-                            grid2D->second_coord().mesh_size() + 1ll);
-
-#pragma region FG-HORIZONTAL-RATES
-                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
-                    {
-                        const auto k{permeability(row)};
-                        const auto h{cell_thickness(row)};
-                        if (ctx_fg.core_logs.is_permeable(row) == 1.0)
-                        {
-                            for (auto col{0ll}; col < kh.cols(); ++col)
-                                REQUIRE_THAT(kh(row, col),
-                                             WithinRel(2 * pi * h * k / std::log(r(col + 4ll) / r(col + 3ll)), tol));
-                            {
-                                const auto col{0ll};
-                                REQUIRE(mass_flux2(row, col) == 0.0);
-                                REQUIRE(heat_flux2(row, col) == 0.0);
-                            }
-                            for (auto col{1ll}; col < left_margin; ++col)
-                            {
-                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
-                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
-                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                                REQUIRE(mass_flux2(row, col) == mass_wfp(row));
-                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_wfp(row), tol));
-                            }
-                            {
-                                const auto col{left_margin};
-                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
-                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
-                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
-                                const auto mass_rate{mass_rfp(row)};
-                                const auto K_sf{gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{collector_pressure(row, 0ll)})};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
-                                const auto ref_mass_rate{well->PI(row) * K_sf * (p_wf - collector_pressure(row, 0ll))};
-                                REQUIRE_THAT(ref_mass_rate, WithinRel(mass_rate, tol));
-                                REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_rate, tol));
-                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_rate, tol));
-                            }
-                            for (auto col{left_margin + 1ll}; col < grid_r.dual_size() - 1ll; ++col)
-                            {
-                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
-                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
-                                const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
-                                const auto r_face{grid_r.mesh_nodes(col - 1ll)};
-                                const auto r_next{grid_r.mesh_nodes(col)};
-                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                                const auto mass_ref_rate{
-                                    -2.0 * pi * k * h * K *
-                                    (P(row, col) - P(row, col - 1ll)) / std::log(r_next / r_face)};
-                                if (std::abs(mass_ref_rate) < tol)
-                                {
-                                    REQUIRE_THAT(mass_flux2(row, col), WithinAbs(mass_ref_rate, tol));
-                                    REQUIRE_THAT(mass_flux2(row, col), WithinAbs(mass_rfp(row), tol));
-                                    REQUIRE_THAT(heat_flux2(row, col) / C, WithinAbs(mass_ref_rate, tol));
-                                }
-                                else
-                                {
-                                    REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_ref_rate, tol));
-                                    REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_rfp(row), tol));
-                                    REQUIRE_THAT(heat_flux2(row, col) / C, WithinRel(mass_ref_rate, tol));
-                                }
-                            }
-                            {
-                                const auto col{grid_r.dual_size() - 1ll};
-                                REQUIRE(mass_flux2(row, col) == 0.0);
-                                REQUIRE(heat_flux2(row, col) == 0.0);
-                            }
-                        }
-                        else
-                        {
-                            REQUIRE(mass_flux2(row, 0ll) == 0.0);
-                            REQUIRE(heat_flux2(row, 0ll) == 0.0);
-                            for (auto col{1ll}; col < left_margin; ++col)
-                            {
-                                const auto temp{(overall_temperature(row, col) + overall_temperature(row, col - 1ll)) / 2};
-                                const auto pres{(P(row, col) + P(row, col - 1ll)) / 2};
-                                const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                                REQUIRE(mass_flux2(row, col) == mass_wfp(row));
-                                REQUIRE_THAT(heat_flux2(row, col), WithinRel(C * mass_wfp(row), tol));
-                            }
-                            for (auto col{left_margin}; col < grid_r.dual_size(); ++col)
-                            {
-                                REQUIRE(mass_flux2(row, col) == 0.0);
-                                REQUIRE(heat_flux2(row, col) == 0.0);
-                            }
-                        }
-                    }
-#pragma endregion
-#pragma region FG-VERTICAL-RATES
-                    for (auto row{0ll}; row < grid_z.dual_size(); ++row)
-                    {
-                        {
-                            const auto col{0ll};
-                            REQUIRE_THAT(mass_Q - well_loss_cum_sum, WithinRel(well_flow(row), tol));
-                            RealType temp, pres;
-                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
-                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
-                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
-                            const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                            REQUIRE_THAT((mass_Q - well_loss_cum_sum), WithinRel(heat_flux1(row, col) / C, tol));
-                            if (row < grid_z.mesh_size()) well_loss_cum_sum += mass_wfp(row);
-                        }
-                        {
-                            const auto col{1ll};
-                            REQUIRE(heat_flux1(row, col) == 0.0);
-                            REQUIRE(mass_flux1(row, col) == 0.0);
-                        }
-                        {
-                            const auto col{2ll};
-                            RealType temp, pres;
-                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
-                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
-                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
-                            const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
-                            REQUIRE(heat_flux1(row, col) / C == cement_flow(row));
-                            REQUIRE(mass_flux1(row, col) == cement_flow(row));
-                        }
-                        for (auto col{3ll}; col < grid_r.mesh_size(); ++col)
-                        {
-                            REQUIRE(heat_flux1(row, col) == 0.0);
-                            REQUIRE(mass_flux1(row, col) == 0.0);
-                        }
-                    }
-#pragma endregion
-                }
-#pragma endregion
-
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
                 {
                     REQUIRE(true); // sentinel
@@ -925,9 +922,309 @@ TEST_CASE("GasFlow_test")
                     }
 #pragma endregion
 
-                }
+#pragma region FG-D1
+                    {
+                        const auto &D1{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                        const auto &por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam1{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+                        const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                            (ctx_fg.extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto lam_fluid_base{gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                const auto lam_fluid_col{col == 0ll ? lam_fluid_base * flow_area_correction(row) : lam_fluid_base};
+                                lam_medium(row, col) = por(row, col) * lam_fluid_col + (1.0 - por(row, col)) * solid_lam1(row, col);
+                            }
+                        }
+
+                        for (auto row{0ll}; row < sz1; ++row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const auto xL{grid_z_ax.mesh_nodes(row)};
+                                const auto xR{grid_z_ax.mesh_nodes(row + 1ll)};
+                                const auto xMid{grid_z_ax.dual_nodes(row + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row + 1ll, col)};
+                                RealType face_lam{0.0};
+                                if (valL != 0.0 && valR != 0.0)
+                                    face_lam = 1.0 / ((xMid - xL) / valL + (xR - xMid) / valR);
+                                const auto face_area{grid_r_ax.volumes()(col) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                INFO("FG D1 row: " << row << ", col: " << col);
+                                REQUIRE_THAT(D1(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
 #pragma endregion
 
+#pragma region FG-D2
+                    {
+                        const auto &D2{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                        const auto &por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                        const auto &solid_lam2{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
+                            for (auto col{1ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto lam_fluid{gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                lam_medium(row, col) = por(row, col) * lam_fluid + (1.0 - por(row, col)) * solid_lam2(row, col);
+                            }
+                        }
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto col{0ll}; col < sz2; ++col)
+                            {
+                                const auto xL{grid_r_ax.mesh_nodes(col)};
+                                const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
+                                const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                const auto valL{lam_medium(row, col)};
+                                const auto valR{lam_medium(row, col + 1ll)};
+                                RealType face_lam{0.0};
+                                if (valL == 0.0 || valR == 0.0) face_lam = 0.0;
+                                else if (std::isinf(valL)) face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                else if (std::isinf(valR)) face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                else face_lam = 1.0 / (std::log(xMid / xL) / valL + std::log(xR / xMid) / valR);
+                                const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                INFO("FG D2 row: " << row << ", col: " << col);
+                                if (std::abs(expected) < tol)
+                                    REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
+                                else
+                                    REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-Q1
+                    {
+                        const auto &q1{rates_factory.get_heat_flow_in_axes1()};
+                        const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                        const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                        const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+
+                        REQUIRE(q1.rows() == nz + 1ll);
+                        REQUIRE(q1.cols() == nr);
+
+                        for (auto face_row{0ll}; face_row < nz + 1ll; ++face_row)
+                        {
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                RealType T_face, P_face;
+                                if (face_row == 0ll) { T_face = overall_temperature(0ll, col); P_face = overall_pressure(0ll, col); }
+                                else if (face_row == nz) { T_face = overall_temperature(nz - 1ll, col); P_face = overall_pressure(nz - 1ll, col); }
+                                else { T_face = (overall_temperature(face_row - 1ll, col) + overall_temperature(face_row, col)) / 2; P_face = (overall_pressure(face_row - 1ll, col) + overall_pressure(face_row, col)) / 2; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto expected_q1{mass_flux1(face_row, col) * C};
+                                INFO("FG Q1 face_row: " << face_row << ", col: " << col);
+                                REQUIRE_THAT(q1(face_row, col), WithinRel(expected_q1, exact_tol));
+                                const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
+                                const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
+                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q1_pos(face_row, col), WithinAbs(expected_pos, tol));
+                                else REQUIRE_THAT(q1_pos(face_row, col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q1_neg(face_row, col), WithinAbs(expected_neg, tol));
+                                else REQUIRE_THAT(q1_neg(face_row, col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+#pragma region FG-Q2
+                    {
+                        const auto &q2{rates_factory.get_heat_flow_in_axes2()};
+                        const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                        const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                        const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+
+                        REQUIRE(q2.rows() == nz);
+                        REQUIRE(q2.cols() == nr + 1ll);
+
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            for (auto face_col{0ll}; face_col < nr + 1ll; ++face_col)
+                            {
+                                RealType T_face, P_face;
+                                if (face_col == 0ll) { T_face = overall_temperature(row, 0ll); P_face = overall_pressure(row, 0ll); }
+                                else if (face_col == nr) { T_face = overall_temperature(row, nr - 1ll); P_face = overall_pressure(row, nr - 1ll); }
+                                else { T_face = (overall_temperature(row, face_col - 1ll) + overall_temperature(row, face_col)) / 2; P_face = (overall_pressure(row, face_col - 1ll) + overall_pressure(row, face_col)) / 2; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto expected_q2{mass_flux2(row, face_col) * C};
+                                INFO("FG Q2 row: " << row << ", face_col: " << face_col);
+                                REQUIRE_THAT(q2(row, face_col), WithinRel(expected_q2, exact_tol));
+                                const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
+                                const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
+                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q2_pos(row, face_col), WithinAbs(expected_pos, tol));
+                                else REQUIRE_THAT(q2_pos(row, face_col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q2_neg(row, face_col), WithinAbs(expected_neg, tol));
+                                else REQUIRE_THAT(q2_neg(row, face_col), WithinRel(expected_neg, exact_tol));
+                            }
+                        }
+                    }
+#pragma endregion
+
+                }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-TEMPERATURE-COEFFICIENTS
+                {
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+                    const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                        T_prev_col, overall_pressure)};
+                    const auto &D1{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                    const auto &D2{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                    const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                    const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                    const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                    const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                    const auto &volumes{grid2D->volumes()};
+                    const auto por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                    const auto solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                    const Eigen::ArrayX<GPN::RealType> flow_area_correction{
+                        (ctx_fg.extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
+#pragma region FG-COEFF-CAPACITY
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const RealType T_val{T_prev_col(row, col)};
+                            const RealType P_val{overall_pressure(row, col)};
+                            const auto fluid_C_base{gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val})};
+                            const auto fluid_C{col == 0ll ? fluid_C_base * flow_area_correction(row) : fluid_C_base};
+                            const auto m{por(row, col)};
+                            const auto expected{(m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
+                            INFO("FG COEFF-CAPACITY row: " << row << ", col: " << col);
+                            if (std::abs(expected) < tol)
+                                REQUIRE_THAT(capacity(row, col), WithinAbs(expected, tol));
+                            else
+                                REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                        }
+                    }
+#pragma endregion
+                }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-TEMPERATURE-MATRIX
+                {
+                    const auto &A_T{temperature_field.get_solver()->A};
+                    const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                        T_prev_col, overall_pressure)};
+                    const auto &D1{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                    const auto &D2{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                    const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                    const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                    const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                    const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto sz1{nz - 1ll};
+                    const auto sz2{nr - 1ll};
+
+                    for (auto row{0ll}; row < nz; ++row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            const auto l{grid2D->to_linear(row, col)};
+                            if (col == nr - 1ll)
+                            {
+                                const auto p_ext{overall_pressure(row, nr - 1ll)};
+                                const auto p_prev{overall_pressure(row, nr - 2ll)};
+                                const bool is_type_I{p_ext >= p_prev};
+                                for (auto ri{0ll}; ri < nz; ++ri)
+                                    for (auto ci{0ll}; ci < nr; ++ci)
+                                    {
+                                        const auto idx{grid2D->to_linear(ri, ci)};
+                                        const auto actual{A_T.coeff(l, idx)};
+                                        INFO("FG T-MATRIX EAST row: " << row << " ri: " << ri << " ci: " << ci);
+                                        if (is_type_I)
+                                        {
+                                            if (ri == row && ci == col) REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
+                                            else REQUIRE(actual == 0.0);
+                                        }
+                                    }
+                                continue;
+                            }
+                            for (auto ri{0ll}; ri < nz; ++ri)
+                            {
+                                for (auto ci{0ll}; ci < nr; ++ci)
+                                {
+                                    const auto idx{grid2D->to_linear(ri, ci)};
+                                    const auto actual{A_T.coeff(l, idx)};
+                                    INFO("FG T-MATRIX row: " << row << " col: " << col << " ri: " << ri << " ci: " << ci);
+                                    if (ri == row && ci == col)
+                                    {
+#pragma region FG-MAIN-DIAGONAL
+                                        RealType diag{capacity(row, col) / step};
+                                        if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                        if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                        if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                        if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                        if (std::abs(diag) < tol) REQUIRE_THAT(actual, WithinAbs(diag, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row - 1ll && ci == col)
+                                    {
+#pragma region FG-UPPER-AXES1-NEIGHBOUR
+                                        const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row + 1ll && ci == col)
+                                    {
+#pragma region FG-LOWER-AXES1-NEIGHBOUR
+                                        const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row && ci == col - 1ll)
+                                    {
+#pragma region FG-LEFT-AXES2-NEIGHBOUR
+                                        const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else if (ri == row && ci == col + 1ll)
+                                    {
+#pragma region FG-RIGHT-AXES2-NEIGHBOUR
+                                        const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
+                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+#pragma endregion
+                                    }
+                                    else
+                                    {
+#pragma region FG-ZERO-ELEMENTS
+                                        REQUIRE(actual == 0.0);
+#pragma endregion
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+#pragma endregion
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
                 {
                     const auto &T_solver{temperature_field.get_solver()};
