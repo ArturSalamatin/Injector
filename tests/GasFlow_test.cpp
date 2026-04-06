@@ -1754,14 +1754,17 @@ TEST_CASE("GasFlow_test")
                     // D_DP is exactly slope_rho regardless of T or P.
                     const RealType slope_rho{3.0e-7};
                     const auto medium_c{collector_data_factory.medium_compressibility_field()};
+
                     for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                     {
                         if (is_permeable(row) != 1.0)
                             continue;
                         for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                         {
+                            const RealType fluid_compress{
+                                gas.density.D_DP(PointTD::T{col_T(row, col)}, PointTD::P{col_P(row, col)})};
                             INFO("COMPRESSIBILITY row: " << row << ", col: " << col);
-                            REQUIRE_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
+                            REQUIRE_THAT(medium_c(row, col), WithinRel(fluid_compress, exact_tol));
                         }
                     }
                 }
