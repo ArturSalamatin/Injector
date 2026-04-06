@@ -2476,6 +2476,153 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
 
+#pragma region FG-TEST-TEMPERATURE-COEFFICIENTS
+                {
+                    const auto nz{grid_z.mesh_size()};
+                    const auto nr{grid_r.mesh_size()};
+                    const auto por{ctx_fg.collector_heat_data_factory.porosity_field().values()};
+                    const auto solid_C{ctx_fg.collector_heat_data_factory.solid_vol_heatcapacity_field().values()};
+                    const Eigen::ArrayX<RealType> flow_area_correction{
+                        (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+
+#pragma region FG-TC-CAPACITY
+                    {
+                        const auto capacity{ctx_fg.collector_heat_data_factory.heatcapacity_field(
+                            overall_temperature, overall_pressure)};
+                        const auto &volumes{grid2D->volumes()};
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto fluid_C{
+                                    col == 0ll
+                                        ? gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val}) * flow_area_correction(row)
+                                        : gas.volumetric_heat_capacity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                const auto m{por(row, col)};
+                                const auto expected{(m * fluid_C + (1.0 - m) * solid_C(row, col)) * volumes(row, col)};
+                                INFO("FG-TC-CAPACITY row: " << row << ", col: " << col);
+                                if (std::abs(expected) < tol) REQUIRE_THAT(capacity(row, col), WithinAbs(expected, tol));
+                                else REQUIRE_THAT(capacity(row, col), WithinRel(expected, exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TC-D1
+                    {
+                        const auto &D1{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
+                        const auto &solid_lam1{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes1.values()};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+                        const Eigen::ArrayX<RealType> lam_flow_area_correction{
+                            (extr_completion.flow().area() / grid2D->face_area_axes1(0ll)).eval()};
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)};
+                                const RealType P_val{overall_pressure(row, col)};
+                                const auto lam_f{col == 0ll
+                                    ? gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val}) * lam_flow_area_correction(row)
+                                    : gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val})};
+                                lam_medium(row, col) = por(row, col) * lam_f + (1.0 - por(row, col)) * solid_lam1(row, col);
+                            }
+                        for (auto row{0ll}; row < nz - 1ll; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                const auto xL{grid_z_ax.mesh_nodes(row)}, xR{grid_z_ax.mesh_nodes(row + 1ll)}, xMid{grid_z_ax.dual_nodes(row + 1ll)};
+                                const auto vL{lam_medium(row, col)}, vR{lam_medium(row + 1ll, col)};
+                                const RealType face_lam{(vL != 0.0 && vR != 0.0) ? 1.0 / ((xMid - xL) / vL + (xR - xMid) / vR) : 0.0};
+                                INFO("FG-TC-D1 row: " << row << ", col: " << col);
+                                REQUIRE_THAT(D1(row, col), WithinRel(face_lam * grid_r_ax.volumes()(col) * 2.0 * pi, exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TC-D2
+                    {
+                        const auto &D2{ctx_fg.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
+                        const auto &solid_lam2{ctx_fg.collector_heat_data_factory.solid_heat_conductivity_axes2.values()};
+                        const auto &grid_z_ax{grid2D->first_coord()};
+                        const auto &grid_r_ax{grid2D->second_coord()};
+                        GridNodeValues2D lam_medium(nz, nr);
+                        for (auto row{0ll}; row < nz; ++row)
+                        {
+                            lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
+                            for (auto col{1ll}; col < nr; ++col)
+                            {
+                                const RealType T_val{overall_temperature(row, col)}, P_val{overall_pressure(row, col)};
+                                lam_medium(row, col) = por(row, col) * gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val}) + (1.0 - por(row, col)) * solid_lam2(row, col);
+                            }
+                        }
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr - 1ll; ++col)
+                            {
+                                const auto xL{grid_r_ax.mesh_nodes(col)}, xR{grid_r_ax.mesh_nodes(col + 1ll)}, xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                const auto vL{lam_medium(row, col)}, vR{lam_medium(row, col + 1ll)};
+                                RealType face_lam{0.0};
+                                if (vL == 0.0 || vR == 0.0) face_lam = 0.0;
+                                else if (std::isinf(vL)) face_lam = 1.0 / (std::log(xR / xMid) / vR);
+                                else if (std::isinf(vR)) face_lam = 1.0 / (std::log(xMid / xL) / vL);
+                                else face_lam = 1.0 / (std::log(xMid / xL) / vL + std::log(xR / xMid) / vR);
+                                const auto expected{face_lam * grid_z_ax.volumes()(row) * 2.0 * pi};
+                                INFO("FG-TC-D2 row: " << row << ", col: " << col);
+                                if (std::abs(expected) < tol) REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
+                                else REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TC-Q1
+                    {
+                        const auto &q1{rates_factory.get_heat_flow_in_axes1()};
+                        const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
+                        const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
+                        const auto &mass_flux1{rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+                        for (auto row{0ll}; row < nz + 1ll; ++row)
+                            for (auto col{0ll}; col < nr; ++col)
+                            {
+                                RealType T_face, P_face;
+                                if (row == 0ll) { T_face = overall_temperature(0ll, col); P_face = overall_pressure(0ll, col); }
+                                else if (row == nz) { T_face = overall_temperature(nz - 1ll, col); P_face = overall_pressure(nz - 1ll, col); }
+                                else { T_face = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2.0; P_face = (overall_pressure(row - 1ll, col) + overall_pressure(row, col)) / 2.0; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto eq1{mass_flux1(row, col) * C};
+                                INFO("FG-TC-Q1 row: " << row << ", col: " << col);
+                                REQUIRE_THAT(q1(row, col), WithinRel(eq1, exact_tol));
+                                const auto ep{(eq1 + std::abs(eq1)) / 2.0}, en{(eq1 - std::abs(eq1)) / 2.0};
+                                if (std::abs(ep) < tol) REQUIRE_THAT(q1_pos(row, col), WithinAbs(ep, tol)); else REQUIRE_THAT(q1_pos(row, col), WithinRel(ep, exact_tol));
+                                if (std::abs(en) < tol) REQUIRE_THAT(q1_neg(row, col), WithinAbs(en, tol)); else REQUIRE_THAT(q1_neg(row, col), WithinRel(en, exact_tol));
+                            }
+                    }
+#pragma endregion
+
+#pragma region FG-TC-Q2
+                    {
+                        const auto &q2{rates_factory.get_heat_flow_in_axes2()};
+                        const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
+                        const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
+                        const auto &mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
+                        for (auto row{0ll}; row < nz; ++row)
+                            for (auto col{0ll}; col < nr + 1ll; ++col)
+                            {
+                                RealType T_face, P_face;
+                                if (col == 0ll) { T_face = overall_temperature(row, 0ll); P_face = overall_pressure(row, 0ll); }
+                                else if (col == nr) { T_face = overall_temperature(row, nr - 1ll); P_face = overall_pressure(row, nr - 1ll); }
+                                else { T_face = (overall_temperature(row, col - 1ll) + overall_temperature(row, col)) / 2.0; P_face = (overall_pressure(row, col - 1ll) + overall_pressure(row, col)) / 2.0; }
+                                const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const auto eq2{mass_flux2(row, col) * C};
+                                INFO("FG-TC-Q2 row: " << row << ", col: " << col);
+                                REQUIRE_THAT(q2(row, col), WithinRel(eq2, exact_tol));
+                                const auto ep{(eq2 + std::abs(eq2)) / 2.0}, en{(eq2 - std::abs(eq2)) / 2.0};
+                                if (std::abs(ep) < tol) REQUIRE_THAT(q2_pos(row, col), WithinAbs(ep, tol)); else REQUIRE_THAT(q2_pos(row, col), WithinRel(ep, exact_tol));
+                                if (std::abs(en) < tol) REQUIRE_THAT(q2_neg(row, col), WithinAbs(en, tol)); else REQUIRE_THAT(q2_neg(row, col), WithinRel(en, exact_tol));
+                            }
+                    }
+#pragma endregion
+                }
+#pragma endregion
+
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-RHS
                 {
                     const auto &T_solver{temperature_field.get_solver()};
