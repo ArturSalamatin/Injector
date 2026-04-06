@@ -1909,42 +1909,103 @@ TEST_CASE("GasFlow_test")
 
 #pragma region VERIFY-FIELD-GAS-HEAT-FLUX-AXES2
                 {
+                    const ptrdiff_t nz{grid_z.mesh_size()};
+                    const ptrdiff_t nr{grid_r.mesh_size()};
                     // For horizontal (axes2) faces, heat_flux = mass_flux * cp(T_face, P_face)
                     // where T_face and P_face are averages of neighbouring cells (internal faces)
                     // or boundary values (boundary faces).
-                    // For our linear table: cp(T,P) = 1.0 + slope_cp * P (constant in T).
-                    const RealType slope_cp{2.0e-7};
-                    const auto heat_flux2{
-                        (rates_factory.get_heat_flow_in_axes2_neg() +
-                         rates_factory.get_heat_flow_in_axes2_pos())
-                            .eval()};
-                    const auto mass_flux2{
+                    const auto &heat_flux2{
+                        rates_factory.get_heat_flow_in_axes2()};
+                    const auto &mass_flux2{
                         rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
 
-                    const ptrdiff_t nr{grid_r.mesh_size()};
+                    REQUIRE(heat_flux2.rows() == mass_flux2.rows());
+                    REQUIRE(heat_flux2.cols() == mass_flux2.cols());
+                    REQUIRE(heat_flux2.rows() == nz);
+                    REQUIRE(heat_flux2.cols() == nr+1ll);
 
-                    for (auto row{0ll}; row < grid_z.mesh_size(); ++row)
+                    for (auto row{0ll}; row < nz; ++row)
                     {
-                        if (is_permeable(row) != 1.0)
-                            continue;
                         // face_col in [left_margin, nr): face between cell (col-1) and cell (col)
-                        for (auto face_col{left_margin}; face_col < nr; ++face_col)
+                        for (auto face_col{0ll}; face_col < nr + 1ll; ++face_col)
                         {
-                            if (mass_flux2(row, face_col) == 0.0)
-                                continue;
-                            RealType P_face;
-                            if (face_col == 0ll)
-                                P_face = overall_pressure(row, 0ll);
-                            else if (face_col == nr)
-                                P_face = overall_pressure(row, nr - 1ll);
+                            {
+                                RealType P_face,
+                                    T_face;
+                                if (face_col == 0ll)
+                                {
+                                    T_face = overall_temperature(row, 0ll);
+                                    P_face = overall_pressure(row, 0ll);
+                                }
+                                else if (face_col == nr)
+                                {
+                                    T_face = overall_temperature(row, nr - 1ll);
+                                    P_face = overall_pressure(row, nr - 1ll);
+                                }
+                                else
+                                {
+                                    T_face = (overall_temperature(row, face_col - 1ll) +
+                                              overall_temperature(row, face_col)) /
+                                             2.0;
+                                    P_face = (overall_pressure(row, face_col - 1ll) +
+                                              overall_pressure(row, face_col)) /
+                                             2.0;
+                                }
+                                const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                                const RealType expected{mass_flux2(row, face_col) * cp_face};
+                                INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
+                                REQUIRE_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                            }
+                        }
+                    }
+                }
+#pragma endregion
+#pragma region VERIFY-FIELD-GAS-HEAT-FLUX-AXES1
+                {
+                    const ptrdiff_t nz{grid_z.mesh_size()};
+                    const ptrdiff_t nr{grid_r.mesh_size()};
+                    // For horizontal (axes2) faces, heat_flux = mass_flux * cp(T_face, P_face)
+                    // where T_face and P_face are averages of neighbouring cells (internal faces)
+                    // or boundary values (boundary faces).
+                    const auto &heat_flux1{
+                        rates_factory.get_heat_flow_in_axes1()};
+                    const auto &mass_flux1{
+                        rates_factory.hydrodynamic_flow_field->axes1_as_face_normal};
+
+                    REQUIRE(heat_flux1.rows() == mass_flux1.rows());
+                    REQUIRE(heat_flux1.cols() == mass_flux1.cols());
+                    REQUIRE(heat_flux1.rows() == nz+1ll);
+                    REQUIRE(heat_flux1.cols() == nr);
+
+                    for (auto face_row{0ll}; face_row < nz; ++face_row)
+                    {
+                        for (auto col{0ll}; col < nr; ++col)
+                        {
+                            RealType P_face,
+                                T_face;
+                            if (face_row == 0ll)
+                            {
+                                T_face = overall_temperature(face_row, col);
+                                P_face = overall_pressure(face_row, col);
+                            }
+                            else if (face_row == nz)
+                            {
+                                T_face = overall_temperature(nz-1ll, col);
+                                P_face = overall_pressure(nz-1ll, col);
+                            }
                             else
-                                P_face = (overall_pressure(row, face_col - 1ll) +
-                                          overall_pressure(row, face_col)) /
+                            {
+                                T_face = (overall_temperature(face_row-1ll, col) +
+                                          overall_temperature(face_row, col)) /
                                          2.0;
-                            const RealType cp_face{1.0 + slope_cp * P_face};
-                            const RealType expected{mass_flux2(row, face_col) * cp_face};
-                            INFO("HEAT-FLUX-AXES2 row: " << row << ", face_col: " << face_col);
-                            REQUIRE_THAT(heat_flux2(row, face_col), WithinRel(expected, exact_tol));
+                                P_face = (overall_pressure(face_row-1ll, col) +
+                                          overall_pressure(face_row, col)) /
+                                         2.0;
+                            }
+                            const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
+                            const RealType expected{mass_flux1(face_row, col) * cp_face};
+                            INFO("HEAT-FLUX-AXES1 face_row: " << face_row << ", col: " << col);
+                            REQUIRE_THAT(heat_flux1(face_row, col), WithinRel(expected, exact_tol));
                         }
                     }
                 }

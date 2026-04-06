@@ -1,8 +1,8 @@
 {
    "fluid": {
-      "density_path": "input/density_const.csv",
-      "viscosity_path": "input/viscosity_const.csv",
-      "specific_heat_capacity_path": "input/specific_heat_capacity_const.csv",
+      "density_path": "input/density.csv",
+      "viscosity_path": "input/viscosity.csv",
+      "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
       "density": 1000.0,
       "viscosity": 0.001,
       "specific_heat_capacity": 4200.0,
