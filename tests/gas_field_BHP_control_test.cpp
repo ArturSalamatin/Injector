@@ -43,28 +43,29 @@ const RealType pi{std::numbers::pi};
 
 TEST_CASE("GasFlow_test")
 {
-    ifstream f("gasflow_test_data.json");
-    REQUIRE(f.is_open());
-    json data = json::parse(f);
-    data["history"]["control_type"] = "bottomhole_pressure";
-
-    const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
-    auto ctx{make_gas_test_context(point_gas, data)};
-
-    const auto &grid2D{ctx.grid2D};
-    const auto &grid2D_rocks{ctx.grid2D_rocks};
-    const auto &grid_z{ctx.grid2D->first_coord()};
-    const auto &grid_r{ctx.grid2D->second_coord()};
-    const auto &cell_thickness{ctx.grid2D->first_coord().volumes()};
-    const auto &grid_rocks_z{ctx.grid2D_rocks->first_coord()};
-    const auto &grid_rocks_r{ctx.grid2D_rocks->second_coord()};
-    constexpr auto left_margin{3ll};
-    const auto &is_permeable{ctx.core_logs.is_permeable};
-    const auto &porosity{ctx.core_logs.porosity};
-    const auto &permeability{ctx.core_logs.permeability};
 
 #pragma region POINT-GAS
     {
+        ifstream f("gasflow_test_data.json");
+        REQUIRE(f.is_open());
+        json data = json::parse(f);
+        data["history"]["control_type"] = "bottomhole_pressure";
+
+        const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
+        auto ctx{make_gas_test_context(point_gas, data)};
+
+        const auto &grid2D{ctx.grid2D};
+        const auto &grid2D_rocks{ctx.grid2D_rocks};
+        const auto &grid_z{ctx.grid2D->first_coord()};
+        const auto &grid_r{ctx.grid2D->second_coord()};
+        const auto &cell_thickness{ctx.grid2D->first_coord().volumes()};
+        const auto &grid_rocks_z{ctx.grid2D_rocks->first_coord()};
+        const auto &grid_rocks_r{ctx.grid2D_rocks->second_coord()};
+        constexpr auto left_margin{3ll};
+        const auto &is_permeable{ctx.core_logs.is_permeable};
+        const auto &porosity{ctx.core_logs.porosity};
+        const auto &permeability{ctx.core_logs.permeability};
+
         auto [well, ptr_pressure_field, ptr_rates_factory, history] =
             make_gas_well_pressure_and_rates<
                 GasWells::BHPControl::WellBHPControl,
@@ -90,16 +91,16 @@ TEST_CASE("GasFlow_test")
                 ptr_rates_factory, bc, history, ctx.grid2D,
                 *ctx.overall_temperature, *ctx.overall_pressure)};
         auto &temperature_field{*ptr_temperature_field};
-{
-        SolverManagerGas solver_manager{
-            history, ptr_rates_factory, 
-            ptr_temperature_field};
+        {
+            SolverManagerGas solver_manager{
+                history, ptr_rates_factory,
+                ptr_temperature_field};
 
-        solver_manager.run();
-        history->reset();
-        *ctx.overall_pressure = ctx.initial_pressure.cur_state;
-        *ctx.overall_temperature = ctx.initial_temperature.cur_state;
-}
+            solver_manager.run();
+            history->reset();
+            *ctx.overall_pressure = ctx.initial_pressure.cur_state;
+            *ctx.overall_temperature = ctx.initial_temperature.cur_state;
+        }
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
@@ -405,15 +406,15 @@ TEST_CASE("GasFlow_test")
                                         REQUIRE_THAT(P(row, col),
                                                      WithinAbs(
                                                          ctx.core_logs.ext_pressure(row) - mass_rate /
-                                                                                 (2.0 * pi * k * h * K) *
-                                                                                 std::log(r / r_ext),
+                                                                                               (2.0 * pi * k * h * K) *
+                                                                                               std::log(r / r_ext),
                                                          tol));
                                     else
                                         REQUIRE_THAT(P(row, col),
                                                      WithinRel(
                                                          ctx.core_logs.ext_pressure(row) - mass_rate /
-                                                                                 (2.0 * pi * k * h * K) *
-                                                                                 std::log(r / r_ext),
+                                                                                               (2.0 * pi * k * h * K) *
+                                                                                               std::log(r / r_ext),
                                                          tol));
                                 }
                             }
@@ -1614,12 +1615,24 @@ TEST_CASE("GasFlow_test")
         data_fg["history"]["control_type"] = "bottomhole_pressure";
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
-        auto ctx_fg{make_gas_test_context(field_gas, ctx, data_fg)};
+        auto ctx_fg{make_gas_test_context(field_gas, data_fg)};
+
+        const auto &grid2D{ctx_fg.grid2D};
+        const auto &grid2D_rocks{ctx_fg.grid2D_rocks};
+        const auto &grid_z{ctx_fg.grid2D->first_coord()};
+        const auto &grid_r{ctx_fg.grid2D->second_coord()};
+        const auto &cell_thickness{ctx_fg.grid2D->first_coord().volumes()};
+        const auto &grid_rocks_z{ctx_fg.grid2D_rocks->first_coord()};
+        const auto &grid_rocks_r{ctx_fg.grid2D_rocks->second_coord()};
+        constexpr auto left_margin{3ll};
+        const auto &is_permeable{ctx_fg.core_logs.is_permeable};
+        const auto &porosity{ctx_fg.core_logs.porosity};
+        const auto &permeability{ctx_fg.core_logs.permeability};
 
         auto [well, ptr_pressure_field, ptr_rates_factory, history] =
             make_gas_well_pressure_and_rates<
                 GasWells::BHPControl::WellBHPControl,
-                GasHydrodynamic::CompressibleGasField>(ctx_fg, ctx, data_fg);
+                GasHydrodynamic::CompressibleGasField>(ctx_fg, data_fg);
 
         using CompressibleGasFieldFG_t = std::decay_t<decltype(*ptr_pressure_field)>;
         using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory)>;
@@ -1643,7 +1656,7 @@ TEST_CASE("GasFlow_test")
         auto &temperature_field{*ptr_temperature_field};
 
         const auto &time_intervals{history->time_steps};
-        const auto numerical_step{read_minor_step(data)};
+        const auto numerical_step{read_minor_step(data_fg)};
         RealType cur_time{start_time};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
