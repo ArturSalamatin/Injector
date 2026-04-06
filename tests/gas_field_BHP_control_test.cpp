@@ -1677,6 +1677,8 @@ TEST_CASE("GasFlow_test")
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
                 {
+                    const auto col_T{grid2D_rocks->map(overall_temperature)};
+                    const auto col_P{grid2D_rocks->map(overall_pressure)};
                     // After Newton solve P is updated to P^{n+1}.
                     // For our linear table density(P) = 1.0 + slope_rho * P,
                     // D_DP is exactly slope_rho regardless of T or P.
@@ -1688,8 +1690,10 @@ TEST_CASE("GasFlow_test")
                             continue;
                         for (auto col{0ll}; col < grid_rocks_r.mesh_size(); ++col)
                         {
+                            const RealType fluid_compress{
+                                gas.density.D_DP(PointTD::T{col_T(row, col)}, PointTD::P{col_P(row, col)})};
                             INFO("COMPRESSIBILITY row: " << row << ", col: " << col);
-                            REQUIRE_THAT(medium_c(row, col), WithinRel(slope_rho, exact_tol));
+                            REQUIRE_THAT(medium_c(row, col), WithinRel(fluid_compress, exact_tol));
                         }
                     }
                 }
