@@ -53,7 +53,7 @@ TEST_CASE("GasFlow_test")
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, data_fg)};
-
+#pragma region DEFINITIONS
         const auto &grid2D{ctx_fg.grid2D};
         const auto &grid2D_rocks{ctx_fg.grid2D_rocks};
         const auto &grid_z{ctx_fg.grid2D->first_coord()};
@@ -66,7 +66,7 @@ TEST_CASE("GasFlow_test")
         const auto &porosity{ctx_fg.core_logs.porosity};
         const auto &permeability{ctx_fg.core_logs.permeability};
         const auto &solid_vol_heatcapacity{ctx_fg.core_heat_logs.solid_vol_heatcapacity};
-        
+
         /*completion*/
         const auto &extr_completion{ctx_fg.extr_completion};
         const auto &Flow{extr_completion[MaterialType::Flow]};
@@ -74,6 +74,7 @@ TEST_CASE("GasFlow_test")
         const auto &Annulus{extr_completion[MaterialType::Annulus]};
         const auto &Column{extr_completion[MaterialType::Column]};
         const auto &Sandface{extr_completion[MaterialType::Cement]};
+#pragma endregion
 
         auto [well, ptr_pressure_field, ptr_rates_factory, history] =
             make_gas_well_pressure_and_rates<
@@ -271,9 +272,11 @@ TEST_CASE("GasFlow_test")
                             else
                             {
                                 T_face = (overall_temperature(row, face_col - 1ll) +
-                                          overall_temperature(row, face_col)) / 2.0;
+                                          overall_temperature(row, face_col)) /
+                                         2.0;
                                 P_face = (overall_pressure(row, face_col - 1ll) +
-                                          overall_pressure(row, face_col)) / 2.0;
+                                          overall_pressure(row, face_col)) /
+                                         2.0;
                             }
                             const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
                             const RealType expected{mass_flux2(row, face_col)};
@@ -318,9 +321,11 @@ TEST_CASE("GasFlow_test")
                             else
                             {
                                 T_face = (overall_temperature(face_row - 1ll, col) +
-                                          overall_temperature(face_row, col)) / 2.0;
+                                          overall_temperature(face_row, col)) /
+                                         2.0;
                                 P_face = (overall_pressure(face_row - 1ll, col) +
-                                          overall_pressure(face_row, col)) / 2.0;
+                                          overall_pressure(face_row, col)) /
+                                         2.0;
                             }
                             const RealType cp_face{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
                             const RealType expected{mass_flux1(face_row, col)};
