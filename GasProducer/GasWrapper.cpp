@@ -21,7 +21,7 @@
 #include <Injector/Model/Well/WellFactory.hpp>
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
-// #include <Injector/Model/Well/GasWell/WellBottomHolePressureControl.hpp>
+#include <Injector/Model/Well/GasWell/WellBottomHolePressureControl.hpp>
 // #include <Injector/Model/Well/GasWell/WellBottomHoleRateControl.hpp>
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
@@ -591,11 +591,11 @@ namespace GasProducer
             std::cout << "RFP is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::ResFlowProfileControl::WellReservoirFlowProfileControl>::choose_well(data);
         }
-        // else if (control_type == "bottomhole_pressure")
-        // {
-        //     std::cout << "BHP is used as well control condition...\n";
-        // WrapperFactory<GPN::GasWells::BotHolePresControl::WellBottomHolePressureControl>::choose_well(data);
-        // }
+        else if (control_type == "bottomhole_pressure")
+        {
+            std::cout << "BHP is used as well control condition...\n";
+            WrapperFactory<GPN::GasWells::BHPControl::WellBHPControl>::choose_well(data);
+        }
         // else if (control_type == "bottomhole_rate")
         // {
         //     std::cout << "BHR is used as well control condition...\n";
