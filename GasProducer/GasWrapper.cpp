@@ -229,13 +229,12 @@ namespace GasProducer
                             ofstream f{std::string{"output/t_layer_"} + std::to_string(layer_id) + std::string{".csv"}};
 
                             // print time ids
-                            f << sep;
                             for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
                                 f << sep << t;
                             f << '\n';
 
                             // print time moments
-                            f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
+                            f << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
 
                             // prepare data to print
                             GridNodeValues2D out_tt{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 1ll)};
@@ -260,13 +259,12 @@ namespace GasProducer
                             ofstream f{std::string{"output/pressure/p_layer_"} + std::to_string(layer_id) + std::string{".csv"}};
 
                             // print time ids
-                            f << sep;
                             for (auto t{0ll}; t < (ptrdiff_t)p_times.size(); ++t)
                                 f << sep << t;
                             f << '\n';
 
                             // print time moments
-                            f << sep << sep << transfer_to_eigen(p_times).transpose().format(commaFmt) << '\n';
+                            f << sep << transfer_to_eigen(p_times).transpose().format(commaFmt) << '\n';
 
                             // prepare data to print
                             GridNodeValues2D out_pp{GridNodeValues2D::Zero(size, (ptrdiff_t)p_times.size() + 1ll)};
