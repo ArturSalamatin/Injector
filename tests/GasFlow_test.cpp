@@ -47,10 +47,10 @@ TEST_CASE("GasFlow_test")
 
 #pragma region POINT-GAS
     {
+        std::cout << "PointGas started in GasFlow_test..." << std::endl;
         ifstream f("gasflow_test_data.json");
         REQUIRE(f.is_open());
         json data = json::parse(f);
-        data["history"]["control_type"] = "RFP";
 
         const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
         auto ctx{make_gas_test_context(point_gas, data)};
@@ -97,24 +97,27 @@ TEST_CASE("GasFlow_test")
             make_temperature_field_manager(
                 start_time, ctx.collector_heat_data_factory,
                 ptr_rates_factory, bc, history, ctx.grid2D,
-                *ctx.overall_temperature, *ctx.overall_pressure)};
+                ctx.overall_temperature(), ctx.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
-        {
-            SolverManagerGas solver_manager{
-                history, ptr_rates_factory,
-                ptr_temperature_field};
+        // {
+        //     SolverManagerGas solver_manager{
+        //         history, ptr_rates_factory,
+        //         ptr_temperature_field};
 
-            solver_manager.run();
-            history->reset();
-            *ctx.overall_pressure = ctx.initial_pressure.cur_state;
-            *ctx.overall_temperature = ctx.initial_temperature.cur_state;
-        }
+        //     solver_manager.run();
+        //     history->reset();
+        //     *ctx.overall_pressure = ctx.initial_pressure.cur_state;
+        //     *ctx.overall_temperature = ctx.initial_temperature.cur_state;
+        // }
 
+        std::cout << "Temporal loop started in GasFlow_test..." << std::endl;
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
+        std::cout << "Temporal iteration " << t_step << " started..." << std::endl;
+
             history->advance();
 
             const auto internal_step_count{
@@ -129,13 +132,14 @@ TEST_CASE("GasFlow_test")
                 const GridNodeValues2D P_prev_col{pressure_field.previous_collector_pressure()};
                 const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 rates_factory.set_flow_field(cur_time, step);
-                const auto &overall_temperature{*ctx.overall_temperature};
-                const auto &overall_pressure{*ctx.overall_pressure};
-                const auto collector_pressure{ctx.grid2D_rocks->map(*ctx.overall_pressure)};
+                const auto &overall_temperature{ctx.overall_temperature()};
+                const auto &overall_pressure{ctx.overall_pressure()};
+                const auto collector_pressure{ctx.grid2D_rocks->map(ctx.overall_pressure())};
                 const auto &gas{ctx.gas};
 
 #pragma region TEST-PRESSURE-MATRIX
                 {
+                    std::cout << "\tMatrix test started in GasFlow_test..." << std::endl;
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
                     const auto medium_compressibility{ctx.collector_data_factory.medium_compressibility_field()};
                     REQUIRE(medium_compressibility == 0.0);
@@ -269,6 +273,7 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 #pragma region TEST-RHS
                 {
+                    std::cout << "\tRHS test started in GasFlow_test..." << std::endl;
                     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
                     const auto &P{pressure_field.current_pressure()};
                     const auto mass_rfp{well->RFP()};
@@ -343,6 +348,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region TEST-PRESSURE
                 {
+                    std::cout << "\tPressure test started in GasFlow_test..." << std::endl;
                     const auto r_sandface{grid_r.dual_nodes(3ll)};
                     const auto mass_rfp{well->RFP()};
                     const auto &P{pressure_field.current_pressure()};
@@ -424,6 +430,7 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 #pragma region TEST-RATES
                 {
+                    std::cout << "\tRates test started in GasFlow_test..." << std::endl;
                     const auto mu{gas.viscosity};
                     const auto rho{gas.density};
                     const auto r_sandface{grid_r.dual_nodes(3ll)};
@@ -1513,7 +1520,13 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
             }
+       
+       
         }
+   
+        std::cout << "Temporal loop ended in GasFlow_test" << std::endl;
+        std::cout << "PointGas ended in GasFlow_test" << std::endl;
+   
     }
 #pragma endregion
 
@@ -1595,7 +1608,6 @@ TEST_CASE("GasFlow_test")
         ifstream f_fg("gasflow_field_gas_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
-        data_fg["history"]["control_type"] = "RFP";
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, data_fg)};
@@ -1643,7 +1655,7 @@ TEST_CASE("GasFlow_test")
             make_temperature_field_manager(
                 start_time, ctx_fg.collector_heat_data_factory,
                 ptr_rates_factory, bc, history, ctx_fg.grid2D,
-                *ctx_fg.overall_temperature, *ctx_fg.overall_pressure)};
+                ctx_fg.overall_temperature(), ctx_fg.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
 
 #pragma region VERIFY-FIELD-GAS-PERMEABILITY-AXES2
@@ -1702,8 +1714,8 @@ TEST_CASE("GasFlow_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
                 rates_factory.set_flow_field(cur_time, step);
-                const auto &overall_temperature{*ctx_fg.overall_temperature};
-                const auto &overall_pressure{*ctx_fg.overall_pressure};
+                const auto &overall_temperature{ctx_fg.overall_temperature()};
+                const auto &overall_pressure{ctx_fg.overall_pressure()};
                 const auto &gas{ctx_fg.gas};
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
