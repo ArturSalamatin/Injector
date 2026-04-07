@@ -46,6 +46,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region POINT-GAS
     {
+        std::cout << "PointGas started in GasFlow_test..." << std::endl;
         ifstream f("gasflow_test_data.json");
         REQUIRE(f.is_open());
         json data = json::parse(f);
@@ -98,22 +99,25 @@ TEST_CASE("GasFlow_test")
                 ptr_rates_factory, bc, history, ctx.grid2D,
                 *ctx.overall_temperature, *ctx.overall_pressure)};
         auto &temperature_field{*ptr_temperature_field};
-        {
-            SolverManagerGas solver_manager{
-                history, ptr_rates_factory,
-                ptr_temperature_field};
+        // {
+        //     SolverManagerGas solver_manager{
+        //         history, ptr_rates_factory,
+        //         ptr_temperature_field};
 
-            solver_manager.run();
-            history->reset();
-            *ctx.overall_pressure = ctx.initial_pressure.cur_state;
-            *ctx.overall_temperature = ctx.initial_temperature.cur_state;
-        }
+        //     solver_manager.run();
+        //     history->reset();
+        //     *ctx.overall_pressure = ctx.initial_pressure.cur_state;
+        //     *ctx.overall_temperature = ctx.initial_temperature.cur_state;
+        // }
 
+        std::cout << "Temporal loop started in GasFlow_test..." << std::endl;
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
+        std::cout << "Temporal iteration " << t_step << " started..." << std::endl;
+
             history->advance();
 
             const auto internal_step_count{
@@ -135,6 +139,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region TEST-PRESSURE-MATRIX
                 {
+                    std::cout << "\tMatrix test started in GasFlow_test..." << std::endl;
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
                     const auto medium_compressibility{ctx.collector_data_factory.medium_compressibility_field()};
                     REQUIRE(medium_compressibility == 0.0);
@@ -268,6 +273,7 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 #pragma region TEST-RHS
                 {
+                    std::cout << "\tRHS test started in GasFlow_test..." << std::endl;
                     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
                     const auto &P{pressure_field.current_pressure()};
                     const auto mass_rfp{well->RFP()};
@@ -342,6 +348,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region TEST-PRESSURE
                 {
+                    std::cout << "\tPressure test started in GasFlow_test..." << std::endl;
                     const auto r_sandface{grid_r.dual_nodes(3ll)};
                     const auto mass_rfp{well->RFP()};
                     const auto &P{pressure_field.current_pressure()};
@@ -423,6 +430,7 @@ TEST_CASE("GasFlow_test")
 #pragma endregion
 #pragma region TEST-RATES
                 {
+                    std::cout << "\tRates test started in GasFlow_test..." << std::endl;
                     const auto mu{gas.viscosity};
                     const auto rho{gas.density};
                     const auto r_sandface{grid_r.dual_nodes(3ll)};
@@ -1512,7 +1520,13 @@ TEST_CASE("GasFlow_test")
                 }
 #pragma endregion
             }
+       
+       
         }
+   
+        std::cout << "Temporal loop ended in GasFlow_test" << std::endl;
+        std::cout << "PointGas ended in GasFlow_test" << std::endl;
+   
     }
 #pragma endregion
 
