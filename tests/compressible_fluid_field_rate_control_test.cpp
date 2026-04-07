@@ -43,7 +43,7 @@ TEST_CASE("compressible_fluid_field_rate_control_test")
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
-    data["history"]["control_type"] = "bottomhole_rate";
+    data["history"]["control_type"] = "BHR";
 
     auto ctx{make_heat_test_context(data)};
 
