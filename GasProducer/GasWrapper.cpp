@@ -238,9 +238,9 @@ namespace GasProducer
                             f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
 
                             // prepare data to print
-                            GridNodeValues2D out_tt{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 2ll)};
-                            out_tt.col(0ll) = grid_r.dual_nodes.transpose();
-                            out_tt.col(1ll) = grid.transpose();
+                            GridNodeValues2D out_tt{GridNodeValues2D::Zero(size, (ptrdiff_t)times.size() + 1ll)};
+                        //    out_tt.col(0ll) = grid_r.dual_nodes.transpose();
+                            out_tt.col(0ll) = grid.transpose();
                             for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
                             {
                                 MeshNodesContainer out_t{MeshNodesContainer::Zero(size)};
@@ -249,7 +249,7 @@ namespace GasProducer
                                 out_t.tail(size - 3ll) = T.tail(size - 3ll);
                                 out_t(3ll) = (out_t(2ll) + out_t(4ll)) / 2.0;
 
-                                out_tt.col(t + 2ll) = out_t;
+                                out_tt.col(t + 1ll) = out_t;
                             }
                             // print prepared data
                             f << out_tt.format(commaFmt) << '\n';
@@ -269,9 +269,9 @@ namespace GasProducer
                             f << sep << sep << transfer_to_eigen(p_times).transpose().format(commaFmt) << '\n';
 
                             // prepare data to print
-                            GridNodeValues2D out_pp{GridNodeValues2D::Zero(size, (ptrdiff_t)p_times.size() + 2ll)};
-                            out_pp.col(0ll) = grid_r.dual_nodes.transpose();
-                            out_pp.col(1ll) = grid.transpose();
+                            GridNodeValues2D out_pp{GridNodeValues2D::Zero(size, (ptrdiff_t)p_times.size() + 1ll)};
+                        //    out_pp.col(0ll) = grid_r.dual_nodes.transpose();
+                            out_pp.col(0ll) = grid.transpose();
                             for (auto t{0ll}; t < (ptrdiff_t)p_times.size(); ++t)
                             {
                                 MeshNodesContainer out_p{MeshNodesContainer::Zero(size)};
@@ -280,7 +280,7 @@ namespace GasProducer
                                 out_p.tail(size - 3ll) = P.tail(size - 3ll);
                                 out_p(3ll) = out_p(2ll);
 
-                                out_pp.col(t + 2ll) = out_p;
+                                out_pp.col(t + 1ll) = out_p;
                             }
                             // print prepared data
                             f << out_pp.format(commaFmt) << '\n';
