@@ -250,7 +250,7 @@
       ]
    },
    "grid": {
-      "z_minor_step": 700,
+      "z_minor_step": 300,
       "r_start": 0,
       "r_end": 20,
       "r_grid_type": "log",
@@ -362,9 +362,9 @@
             800
          ],
          "depth_interval": [
-            100,
-            200,
-            700
+            300,
+            300,
+            400
          ]
       }
    },
