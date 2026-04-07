@@ -99,7 +99,7 @@ TEST_CASE("GasFlow_test")
             make_temperature_field_manager(
                 start_time, ctx_fg.collector_heat_data_factory,
                 ptr_rates_factory, bc, history, ctx_fg.grid2D,
-                *ctx_fg.overall_temperature, *ctx_fg.overall_pressure)};
+                ctx_fg.overall_temperature(), ctx_fg.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
 
         const auto &time_intervals{history->time_steps};
@@ -118,8 +118,8 @@ TEST_CASE("GasFlow_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
                 rates_factory.set_flow_field(cur_time, step);
-                const auto &overall_temperature{*ctx_fg.overall_temperature};
-                const auto &overall_pressure{*ctx_fg.overall_pressure};
+                const auto &overall_temperature{ctx_fg.overall_temperature()};
+                const auto &overall_pressure{ctx_fg.overall_pressure()};
                 const auto collector_temperature{ctx_fg.grid2D_rocks->map(overall_temperature)};
                 const auto collector_pressure{ctx_fg.grid2D_rocks->map(overall_pressure)};
                 const auto &gas{ctx_fg.gas};
@@ -1344,7 +1344,7 @@ TEST_CASE("GasFlow_test")
             make_temperature_field_manager(
                 start_time, ctx.collector_heat_data_factory,
                 ptr_rates_factory, bc, history, ctx.grid2D,
-                *ctx.overall_temperature, *ctx.overall_pressure)};
+                ctx.overall_temperature(), ctx.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
         {
             SolverManagerGas solver_manager{
@@ -1353,8 +1353,8 @@ TEST_CASE("GasFlow_test")
 
             solver_manager.run();
             history->reset();
-            *ctx.overall_pressure = ctx.initial_pressure.cur_state;
-            *ctx.overall_temperature = ctx.initial_temperature.cur_state;
+            ctx.overall_pressure() = ctx.initial_pressure.cur_state;
+            ctx.overall_temperature() = ctx.initial_temperature.cur_state;
         }
 
         const auto &time_intervals{history->time_steps};
@@ -1376,10 +1376,10 @@ TEST_CASE("GasFlow_test")
                 const GridNodeValues2D P_prev_col{pressure_field.previous_collector_pressure()};
                 const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 rates_factory.set_flow_field(cur_time, step);
-                const auto &overall_temperature{*ctx.overall_temperature};
-                const auto &overall_pressure{*ctx.overall_pressure};
-                const auto collector_pressure{ctx.grid2D_rocks->map(*ctx.overall_pressure)};
-                const auto collector_temperature{ctx.grid2D_rocks->map(*ctx.overall_temperature)};
+                const auto &overall_temperature{ctx.overall_temperature()};
+                const auto &overall_pressure{ctx.overall_pressure()};
+                const auto collector_pressure{ctx.grid2D_rocks->map(ctx.overall_pressure())};
+                const auto collector_temperature{ctx.grid2D_rocks->map(ctx.overall_temperature())};
                 const auto &gas{ctx.gas};
 
 #pragma region TEST-PRESSURE-MATRIX

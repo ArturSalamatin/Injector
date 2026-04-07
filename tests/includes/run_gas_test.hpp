@@ -32,19 +32,19 @@ auto make_gas_well_pressure_and_rates(
     const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
     const auto well{make_well<Well_t>(
         ctx.core_logs, cross_flows, history, ctx.gas,
-        ctx.grid2D_rocks, *ctx.overall_temperature, *ctx.overall_pressure)};
+        ctx.grid2D_rocks, ctx.overall_temperature(), ctx.overall_pressure())};
 
     auto ptr_pressure_field{
         make_pressure_field_manager<PressureField_t>(
             start_time, ctx.collector_data_factory,
             well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+            ctx.overall_temperature(), ctx.overall_pressure())};
 
     auto ptr_rates_factory{
         make_rates_field_manager<GPN::GasFaceProperties::CompressibleGasRatesFactory>(
             ptr_pressure_field,
             ctx.grid2D_rocks, well, history, ctx.gas,
-            *ctx.overall_temperature)};
+            ctx.overall_temperature())};
 
     return std::make_tuple(well, ptr_pressure_field, ptr_rates_factory, history);
 }
@@ -65,19 +65,19 @@ auto make_gas_well_pressure_and_rates(
     const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
     const auto well{make_well<Well_t>(
         ctx.core_logs, cross_flows, history, ctx.gas,
-        ctx.grid2D_rocks, *ctx.overall_temperature, *ctx.overall_pressure)};
+        ctx.grid2D_rocks, ctx.overall_temperature(), ctx.overall_pressure())};
 
     auto ptr_pressure_field{
         make_pressure_field_manager<PressureField_t>(
             start_time, ctx.collector_data_factory,
             well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+            ctx.overall_temperature(), ctx.overall_pressure())};
 
     auto ptr_rates_factory{
         make_rates_field_manager<GPN::GasFaceProperties::CompressibleGasRatesFactory>(
             ptr_pressure_field,
             ctx.grid2D_rocks, well, history, ctx.gas,
-            *ctx.overall_temperature)};
+            ctx.overall_temperature())};
 
     return std::make_tuple(well, ptr_pressure_field, ptr_rates_factory, history);
 }
