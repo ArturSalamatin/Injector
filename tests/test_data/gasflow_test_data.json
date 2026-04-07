@@ -250,7 +250,7 @@
       ]
    },
    "grid": {
-      "z_minor_step": 20,
+      "z_minor_step": 700,
       "r_start": 0,
       "r_end": 20,
       "r_grid_type": "log",
@@ -260,7 +260,7 @@
       ],
       "r_log_grid": {
          "r_max_step": 0.5,
-         "q": 1.05
+         "q": 2
       }
    },
    "completion": {
