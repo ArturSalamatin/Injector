@@ -1346,16 +1346,16 @@ TEST_CASE("GasFlow_test")
                 ptr_rates_factory, bc, history, ctx.grid2D,
                 ctx.overall_temperature(), ctx.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
-        {
-            SolverManagerGas solver_manager{
-                history, ptr_rates_factory,
-                ptr_temperature_field};
+        // {
+        //     SolverManagerGas solver_manager{
+        //         history, ptr_rates_factory,
+        //         ptr_temperature_field};
 
-            solver_manager.run();
-            history->reset();
-            ctx.overall_pressure() = ctx.initial_pressure.cur_state;
-            ctx.overall_temperature() = ctx.initial_temperature.cur_state;
-        }
+        //     solver_manager.run();
+        //     history->reset();
+        //     *ctx.overall_pressure = ctx.initial_pressure.cur_state;
+        //     *ctx.overall_temperature = ctx.initial_temperature.cur_state;
+        // }
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};

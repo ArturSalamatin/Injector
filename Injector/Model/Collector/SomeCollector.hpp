@@ -1090,6 +1090,12 @@ namespace GPN
                           this->porosity_field().values() * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
                       grid2D)}
         {
+            const Eigen::ArrayX<RealType> zeta_0{completion.zeta_0(completion.radial_node_position())};
+            heat_conductivity_area_face.face_vals_axes2.col(0ll) =
+                grid2D->face_area_axes2.transpose() / zeta_0;
+            const auto zeta_02{completion.zeta_02(grid2D->second_coord().mesh_nodes(2ll))};
+            heat_conductivity_area_face.face_vals_axes2.col(1ll) =
+                grid2D->face_area_axes2.transpose() / (zeta_02 - zeta_0);
         }
 
         const auto static make_medium_heat_conductivity_area_face(
@@ -1149,7 +1155,7 @@ namespace GPN
         }
 
         const ptrdiff_t first_coord_size, second_coord_size;
-        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
+        FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
         const fluid_type &gas;
 
 #pragma region MAKE-METHODS
@@ -1246,6 +1252,12 @@ namespace GPN
                           this->porosity_field().values() * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
                       grid2D)}
         {
+            const Eigen::ArrayX<RealType> zeta_0{completion.zeta_0(completion.radial_node_position())};
+            heat_conductivity_area_face.face_vals_axes2.col(0ll) =
+                grid2D->face_area_axes2.transpose() / zeta_0;
+            const auto zeta_02{completion.zeta_02(grid2D->second_coord().mesh_nodes(2ll))};
+            heat_conductivity_area_face.face_vals_axes2.col(1ll) =
+                grid2D->face_area_axes2.transpose() / (zeta_02 - zeta_0);
         }
 
         const auto static make_medium_heat_conductivity_area_face(
@@ -1329,7 +1341,7 @@ namespace GPN
         // const Properties::MediumHeatConductivity<Grid2D_t>
         //     medium_heat_conductivity_axes1, medium_heat_conductivity_axes2;
 
-        const FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
+        FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
         const fluid_type &gas;
 
 #pragma region MAKE-METHODS

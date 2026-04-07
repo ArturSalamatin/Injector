@@ -797,6 +797,11 @@ namespace GPN
                     if (grid_z.mesh_nodes(id) > cement.depth_stencils(depth_id))
                         ++depth_id;
                     if (grid_z.mesh_nodes(id) > cement.depth_stencils(depth_id))
+                        // Условие возникновения:
+                        // шаг сетки по z (grid_z) крупнее, чем расстояние между соседними стенсилами цемента.
+                        // То есть один узел сетки "перескакивает" через целый интервал [depth_stencils(depth_id), depth_stencils(depth_id+1)],
+                        // и алгоритм не может однозначно сопоставить узел с интервалом свойств.
+                        // Иными словами: дискретизация оси z грубее, чем дискретизация физических свойств цемента по глубине.
                         throw std::logic_error(
                             "The descritization of cement physical properties is "
                             "higher than the discretization of z-axis grid.");
