@@ -104,6 +104,8 @@ TEST_CASE("GasFlow_test")
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
+        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
+        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r.mesh_nodes(2ll))};
         RealType cur_time{start_time};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
@@ -922,8 +924,6 @@ TEST_CASE("GasFlow_test")
                                     (1.0 - porosity(row, col)) * solid_lam2(row, col);
                         }
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
@@ -1158,8 +1158,6 @@ TEST_CASE("GasFlow_test")
                         for (auto row{0ll}; row < nz; ++row)
                             lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
@@ -1650,7 +1648,7 @@ TEST_CASE("GasFlow_test")
         RealType cur_time{start_time};
 
         const Eigen::ArrayX<RealType> zeta_0{ctx_fg.extr_completion.zeta_0(ctx_fg.extr_completion.radial_node_position())};
-        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
+        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r.mesh_nodes(2ll))};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
             history->advance();
@@ -2341,8 +2339,6 @@ TEST_CASE("GasFlow_test")
                             }
                         }
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx_fg.extr_completion.zeta_0(ctx_fg.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
