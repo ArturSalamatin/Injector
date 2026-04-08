@@ -937,31 +937,43 @@ TEST_CASE("GasFlow_test")
                         }
 
                         // D2: размер (nz, nr-1) -- внутренние грани по r
-                        // R_CylCoord::face_interpolator:
-                        // 1 / (log(xMid/xL)/valL + log(xR/xMid)/valR)
-                        // умножить на face_area_axes2(row) = z_volumes(row) * 2*pi
+                        // col=0: face_area_axes2(row) / zeta_0(row)
+                        // col=1: face_area_axes2(row) / (zeta_02(row) - zeta_0(row))
+                        // col>=2: R_CylCoord::face_interpolator * face_area_axes2(row)
+                        const Eigen::ArrayX<RealType> zeta_0{
+                            extr_completion.zeta_0(extr_completion.radial_node_position())};
+                        const Eigen::ArrayX<RealType> zeta_02{
+                            extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             for (auto col{0ll}; col < sz2; ++col)
                             {
                                 INFO("D2 row: " << row << ", col: " << col);
-                                const auto xL{grid_r_ax.mesh_nodes(col)};
-                                const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
-                                const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
-                                const auto valL{lam_medium(row, col)};
-                                const auto valR{lam_medium(row, col + 1ll)};
-                                RealType face_lam{0.0};
-                                if (valL == 0.0 || valR == 0.0)
-                                    face_lam = 0.0;
-                                else if (std::isinf(valL))
-                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
-                                else if (std::isinf(valR))
-                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
-                                else
-                                    face_lam = 1.0 / (std::log(xMid / xL) / valL +
-                                                      std::log(xR / xMid) / valR);
                                 const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
-                                const auto expected{face_lam * face_area};
+                                RealType expected{0.0};
+                                if (col == 0ll)
+                                    expected = face_area / zeta_0(row);
+                                else if (col == 1ll)
+                                    expected = face_area / (zeta_02(row) - zeta_0(row));
+                                else
+                                {
+                                    const auto xL{grid_r_ax.mesh_nodes(col)};
+                                    const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
+                                    const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                    const auto valL{lam_medium(row, col)};
+                                    const auto valR{lam_medium(row, col + 1ll)};
+                                    RealType face_lam{0.0};
+                                    if (valL == 0.0 || valR == 0.0)
+                                        face_lam = 0.0;
+                                    else if (std::isinf(valL))
+                                        face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                    else if (std::isinf(valR))
+                                        face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                    else
+                                        face_lam = 1.0 / (std::log(xMid / xL) / valL +
+                                                          std::log(xR / xMid) / valR);
+                                    expected = face_lam * face_area;
+                                }
                                 if (std::abs(expected) < tol)
                                     REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else
@@ -1164,37 +1176,46 @@ TEST_CASE("GasFlow_test")
                                     porosity(row, col) * lam_fluid +
                                     (1.0 - porosity(row, col)) * solid_lam2(row, col);
 
-                        // col=0: infinity -> после интерполяции грань col=0->1 даст конечное
-                        // для col=0 (ось симметрии): infinity в lam_medium
+                        // col=0: face_area_axes2(row) / zeta_0(row)
+                        // col=1: face_area_axes2(row) / (zeta_02(row) - zeta_0(row))
+                        // col>=2: R_CylCoord::face_interpolator * face_area_axes2(row)
                         for (auto row{0ll}; row < nz; ++row)
                             lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
 
+                        const Eigen::ArrayX<RealType> zeta_0_t{
+                            ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
+                        const Eigen::ArrayX<RealType> zeta_02_t{
+                            ctx.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             for (auto col{0ll}; col < sz2; ++col) // внутренние грани по r
                             {
                                 INFO("D2 row: " << row << ", col: " << col);
-                                // гармоническая интерполяция по R (R_CylCoord)
-                                const auto xL{grid_r_ax.mesh_nodes(col)};
-                                const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
-                                const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
-                                const auto valL{lam_medium(row, col)};
-                                const auto valR{lam_medium(row, col + 1ll)};
-                                // R_CylCoord::face_interpolator:
-                                // 1 / (log(xMid/xL)/valL + log(xR/xMid)/valR)
-                                RealType face_lam{0.0};
-                                if (valL == 0.0 || valR == 0.0)
-                                    face_lam = 0.0;
-                                else if (std::isinf(valL))
-                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
-                                else if (std::isinf(valR))
-                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
-                                else
-                                    face_lam = 1.0 / (std::log(xMid / xL) / valL +
-                                                      std::log(xR / xMid) / valR);
-                                // умножаем на площадь грани: z_volume(row) * 2*pi
                                 const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
-                                const auto expected{face_lam * face_area};
+                                RealType expected{0.0};
+                                if (col == 0ll)
+                                    expected = face_area / zeta_0_t(row);
+                                else if (col == 1ll)
+                                    expected = face_area / (zeta_02_t(row) - zeta_0_t(row));
+                                else
+                                {
+                                    const auto xL{grid_r_ax.mesh_nodes(col)};
+                                    const auto xR{grid_r_ax.mesh_nodes(col + 1ll)};
+                                    const auto xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                    const auto valL{lam_medium(row, col)};
+                                    const auto valR{lam_medium(row, col + 1ll)};
+                                    RealType face_lam{0.0};
+                                    if (valL == 0.0 || valR == 0.0)
+                                        face_lam = 0.0;
+                                    else if (std::isinf(valL))
+                                        face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                    else if (std::isinf(valR))
+                                        face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                    else
+                                        face_lam = 1.0 / (std::log(xMid / xL) / valL +
+                                                          std::log(xR / xMid) / valR);
+                                    expected = face_lam * face_area;
+                                }
                                 if (std::abs(expected) < tol)
                                     REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else
@@ -1604,7 +1625,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region FIELD-GAS
     {
-        ifstream f_fg("gasflow_field_gas_test_data.json");
+        ifstream f_fg("gasflow_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
 
