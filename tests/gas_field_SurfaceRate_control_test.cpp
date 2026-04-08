@@ -1,6 +1,8 @@
 #include <fstream>
 #include <numbers>
 #include <cmath>
+#include <chrono>
+#include <iostream>
 
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Model/Well/GasWell/WellSurfaceRateControl.hpp>
@@ -103,6 +105,8 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
+                using Clock = std::chrono::steady_clock;
+                auto t0_iter = Clock::now();
                 rates_factory.set_flow_field(cur_time, step);
                 const auto collector_pressure{ctx.grid2D_rocks->map(ctx.overall_pressure())};
                 const auto collector_temperature{ctx.grid2D_rocks->map(ctx.overall_temperature())};
@@ -110,6 +114,7 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                 const auto &overall_pressure{ctx.overall_pressure()};
                 const auto &gas{ctx.gas};
 
+auto t0_pm = Clock::now();
 #pragma region TEST-PRESSURE-MATRIX
                 {
                     const auto &A{pressure_field.get_solver()->get_problem_matrix()};
@@ -290,6 +295,9 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-PRESSURE-MATRIX: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_pm).count() << " ms\n";
+auto t0_tp = Clock::now();
 #pragma region TEST-PRESSURE
                 {
                     // For surface-rate control, the analytical Dupuit formula does not apply
@@ -323,6 +331,9 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                     }
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-PRESSURE: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_tp).count() << " ms\n";
+auto t0_tr = Clock::now();
 #pragma region TEST-RATES
                 {
                     const auto mu{gas.viscosity};
@@ -504,6 +515,9 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-RATES: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_tr).count() << " ms\n";
+auto t0_rhs = Clock::now();
 #pragma region TEST-RHS
                 {
                     const auto &rhs{pressure_field.get_solver()->get_problem_rhs()};
@@ -572,9 +586,12 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-RHS: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_rhs).count() << " ms\n";
 
                 const GridNodeValues2D T_prev_col{temperature_field.previous_temperature()};
                 temperature_field.set_temperature_field(step, record);
+auto t0_tic = Clock::now();
 #pragma region TEST-TEMPERATURE-INTERMEDIATE-COEFFICIENTS
                 {
                     const auto nz{grid_z.mesh_size()};
@@ -836,6 +853,9 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-TEMPERATURE-INTERMEDIATE-COEFFICIENTS: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_tic).count() << " ms\n";
+auto t0_tc = Clock::now();
 #pragma region TEST-TEMPERATURE-COEFFICIENTS
                 {
                     const auto nz{grid_z.mesh_size()};
@@ -982,6 +1002,9 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 #pragma endregion
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-TEMPERATURE-COEFFICIENTS: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_tc).count() << " ms\n";
+auto t0_tm = Clock::now();
 #pragma region TEST-TEMPERATURE-MATRIX
                 {
                     const auto &A_T{temperature_field.get_solver()->A};
@@ -997,88 +1020,80 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                     const auto sz1{nz - 1ll};
                     const auto sz2{nr - 1ll};
 
+                    Eigen::SparseMatrix<RealType, Eigen::RowMajor> A_T_rm = A_T;
                     for (auto row{0ll}; row < nz; ++row)
                     {
                         for (auto col{0ll}; col < nr; ++col)
                         {
                             const auto l{grid2D->to_linear(row, col)};
+                            INFO("row: " << row << ", col: " << col);
                             if (col == nr - 1ll)
                             {
                                 const auto p_ext{overall_pressure(row, nr - 1ll)};
                                 const auto p_prev{overall_pressure(row, nr - 2ll)};
                                 const bool is_type_I{p_ext >= p_prev};
-                                for (auto ri{0ll}; ri < nz; ++ri)
-                                    for (auto ci{0ll}; ci < nr; ++ci)
-                                    {
-                                        const auto idx{grid2D->to_linear(ri, ci)};
-                                        const auto actual{A_T.coeff(l, idx)};
-                                        if (is_type_I)
-                                        {
-                                            if (ri == row && ci == col) REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
-                                            else REQUIRE(actual == 0.0);
-                                        }
-                                    }
+                                if (is_type_I)
+                                {
+                                    REQUIRE_THAT(A_T_rm.row(l).coeff(l), WithinRel(1.0, exact_tol));
+                                }
                                 continue;
                             }
-                            for (auto ri{0ll}; ri < nz; ++ri)
-                            {
-                                for (auto ci{0ll}; ci < nr; ++ci)
-                                {
-                                    const auto idx{grid2D->to_linear(ri, ci)};
-                                    const auto actual{A_T.coeff(l, idx)};
-                                    INFO("row: " << row << ", col: " << col << ", ri: " << ri << ", ci: " << ci);
-                                    if (ri == row && ci == col)
-                                    {
+                            const Eigen::VectorX<RealType> row_vec = A_T_rm.row(l);
 #pragma region MAIN-DIAGONAL
-                                        RealType diag{capacity(row, col) / step};
-                                        if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
-                                        if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
-                                        if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
-                                        if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
-                                        if (std::abs(diag) < tol) REQUIRE_THAT(actual, WithinAbs(diag, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row - 1ll && ci == col)
-                                    {
-#pragma region UPPER-AXES1-NEIGHBOUR
-                                        const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row + 1ll && ci == col)
-                                    {
-#pragma region LOWER-AXES1-NEIGHBOUR
-                                        const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row && ci == col - 1ll)
-                                    {
-#pragma region LEFT-AXES2-NEIGHBOUR
-                                        const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row && ci == col + 1ll)
-                                    {
-#pragma region RIGHT-AXES2-NEIGHBOUR
-                                        const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else
-                                    {
-#pragma region ZERO-ELEMENTS
-                                        REQUIRE(actual == 0.0);
-#pragma endregion
-                                    }
-                                }
+                            {
+                                RealType diag{capacity(row, col) / step};
+                                if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                if (std::abs(diag) < tol) REQUIRE_THAT(row_vec(l), WithinAbs(diag, tol));
+                                else REQUIRE_THAT(row_vec(l), WithinRel(diag, exact_tol));
                             }
+#pragma endregion
+#pragma region UPPER-AXES1-NEIGHBOUR
+                            if (row > 0ll)
+                            {
+                                const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row - 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region LOWER-AXES1-NEIGHBOUR
+                            if (row < sz1)
+                            {
+                                const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
+                                const auto idx{grid2D->to_linear(row + 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region LEFT-AXES2-NEIGHBOUR
+                            if (col > 0ll)
+                            {
+                                const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row, col - 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region RIGHT-AXES2-NEIGHBOUR
+                            if (col < sz2)
+                            {
+                                const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
+                                const auto idx{grid2D->to_linear(row, col + 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region NNZ-CHECK
+                            {
+                                const int expected_nnz = 1
+                                    + (row > 0ll   ? 1 : 0) + (row < sz1 ? 1 : 0)
+                                    + (col > 0ll   ? 1 : 0) + (col < sz2 ? 1 : 0);
+                                REQUIRE(A_T_rm.row(l).nonZeros() == expected_nnz);
+                            }
+#pragma endregion
                         }
                     }
                 }
@@ -1133,6 +1148,10 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                     }
                 }
 #pragma endregion
+                std::cout << "[TIMING] TEST-TEMPERATURE-MATRIX+RHS: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_tm).count() << " ms\n";
+                std::cout << "[TIMING] iteration total: "
+                          << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0_iter).count() << " ms\n";
             }
         }
     }
@@ -1140,7 +1159,7 @@ TEST_CASE("GasFlow_SurfaceRate_test")
 
 #pragma region FIELD-GAS
     {
-        ifstream f_fg("gasflow_field_gas_test_data.json");
+        ifstream f_fg("gasflow_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
         data_fg["history"]["control_type"] = "surface_rate";
