@@ -26,10 +26,11 @@ namespace GPN
         const static auto make_corrected_compressibility(const Well_t &well)
         {
             using Grid2D_t = Well_t::grid_type;
-            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable};
+            const auto &is_permeable{well.rock_field_props.base_hydrodynamics.is_permeable.log_vals};
+            const auto &compressibility{well.rock_field_props.medium_compressibility.values()};
             return Properties::MediumCompressibility{
                 Properties::Field<Grid2D_t>{
-                    well.rock_field_props.medium_compressibility.values().colwise() + (1.0 - is_permeable.log_vals),
+                    compressibility.colwise() + (1.0 - is_permeable),
                     well.grid2D_rocks}};
         }
         template <typename Well_t>
