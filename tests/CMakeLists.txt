@@ -113,12 +113,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
         ${PROJECT_BINARY_DIR}/input/specific_heat_capacity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_field_gas_test_data.json
-        $<TARGET_FILE_DIR:GasFlow_test>/gasflow_field_gas_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_field_gas_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_field_gas_test_data.json
+
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/input/density_field.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/density_field.csv
@@ -160,9 +155,6 @@ add_custom_command(
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/specific_heat_capacity.csv
     COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_field_gas_test_data.json
-        $<TARGET_FILE_DIR:gas_field_RFP_control_test>/gasflow_field_gas_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/input/density_field.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/density_field.csv
     COMMAND ${CMAKE_COMMAND} -E copy
@@ -193,9 +185,6 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/specific_heat_capacity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_field_gas_test_data.json
-        $<TARGET_FILE_DIR:gas_field_BHP_control_test>/gasflow_field_gas_test_data.json
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/input/density_field.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/density_field.csv
