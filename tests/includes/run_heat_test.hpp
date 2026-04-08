@@ -35,7 +35,7 @@ auto run_heat_test(
         make_pressure_field_manager<PressureField_t>(
             start_time, ctx.collector_data_factory,
             well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+            ctx.overall_temperature(), ctx.overall_pressure())};
     using CompressibleFluidField_t = std::decay_t<decltype(*ptr_pressure_field)>;
 
     auto ptr_rates_factory{
@@ -57,7 +57,7 @@ auto run_heat_test(
         make_temperature_field_manager(
             start_time, ctx.collector_heat_data_factory,
             ptr_rates_factory, bc, history, ctx.grid2D,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+            ctx.overall_temperature(), ctx.overall_pressure())};
 
     GPN::EqSolver::SolverManagerGas solver_manager{history, ptr_rates_factory, ptr_temperature_field};
     solver_manager.run(t_minor_step);
@@ -82,7 +82,7 @@ auto make_well_pressure_and_rates(
         make_pressure_field_manager<PressureField_t>(
             start_time, ctx.collector_data_factory,
             well, history, ctx.grid2D_rocks,
-            *ctx.overall_temperature, *ctx.overall_pressure)};
+            ctx.overall_temperature(), ctx.overall_pressure())};
 
     auto ptr_rates_factory{
         make_rates_field_manager<GPN::FaceProperties::CompressibleRatesFactory>(

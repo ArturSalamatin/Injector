@@ -76,12 +76,12 @@ auto make_history(const json &data)
         for (auto &v : t_major_steps)
             v = v * factor; // change units of time-steps to seconds
         const VR inlet_temps {data2["inlet_temperature"].get<VR>()};
-        if ((control_type == "RFP") || (control_type == "bottomhole_rate") || (control_type == "surface_rate"))
+        if ((control_type == "RFP") || (control_type == "BHR") || (control_type == "surface_rate"))
         {
             const VR well_rates { data2["well_rate"].get<VR>()};
             return HistoryFactory::createFixedRate(t_major_steps, well_rates, inlet_temps, read_z_ref(data));
         }
-        else if (control_type == "bottomhole_pressure")
+        else if (control_type == "BHP")
         {
             VR bothole_pressure = data2["bottomhole_pressure"].get<VR>();
             for (auto &v : bothole_pressure)
