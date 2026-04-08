@@ -157,7 +157,6 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/specific_heat_capacity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
     COMMENT "Copying test data to output directory of gas_field_BHP_control_test.\n"
 )
 
