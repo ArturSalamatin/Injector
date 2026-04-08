@@ -88,16 +88,6 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                 ctx.overall_temperature(), ctx.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
 
-        // {
-        //     SolverManagerGas solver_manager{
-        //         history, ptr_rates_factory,
-        //         ptr_temperature_field};
-        //     solver_manager.run();
-        //     history->reset();
-        //     ctx.overall_pressure()    = ctx.initial_pressure.cur_state;
-        //     ctx.overall_temperature() = ctx.initial_temperature.cur_state;
-        // }
-
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
         RealType cur_time{start_time};
@@ -771,13 +761,19 @@ TEST_CASE("GasFlow_SurfaceRate_test")
                                 const auto xL{grid_r_ax.mesh_nodes(col)}, xR{grid_r_ax.mesh_nodes(col + 1ll)}, xMid{grid_r_ax.dual_nodes(col + 1ll)};
                                 const auto valL{lam_medium(row, col)}, valR{lam_medium(row, col + 1ll)};
                                 RealType face_lam{0.0};
-                                if (valL == 0.0 || valR == 0.0) face_lam = 0.0;
-                                else if (std::isinf(valL)) face_lam = 1.0 / (std::log(xR / xMid) / valR);
-                                else if (std::isinf(valR)) face_lam = 1.0 / (std::log(xMid / xL) / valL);
-                                else face_lam = 1.0 / (std::log(xMid / xL) / valL + std::log(xR / xMid) / valR);
+                                if (valL == 0.0 || valR == 0.0) 
+                                    face_lam = 0.0;
+                                else if (std::isinf(valL)) 
+                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                else if (std::isinf(valR)) 
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                else 
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL + std::log(xR / xMid) / valR);
                                 const auto expected{face_lam * grid_z_ax.volumes()(row) * 2.0 * pi};
-                                if (std::abs(expected) < tol) REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
-                                else REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
+                                if (std::abs(expected) < tol) 
+                                    REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
+                                else 
+                                    REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
                             }
                     }
 #pragma endregion
