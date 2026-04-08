@@ -2592,6 +2592,13 @@ TEST_CASE("GasFlow_test")
                                 lam_medium(row, col) = por(row, col) * gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val}) + (1.0 - por(row, col)) * solid_lam2(row, col);
                             }
                         }
+                        // col=0: face_area / zeta_0(row)
+                        // col=1: face_area / (zeta_02(row) - zeta_0(row))
+                        // col>=2: R_CylCoord::face_interpolator * face_area
+                        const Eigen::ArrayX<RealType> zeta_0_fgtc{
+                            extr_completion.zeta_0(extr_completion.radial_node_position())};
+                        const Eigen::ArrayX<RealType> zeta_02_fgtc{
+                            extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                             for (auto col{0ll}; col < nr - 1ll; ++col)
                             {
