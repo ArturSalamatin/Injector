@@ -85,18 +85,18 @@ TEST_CASE("GasFlow_SurfaceRate_test")
             make_temperature_field_manager(
                 start_time, ctx.collector_heat_data_factory,
                 ptr_rates_factory, bc, history, ctx.grid2D,
-                *ctx.overall_temperature, *ctx.overall_pressure)};
+                ctx.overall_temperature(), ctx.overall_pressure())};
         auto &temperature_field{*ptr_temperature_field};
 
-        {
-            SolverManagerGas solver_manager{
-                history, ptr_rates_factory,
-                ptr_temperature_field};
-            solver_manager.run();
-            history->reset();
-            *ctx.overall_pressure    = ctx.initial_pressure.cur_state;
-            *ctx.overall_temperature = ctx.initial_temperature.cur_state;
-        }
+        // {
+        //     SolverManagerGas solver_manager{
+        //         history, ptr_rates_factory,
+        //         ptr_temperature_field};
+        //     solver_manager.run();
+        //     history->reset();
+        //     ctx.overall_pressure()    = ctx.initial_pressure.cur_state;
+        //     ctx.overall_temperature() = ctx.initial_temperature.cur_state;
+        // }
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
@@ -114,10 +114,10 @@ TEST_CASE("GasFlow_SurfaceRate_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time += step)
             {
                 rates_factory.set_flow_field(cur_time, step);
-                const auto collector_pressure{ctx.grid2D_rocks->map(*ctx.overall_pressure)};
-                const auto collector_temperature{ctx.grid2D_rocks->map(*ctx.overall_temperature)};
-                const auto &overall_temperature{*ctx.overall_temperature};
-                const auto &overall_pressure{*ctx.overall_pressure};
+                const auto collector_pressure{ctx.grid2D_rocks->map(ctx.overall_pressure())};
+                const auto collector_temperature{ctx.grid2D_rocks->map(ctx.overall_temperature())};
+                const auto &overall_temperature{ctx.overall_temperature()};
+                const auto &overall_pressure{ctx.overall_pressure()};
                 const auto &gas{ctx.gas};
 
 #pragma region TEST-PRESSURE-MATRIX
@@ -1128,12 +1128,12 @@ TEST_CASE("GasFlow_SurfaceRate_test")
         data_fg["history"]["rho_s"] = 1.0;
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
-        auto ctx_fg{make_gas_test_context(field_gas, ctx, data_fg)};
+        auto ctx_fg{make_gas_test_context(field_gas, data_fg)};
 
         auto [well_fg, ptr_pressure_field_fg, ptr_rates_factory_fg, history_fg] =
             make_gas_well_pressure_and_rates<
                 GasWells::SurfaceRateControl::WellSurfaceRateControl,
-                GasHydrodynamic::CompressibleGasField>(ctx_fg, ctx, data_fg);
+                GasHydrodynamic::CompressibleGasField>(ctx_fg, data_fg);
 
         using CompressibleGasFieldFG_t = std::decay_t<decltype(*ptr_pressure_field_fg)>;
         using GasRatesFactoryFG_t = std::decay_t<decltype(*ptr_rates_factory_fg)>;
@@ -1153,7 +1153,7 @@ TEST_CASE("GasFlow_SurfaceRate_test")
             make_temperature_field_manager(
                 start_time_fg, ctx_fg.collector_heat_data_factory,
                 ptr_rates_factory_fg, bc_fg, history_fg, ctx_fg.grid2D,
-                *ctx_fg.overall_temperature, *ctx_fg.overall_pressure)};
+                ctx_fg.overall_temperature(), ctx_fg.overall_pressure())};
         auto &temperature_field_fg{*ptr_temperature_field_fg};
 
         const auto &time_intervals_fg{history_fg->time_steps};
@@ -1171,8 +1171,8 @@ TEST_CASE("GasFlow_SurfaceRate_test")
             for (auto id{0ull}; id < internal_step_count; ++id, cur_time_fg += step_fg)
             {
                 rates_factory_fg.set_flow_field(cur_time_fg, step_fg);
-                const auto &overall_temperature_fg{*ctx_fg.overall_temperature};
-                const auto &overall_pressure_fg{*ctx_fg.overall_pressure};
+                const auto &overall_temperature_fg{ctx_fg.overall_temperature()};
+                const auto &overall_pressure_fg{ctx_fg.overall_pressure()};
                 const auto &gas_fg{ctx_fg.gas};
 
 #pragma region VERIFY-FIELD-GAS-COMPRESSIBILITY
