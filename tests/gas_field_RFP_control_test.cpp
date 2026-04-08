@@ -2560,21 +2560,29 @@ TEST_CASE("GasFlow_test")
                                 lam_medium(row, col) = por(row, col) * gas.heat_conductivity(PointTD::T{T_val}, PointTD::P{P_val}) + (1.0 - por(row, col)) * solid_lam2(row, col);
                             }
                         }
+                        const Eigen::ArrayX<RealType> zeta_0{ctx_fg.extr_completion.zeta_0(ctx_fg.extr_completion.radial_node_position())};
+                        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
-                            for (auto col{0ll}; col < nr - 1ll; ++col)
+                        {
+                            const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
+                            { INFO("FG-TC-D2 row: " << row << ", col: 0");
+                              REQUIRE_THAT(D2(row, 0ll), WithinRel(dz_2pi / zeta_0(row), exact_tol)); }
+                            { INFO("FG-TC-D2 row: " << row << ", col: 1");
+                              REQUIRE_THAT(D2(row, 1ll), WithinRel(dz_2pi / (zeta_02(row) - zeta_0(row)), exact_tol)); }
+                            for (auto col{2ll}; col < nr - 1ll; ++col)
                             {
                                 const auto xL{grid_r_ax.mesh_nodes(col)}, xR{grid_r_ax.mesh_nodes(col + 1ll)}, xMid{grid_r_ax.dual_nodes(col + 1ll)};
                                 const auto vL{lam_medium(row, col)}, vR{lam_medium(row, col + 1ll)};
                                 RealType face_lam{0.0};
                                 if (vL == 0.0 || vR == 0.0) face_lam = 0.0;
-                                else if (std::isinf(vL)) face_lam = 1.0 / (std::log(xR / xMid) / vR);
                                 else if (std::isinf(vR)) face_lam = 1.0 / (std::log(xMid / xL) / vL);
                                 else face_lam = 1.0 / (std::log(xMid / xL) / vL + std::log(xR / xMid) / vR);
-                                const auto expected{face_lam * grid_z_ax.volumes()(row) * 2.0 * pi};
+                                const auto expected{face_lam * dz_2pi};
                                 INFO("FG-TC-D2 row: " << row << ", col: " << col);
                                 if (std::abs(expected) < tol) REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
                             }
+                        }
                     }
 #pragma endregion
 
