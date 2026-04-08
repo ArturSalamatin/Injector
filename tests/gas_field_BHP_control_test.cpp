@@ -144,7 +144,9 @@ TEST_CASE("GasFlow_test")
                                 const auto T_val{PointTD::T{collector_temperature(row, col)}};
                                 const auto P_val{PointTD::P{collector_pressure(row, col)}};
                                 const auto K_val{gas.K(T_val, P_val)};
-                                const auto dK_dP{gas.K.D_DP(T_val, P_val)};
+                                auto dK_dP{gas.K.D_DP(T_val, P_val)};
+                                if(std::abs(dK_dP) < 1e-11)
+                                    dK_dP = 0.0;
                                 const auto T_face{PointTD::T{
                                     (collector_temperature(row, col) +
                                      collector_temperature(row, col + 1ll)) /
@@ -154,7 +156,9 @@ TEST_CASE("GasFlow_test")
                                      collector_pressure(row, col + 1ll)) /
                                     2.0}};
                                 const auto K_face{gas.K(T_face, P_face)};
-                                const auto DKDP_face{gas.K.D_DP(T_face, P_face)};
+                                auto DKDP_face{gas.K.D_DP(T_face, P_face)};
+                                if(std::abs(DKDP_face) < 1e-11)
+                                    DKDP_face = 0.0;
                                 const auto temp_face{(collector_pressure(row, col + 1ll) - collector_pressure(row, col)) * DKDP_face / 2.0};
                                 const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
                                 const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
