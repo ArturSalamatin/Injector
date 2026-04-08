@@ -1650,7 +1650,7 @@ TEST_CASE("GasFlow_test")
         RealType cur_time{start_time};
 
         const Eigen::ArrayX<RealType> zeta_0{ctx_fg.extr_completion.zeta_0(ctx_fg.extr_completion.radial_node_position())};
-        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
+        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r.mesh_nodes(2ll))};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
             history->advance();
