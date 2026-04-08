@@ -2602,15 +2602,24 @@ TEST_CASE("GasFlow_test")
                         for (auto row{0ll}; row < nz; ++row)
                             for (auto col{0ll}; col < nr - 1ll; ++col)
                             {
-                                const auto xL{grid_r_ax.mesh_nodes(col)}, xR{grid_r_ax.mesh_nodes(col + 1ll)}, xMid{grid_r_ax.dual_nodes(col + 1ll)};
-                                const auto vL{lam_medium(row, col)}, vR{lam_medium(row, col + 1ll)};
-                                RealType face_lam{0.0};
-                                if (vL == 0.0 || vR == 0.0) face_lam = 0.0;
-                                else if (std::isinf(vL)) face_lam = 1.0 / (std::log(xR / xMid) / vR);
-                                else if (std::isinf(vR)) face_lam = 1.0 / (std::log(xMid / xL) / vL);
-                                else face_lam = 1.0 / (std::log(xMid / xL) / vL + std::log(xR / xMid) / vR);
-                                const auto expected{face_lam * grid_z_ax.volumes()(row) * 2.0 * pi};
                                 INFO("FG-TC-D2 row: " << row << ", col: " << col);
+                                const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
+                                RealType expected{0.0};
+                                if (col == 0ll)
+                                    expected = face_area / zeta_0_fgtc(row);
+                                else if (col == 1ll)
+                                    expected = face_area / (zeta_02_fgtc(row) - zeta_0_fgtc(row));
+                                else
+                                {
+                                    const auto xL{grid_r_ax.mesh_nodes(col)}, xR{grid_r_ax.mesh_nodes(col + 1ll)}, xMid{grid_r_ax.dual_nodes(col + 1ll)};
+                                    const auto vL{lam_medium(row, col)}, vR{lam_medium(row, col + 1ll)};
+                                    RealType face_lam{0.0};
+                                    if (vL == 0.0 || vR == 0.0) face_lam = 0.0;
+                                    else if (std::isinf(vL)) face_lam = 1.0 / (std::log(xR / xMid) / vR);
+                                    else if (std::isinf(vR)) face_lam = 1.0 / (std::log(xMid / xL) / vL);
+                                    else face_lam = 1.0 / (std::log(xMid / xL) / vL + std::log(xR / xMid) / vR);
+                                    expected = face_lam * face_area;
+                                }
                                 if (std::abs(expected) < tol) REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else REQUIRE_THAT(D2(row, col), WithinRel(expected, exact_tol));
                             }
