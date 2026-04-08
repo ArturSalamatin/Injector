@@ -65,10 +65,10 @@ namespace GPN
                         const auto dp{p_wf - pressure(z_id, 0ll)};
                         // flux = PI * K * (p_wf - p), linearized:
                         // rhs contribution:       PI * K * dp
-                        // -d(flux)/dP added to Jacobian diagonal: PI * (K + dp * dK/dP)
+                        // -d(flux)/dP added to Jacobian diagonal: PI * (K - dp * dK/dP)
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
-                            PI(z_id) * (K_val + dp * dK_dP));
+                            PI(z_id) * (K_val - dp * dK_dP));
                     }
                     // external contour: BC_I
                     if (r == grid_ptr->second_coord().dual_back())

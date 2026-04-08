@@ -43,7 +43,7 @@ const RealType tol{1e-10};
 const RealType pi{std::numbers::pi};
 
 TEST_CASE("GasFlow_test")
-{
+{ 
 #pragma region FIELD-GAS
     {
         ifstream f_fg("gasflow_test_data.json");
@@ -145,11 +145,22 @@ TEST_CASE("GasFlow_test")
                                 const auto P_val{PointTD::P{collector_pressure(row, col)}};
                                 const auto K_val{gas.K(T_val, P_val)};
                                 const auto dK_dP{gas.K.D_DP(T_val, P_val)};
+                                const auto T_face{PointTD::T{
+                                    (collector_temperature(row, col) +
+                                     collector_temperature(row, col + 1ll)) /
+                                    2.0}};
+                                const auto P_face{PointTD::P{
+                                    (collector_pressure(row, col) +
+                                     collector_pressure(row, col + 1ll)) /
+                                    2.0}};
+                                const auto K_face{gas.K(T_face, P_face)};
+                                const auto DKDP_face{gas.K.D_DP(T_face, P_face)};
+                                const auto temp_face{(collector_pressure(row, col + 1ll) - collector_pressure(row, col)) * DKDP_face / 2.0};
                                 const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
                                 const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
                                 const auto dp{p_wf - collector_pressure(row, col)};
                                 const auto laplace{
-                                    2.0 * pi * k * h * K_val *
+                                    2.0 * pi * k * h * K_face *
                                     (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
                                 for (auto idx{0ll}; idx < l; ++idx)
                                     REQUIRE(A.coeff(l, idx) == 0.0);
@@ -158,8 +169,8 @@ TEST_CASE("GasFlow_test")
                                     const auto val{
                                         grid2D_rocks->volume(row, col) *
                                             medium_c(row, col) / step +
-                                        laplace +
-                                        well->PI(row) * (K_val + dp * dK_dP)};
+                                        laplace - temp_face +
+                                        well->PI(row) * (K_val - dp * dK_dP)};
                                     INFO("FG PRESSURE-MATRIX SANDFACE diag row: " << row);
                                     REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
                                 }
@@ -168,8 +179,9 @@ TEST_CASE("GasFlow_test")
                                 {
                                     const auto idx{l + nz};
                                     const auto val{
-                                        -2.0 * pi * k * h * K_val *
-                                        (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
+                                        -2.0 * pi * k * h * K_face *
+                                            (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col))) +
+                                        (collector_pressure(row, col) - collector_pressure(row, col + 1ll)) * DKDP_face / 2.0};
                                     REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, tol));
                                 }
                                 for (auto idx{l + nz + 1ll}; idx < A.cols(); ++idx)
@@ -379,8 +391,8 @@ TEST_CASE("GasFlow_test")
                                 const RealType K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
                                 INFO("FG PRESSURE layer row: " << row << ", col: " << col);
                                 const auto expected{ctx_fg.core_logs.ext_pressure(row) - mass_rate /
-                                                                                              (2.0 * pi * k * h * K) *
-                                                                                              std::log(r / r_ext)};
+                                                                                             (2.0 * pi * k * h * K) *
+                                                                                             std::log(r / r_ext)};
                                 if (std::abs(P(row, col)) < 1e-10)
                                     REQUIRE_THAT(P(row, col), WithinAbs(expected, tol));
                                 else
@@ -420,7 +432,8 @@ TEST_CASE("GasFlow_test")
                     REQUIRE(heat_flux1.cols() == grid_r.mesh_size());
                     const auto heat_flux2{
                         (rates_factory.get_heat_flow_in_axes2_neg() +
-                         rates_factory.get_heat_flow_in_axes2_pos()).eval()};
+                         rates_factory.get_heat_flow_in_axes2_pos())
+                            .eval()};
                     const auto mass_flux2{rates_factory.hydrodynamic_flow_field->axes2_as_face_normal};
                     REQUIRE(heat_flux2.rows() == grid_z.mesh_size());
                     REQUIRE(heat_flux2.cols() == grid_r.dual_size());
@@ -533,12 +546,25 @@ TEST_CASE("GasFlow_test")
                             const auto col{0ll};
                             REQUIRE_THAT(mass_Q - well_loss_cum_sum, WithinRel(well_flow(row), tol));
                             RealType temp, pres;
-                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
-                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
-                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
+                            if (row == 0ll)
+                            {
+                                temp = overall_temperature(row, col);
+                                pres = P(row, col);
+                            }
+                            else if (row == grid_z.dual_size() - 1ll)
+                            {
+                                temp = overall_temperature(row - 1ll, col);
+                                pres = P(row - 1ll, col);
+                            }
+                            else
+                            {
+                                temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2;
+                                pres = (P(row - 1ll, col) + P(row, col)) / 2;
+                            }
                             const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
                             REQUIRE_THAT((mass_Q - well_loss_cum_sum), WithinRel(heat_flux1(row, col) / C, tol));
-                            if (row < grid_z.mesh_size()) well_loss_cum_sum += mass_wfp(row);
+                            if (row < grid_z.mesh_size())
+                                well_loss_cum_sum += mass_wfp(row);
                         }
                         {
                             const auto col{1ll};
@@ -548,9 +574,21 @@ TEST_CASE("GasFlow_test")
                         {
                             const auto col{2ll};
                             RealType temp, pres;
-                            if (row == 0ll) { temp = overall_temperature(row, col); pres = P(row, col); }
-                            else if (row == grid_z.dual_size() - 1ll) { temp = overall_temperature(row - 1ll, col); pres = P(row - 1ll, col); }
-                            else { temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2; pres = (P(row - 1ll, col) + P(row, col)) / 2; }
+                            if (row == 0ll)
+                            {
+                                temp = overall_temperature(row, col);
+                                pres = P(row, col);
+                            }
+                            else if (row == grid_z.dual_size() - 1ll)
+                            {
+                                temp = overall_temperature(row - 1ll, col);
+                                pres = P(row - 1ll, col);
+                            }
+                            else
+                            {
+                                temp = (overall_temperature(row - 1ll, col) + overall_temperature(row, col)) / 2;
+                                pres = (P(row - 1ll, col) + P(row, col)) / 2;
+                            }
                             const auto C{gas.specific_heat_capacity(PointTD::T{temp}, PointTD::P{pres})};
                             REQUIRE(heat_flux1(row, col) / C == cement_flow(row));
                             REQUIRE(mass_flux1(row, col) == cement_flow(row));
@@ -1005,10 +1043,17 @@ TEST_CASE("GasFlow_test")
                                 const auto valL{lam_medium(row, col)};
                                 const auto valR{lam_medium(row, col + 1ll)};
                                 RealType face_lam{0.0};
-                                if (valL == 0.0 || valR == 0.0) face_lam = 0.0;
-                                else if (std::isinf(valR)) face_lam = 1.0 / (std::log(xMid / xL) / valL);
-                                else face_lam = 1.0 / (std::log(xMid / xL) / valL + std::log(xR / xMid) / valR);
-                                const auto expected{face_lam * dz_2pi};
+                                if (valL == 0.0 || valR == 0.0)
+                                    face_lam = 0.0;
+                                else if (std::isinf(valL))
+                                    face_lam = 1.0 / (std::log(xR / xMid) / valR);
+                                else if (std::isinf(valR))
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL);
+                                else
+                                    face_lam = 1.0 / (std::log(xMid / xL) / valL + std::log(xR / xMid) / valR);
+                                const auto face_area{grid_z_ax.volumes()(row) * 2.0 * pi};
+                                const auto expected{face_lam * face_area};
+                                INFO("FG D2 row: " << row << ", col: " << col);
                                 if (std::abs(expected) < tol)
                                     REQUIRE_THAT(D2(row, col), WithinAbs(expected, tol));
                                 else
@@ -1033,19 +1078,35 @@ TEST_CASE("GasFlow_test")
                             for (auto col{0ll}; col < nr; ++col)
                             {
                                 RealType T_face, P_face;
-                                if (face_row == 0ll) { T_face = overall_temperature(0ll, col); P_face = overall_pressure(0ll, col); }
-                                else if (face_row == nz) { T_face = overall_temperature(nz - 1ll, col); P_face = overall_pressure(nz - 1ll, col); }
-                                else { T_face = (overall_temperature(face_row - 1ll, col) + overall_temperature(face_row, col)) / 2; P_face = (overall_pressure(face_row - 1ll, col) + overall_pressure(face_row, col)) / 2; }
+                                if (face_row == 0ll)
+                                {
+                                    T_face = overall_temperature(0ll, col);
+                                    P_face = overall_pressure(0ll, col);
+                                }
+                                else if (face_row == nz)
+                                {
+                                    T_face = overall_temperature(nz - 1ll, col);
+                                    P_face = overall_pressure(nz - 1ll, col);
+                                }
+                                else
+                                {
+                                    T_face = (overall_temperature(face_row - 1ll, col) + overall_temperature(face_row, col)) / 2;
+                                    P_face = (overall_pressure(face_row - 1ll, col) + overall_pressure(face_row, col)) / 2;
+                                }
                                 const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
                                 const auto expected_q1{mass_flux1(face_row, col) * C};
                                 INFO("FG Q1 face_row: " << face_row << ", col: " << col);
                                 REQUIRE_THAT(q1(face_row, col), WithinRel(expected_q1, exact_tol));
                                 const auto expected_pos{(expected_q1 + std::abs(expected_q1)) / 2.0};
                                 const auto expected_neg{(expected_q1 - std::abs(expected_q1)) / 2.0};
-                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q1_pos(face_row, col), WithinAbs(expected_pos, tol));
-                                else REQUIRE_THAT(q1_pos(face_row, col), WithinRel(expected_pos, exact_tol));
-                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q1_neg(face_row, col), WithinAbs(expected_neg, tol));
-                                else REQUIRE_THAT(q1_neg(face_row, col), WithinRel(expected_neg, exact_tol));
+                                if (std::abs(expected_pos) < tol)
+                                    REQUIRE_THAT(q1_pos(face_row, col), WithinAbs(expected_pos, tol));
+                                else
+                                    REQUIRE_THAT(q1_pos(face_row, col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol)
+                                    REQUIRE_THAT(q1_neg(face_row, col), WithinAbs(expected_neg, tol));
+                                else
+                                    REQUIRE_THAT(q1_neg(face_row, col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
@@ -1066,24 +1127,39 @@ TEST_CASE("GasFlow_test")
                             for (auto face_col{0ll}; face_col < nr + 1ll; ++face_col)
                             {
                                 RealType T_face, P_face;
-                                if (face_col == 0ll) { T_face = overall_temperature(row, 0ll); P_face = overall_pressure(row, 0ll); }
-                                else if (face_col == nr) { T_face = overall_temperature(row, nr - 1ll); P_face = overall_pressure(row, nr - 1ll); }
-                                else { T_face = (overall_temperature(row, face_col - 1ll) + overall_temperature(row, face_col)) / 2; P_face = (overall_pressure(row, face_col - 1ll) + overall_pressure(row, face_col)) / 2; }
+                                if (face_col == 0ll)
+                                {
+                                    T_face = overall_temperature(row, 0ll);
+                                    P_face = overall_pressure(row, 0ll);
+                                }
+                                else if (face_col == nr)
+                                {
+                                    T_face = overall_temperature(row, nr - 1ll);
+                                    P_face = overall_pressure(row, nr - 1ll);
+                                }
+                                else
+                                {
+                                    T_face = (overall_temperature(row, face_col - 1ll) + overall_temperature(row, face_col)) / 2;
+                                    P_face = (overall_pressure(row, face_col - 1ll) + overall_pressure(row, face_col)) / 2;
+                                }
                                 const auto C{gas.specific_heat_capacity(PointTD::T{T_face}, PointTD::P{P_face})};
                                 const auto expected_q2{mass_flux2(row, face_col) * C};
                                 INFO("FG Q2 row: " << row << ", face_col: " << face_col);
                                 REQUIRE_THAT(q2(row, face_col), WithinRel(expected_q2, exact_tol));
                                 const auto expected_pos{(expected_q2 + std::abs(expected_q2)) / 2.0};
                                 const auto expected_neg{(expected_q2 - std::abs(expected_q2)) / 2.0};
-                                if (std::abs(expected_pos) < tol) REQUIRE_THAT(q2_pos(row, face_col), WithinAbs(expected_pos, tol));
-                                else REQUIRE_THAT(q2_pos(row, face_col), WithinRel(expected_pos, exact_tol));
-                                if (std::abs(expected_neg) < tol) REQUIRE_THAT(q2_neg(row, face_col), WithinAbs(expected_neg, tol));
-                                else REQUIRE_THAT(q2_neg(row, face_col), WithinRel(expected_neg, exact_tol));
+                                if (std::abs(expected_pos) < tol)
+                                    REQUIRE_THAT(q2_pos(row, face_col), WithinAbs(expected_pos, tol));
+                                else
+                                    REQUIRE_THAT(q2_pos(row, face_col), WithinRel(expected_pos, exact_tol));
+                                if (std::abs(expected_neg) < tol)
+                                    REQUIRE_THAT(q2_neg(row, face_col), WithinAbs(expected_neg, tol));
+                                else
+                                    REQUIRE_THAT(q2_neg(row, face_col), WithinRel(expected_neg, exact_tol));
                             }
                         }
                     }
 #pragma endregion
-
                 }
 #pragma endregion
 #pragma region VERIFY-FIELD-GAS-TEMPERATURE-COEFFICIENTS
@@ -1161,8 +1237,10 @@ TEST_CASE("GasFlow_test")
                                         INFO("FG T-MATRIX EAST row: " << row << " ri: " << ri << " ci: " << ci);
                                         if (is_type_I)
                                         {
-                                            if (ri == row && ci == col) REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
-                                            else REQUIRE(actual == 0.0);
+                                            if (ri == row && ci == col)
+                                                REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
+                                            else
+                                                REQUIRE(actual == 0.0);
                                         }
                                     }
                                 continue;
@@ -1178,44 +1256,58 @@ TEST_CASE("GasFlow_test")
                                     {
 #pragma region FG-MAIN-DIAGONAL
                                         RealType diag{capacity(row, col) / step};
-                                        if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
-                                        if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
-                                        if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
-                                        if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
-                                        if (std::abs(diag) < tol) REQUIRE_THAT(actual, WithinAbs(diag, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
+                                        if (row < sz1)
+                                            diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                        if (row > 0ll)
+                                            diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                        if (col < sz2)
+                                            diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                        if (col > 0ll)
+                                            diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                        if (std::abs(diag) < tol)
+                                            REQUIRE_THAT(actual, WithinAbs(diag, tol));
+                                        else
+                                            REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
 #pragma endregion
                                     }
                                     else if (ri == row - 1ll && ci == col)
                                     {
 #pragma region FG-UPPER-AXES1-NEIGHBOUR
                                         const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+                                        if (std::abs(val) < tol)
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (ri == row + 1ll && ci == col)
                                     {
 #pragma region FG-LOWER-AXES1-NEIGHBOUR
                                         const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+                                        if (std::abs(val) < tol)
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (ri == row && ci == col - 1ll)
                                     {
 #pragma region FG-LEFT-AXES2-NEIGHBOUR
                                         const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+                                        if (std::abs(val) < tol)
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else if (ri == row && ci == col + 1ll)
                                     {
 #pragma region FG-RIGHT-AXES2-NEIGHBOUR
                                         const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
-                                        if (std::abs(val) < tol) REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else REQUIRE_THAT(actual, WithinRel(val, exact_tol));
+                                        if (std::abs(val) < tol)
+                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
+                                        else
+                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
 #pragma endregion
                                     }
                                     else
@@ -2313,7 +2405,7 @@ TEST_CASE("GasFlow_test")
                         }
                     }
 #pragma endregion
-                }
+                } 
 #pragma endregion
 #pragma region TEST-TEMPERATURE-COEFFICIENTS
                 {
