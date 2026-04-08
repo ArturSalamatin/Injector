@@ -97,8 +97,8 @@
     "t_units": ["d", "h", "m", "s"],
     "history_type": "dynamic",
     "history_types": ["static", "dynamic"],
-    "control_type": "bottomhole_pressure",
-    "control types": ["RFP", "bottomhole_pressure"],
+    "control_type": "BHP",
+    "control types": ["RFP", "BHP"],
     "dynamic": {
       "t_major_step": [1.0, 1.0, 1.0],
       "well_rate": [0.002, 0.002, 0.001],

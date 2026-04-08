@@ -1,5 +1,6 @@
 .gitignore
 build-vscode/
+build/
 tests/test_data/*.csv
 tests/test_data/*.json
 *.exe

@@ -82,6 +82,7 @@ namespace GPN
                   second_size{grid2D->second_coord().mesh_size()},
                   solution{history}
             {
+                save_state();
                 solver =
                     CompressibleGasTempSolverFactory::create_solver_ptr(
                         fluid, *this, mass_flux_factory,

@@ -47,7 +47,7 @@ auto make_cross_flow(
         return CrossFlows{
             from_coords, to_layers, volume_rfp_weights, is_perforated};
     }
-    else if ((control_type == "bottomhole_pressure") || (control_type == "bottomhole_rate"))
+    else if ((control_type == "BHP") || (control_type == "BHR"))
     {
         return CrossFlows{
             from_coords, to_layers, is_perforated};
