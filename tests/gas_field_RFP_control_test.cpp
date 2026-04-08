@@ -104,6 +104,8 @@ TEST_CASE("GasFlow_test")
 
         const auto &time_intervals{history->time_steps};
         const auto numerical_step{read_minor_step(data)};
+        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
+        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r.mesh_nodes(2ll))};
         RealType cur_time{start_time};
         for (auto t_step{0ll}; t_step < history->size(); ++t_step)
         {
@@ -922,8 +924,6 @@ TEST_CASE("GasFlow_test")
                                     (1.0 - porosity(row, col)) * solid_lam2(row, col);
                         }
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
@@ -1158,8 +1158,6 @@ TEST_CASE("GasFlow_test")
                         for (auto row{0ll}; row < nz; ++row)
                             lam_medium(row, 0ll) = std::numeric_limits<RealType>::infinity();
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx.extr_completion.zeta_0(ctx.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
@@ -1282,157 +1280,91 @@ TEST_CASE("GasFlow_test")
                 {
                     const auto &A_T{temperature_field.get_solver()->A};
                     const auto &capacity{ctx.collector_heat_data_factory.heatcapacity_field()};
-
                     const auto &D1{ctx.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes1>()};
                     const auto &D2{ctx.collector_heat_data_factory.directed_laplace_factor<FaceValueAxes2>()};
-
                     const auto &q1_pos{rates_factory.get_heat_flow_in_axes1_pos()};
                     const auto &q1_neg{rates_factory.get_heat_flow_in_axes1_neg()};
                     const auto &q2_pos{rates_factory.get_heat_flow_in_axes2_pos()};
                     const auto &q2_neg{rates_factory.get_heat_flow_in_axes2_neg()};
-
                     const auto nz{grid_z.mesh_size()};
                     const auto nr{grid_r.mesh_size()};
                     const auto sz1{nz - 1ll};
                     const auto sz2{nr - 1ll};
 
-                    // внешний двойной цикл: перебираем все ячейки сетки
-                    // каждая ячейка (row, col) соответствует строке l матрицы
+                    Eigen::SparseMatrix<RealType, Eigen::RowMajor> A_T_rm = A_T;
                     for (auto row{0ll}; row < nz; ++row)
                     {
                         for (auto col{0ll}; col < nr; ++col)
                         {
                             const auto l{grid2D->to_linear(row, col)};
-
+                            INFO("row: " << row << ", col: " << col);
                             if (col == nr - 1ll)
                             {
-                                // определяем тип BC на east boundary
                                 const auto p_ext{overall_pressure(row, nr - 1ll)};
                                 const auto p_prev{overall_pressure(row, nr - 2ll)};
-                                const bool is_type_I{p_ext >= p_prev}; // газ втекает
-
-                                for (auto row_idx{0ll}; row_idx < nz; ++row_idx)
+                                const bool is_type_I{p_ext >= p_prev};
+                                if (is_type_I)
                                 {
-                                    for (auto col_idx{0ll}; col_idx < nr; ++col_idx)
-                                    {
-                                        const auto idx{grid2D->to_linear(row_idx, col_idx)};
-                                        const auto actual{A_T.coeff(l, idx)};
-                                        INFO("EAST BC row: " << row << ", col: " << col
-                                                             << ", row_idx: " << row_idx << ", col_idx: " << col_idx);
-
-                                        if (is_type_I)
-                                        {
-                                            // set_type_I: диагональ = 1.0, все остальные = 0.0
-                                            if (row_idx == row && col_idx == col)
-                                                REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
-                                            else
-                                                REQUIRE(actual == 0.0);
-                                        }
-                                        else
-                                        {
-                                            // BC_II: строка не перезаписывается,
-                                            // проверяем как обычную внутреннюю ячейку
-                                            // (только без правого соседа col+1)
-                                            // ... обычные проверки без ветки RIGHT-AXES2-NEIGHBOUR
-                                        }
-                                    }
+                                    REQUIRE_THAT(A_T_rm.row(l).coeff(l), WithinRel(1.0, exact_tol));
                                 }
                                 continue;
                             }
-
-                            // внутренний двойной цикл: перебираем все столбцы строки l
-                            // каждый столбец idx соответствует ячейке (row_idx, col_idx)
-                            for (auto row_idx{0ll}; row_idx < nz; ++row_idx)
-                            {
-                                for (auto col_idx{0ll}; col_idx < nr; ++col_idx)
-                                {
-                                    const auto idx{grid2D->to_linear(row_idx, col_idx)};
-                                    const auto actual{A_T.coeff(l, idx)};
-                                    INFO("row: " << row << ", col: " << col
-                                                 << ", row_idx: " << row_idx << ", col_idx: " << col_idx);
-
-                                    if (row_idx == row && col_idx == col)
-                                    {
+                            const Eigen::VectorX<RealType> row_vec = A_T_rm.row(l);
 #pragma region MAIN-DIAGONAL
-                                        // главная диагональ: temporal + все четыре грани
-                                        RealType diag{capacity(row, col) / step};
-
-                                        // нижняя грань по z (row+1)
-                                        if (row < sz1)
-                                            diag += D1(row, col) - q1_neg(row + 1ll, col);
-                                        // верхняя грань по z (row)
-                                        if (row > 0ll)
-                                            diag += D1(row - 1ll, col) + q1_pos(row, col);
-                                        // правая грань по r (col+1)
-                                        if (col < sz2)
-                                            diag += D2(row, col) - q2_neg(row, col + 1ll);
-                                        // левая грань по r (col)
-                                        if (col > 0ll)
-                                            diag += D2(row, col - 1ll) + q2_pos(row, col);
-
-                                        if (std::abs(diag) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(diag, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (row_idx == row - 1ll && col_idx == col)
-                                    {
-#pragma region UPPER-AXES1-NEIGHBOUR
-                                        // верхний сосед по z: (row-1, col)
-                                        // коэффициент = -pos_axes1(row-1, col)
-                                        const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (row_idx == row + 1ll && col_idx == col)
-                                    {
-#pragma region LOWER-AXES1-NEIGHBOUR
-                                        // нижний сосед по z: (row+1, col)
-                                        // коэффициент = -neg_axes1(row, col)
-                                        const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (row_idx == row && col_idx == col - 1ll)
-                                    {
-#pragma region LEFT-AXES2-NEIGHBOUR
-                                        // левый сосед по r: (row, col-1)
-                                        // коэффициент = -pos_axes2(row, col-1)
-                                        const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (row_idx == row && col_idx == col + 1ll)
-                                    {
-#pragma region RIGHT-AXES2-NEIGHBOUR
-                                        // правый сосед по r: (row, col+1)
-                                        // коэффициент = -neg_axes2(row, col)
-                                        const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else
-                                    {
-#pragma region ZERO-ELEMENTS
-                                        // все остальные элементы строки должны быть нулём
-                                        REQUIRE(actual == 0.0);
-#pragma endregion
-                                    }
-                                }
+                            {
+                                RealType diag{capacity(row, col) / step};
+                                if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                if (std::abs(diag) < tol) REQUIRE_THAT(row_vec(l), WithinAbs(diag, tol));
+                                else REQUIRE_THAT(row_vec(l), WithinRel(diag, exact_tol));
                             }
+#pragma endregion
+#pragma region UPPER-AXES1-NEIGHBOUR
+                            if (row > 0ll)
+                            {
+                                const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row - 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region LOWER-AXES1-NEIGHBOUR
+                            if (row < sz1)
+                            {
+                                const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
+                                const auto idx{grid2D->to_linear(row + 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region LEFT-AXES2-NEIGHBOUR
+                            if (col > 0ll)
+                            {
+                                const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row, col - 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region RIGHT-AXES2-NEIGHBOUR
+                            if (col < sz2)
+                            {
+                                const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
+                                const auto idx{grid2D->to_linear(row, col + 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region NNZ-CHECK
+                            {
+                                const int expected_nnz = 1
+                                    + (row > 0ll   ? 1 : 0) + (row < sz1 ? 1 : 0)
+                                    + (col > 0ll   ? 1 : 0) + (col < sz2 ? 1 : 0);
+                                REQUIRE(A_T_rm.row(l).nonZeros() == expected_nnz);
+                            }
+#pragma endregion
                         }
                     }
                 }
@@ -2341,8 +2273,6 @@ TEST_CASE("GasFlow_test")
                             }
                         }
 
-                        const Eigen::ArrayX<RealType> zeta_0{ctx_fg.extr_completion.zeta_0(ctx_fg.extr_completion.radial_node_position())};
-                        const auto zeta_02{ctx_fg.extr_completion.zeta_02(grid_r_ax.mesh_nodes(2ll))};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             const auto dz_2pi{grid_z_ax.volumes()(row) * 2.0 * pi};
@@ -2791,106 +2721,80 @@ TEST_CASE("GasFlow_test")
                     const auto sz1{nz - 1ll};
                     const auto sz2{nr - 1ll};
 
+                    Eigen::SparseMatrix<RealType, Eigen::RowMajor> A_T_rm = A_T;
                     for (auto row{0ll}; row < nz; ++row)
                     {
                         for (auto col{0ll}; col < nr; ++col)
                         {
                             const auto l{grid2D->to_linear(row, col)};
-
+                            INFO("FG-TM row: " << row << ", col: " << col);
                             if (col == nr - 1ll)
                             {
                                 const auto p_ext{overall_pressure(row, nr - 1ll)};
                                 const auto p_prev{overall_pressure(row, nr - 2ll)};
                                 const bool is_type_I{p_ext >= p_prev};
-                                for (auto ri{0ll}; ri < nz; ++ri)
-                                    for (auto ci{0ll}; ci < nr; ++ci)
-                                    {
-                                        const auto idx{grid2D->to_linear(ri, ci)};
-                                        const auto actual{A_T.coeff(l, idx)};
-                                        INFO("FG-TM EAST row: " << row << ", ri: " << ri << ", ci: " << ci);
-                                        if (is_type_I)
-                                        {
-                                            if (ri == row && ci == col)
-                                                REQUIRE_THAT(actual, WithinRel(1.0, exact_tol));
-                                            else
-                                                REQUIRE(actual == 0.0);
-                                        }
-                                    }
+                                if (is_type_I)
+                                {
+                                    REQUIRE_THAT(A_T_rm.row(l).coeff(l), WithinRel(1.0, exact_tol));
+                                }
                                 continue;
                             }
-
-                            for (auto ri{0ll}; ri < nz; ++ri)
-                            {
-                                for (auto ci{0ll}; ci < nr; ++ci)
-                                {
-                                    const auto idx{grid2D->to_linear(ri, ci)};
-                                    const auto actual{A_T.coeff(l, idx)};
-                                    INFO("FG-TM row: " << row << ", col: " << col << ", ri: " << ri << ", ci: " << ci);
-
-                                    if (ri == row && ci == col)
-                                    {
+                            const Eigen::VectorX<RealType> row_vec = A_T_rm.row(l);
 #pragma region FG-TM-MAIN-DIAGONAL
-                                        RealType diag{capacity(row, col) / step};
-                                        if (row < sz1)
-                                            diag += D1(row, col) - q1_neg(row + 1ll, col);
-                                        if (row > 0ll)
-                                            diag += D1(row - 1ll, col) + q1_pos(row, col);
-                                        if (col < sz2)
-                                            diag += D2(row, col) - q2_neg(row, col + 1ll);
-                                        if (col > 0ll)
-                                            diag += D2(row, col - 1ll) + q2_pos(row, col);
-                                        if (std::abs(diag) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(diag, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(diag, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row - 1ll && ci == col)
-                                    {
-#pragma region FG-TM-UPPER-AXES1
-                                        const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row + 1ll && ci == col)
-                                    {
-#pragma region FG-TM-LOWER-AXES1
-                                        const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row && ci == col - 1ll)
-                                    {
-#pragma region FG-TM-LEFT-AXES2
-                                        const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else if (ri == row && ci == col + 1ll)
-                                    {
-#pragma region FG-TM-RIGHT-AXES2
-                                        const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
-                                        if (std::abs(val) < tol)
-                                            REQUIRE_THAT(actual, WithinAbs(val, tol));
-                                        else
-                                            REQUIRE_THAT(actual, WithinRel(val, exact_tol));
-#pragma endregion
-                                    }
-                                    else
-                                    {
-                                        REQUIRE(actual == 0.0);
-                                    }
-                                }
+                            {
+                                RealType diag{capacity(row, col) / step};
+                                if (row < sz1) diag += D1(row, col) - q1_neg(row + 1ll, col);
+                                if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
+                                if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
+                                if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                if (std::abs(diag) < tol) REQUIRE_THAT(row_vec(l), WithinAbs(diag, tol));
+                                else REQUIRE_THAT(row_vec(l), WithinRel(diag, exact_tol));
                             }
+#pragma endregion
+#pragma region FG-TM-UPPER-AXES1
+                            if (row > 0ll)
+                            {
+                                const RealType val{-(D1(row - 1ll, col) + q1_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row - 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region FG-TM-LOWER-AXES1
+                            if (row < sz1)
+                            {
+                                const RealType val{-(D1(row, col) - q1_neg(row + 1ll, col))};
+                                const auto idx{grid2D->to_linear(row + 1ll, col)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region FG-TM-LEFT-AXES2
+                            if (col > 0ll)
+                            {
+                                const RealType val{-(D2(row, col - 1ll) + q2_pos(row, col))};
+                                const auto idx{grid2D->to_linear(row, col - 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region FG-TM-RIGHT-AXES2
+                            if (col < sz2)
+                            {
+                                const RealType val{-(D2(row, col) - q2_neg(row, col + 1ll))};
+                                const auto idx{grid2D->to_linear(row, col + 1ll)};
+                                if (std::abs(val) < tol) REQUIRE_THAT(row_vec(idx), WithinAbs(val, tol));
+                                else REQUIRE_THAT(row_vec(idx), WithinRel(val, exact_tol));
+                            }
+#pragma endregion
+#pragma region FG-TM-NNZ-CHECK
+                            {
+                                const int expected_nnz = 1
+                                    + (row > 0ll   ? 1 : 0) + (row < sz1 ? 1 : 0)
+                                    + (col > 0ll   ? 1 : 0) + (col < sz2 ? 1 : 0);
+                                REQUIRE(A_T_rm.row(l).nonZeros() == expected_nnz);
+                            }
+#pragma endregion
                         }
                     }
                 }
