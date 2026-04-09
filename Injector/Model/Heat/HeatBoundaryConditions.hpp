@@ -37,11 +37,14 @@ namespace GPN
                 const auto ext_collector_pressure{field_factory->get_pressure_field().rightCols(2ll)};
                 for (auto row{0ll}; row < field_factory->grid2D->first_coord().mesh_size(); ++row)
                 {
-                    if (ext_collector_pressure(row, 1) < ext_collector_pressure(row, 0))
-                        // liquid flows OUT of the well
+                    const RealType p_inner{ext_collector_pressure(row, 0)};
+                    const RealType p_outer{ext_collector_pressure(row, 1)};
+                    const RealType tol{1e-6 * std::max(std::abs(p_inner), std::abs(p_outer))};
+                    if (p_inner > p_outer + tol)
+                        // pressure drops toward external boundary: flow INTO the well (injection)
                         east_bc_type[row] = BoundaryCondition::BCType::second;
                     else
-                        // liquid flows from infinity TOWARDS the well
+                        // pressure drops toward the well or nearly uniform: geothermal BC
                         east_bc_type[row] = BoundaryCondition::BCType::first;
                 }
             }
