@@ -93,8 +93,8 @@ namespace GasProducer
         {
             cout << "Initialization is started..." << endl;
             
-        const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
-        auto ctx{make_gas_test_context(point_gas, data)};
+        const PhaseFieldProperties::FieldGas gas{make_field_gas(data)};
+        auto ctx{make_gas_test_context(gas, data)};
         const auto &grid2D{ctx.grid2D};
         const auto &grid2D_rocks{ctx.grid2D_rocks};
         const auto &grid_z{ctx.grid2D->first_coord()};
@@ -123,7 +123,7 @@ namespace GasProducer
             const auto t_minor_step{read_minor_step(data)};
             const auto history{make_history_ptr(data)};
             /*fluid*/
-            const auto gas{make_field_gas(data)};
+        //    const auto gas{make_field_gas(data)};
             /*temperature container*/
             const auto geotherma{make_geotherma_uptr(data, grid_z)};
             auto initial_temperature_ptr{make_temperature_field_ptr(data, geotherma, grid2D)};
