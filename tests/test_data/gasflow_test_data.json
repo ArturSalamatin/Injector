@@ -9,7 +9,9 @@
       "heat_conductivity": 0.65,
       "joule_thomson": 0.0,
       "adiabatic_weight": 1,
-      "adiabatic_factor": 1
+      "adiabatic_factor": 1,
+      "standard_temperature": 273,
+      "standard_pressure": 1
    },
    "collector": {
       "thickness": [
