@@ -331,8 +331,15 @@ namespace GPN
                 const RealType T_ref;
 
             private:
+                // reference to the p(z_ref) pressure, calculated in the solver together with
+                // the collector pressure field
                 mutable Eigen::Map<Eigen::VectorX<RealType>> p_ref_map_;
 
+                /// @brief Init p_ref=p(z_ref) as the average value of pressures at external boundary
+                /// for permeable layers
+                /// @param pressure 
+                /// @param is_perm 
+                /// @return 
                 static RealType init_p_ref(
                     const cMapGridNodeValues2D pressure,
                     const Logs::IsPermeable &is_perm)
@@ -349,6 +356,11 @@ namespace GPN
                     return sum / n;
                 }
 
+                /// @brief Interpolate temperature at the reference point, z_ref
+                /// @param temp 
+                /// @param grid_z 
+                /// @param z_ref 
+                /// @return 
                 static RealType interp_T_ref(
                     const cMapGridNodeValues2D temp,
                     const typename Grid2D_t::Axes1Coordinate_t &grid_z,
