@@ -57,8 +57,8 @@ TEST_CASE("HeatFlow_test")
         data["history"]["control_type"] = "BHP";
         auto ctx{make_heat_test_context(data)};
         auto [ptr_rates_factory, ptr_temperature_field, history] =
-            make_well_and_run<WellBottomHolePressureControl,
-                              CompressibleFluidField,
+            make_well_and_run<Wells::BotHolePresControl::WellBottomHolePressureControl,
+                              Hydrodynamic::CompressibleFluidField,
                               CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
@@ -69,8 +69,8 @@ TEST_CASE("HeatFlow_test")
         data["history"]["control_type"] = "BHR";
         auto ctx{make_heat_test_context(data)};
         auto [ptr_rates_factory, ptr_temperature_field, history] =
-            make_well_and_run<WellBottomHoleRateControl,
-                              CompressibleFluidField,
+            make_well_and_run<Wells::BotHoleRateControl::WellBottomHoleRateControl,
+                              Hydrodynamic::CompressibleFluidField,
                               CollectorDataFactory>(ctx, data);
 
         const auto &[p_times, p_states] = ptr_rates_factory->solution;

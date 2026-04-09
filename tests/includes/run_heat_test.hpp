@@ -20,6 +20,11 @@
 #include "make_cross_flow.hpp"
 #include "make_well.hpp"
 
+const GPN::RealType make_standard_fluid_density(const nlohmann::json &data)
+{
+    return data["fluid"]["density"];
+}
+
 template <
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
     template <typename, typename> typename CollectorDataFactory_t,
@@ -73,9 +78,10 @@ auto make_well_pressure_and_rates(
     HeatTestContext<GPN::Grids::CylinderGridRock> &ctx,
     const nlohmann::json &data)
 {
+    const GPN::RealType standard_density{make_standard_fluid_density(data)};
     const auto history{make_history_ptr(data)};
     const auto start_time{read_start_time(data)};
-    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
+    const auto cross_flows{make_cross_flow(data, standard_density, ctx.core_logs)};
     const auto well{make_well<Well_t>(ctx.rock_field_props, cross_flows, history, ctx.water, ctx.grid2D_rocks)};
 
     auto ptr_pressure_field{
@@ -100,10 +106,12 @@ auto make_well_and_run(
     HeatTestContext<GPN::Grids::CylinderGridRock> &ctx,
     const nlohmann::json &data)
 {
+    const GPN::RealType standard_density{make_standard_fluid_density(data)};
+
     const auto history{make_history_ptr(data)};
     const auto t_minor_step{read_minor_step(data)};
     const auto start_time{read_start_time(data)};
-    const auto cross_flows{make_cross_flow(data, ctx.core_logs)};
+    const auto cross_flows{make_cross_flow(data, standard_density, ctx.core_logs)};
     const auto well{make_well<Well_t>(ctx.rock_field_props, cross_flows, history, ctx.water, ctx.grid2D_rocks)};
     auto [ptr_rates_factory, ptr_temperature_field] = run_heat_test<PressureField_t, CollectorDataFactory_t>(
         ctx, well, history, start_time, t_minor_step);
