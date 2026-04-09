@@ -166,35 +166,38 @@ namespace GPN
                     const auto drho_h{fluid.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref})};
                     const auto g{Gravity::value()};
                     const auto z_ref{history->z_ref};
-                    
+
                     const auto p_wf_log{hydrostatic_factory.create(p_ref).log_vals};
+
+                    auto accum_val{0.0};
 
                     for (auto z_id{0ll}; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
                         if (is_permeable.log_vals(z_id) == 1.0)
                         {
-                            const auto dz {grid_ptr->first_coord().mesh_nodes(z_id) - z_ref};
-                            const auto p_wf {p_wf_log(z_id)};
+                            const auto dz{grid_ptr->first_coord().mesh_nodes(z_id) - z_ref};
+                            const auto p_wf{p_wf_log(z_id)};
                             // collector pressure near sandface
-                            const auto p_z {pressure(z_id, 0ll)};
+                            const auto p_z{pressure(z_id, 0ll)};
                             /*sandface flux*/
                             // sandface flux driving force
-                            const auto dp {p_wf - p_z};
-                            const auto T_v {PointTD::T{temperature(z_id, 0ll)}};
-                            const auto P_v {PointTD::P{p_z}};
-                            const auto K {fluid.K(T_v, P_v)};
-                            const auto dK {fluid.K.D_DP(T_v, P_v)};
-                            const auto d_flux_d_pref = PI(z_id) * K * (1.0 + drho_h * g * dz);
+                            const auto dp{p_wf - p_z};
+                            const auto T_v{PointTD::T{temperature(z_id, 0ll)}};
+                            const auto P_v{PointTD::P{p_z}};
+                            const auto K{fluid.K(T_v, P_v)};
+                            const auto dK{fluid.K.D_DP(T_v, P_v)};
+                            const auto d_flux_d_pref{PI(z_id) * K * (1.0 + drho_h * g * dz)};
                             /**/
-                            const auto l = grid_ptr->to_linear(z_id, 0ll);
+                            const auto l{grid_ptr->to_linear(z_id, 0ll)};
 
-                            // West BC row: derivative of flux w.r.t. p_ref
-                            tripletList.emplace_back(l, field_size, d_flux_d_pref);
+                            // West BC row: derivative of flux by p_ref
+                            tripletList.emplace_back(l, field_size, -d_flux_d_pref);
                             // Balance equation row (field_size):
-                            tripletList.emplace_back(field_size, field_size, d_flux_d_pref);
-                            tripletList.emplace_back(field_size, l, -PI(z_id) * (K + dp * dK));
+                            accum_val += (-d_flux_d_pref);
+                            tripletList.emplace_back(field_size, l, PI(z_id) * (K - dp * dK));
                         }
                     }
+                    tripletList.emplace_back(field_size, field_size, accum_val);
                 }
 
                 void set_rhs(Eigen::Map<Eigen::VectorX<RealType>> rhs_tail)
