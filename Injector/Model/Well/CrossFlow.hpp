@@ -228,7 +228,8 @@ namespace GPN
                 : cross_flow_handler{
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
-                  volume_rfp_w{rfp}
+                  volume_rfp_w{rfp},
+                  rho_s{0.0}
             {
                 set_flux(rfp);
             }
@@ -239,11 +240,25 @@ namespace GPN
                 : cross_flow_handler{
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
-                  volume_rfp_w{std::nullopt}
+                  volume_rfp_w{std::nullopt},
+                  rho_s{0.0}
+            {
+            }
+            CrossFlows(
+                const std::vector<RealType> &from_coords,
+                const std::vector<ptrdiff_t> &to_layers,
+                const Logs::IsPerforated &is_perforated,
+                const RealType rho_s)
+                : cross_flow_handler{
+                      from_coords, to_layers, is_perforated},
+                  is_perforated{is_perforated},
+                  volume_rfp_w{std::nullopt},
+                  rho_s{rho_s}
             {
             }
 
             const std::optional<const Logs::RFP_weights> volume_rfp_w;
+            const RealType rho_s;
 
             /// @brief Set distribution of verticle fluxes in cement, 
             /// and horizontal fluxes at sandface and tube walls

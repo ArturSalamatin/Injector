@@ -80,7 +80,8 @@ namespace GPN
                 const cptr<Grid2D_t> grid2D_rocks,
                 const GridNodeValues2D &overall_temperature,
                 const GridNodeValues2D &overall_pressure,
-                const Fluid_t &fluid)
+                const Fluid_t &fluid,
+                const RealType init_bottom_pressure = 0.0)
                 : Base{well_base},
                   grid2D_rocks{grid2D_rocks},
                   flow_axes1_value{
@@ -97,7 +98,7 @@ namespace GPN
                   is_permeable{core_logs.is_permeable},
                   porosity{core_logs.porosity},
                   ext_pressure{core_logs.ext_pressure},
-                  bottom_pressure{0.0},
+                  bottom_pressure{init_bottom_pressure},
                   bottom_rate{0.0},
                   solution1D{history},
                   solutionPoint{history},
