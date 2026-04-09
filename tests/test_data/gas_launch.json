@@ -6,7 +6,9 @@
     "heat_conductivity": 1.00000,
     "joule_thomson": 0.3,
     "adiabatic_weight": 1,
-    "adiabatic_factor": 1.0
+    "adiabatic_factor": 1.0,
+    "standard_temperature": 273,
+    "standard_pressure": 1
   },
   "collector": {
     "external_pressure": 
