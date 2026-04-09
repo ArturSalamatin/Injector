@@ -64,13 +64,13 @@ namespace GPN
                     if (r == grid_ptr->second_coord().dual_front())
                     {
                         assert(bc_type == BCType::second);
-                        const auto p_ref {p_ref_map(0)};
+                        const auto p_ref{p_ref_map(0)};
                         const auto p_wf{hydrostatic_factory.create(p_ref).log_vals(z_id)};
-                        const auto T_val {PointTD::T{temperature(z_id, 0ll)}};
-                        const auto P_val {PointTD::P{pressure(z_id, 0ll)}};
-                        const auto K_val {fluid.K(T_val, P_val)};
-                        const auto dK_dP {fluid.K.D_DP(T_val, P_val)};
-                        const auto dp    {p_wf - pressure(z_id, 0ll)};
+                        const auto T_val{PointTD::T{temperature(z_id, 0ll)}};
+                        const auto P_val{PointTD::P{pressure(z_id, 0ll)}};
+                        const auto K_val{fluid.K(T_val, P_val)};
+                        const auto dK_dP{fluid.K.D_DP(T_val, P_val)};
+                        const auto dp{p_wf - pressure(z_id, 0ll)};
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
                             PI(z_id) * (K_val - dp * dK_dP));
@@ -111,11 +111,15 @@ namespace GPN
             template <typename History_t, typename Fluid_t, typename Grid2D_t>
             struct SurfaceRateControlBC : public BoundaryConditions::GeneralBC
             {
+                using HydrostaticPressureFactory_t =
+                    Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
+
                 using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
 
                 SurfaceRateControlBC(
                     const cptr<Grid2D_t> &grid,
                     const ptr<const BCFunctorBase> functor,
+                    const HydrostaticPressureFactory_t &hydrostatic_factory,
                     const Eigen::Map<Eigen::VectorX<RealType>> p_ref_map,
                     const ptrdiff_t field_size,
                     const StepPropertyContainer &PI,
@@ -138,13 +142,15 @@ namespace GPN
                       rho_s{rho_s},
                       T_ref{T_ref},
                       history{history},
-                      grid_ptr{grid_ptr}
+                      grid_ptr{grid_ptr},
+                      hydrostatic_factory{hydrostatic_factory}
                 {
                     bc_types[east_id] = BoundaryCondition::BCType::first;
                     east_bc_type = std::vector<BoundaryCondition::BCType>(
                         grid->first_coord().mesh_size(), bc_types[east_id]);
                 }
 
+                const HydrostaticPressureFactory_t &hydrostatic_factory;
                 void set_bc_type(const RealType cur_time, const RealType step)
                 {
                     this->t = cur_time + step;
@@ -155,32 +161,39 @@ namespace GPN
 
                 void set_triplet(TripletContainer &tripletList)
                 {
-                    const auto p_ref = p_ref_map(0);
-                    const auto rho_h = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto drho_h = fluid.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto g = Gravity::value();
-                    const auto z_ref = history->z_ref;
+                    const auto p_ref{p_ref_map(0)};
+                    const auto rho_h{fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref})};
+                    const auto drho_h{fluid.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref})};
+                    const auto g{Gravity::value()};
+                    const auto z_ref{history->z_ref};
+                    
+                    const auto p_wf_log{hydrostatic_factory.create(p_ref).log_vals};
 
-                    for (auto z_id = 0ll; z_id < is_permeable.log_vals.rows(); ++z_id)
+                    for (auto z_id{0ll}; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
-                        if (is_permeable.log_vals(z_id) != 1.0)
-                            continue;
-                        const auto dz = grid_ptr->first_coord().coordinate(z_id) - z_ref;
-                        const auto p_wf = p_ref + rho_h * g * dz;
-                        const auto p_z = pressure(z_id, 0ll);
-                        const auto dp = p_wf - p_z;
-                        const auto T_v = PointTD::T{temperature(z_id, 0ll)};
-                        const auto P_v = PointTD::P{p_z};
-                        const auto K = fluid.K(T_v, P_v);
-                        const auto dK = fluid.K.D_DP(T_v, P_v);
-                        const auto d_flux_d_pref = PI(z_id) * K * (1.0 + drho_h * g * dz);
-                        const auto l = grid_ptr->to_linear(z_id, 0ll);
+                        if (is_permeable.log_vals(z_id) == 1.0)
+                        {
+                            const auto dz {grid_ptr->first_coord().mesh_nodes(z_id) - z_ref};
+                            const auto p_wf {p_wf_log(z_id)};
+                            // collector pressure near sandface
+                            const auto p_z {pressure(z_id, 0ll)};
+                            /*sandface flux*/
+                            // sandface flux driving force
+                            const auto dp {p_wf - p_z};
+                            const auto T_v {PointTD::T{temperature(z_id, 0ll)}};
+                            const auto P_v {PointTD::P{p_z}};
+                            const auto K {fluid.K(T_v, P_v)};
+                            const auto dK {fluid.K.D_DP(T_v, P_v)};
+                            const auto d_flux_d_pref = PI(z_id) * K * (1.0 + drho_h * g * dz);
+                            /**/
+                            const auto l = grid_ptr->to_linear(z_id, 0ll);
 
-                        // West BC row: derivative of flux w.r.t. p_ref
-                        tripletList.emplace_back(l, field_size, d_flux_d_pref);
-                        // Balance equation row (field_size):
-                        tripletList.emplace_back(field_size, field_size, d_flux_d_pref);
-                        tripletList.emplace_back(field_size, l, -PI(z_id) * (K + dp * dK));
+                            // West BC row: derivative of flux w.r.t. p_ref
+                            tripletList.emplace_back(l, field_size, d_flux_d_pref);
+                            // Balance equation row (field_size):
+                            tripletList.emplace_back(field_size, field_size, d_flux_d_pref);
+                            tripletList.emplace_back(field_size, l, -PI(z_id) * (K + dp * dK));
+                        }
                     }
                 }
 
@@ -275,6 +288,7 @@ namespace GPN
                             rho_s, T_ref, Base::is_permeable,
                             Eigen::Map<const Eigen::VectorX<RealType>>(
                                 added_unknowns_map.data(), added_unknowns_map.size())),
+                        hydrostatic_factory,
                         added_unknowns_map,
                         Base::grid2D_rocks->mesh_size(),
                         Base::PI,
@@ -337,9 +351,9 @@ namespace GPN
 
                 /// @brief Init p_ref=p(z_ref) as the average value of pressures at external boundary
                 /// for permeable layers
-                /// @param pressure 
-                /// @param is_perm 
-                /// @return 
+                /// @param pressure
+                /// @param is_perm
+                /// @return
                 static RealType init_p_ref(
                     const cMapGridNodeValues2D pressure,
                     const Logs::IsPermeable &is_perm)
@@ -357,10 +371,10 @@ namespace GPN
                 }
 
                 /// @brief Interpolate temperature at the reference point, z_ref
-                /// @param temp 
-                /// @param grid_z 
-                /// @param z_ref 
-                /// @return 
+                /// @param temp
+                /// @param grid_z
+                /// @param z_ref
+                /// @return
                 static RealType interp_T_ref(
                     const cMapGridNodeValues2D temp,
                     const typename Grid2D_t::Axes1Coordinate_t &grid_z,
