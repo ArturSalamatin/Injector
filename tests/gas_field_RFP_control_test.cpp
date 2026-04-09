@@ -1561,7 +1561,7 @@ TEST_CASE("GasFlow_test")
 
 #pragma region FIELD-GAS
     {
-        ifstream f_fg("gasflow_field_gas_test_data.json");
+        ifstream f_fg("gasflow_test_data.json");
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
         data_fg["history"]["control_type"] = "RFP";
