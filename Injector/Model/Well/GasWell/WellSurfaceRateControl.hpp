@@ -157,26 +157,26 @@ namespace GPN
 
                 void set_triplet(TripletContainer &tripletList)
                 {
-                    const auto p_ref  = p_ref_map(0);
-                    const auto rho_h  = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
+                    const auto p_ref = p_ref_map(0);
+                    const auto rho_h = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
                     const auto drho_h = fluid.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto g      = Gravity::value();
-                    const auto z_ref  = history->z_ref;
+                    const auto g = Gravity::value();
+                    const auto z_ref = history->z_ref;
 
                     for (auto z_id = 0ll; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
                         if (is_permeable.log_vals(z_id) != 1.0)
                             continue;
-                        const auto dz   = grid_ptr->first_coord().coordinate(z_id) - z_ref;
+                        const auto dz = grid_ptr->first_coord().coordinate(z_id) - z_ref;
                         const auto p_wf = p_ref + rho_h * g * dz;
-                        const auto p_z  = pressure(z_id, 0ll);
-                        const auto dp   = p_wf - p_z;
-                        const auto T_v  = PointTD::T{temperature(z_id, 0ll)};
-                        const auto P_v  = PointTD::P{p_z};
-                        const auto K    = fluid.K(T_v, P_v);
-                        const auto dK   = fluid.K.D_DP(T_v, P_v);
+                        const auto p_z = pressure(z_id, 0ll);
+                        const auto dp = p_wf - p_z;
+                        const auto T_v = PointTD::T{temperature(z_id, 0ll)};
+                        const auto P_v = PointTD::P{p_z};
+                        const auto K = fluid.K(T_v, P_v);
+                        const auto dK = fluid.K.D_DP(T_v, P_v);
                         const auto d_flux_d_pref = PI(z_id) * K * (1.0 + drho_h * g * dz);
-                        const auto l    = grid_ptr->to_linear(z_id, 0ll);
+                        const auto l = grid_ptr->to_linear(z_id, 0ll);
 
                         // West BC row: derivative of flux w.r.t. p_ref
                         tripletList.emplace_back(l, field_size, d_flux_d_pref);
@@ -190,18 +190,18 @@ namespace GPN
                 {
                     const auto p_ref = p_ref_map(0);
                     const auto rho_h = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto g     = Gravity::value();
+                    const auto g = Gravity::value();
                     const auto z_ref = history->z_ref;
                     RealType flux_sum = 0.0;
                     for (auto z_id = 0ll; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
                         if (is_permeable.log_vals(z_id) != 1.0)
                             continue;
-                        const auto dz   = grid_ptr->first_coord().coordinate(z_id) - z_ref;
+                        const auto dz = grid_ptr->first_coord().coordinate(z_id) - z_ref;
                         const auto p_wf = p_ref + rho_h * g * dz;
-                        const auto p_z  = pressure(z_id, 0ll);
-                        const auto dp   = p_wf - p_z;
-                        const auto K    = fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z});
+                        const auto p_z = pressure(z_id, 0ll);
+                        const auto dp = p_wf - p_z;
+                        const auto K = fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z});
                         flux_sum += PI(z_id) * K * dp;
                     }
                     rhs_tail(0) = rho_s * history->rate() - flux_sum;
@@ -232,9 +232,9 @@ namespace GPN
                 using This = WellSurfaceRateControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
                 using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
 
-                using functor_type  = SurfaceRateFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
+                using functor_type = SurfaceRateFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = SurfaceRateControlBC<History_t, Fluid_t, Grid2D_t>;
-                using grid_type     = Grid2D_t;
+                using grid_type = Grid2D_t;
 
                 template <typename G, typename C, typename L, typename B>
                 using solver_type = EqSolver::IterativeSolvers::SimpleIterationSolver<G, C, L, B>;
@@ -303,8 +303,7 @@ namespace GPN
                     const auto &,
                     const auto &) const
                 {
-                    return hydrostatic_factory.create(T_ref, p_bot()).log_vals
-                           * Base::is_permeable.log_vals;
+                    return hydrostatic_factory.create(T_ref, p_bot()).log_vals * Base::is_permeable.log_vals;
                 }
 
                 template <typename HistoryRecord_t>
@@ -341,9 +340,13 @@ namespace GPN
                     const Logs::IsPermeable &is_perm)
                 {
                     RealType sum = 0.0;
-                    ptrdiff_t n  = 0;
+                    ptrdiff_t n = 0;
                     for (auto z = 0ll; z < pressure.rows(); ++z)
-                        if (is_perm.log_vals(z) == 1.0) { sum += pressure(z, 0ll); ++n; }
+                        if (is_perm.log_vals(z) == 1.0)
+                        {
+                            sum += pressure(z, 0ll);
+                            ++n;
+                        }
                     assert(n > 0);
                     return sum / n;
                 }
@@ -354,8 +357,10 @@ namespace GPN
                     const RealType z_ref)
                 {
                     const auto n = grid_z.mesh_size();
-                    if (z_ref <= grid_z.coordinate(0ll))     return temp(0ll, 0ll);
-                    if (z_ref >= grid_z.coordinate(n - 1ll)) return temp(n - 1ll, 0ll);
+                    if (z_ref <= grid_z.coordinate(0ll))
+                        return temp(0ll, 0ll);
+                    if (z_ref >= grid_z.coordinate(n - 1ll))
+                        return temp(n - 1ll, 0ll);
                     for (auto i = 0ll; i < n - 1ll; ++i)
                     {
                         const auto z0 = grid_z.coordinate(i);
