@@ -48,14 +48,13 @@ auto make_cross_flow(
         return CrossFlows{
             from_coords, to_layers, volume_rfp_weights, is_perforated};
     }
-    else if ((control_type == "BHP") || (control_type == "BHR"))
+    else if ((control_type == "BHP"))
     {
         return CrossFlows{
             from_coords, to_layers, is_perforated};
     }
-    else if (control_type == "surface_rate")
+    else if (control_type == "BHR")
     {
-    //    const RealType rho_s{data["history"]["rho_s"].get<RealType>()};
         return CrossFlows{
             from_coords, to_layers, is_perforated, standard_density};
     }
