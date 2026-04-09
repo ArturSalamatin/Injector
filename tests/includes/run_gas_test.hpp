@@ -6,6 +6,7 @@
 
 #include <Injector/Grids/Defines.h>
 #include <Injector/History/History.hpp>
+#include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasFluid.hpp>
 #include <Injector/Model/Hydrodynamic/Compressible/Gas/CompressibleGasRatesFactory.hpp>
 #include <Injector/Solver/SolverManager.hpp>
@@ -18,13 +19,15 @@
 #include "make_temperature_field_manager.hpp"
 #include "IC_BC.hpp"
 
-const GPN::RealType make_standard_gas_density(const nlohmann::json &data)
+const GPN::RealType make_standard_gas_density(
+    const nlohmann::json &data, const auto &ctx)
 {
     using namespace GPN;
 
+    const RealType T_std{data["fluid"]["standard_temperature"]};
+    const RealType P_std{data["fluid"]["standard_pressure"]};
 
-    
-    return 0.0; // data["fluid"]["density"];
+    return ctx.gas.density(PointTD::T{T_std}, PointTD::P{P_std});
 }
 
 // Primary overload: uses grid/logs/T/P from ctx (same data source as ctx)
@@ -36,7 +39,7 @@ auto make_gas_well_pressure_and_rates(
     GasTestContext<Gas_t> &ctx,
     const nlohmann::json &data)
 {
-    const GPN::RealType standard_density{make_standard_gas_density(data)};
+    const GPN::RealType standard_density{make_standard_gas_density(data, ctx)};
 
     const auto history{make_history_ptr(data)};
     const auto start_time{read_start_time(data)};
