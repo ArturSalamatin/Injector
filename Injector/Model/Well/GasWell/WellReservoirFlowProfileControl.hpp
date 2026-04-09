@@ -263,7 +263,10 @@ namespace GPN
                     : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature,
                            overall_pressure, fluid},
                       resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
-                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()},
+                      hydrostatic_factory{history->z_ref, fluid,
+                                          grid2D_rocks->first_coord(),
+                                          overall_temperature,
+                                          overall_pressure},
                       volume_rfp_w{volume_rfp_w.log_vals}
                 {
                 }
