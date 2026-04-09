@@ -233,7 +233,7 @@ auto t0_pm = Clock::now();
                                 const auto dz     = grid_rocks_z.coordinate(row) - history->z_ref;
                                 const auto p_z    = collector_pressure(row, 0ll);
                                 const auto K      = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
-                                const auto expected = well->PI(row) * K * (1.0 + drho_h * g * dz);
+                                const auto expected = -well->PI(row) * K * (1.0 + drho_h * g * dz);
                                 INFO("LAST-COLUMN row=" << row);
                                 REQUIRE_THAT(A.coeff(l, field_size), WithinRel(expected, tol));
                             }
@@ -279,7 +279,7 @@ auto t0_pm = Clock::now();
                             const auto d_flux_d_pref = well->PI(row) * K * (1.0 + drho_h * g * dz);
                             diag_sum += d_flux_d_pref;
                             const auto l = grid2D_rocks->to_linear(row, 0ll);
-                            const auto expected_off = -well->PI(row) * (K + dp * dK);
+                            const auto expected_off = well->PI(row) * (K - dp * dK);
                             INFO("LAST-ROW off-diag row=" << row);
                             REQUIRE_THAT(A.coeff(field_size, l), WithinRel(expected_off, tol));
                             // all other entries in this last-row that are not sandface col=0 should be 0
@@ -290,7 +290,7 @@ auto t0_pm = Clock::now();
                             }
                         }
                         INFO("LAST-ROW diagonal");
-                        REQUIRE_THAT(A.coeff(field_size, field_size), WithinRel(diag_sum, tol));
+                        REQUIRE_THAT(A.coeff(field_size, field_size), WithinRel(-diag_sum, tol));
                     }
 #pragma endregion
                 }

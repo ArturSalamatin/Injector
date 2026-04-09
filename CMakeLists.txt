@@ -23,6 +23,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
+if(MSVC)
+    add_compile_options(/Z7)
+endif()
+
 find_package(OpenMP)
     if (OPENMP_FOUND)
             message(STATUS "OpenMP Found") 
