@@ -54,6 +54,7 @@
 #include <tests/includes/make_core_logs.hpp>
 #include <tests/includes/make_grid2D.hpp>
 #include <tests/includes/make_cross_flow.hpp>
+#include <tests/includes/run_heat_test.hpp>
 
 #include <tests/includes/create_dirs.hpp>
 
@@ -103,7 +104,8 @@ struct WrapperFactory
         /*heat*/
         const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
         /*cross flows*/
-        const auto cross_flows{make_cross_flow(data, core_logs)};
+        const RealType standard_density{make_standard_fluid_density(data)};
+        const auto cross_flows{make_cross_flow(data, standard_density, core_logs)};
         /*history*/
         const auto start_time{read_start_time(data)};
         const auto t_minor_step{read_minor_step(data)};

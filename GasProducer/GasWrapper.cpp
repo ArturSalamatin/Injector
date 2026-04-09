@@ -22,7 +22,7 @@
 #include <Injector/Model/Well/CrossFlow.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/GasWell/WellBottomHolePressureControl.hpp>
-// #include <Injector/Model/Well/GasWell/WellBottomHoleRateControl.hpp>
+#include <Injector/Model/Well/GasWell/WellSurfaceRateControl.hpp>
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
@@ -60,6 +60,7 @@
 #include <tests/includes/make_grid2D.hpp>
 #include <tests/includes/make_cross_flow.hpp>
 #include <tests/includes/get_completion.hpp>
+#include <tests/includes/run_gas_test.hpp>
 
 #include <tests/includes/create_dirs.hpp>
 
@@ -91,26 +92,31 @@ namespace GasProducer
         static void choose_well(const json &data)
         {
             cout << "Initialization is started..." << endl;
-            /*grid overall*/
-            const auto grid2D{make_cylinder_grid2D(data)};
-            const auto &grid_z{grid2D->first_coord()};
-            const auto &grid_r{grid2D->second_coord()};
-            const auto &cell_thickness{grid2D->first_coord().volumes()};
-            /*grid collector*/
-            const auto grid2D_rocks{make_cylinder_grid2D_rocks(grid2D)};
-            constexpr auto left_margin{3ll};
-            const auto &grid_rocks_z{grid2D_rocks->first_coord()};
-            const auto &grid_rocks_r{grid2D_rocks->second_coord()};
-            /*collector*/
+            
+        const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
+        auto ctx{make_gas_test_context(point_gas, data)};
+        const auto &grid2D{ctx.grid2D};
+        const auto &grid2D_rocks{ctx.grid2D_rocks};
+        const auto &grid_z{ctx.grid2D->first_coord()};
+        const auto &grid_r{ctx.grid2D->second_coord()};
+        const auto &cell_thickness{ctx.grid2D->first_coord().volumes()};
+        const auto &grid_rocks_z{ctx.grid2D_rocks->first_coord()};
+        const auto &grid_rocks_r{ctx.grid2D_rocks->second_coord()};
+        constexpr auto left_margin{3ll};
+        const auto &is_permeable{ctx.core_logs.is_permeable};
+        const auto &porosity{ctx.core_logs.porosity};
+        const auto &permeability{ctx.core_logs.permeability};
+        /*completion*/
+        const auto &extr_completion{ctx.extr_completion};
+
             /*hydro*/
-            const auto core_logs{make_core_logs(data, grid_z)};
+            const auto &core_logs{ctx.core_logs};
             const auto &ext_pressure{core_logs.ext_pressure};
-            /*completion*/
-            const auto extr_completion{get_extr_completion(data)};
             /*heat*/
-            const auto core_heat_logs{make_core_heat_logs(data, core_logs)};
+            const auto &core_heat_logs{ctx.core_heat_logs};
             /*cross flows*/
-            const auto cross_flows{make_cross_flow(data, core_logs)};
+            const GPN::RealType standard_density{make_standard_gas_density(data, ctx)};
+            const auto cross_flows{make_cross_flow(data, standard_density, core_logs)};
             /*history*/
             /*history*/
             const auto start_time{read_start_time(data)};
@@ -594,11 +600,11 @@ namespace GasProducer
             std::cout << "BHP is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::BHPControl::WellBHPControl>::choose_well(data);
         }
-        // else if (control_type == "bottomhole_rate")
-        // {
-        //     std::cout << "BHR is used as well control condition...\n";
-        // WrapperFactory<GPN::GasWells::BotHoleRateControl::WellBottomHoleRateControl>::choose_well(data);
-        // }
+        else if (control_type == "surface_rate")
+        {
+            std::cout << "Surface Rate is used as well control condition...\n";
+            WrapperFactory<GPN::GasWells::SurfaceRateControl::WellSurfaceRateControl>::choose_well(data);
+        }
         else
             throw std::runtime_error("Incorrect well control type.");
     }
