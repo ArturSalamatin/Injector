@@ -64,18 +64,16 @@ namespace GPN
                     if (r == grid_ptr->second_coord().dual_front())
                     {
                         assert(bc_type == BCType::second);
-                        const auto p_ref = p_ref_map(0);
-                        const auto T_val = PointTD::T{temperature(z_id, 0ll)};
-                        const auto P_val = PointTD::P{pressure(z_id, 0ll)};
-                        const auto K_val = fluid.K(T_val, P_val);
-                        const auto dK_dP = fluid.K.D_DP(T_val, P_val);
-                        const auto rho_h = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                        const auto dz    = grid_ptr->first_coord().coordinate(z_id) - hydrostatic_factory.z_ref;
-                        const auto p_wf  = p_ref + rho_h * Gravity::value() * dz;
-                        const auto dp    = p_wf - pressure(z_id, 0ll);
+                        const auto p_ref {p_ref_map(0)};
+                        const auto p_wf{hydrostatic_factory.create(p_ref).log_vals(z_id)};
+                        const auto T_val {PointTD::T{temperature(z_id, 0ll)}};
+                        const auto P_val {PointTD::P{pressure(z_id, 0ll)}};
+                        const auto K_val {fluid.K(T_val, P_val)};
+                        const auto dK_dP {fluid.K.D_DP(T_val, P_val)};
+                        const auto dp    {p_wf - pressure(z_id, 0ll)};
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
-                            PI(z_id) * (K_val + dp * dK_dP));
+                            PI(z_id) * (K_val - dp * dK_dP));
                     }
                     if (r == grid_ptr->second_coord().dual_back())
                     {
