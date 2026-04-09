@@ -25,7 +25,7 @@ const GPN::RealType make_standard_gas_density(
     using namespace GPN;
 
     const RealType T_std{data["fluid"]["standard_temperature"]};
-    const RealType P_std{data["fluid"]["standard_pressure"]};
+    const RealType P_std{data["fluid"]["standard_pressure"]*1e5};
 
     return ctx.gas.density(PointTD::T{T_std}, PointTD::P{P_std});
 }
