@@ -202,23 +202,26 @@ namespace GPN
 
                 void set_rhs(Eigen::Map<Eigen::VectorX<RealType>> rhs_tail)
                 {
-                    const auto p_ref = p_ref_map(0);
-                    const auto rho_h = fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                    const auto g = Gravity::value();
-                    const auto z_ref = history->z_ref;
+                    const auto p_ref{p_ref_map(0)};
+                    const auto p_wf_log{hydrostatic_factory.create(p_ref).log_vals};
+                    const auto rho_ref{fluid.density(PointTD::T{T_ref}, PointTD::P{p_ref})};
+                    const auto g{Gravity::value()};
+                    const auto z_ref{history->z_ref};
                     RealType flux_sum = 0.0;
                     for (auto z_id = 0ll; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
-                        if (is_permeable.log_vals(z_id) != 1.0)
-                            continue;
-                        const auto dz = grid_ptr->first_coord().coordinate(z_id) - z_ref;
-                        const auto p_wf = p_ref + rho_h * g * dz;
-                        const auto p_z = pressure(z_id, 0ll);
-                        const auto dp = p_wf - p_z;
-                        const auto K = fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z});
-                        flux_sum += PI(z_id) * K * dp;
+                        if (is_permeable.log_vals(z_id) == 1.0)
+                        {
+                            const auto dz {grid_ptr->first_coord().mesh_nodes(z_id) - z_ref};
+                            const auto p_wf{p_wf_log(z_id)};
+                            // collector pressure near sandface
+                            const auto p_z {pressure(z_id, 0ll)};
+                            const auto dp {p_wf - p_z};
+                            const auto K {fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z})};
+                            flux_sum += PI(z_id) * K * dp;
+                        }
                     }
-                    rhs_tail(0) = rho_s * history->rate() - flux_sum;
+                    rhs_tail(0) = -rho_s * history->rate() + flux_sum;
                 }
 
                 Eigen::Map<Eigen::VectorX<RealType>> p_ref_map;
