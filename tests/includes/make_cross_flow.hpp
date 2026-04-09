@@ -25,6 +25,7 @@ using VR = std::vector<GPN::RealType>;
 
 auto make_cross_flow(
     const json &data, 
+    const GPN::RealType standard_density,
     const GPN::Logs::IsPermeable &is_permeable, 
     const GPN::Logs::IsPerforated &is_perforated)
 {
@@ -54,9 +55,9 @@ auto make_cross_flow(
     }
     else if (control_type == "surface_rate")
     {
-        const RealType rho_s{data["history"]["rho_s"].get<RealType>()};
+    //    const RealType rho_s{data["history"]["rho_s"].get<RealType>()};
         return CrossFlows{
-            from_coords, to_layers, is_perforated, rho_s};
+            from_coords, to_layers, is_perforated, standard_density};
     }
     else
         throw std::runtime_error("Incorrect history control type.");
@@ -64,7 +65,8 @@ auto make_cross_flow(
 
 auto make_cross_flow(
     const json &data, 
+    const GPN::RealType standard_density,
     const auto /*GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>>*/ &core_logs)
 {
-    return make_cross_flow(data, core_logs.is_permeable, core_logs.is_perforated);
+    return make_cross_flow(data, standard_density, core_logs.is_permeable, core_logs.is_perforated);
 }
