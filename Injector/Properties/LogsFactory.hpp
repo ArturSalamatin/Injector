@@ -6,6 +6,7 @@
 
 #include <Injector/Properties/Logs.hpp>
 #include <Injector/Properties/Factory.hpp>
+#include <Injector/Model/Phases/PhaseProperties.hpp>
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 
 namespace GPN
@@ -375,6 +376,55 @@ namespace GPN
                     return fluid.density;
                 else
                     return fluid.density(PointTD::T{overall_temperature(z_ref_id, 0ll)}, PointTD::P{P_bot});
+            }
+        };
+
+        template <typename Grid_t>
+        struct HydrostaticPressureFactory<PhasePropertiesJT, Grid_t>
+        {
+            HydrostaticPressureFactory(
+                const RealType z_ref,
+                const PhasePropertiesJT &fluid,
+                const Grid_t &grid_z)
+                : fluid{fluid},
+                  grid_z{grid_z},
+                  z_ref{z_ref},
+                  z_ref_id{set_z_ref_id(z_ref, grid_z)}
+            {
+                assert(z_ref_id >= 0ll);
+            }
+
+            const PhasePropertiesJT &fluid;
+            const Grid_t &grid_z;
+            const RealType z_ref;
+            const ptrdiff_t z_ref_id;
+
+            HydrostaticPressure create(
+                const RealType P_bot) const
+            {
+                return {
+                    StepPropertyGrid{
+                        StepPropertyContainer{
+                            (fluid.density * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
+                        grid_z}};
+            }
+
+            HydrostaticPressure create_const(
+                const RealType P_bot) const
+            {
+                return {
+                    StepPropertyGrid{
+                        StepPropertyContainer::Constant(grid_z.mesh_nodes.size(), P_bot),
+                        grid_z}};
+            }
+
+        private:
+            static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
+            {
+                const auto &grid{grid_z.dual_nodes};
+                const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
+                             { return v > z_ref; })};
+                return std::distance(grid.begin(), it) - 1ll;
             }
         };
 

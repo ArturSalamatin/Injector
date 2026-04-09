@@ -171,7 +171,10 @@ namespace GPN
                     const GPN::GridNodeValues2D &overall_pressure)
                     : Base{core_logs, well_base, history, grid2D_rocks,
                            overall_temperature, overall_pressure, fluid},
-                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()}
+                      hydrostatic_factory{history->z_ref,
+                                          fluid, grid2D_rocks->first_coord(),
+                                          overall_temperature,
+                                          overall_pressure}
                 {
                 }
 
@@ -196,8 +199,7 @@ namespace GPN
                     const auto &,
                     const auto &) const
                 {
-                    return hydrostatic_factory.create(Base::history->pressure()).log_vals
-                           * Base::is_permeable.log_vals;
+                    return hydrostatic_factory.create(Base::history->pressure()).log_vals * Base::is_permeable.log_vals;
                 }
 
                 template <typename HistoryRecord_t>

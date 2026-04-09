@@ -36,15 +36,18 @@ const RealType z_ref{1000};
 
 const auto fluid{Phases::FluidFactory::create_water(0.0, 0.0)};
 
-const RealType P_bot{Gravity::value()*fluid.density*z_ref+1};
+const RealType P_bot{Gravity::value() * fluid.density * z_ref + 1};
 
-const RealType slope{Gravity::value()*fluid.density};
+const RealType slope{Gravity::value() * fluid.density};
 
 TEST_CASE("hydrostatic_pressure_test")
 {
+
     {
         const auto grid{Grids::Factory::create_axes<CoordinateTypes::Z>(z_grid_stencils)};
-        const Logs::HydrostaticPressureFactory hydrostatic_factory{z_ref, fluid, grid};
+        const GridNodeValues2D T{GridNodeValues2D::Zero(grid.mesh_size(), 1ll)};
+        const GridNodeValues2D P{GridNodeValues2D::Zero(grid.mesh_size(), 1ll)};
+        const Logs::HydrostaticPressureFactory hydrostatic_factory{z_ref, fluid, grid, T, P,};
         const auto hydrostatic_pressure{hydrostatic_factory.create(P_bot)};
 
         const auto &mesh{grid.mesh_nodes};
@@ -54,7 +57,9 @@ TEST_CASE("hydrostatic_pressure_test")
     }
     {
         const auto grid{Grids::Factory::create_axes<CoordinateTypes::Z>(z_grid_stencils)};
-        const Logs::HydrostaticPressureFactory hydrostatic_factory{z_ref, fluid, grid};
+        const GridNodeValues2D T{GridNodeValues2D::Zero(grid.mesh_size(), 1ll)};
+        const GridNodeValues2D P{GridNodeValues2D::Zero(grid.mesh_size(), 1ll)};
+        const Logs::HydrostaticPressureFactory hydrostatic_factory{z_ref, fluid, grid, T, P,};
         const auto hydrostatic_pressure{hydrostatic_factory.create_const(P_bot)};
 
         const auto &mesh{grid.mesh_nodes};
