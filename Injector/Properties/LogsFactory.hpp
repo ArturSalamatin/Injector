@@ -1,9 +1,12 @@
 #pragma once
 
 #include <cassert>
+#include <iterator>
+#include <algorithm>
 
 #include <Injector/Properties/Logs.hpp>
 #include <Injector/Properties/Factory.hpp>
+#include <Injector/Model/Phases/PhaseProperties.hpp>
 #include <Injector/Model/Phases/ThermodynamicParameters.hpp>
 
 namespace GPN
@@ -310,16 +313,23 @@ namespace GPN
             HydrostaticPressureFactory(
                 const RealType z_ref,
                 const Fluid_t &fluid,
-                const Grid_t &grid_z)
+                const Grid_t &grid_z,
+                const GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure)
                 : fluid{fluid},
                   grid_z{grid_z},
-                  z_ref{z_ref}
+                  z_ref{z_ref},
+                  z_ref_id{set_z_ref_id(z_ref, grid_z)},
+                  overall_temperature{overall_temperature},
+                  overall_pressure{overall_pressure}
             {
+                assert(z_ref_id >= 0ll);
             }
 
             const Fluid_t &fluid;
             const Grid_t &grid_z;
             const RealType z_ref;
+            const ptrdiff_t z_ref_id;
 
             /// @brief Create log of hydrostatic pressure based on Gravity and z-grid
             /// @param P_bot Bottomhole pressure
@@ -328,6 +338,21 @@ namespace GPN
                 const RealType P_bot) const
             {
                 const auto rho_ref{get_density_ref(P_bot)};
+                return {
+                    StepPropertyGrid{
+                        StepPropertyContainer{
+                            (rho_ref * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
+                        grid_z}};
+            }
+
+            /// @brief Create log of hydrostatic pressure with explicit temperature at z_ref
+            /// @param T_ref Temperature at reference point
+            /// @param P_bot Bottomhole pressure at reference point
+            /// @return
+            HydrostaticPressure create(
+                const RealType T_ref, const RealType P_bot) const
+            {
+                const auto rho_ref{fluid.density(PointTD::T{T_ref}, PointTD::P{P_bot})};
                 return {
                     StepPropertyGrid{
                         StepPropertyContainer{
@@ -348,12 +373,73 @@ namespace GPN
             }
 
         private:
+            const GridNodeValues2D &overall_temperature;
+            const GridNodeValues2D &overall_pressure;
+
+            static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
+            {
+                const auto &grid{grid_z.dual_nodes};
+                const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
+                             { return v > z_ref; })};
+
+                return std::distance(grid.begin(), it)-1ll;
+            }
+
             RealType get_density_ref(const RealType P_bot) const
             {
                 if constexpr (std::is_arithmetic_v<std::decay_t<decltype(fluid.density)>>)
                     return fluid.density;
                 else
-                    return fluid.density(PointTD::T{0.0}, PointTD::P{P_bot});
+                    return fluid.density(PointTD::T{overall_temperature(z_ref_id, 0ll)}, PointTD::P{P_bot});
+            }
+        };
+
+        template <typename Grid_t>
+        struct HydrostaticPressureFactory<PhasePropertiesJT, Grid_t>
+        {
+            HydrostaticPressureFactory(
+                const RealType z_ref,
+                const PhasePropertiesJT &fluid,
+                const Grid_t &grid_z)
+                : fluid{fluid},
+                  grid_z{grid_z},
+                  z_ref{z_ref},
+                  z_ref_id{set_z_ref_id(z_ref, grid_z)}
+            {
+                assert(z_ref_id >= 0ll);
+            }
+
+            const PhasePropertiesJT &fluid;
+            const Grid_t &grid_z;
+            const RealType z_ref;
+            const ptrdiff_t z_ref_id;
+
+            HydrostaticPressure create(
+                const RealType P_bot) const
+            {
+                return {
+                    StepPropertyGrid{
+                        StepPropertyContainer{
+                            (fluid.density * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
+                        grid_z}};
+            }
+
+            HydrostaticPressure create_const(
+                const RealType P_bot) const
+            {
+                return {
+                    StepPropertyGrid{
+                        StepPropertyContainer::Constant(grid_z.mesh_nodes.size(), P_bot),
+                        grid_z}};
+            }
+
+        private:
+            static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
+            {
+                const auto &grid{grid_z.dual_nodes};
+                const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
+                             { return v > z_ref; })};
+                return std::distance(grid.begin(), it) - 1ll;
             }
         };
 
