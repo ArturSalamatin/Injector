@@ -98,7 +98,7 @@
     "t_units": ["d", "h", "m", "s"],
     "history_type": "dynamic",
     "history_types": ["static", "dynamic"],
-    "control_type": "BHP",
+    "control_type": "BHR",
     "control types": ["RFP", "BHP", "BHR"],
     "dynamic": {
       "t_major_step": [0.1, 1.0, 1.0],

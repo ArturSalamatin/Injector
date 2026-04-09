@@ -600,9 +600,9 @@ namespace GasProducer
             std::cout << "BHP is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::BHPControl::WellBHPControl>::choose_well(data);
         }
-        else if (control_type == "surface_rate")
+        else if (control_type == "BHR")
         {
-            std::cout << "Surface Rate is used as well control condition...\n";
+            std::cout << "BHR is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::SurfaceRateControl::WellSurfaceRateControl>::choose_well(data);
         }
         else
