@@ -1117,7 +1117,10 @@ auto t0_tm = Clock::now();
 #pragma region EAST-BOUNDARY
                             if (col == nr - 1ll)
                             {
-                                if (overall_pressure(row, nr - 1ll) < overall_pressure(row, nr - 2ll))
+                                const auto p_inner{overall_pressure(row, nr - 2ll)};
+                                const auto p_outer{overall_pressure(row, nr - 1ll)};
+                                const auto east_tol{1e-6 * std::max(std::abs(p_inner), std::abs(p_outer))};
+                                if (p_inner > p_outer + east_tol)
                                     REQUIRE_THAT(rhs_T(l), WithinRel(base, exact_tol));
                                 else
                                     REQUIRE_THAT(rhs_T(l), WithinRel(ctx.geotherma->operator()(row), exact_tol));
@@ -1331,7 +1334,10 @@ auto t0_tm = Clock::now();
 #pragma region FG-EAST-BOUNDARY
                             if (col == nr_fg - 1ll)
                             {
-                                if (overall_pressure_fg(row, nr_fg - 1ll) < overall_pressure_fg(row, nr_fg - 2ll))
+                                const auto p_inner{overall_pressure_fg(row, nr_fg - 2ll)};
+                                const auto p_outer{overall_pressure_fg(row, nr_fg - 1ll)};
+                                const auto east_tol{1e-6 * std::max(std::abs(p_inner), std::abs(p_outer))};
+                                if (p_inner > p_outer + east_tol)
                                     REQUIRE_THAT(rhs_T_fg(l), WithinRel(base, exact_tol));
                                 else
                                     REQUIRE_THAT(rhs_T_fg(l), WithinRel(ctx_fg.geotherma->operator()(row), exact_tol));
