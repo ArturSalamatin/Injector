@@ -30,7 +30,15 @@
       "Bash(cmake --build \"d:/Lessons/Grants/2025/GPN/Injector/build-vscode\" --target HeatFlow_test -j4)",
       "Bash(ctest -R HeatFlow --output-on-failure)",
       "Bash(ctest -C Debug -R HeatFlow --output-on-failure)",
-      "Bash(xargs grep:*)"
+      "Bash(xargs grep:*)",
+      "Bash(cmake -B build -S .)",
+      "Bash(git submodule:*)",
+      "Bash(cmake --version)",
+      "Bash(where cl:*)",
+      "Read(//c/Program Files/Microsoft Visual Studio//**)",
+      "Read(//c/Program Files \\(x86\\)/Microsoft Visual Studio//**)",
+      "Bash(mkdir -p build)",
+      "Bash(cmake .. -G \"Visual Studio 17 2022\" -A x64)"
     ]
   }
 }

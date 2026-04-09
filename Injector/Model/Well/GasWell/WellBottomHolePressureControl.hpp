@@ -65,10 +65,10 @@ namespace GPN
                         const auto dp{p_wf - pressure(z_id, 0ll)};
                         // flux = PI * K * (p_wf - p), linearized:
                         // rhs contribution:       PI * K * dp
-                        // -d(flux)/dP added to Jacobian diagonal: PI * (K + dp * dK/dP)
+                        // -d(flux)/dP added to Jacobian diagonal: PI * (K - dp * dK/dP)
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
-                            PI(z_id) * (K_val + dp * dK_dP));
+                            PI(z_id) * (K_val - dp * dK_dP));
                     }
                     // external contour: BC_I
                     if (r == grid_ptr->second_coord().dual_back())
@@ -171,7 +171,10 @@ namespace GPN
                     const GPN::GridNodeValues2D &overall_pressure)
                     : Base{core_logs, well_base, history, grid2D_rocks,
                            overall_temperature, overall_pressure, fluid},
-                      hydrostatic_factory{history->z_ref, fluid, grid2D_rocks->first_coord()}
+                      hydrostatic_factory{history->z_ref,
+                                          fluid, grid2D_rocks->first_coord(),
+                                          overall_temperature,
+                                          overall_pressure}
                 {
                 }
 
@@ -196,8 +199,7 @@ namespace GPN
                     const auto &,
                     const auto &) const
                 {
-                    return hydrostatic_factory.create(Base::history->pressure()).log_vals
-                           * Base::is_permeable.log_vals;
+                    return hydrostatic_factory.create(Base::history->pressure()).log_vals * Base::is_permeable.log_vals;
                 }
 
                 template <typename HistoryRecord_t>

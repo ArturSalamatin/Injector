@@ -29,6 +29,8 @@ FullImplicitSolver::advance(tau) – собирает матрицу, RHS, ре�
 Только заголовочные файлы (.hpp), реализация в шаблонах
 Входные параметры: const &, хранение фабрик: cptr<T>
 Конструкторы: move default, copy delete (если есть GridNodeValues2D)
+dynamic_cast не используется
+use clean design
 
 Тесты группируются #pragma region
 
@@ -51,5 +53,4 @@ FullImplicitSolver::advance(tau) – собирает матрицу, RHS, ре�
 - Не спрашивай подтверждения перед записью в файл
 
 Рабочие директории
-Корень репозитория: `d:/Lessons/Grants/2025/GPN/Injector`
 Разрешено переходить в любые поддиректории репозитория без подтверждения.
