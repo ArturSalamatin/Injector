@@ -1476,9 +1476,10 @@ TEST_CASE("GasFlow_test")
                             if (col == nr - 1ll)
                             {
                                 // east boundary: depends on flow direction
-                                const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
-                                const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const auto p_inner{overall_pressure(row, nr - 2ll)};
+                                const auto p_outer{overall_pressure(row, nr - 1ll)};
+                                const auto east_tol{1e-6 * std::max(std::abs(p_inner), std::abs(p_outer))};
+                                if (p_inner > p_outer + east_tol)
                                 {
                                     // gas flows OUT: BC_II(0.0), rhs unchanged
                                     REQUIRE_THAT(rhs_T(l),
@@ -2804,9 +2805,10 @@ TEST_CASE("GasFlow_test")
 #pragma region FG-EAST-BOUNDARY
                             if (col == nr - 1ll)
                             {
-                                const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
-                                const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const auto p_inner{overall_pressure(row, nr - 2ll)};
+                                const auto p_outer{overall_pressure(row, nr - 1ll)};
+                                const auto east_tol{1e-6 * std::max(std::abs(p_inner), std::abs(p_outer))};
+                                if (p_inner > p_outer + east_tol)
                                 {
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(base, exact_tol));
