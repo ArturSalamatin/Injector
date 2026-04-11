@@ -58,6 +58,11 @@ auto make_cross_flow(
         return CrossFlows{
             from_coords, to_layers, is_perforated, standard_density};
     }
+    else if (control_type == "THP")
+    {
+        return CrossFlows{
+            from_coords, to_layers, is_perforated, standard_density};
+    }
     else
         throw std::runtime_error("Incorrect history control type.");
 }
