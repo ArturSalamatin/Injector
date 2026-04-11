@@ -141,6 +141,10 @@ namespace GPN
                     assert(std::isnan(rates.log_vals(i)));
                 //    assert(pressures.log_vals(i) > 0.0);
                 }
+                else if (regimes[i] == InjectorRegimes::FixedSurfacePressure)
+                {
+                    assert(std::isnan(rates.log_vals(i)));
+                }
                 else if (regimes[i] == InjectorRegimes::FixedRate)
                 {
                     assert(std::isnan(pressures.log_vals(i)));
@@ -186,7 +190,8 @@ namespace GPN
         {
             assert(pos >= 0ll);
             assert(pos < (ptrdiff_t)size());
-            assert(regime() == InjectorRegimes::Type::FixedBottomHolePressure);
+            assert(regime() == InjectorRegimes::Type::FixedBottomHolePressure ||
+                   regime() == InjectorRegimes::Type::FixedSurfacePressure);
             return pressures(pos);
         }
 
@@ -266,6 +271,34 @@ namespace GPN
                     rates, time}},
                 Logs::SurfacePressure{Logs::StepPropertyGrid{
                     p, time}},
+                Logs::InjectorTemperature{Logs::StepPropertyGrid{
+                    temps, time}},
+                regimes,
+                z_ref};
+        }
+
+        static auto createFixedSurfacePressure(
+            const auto &time_steps,
+            const auto &pressure,
+            const auto &temps,
+            const RealType z_ref)
+        {
+            const std::vector<InjectorRegimes::Type> regimes(
+                pressure.size(),
+                InjectorRegimes::FixedSurfacePressure);
+
+            const std::vector<RealType> q(pressure.size(),
+                                          std::numeric_limits<double>::quiet_NaN());
+
+            const auto time{Grids::TemporalGridDual{
+                Grids::GridDualStencils{
+                    DualStepsContainer{time_steps}},
+                CoordinateTypes::Time{}}};
+            return History{
+                Logs::InjectorRate{Logs::StepPropertyGrid{
+                    q, time}},
+                Logs::SurfacePressure{Logs::StepPropertyGrid{
+                    pressure, time}},
                 Logs::InjectorTemperature{Logs::StepPropertyGrid{
                     temps, time}},
                 regimes,
