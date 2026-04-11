@@ -242,7 +242,9 @@
       "control_type": "RFP",
       "control types": [
          "RFP",
-         "BHP"
+         "BHP",
+         "BHR",
+         "THP"
       ],
       "dynamic": {
          "t_major_step": [
