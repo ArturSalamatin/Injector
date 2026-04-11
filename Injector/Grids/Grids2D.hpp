@@ -8,7 +8,6 @@
 
 #include <Eigen/Core>
 
-#include <Injector/Declarations.h>
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/CoordinateSystem.hpp>
 #include <Injector/Grids/ConcreteGrids.hpp>
