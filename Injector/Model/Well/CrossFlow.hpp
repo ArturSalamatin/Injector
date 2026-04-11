@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iterator>
 #include <optional>
+#include <limits>
 
 #include <Injector/Grids/Defines.h>
 
@@ -229,7 +230,7 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{rfp},
-                  rho_s{0.0}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()}
             {
                 set_flux(rfp);
             }
@@ -241,7 +242,7 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{std::nullopt},
-                  rho_s{0.0}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()}
             {
             }
             CrossFlows(
