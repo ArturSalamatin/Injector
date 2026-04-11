@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cassert>
+#include <cmath>
+#include <numbers>
 #include <iterator>
 #include <algorithm>
 
@@ -440,6 +442,105 @@ namespace GPN
                 const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
                              { return v > z_ref; })};
                 return std::distance(grid.begin(), it) - 1ll;
+            }
+        };
+
+        template <typename Fluid_t, typename Grid_t>
+        struct AdamovPressureFactory
+        {
+            template <typename CrossFlow_t>
+            AdamovPressureFactory(
+                const RealType z_ref,
+                const Fluid_t &fluid,
+                const Grid_t &grid_z,
+                const GridNodeValues2D &overall_temperature,
+                const GridNodeValues2D &overall_pressure,
+                const CrossFlow_t &cross_flow,
+                const RealType rho_m,
+                const RealType p_m,
+                const RealType d,
+                const RealType f)
+                : fluid{fluid},
+                  grid_z{grid_z},
+                  z_ref{z_ref},
+                  z_ref_id{set_z_ref_id(z_ref, grid_z)},
+                  overall_temperature{overall_temperature},
+                  overall_pressure{overall_pressure},
+                  rho_m{rho_m},
+                  p_m{p_m},
+                  d{d},
+                  f{f},
+                  rho_s{cross_flow.rho_s}
+            {
+                assert(z_ref_id >= 0ll);
+            }
+
+            const Fluid_t &fluid;
+            const Grid_t &grid_z;
+            const RealType z_ref;
+            const ptrdiff_t z_ref_id;
+            const RealType rho_m;
+            const RealType p_m;
+            const RealType d;
+            const RealType f;
+            const RealType rho_s;
+
+            /// @brief Create log of pressure using Adamov formula above z_ref
+            ///        and hydrostatic law below z_ref
+            /// @param P_bot Bottomhole pressure at z_ref
+            /// @param Q_bot Mass flow rate at z_ref [kg/s]
+            /// @return
+            AdamovPressure create(
+                const RealType P_bot,
+                const RealType Q_bot) const
+            {
+                const auto Q_s{Q_bot / rho_s};
+                const auto alpha{rho_m * Gravity::value() / p_m};
+                constexpr auto pi{std::numbers::pi};
+                const auto beta{8.0 * f * rho_s * rho_s / (std::pow(d, 5) * pi * pi) * p_m / rho_m};
+
+                const auto &z{grid_z.mesh_nodes};
+                StepPropertyContainer pressure(z.size());
+
+                for (ptrdiff_t i = 0; i < static_cast<ptrdiff_t>(z.size()); ++i)
+                {
+                    if (i < z_ref_id)
+                    {
+                        // Adamov formula: above z_ref
+                        const auto dz{z[i] - z_ref};
+                        const auto A{std::exp(2.0 * alpha * dz)};
+                        const auto theta{(beta / alpha) * (A - 1.0)};
+                        pressure[i] = std::sqrt(A * P_bot * P_bot + Q_s * Q_s * theta);
+                    }
+                    else
+                    {
+                        // Hydrostatic: below z_ref
+                        const auto rho{get_density_ref(P_bot)};
+                        pressure[i] = rho * Gravity::value() * (z[i] - z_ref) + P_bot;
+                    }
+                }
+
+                return {StepPropertyGrid{pressure, grid_z}};
+            }
+
+        private:
+            const GridNodeValues2D &overall_temperature;
+            const GridNodeValues2D &overall_pressure;
+
+            static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
+            {
+                const auto &grid{grid_z.dual_nodes};
+                const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
+                             { return v > z_ref; })};
+                return std::distance(grid.begin(), it) - 1ll;
+            }
+
+            RealType get_density_ref(const RealType P_bot) const
+            {
+                if constexpr (std::is_arithmetic_v<std::decay_t<decltype(fluid.density)>>)
+                    return fluid.density;
+                else
+                    return fluid.density(PointTD::T{overall_temperature(z_ref_id, 0ll)}, PointTD::P{P_bot});
             }
         };
 
