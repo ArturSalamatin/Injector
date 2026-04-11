@@ -8,6 +8,9 @@ cmake_minimum_required(VERSION 3.14)
 set (project_name injector_test)
 project(${project_name})
 
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 # Resolve cmake/ directory: works both from repo root and from tests/ subdirectory
 if(NOT DEFINED REPO_ROOT)
   set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
