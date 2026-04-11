@@ -462,15 +462,13 @@ namespace GPN
                 const RealType f)
                 : fluid{fluid},
                   grid_z{grid_z},
-                  z_ref{z_ref},
-                  z_ref_id{set_z_ref_id(z_ref, grid_z)},
                   overall_temperature{overall_temperature},
                   overall_pressure{overall_pressure},
-                  rho_m{rho_m},
-                  p_m{p_m},
-                  d{d},
-                  f{f},
-                  rho_s{cross_flow.rho_s}
+                  z_ref{z_ref},
+                  z_ref_id{set_z_ref_id(z_ref, grid_z)},
+                  rho_s{cross_flow.rho_s},
+                  alpha{rho_m * Gravity::value() / p_m},
+                  beta{8.0 * f * rho_s * rho_s / (std::pow(d, 5) * std::numbers::pi * std::numbers::pi) * p_m / rho_m}
             {
                 assert(z_ref_id >= 0ll);
             }
@@ -479,11 +477,9 @@ namespace GPN
             const Grid_t &grid_z;
             const RealType z_ref;
             const ptrdiff_t z_ref_id;
-            const RealType rho_m;
-            const RealType p_m;
-            const RealType d;
-            const RealType f;
             const RealType rho_s;
+            const RealType alpha;
+            const RealType beta;
 
             /// @brief Create log of pressure using Adamov formula above z_ref
             ///        and hydrostatic law below z_ref
@@ -495,9 +491,6 @@ namespace GPN
                 const RealType Q_bot) const
             {
                 const auto Q_s{Q_bot / rho_s};
-                const auto alpha{rho_m * Gravity::value() / p_m};
-                constexpr auto pi{std::numbers::pi};
-                const auto beta{8.0 * f * rho_s * rho_s / (std::pow(d, 5) * pi * pi) * p_m / rho_m};
 
                 const auto &z{grid_z.mesh_nodes};
                 StepPropertyContainer pressure(z.size());
@@ -515,8 +508,8 @@ namespace GPN
                     else
                     {
                         // Hydrostatic: below z_ref
-                        const auto rho{get_density_ref(P_bot)};
-                        pressure[i] = rho * Gravity::value() * (z[i] - z_ref) + P_bot;
+                        const auto rho_hydrostatic{get_density_ref(P_bot)};
+                        pressure[i] = rho_hydrostatic * Gravity::value() * (z[i] - z_ref) + P_bot;
                     }
                 }
 
