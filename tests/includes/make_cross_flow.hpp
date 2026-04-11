@@ -60,8 +60,12 @@ auto make_cross_flow(
     }
     else if (control_type == "THP")
     {
+        const RealType d{data["well"]["tube_diameter"]};
+        const RealType f{data["well"]["friction_factor"]};
+        const RealType p_m{data["history"]["dynamic"]["pressure"][0].get<RealType>() * 1e5};
         return CrossFlows{
-            from_coords, to_layers, is_perforated, standard_density};
+            from_coords, to_layers, is_perforated,
+            standard_density, standard_density, p_m, d, f};
     }
     else
         throw std::runtime_error("Incorrect history control type.");

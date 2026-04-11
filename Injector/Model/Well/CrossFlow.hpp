@@ -230,7 +230,11 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{rfp},
-                  rho_s{std::numeric_limits<double>::quiet_NaN()}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()},
+                  rho_m{std::numeric_limits<double>::quiet_NaN()},
+                  p_m{std::numeric_limits<double>::quiet_NaN()},
+                  d{std::numeric_limits<double>::quiet_NaN()},
+                  f{std::numeric_limits<double>::quiet_NaN()}
             {
                 set_flux(rfp);
             }
@@ -242,7 +246,11 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{std::nullopt},
-                  rho_s{std::numeric_limits<double>::quiet_NaN()}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()},
+                  rho_m{std::numeric_limits<double>::quiet_NaN()},
+                  p_m{std::numeric_limits<double>::quiet_NaN()},
+                  d{std::numeric_limits<double>::quiet_NaN()},
+                  f{std::numeric_limits<double>::quiet_NaN()}
             {
             }
             CrossFlows(
@@ -254,12 +262,40 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{std::nullopt},
-                  rho_s{rho_s}
+                  rho_s{rho_s},
+                  rho_m{std::numeric_limits<double>::quiet_NaN()},
+                  p_m{std::numeric_limits<double>::quiet_NaN()},
+                  d{std::numeric_limits<double>::quiet_NaN()},
+                  f{std::numeric_limits<double>::quiet_NaN()}
+            {
+            }
+            CrossFlows(
+                const std::vector<RealType> &from_coords,
+                const std::vector<ptrdiff_t> &to_layers,
+                const Logs::IsPerforated &is_perforated,
+                const RealType rho_s,
+                const RealType rho_m,
+                const RealType p_m,
+                const RealType d,
+                const RealType f)
+                : cross_flow_handler{
+                      from_coords, to_layers, is_perforated},
+                  is_perforated{is_perforated},
+                  volume_rfp_w{std::nullopt},
+                  rho_s{rho_s},
+                  rho_m{rho_m},
+                  p_m{p_m},
+                  d{d},
+                  f{f}
             {
             }
 
             const std::optional<const Logs::RFP_weights> volume_rfp_w;
             const RealType rho_s;
+            const RealType rho_m;
+            const RealType p_m;
+            const RealType d;
+            const RealType f;
 
             /// @brief Set distribution of verticle fluxes in cement, 
             /// and horizontal fluxes at sandface and tube walls
