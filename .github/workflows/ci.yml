@@ -26,9 +26,8 @@ jobs:
           restore-keys: fetchcontent-
 
       - name: Configure CMake
-        working-directory: tests
         run: |
-          cmake -S . -B ../build `
+          cmake -S tests -B build `
             -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
