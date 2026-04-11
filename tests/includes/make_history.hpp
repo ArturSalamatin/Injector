@@ -68,7 +68,10 @@ auto make_history(const json &data)
     const RealType factor{read_units_factor(data)};
 #pragma region CHOOSE-HISTORY-TYPE
     const std::string history_type{data["history"]["history_type"].get<std::string>()};
-    const std::string control_type{data["history"].value<std::string>("control_type", "RFP")};
+    const std::string control_type{
+        data["history"].contains("control_type")
+            ? data["history"]["control_type"].get<std::string>()
+            : std::string("RFP")};
     if (history_type == "dynamic")
     {
         const auto &data2 {data["history"]["dynamic"]};
@@ -83,7 +86,8 @@ auto make_history(const json &data)
         }
         else if (control_type == "BHP")
         {
-            VR bothole_pressure = data2["pressure"].get<VR>();
+            const std::string bhp_key{data2.contains("pressure") ? "pressure" : "bottomhole_pressure"};
+            VR bothole_pressure = data2[bhp_key].get<VR>();
             for (auto &v : bothole_pressure)
                 v = v * Atm2Pa; // change units of pressure to Pa
             return HistoryFactory::createFixedPressure(
@@ -124,7 +128,8 @@ auto make_history(const json &data)
         }
         else if (control_type == "BHP")
         {
-            const RealType bothole_pressure{Atm2Pa*data2["pressure"].get<RealType>()}; //
+            const std::string bhp_key_s{data2.contains("pressure") ? "pressure" : "bothole_pressure"};
+            const RealType bothole_pressure{Atm2Pa*data2[bhp_key_s].get<RealType>()}; //
             const std::vector<RealType> bothole_pressures(t_major_steps.size(), bothole_pressure);
             return HistoryFactory::createFixedPressure(t_major_steps, bothole_pressures, inlet_temps, read_z_ref(data));
         }

@@ -105,7 +105,8 @@ namespace GPN
             {
                 assert(
                     ((type == InjectorRegimes::Type::FixedRate) && (!std::isnan(rate) && std::isnan(pressure))) ||
-                    ((type == InjectorRegimes::Type::FixedBottomHolePressure) && (std::isnan(rate) && !std::isnan(pressure))));
+                    ((type == InjectorRegimes::Type::FixedBottomHolePressure) && (std::isnan(rate) && !std::isnan(pressure))) ||
+                    ((type == InjectorRegimes::Type::FixedSurfacePressure) && (std::isnan(rate) && !std::isnan(pressure))));
             }
             const RealType rate;
             const RealType pressure;
