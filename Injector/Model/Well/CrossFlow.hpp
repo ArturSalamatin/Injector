@@ -304,10 +304,9 @@ namespace GPN
                 return out;
             }
             
-
             /// @brief It should take Adamov equation into account as well
             /// @param wfp verticle distribution of horizontal mass flux at the tube internal wall surface
-            /// @return 
+            /// @return Mass flux for GasProducer and volume flux for LowCompressible
             const StepPropertyContainer get_well_verticle_flux(
                 StepPropertyContainer wfp) const
             {
