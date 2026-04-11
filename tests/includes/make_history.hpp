@@ -83,10 +83,19 @@ auto make_history(const json &data)
         }
         else if (control_type == "BHP")
         {
-            VR bothole_pressure = data2["bottomhole_pressure"].get<VR>();
+            VR bothole_pressure = data2["pressure"].get<VR>();
             for (auto &v : bothole_pressure)
                 v = v * Atm2Pa; // change units of pressure to Pa
-            return HistoryFactory::createFixedPressure(t_major_steps, bothole_pressure, inlet_temps, read_z_ref(data));
+            return HistoryFactory::createFixedPressure(
+                t_major_steps, bothole_pressure, inlet_temps, read_z_ref(data));
+        }
+        else if (control_type == "THP")
+        {
+            VR surface_pressure = data2["pressure"].get<VR>();
+            for (auto &v : surface_pressure)
+                v = v * Atm2Pa;
+            return HistoryFactory::createFixedSurfacePressure(
+                t_major_steps, surface_pressure, inlet_temps, read_z_ref(data));
         }
         else
             throw std::runtime_error("Incorrect history control type.");
@@ -110,13 +119,21 @@ auto make_history(const json &data)
         {
             const RealType well_rate{data2["well_rate"].get<RealType>()}; // m^3/s
             const std::vector<RealType> well_rates(t_major_steps.size(), well_rate);
-            return HistoryFactory::createFixedRate(t_major_steps, well_rates, inlet_temps, read_z_ref(data));
+            return HistoryFactory::createFixedRate(
+                t_major_steps, well_rates, inlet_temps, read_z_ref(data));
         }
         else if (control_type == "BHP")
         {
-            const RealType bothole_pressure{Atm2Pa*data2["bothole_pressure"].get<RealType>()}; // 
+            const RealType bothole_pressure{Atm2Pa*data2["pressure"].get<RealType>()}; //
             const std::vector<RealType> bothole_pressures(t_major_steps.size(), bothole_pressure);
             return HistoryFactory::createFixedPressure(t_major_steps, bothole_pressures, inlet_temps, read_z_ref(data));
+        }
+        else if (control_type == "THP")
+        {
+            const RealType surface_pressure{Atm2Pa * data2["pressure"].get<RealType>()};
+            const std::vector<RealType> surface_pressures(t_major_steps.size(), surface_pressure);
+            return HistoryFactory::createFixedSurfacePressure(
+                t_major_steps, surface_pressures, inlet_temps, read_z_ref(data));
         }
         else
             throw std::runtime_error("Incorrect history control type.");
