@@ -8,12 +8,17 @@ cmake_minimum_required(VERSION 3.14)
 set (project_name injector_test)
 project(${project_name})
 
+# Resolve cmake/ directory: works both from repo root and from tests/ subdirectory
+if(NOT DEFINED REPO_ROOT)
+  set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+endif()
+
 # Include Catch2
-include(${CMAKE_SOURCE_DIR}/cmake/Catch2.cmake)
+include(${REPO_ROOT}/cmake/Catch2.cmake)
 # Include nlohmann_json::nlohmann_json
-include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
+include(${REPO_ROOT}/cmake/JSON_lib.cmake)
 # add macro with add_catch2_test definition
-include(${CMAKE_SOURCE_DIR}/cmake/AddTest.cmake)
+include(${REPO_ROOT}/cmake/AddTest.cmake)
 
 # Enable CTest
 include(CTest)
