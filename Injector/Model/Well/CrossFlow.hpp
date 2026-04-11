@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iterator>
 #include <optional>
+#include <limits>
 
 #include <Injector/Grids/Defines.h>
 
@@ -229,7 +230,7 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{rfp},
-                  rho_s{0.0}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()}
             {
                 set_flux(rfp);
             }
@@ -241,7 +242,7 @@ namespace GPN
                       from_coords, to_layers, is_perforated},
                   is_perforated{is_perforated},
                   volume_rfp_w{std::nullopt},
-                  rho_s{0.0}
+                  rho_s{std::numeric_limits<double>::quiet_NaN()}
             {
             }
             CrossFlows(
@@ -263,20 +264,20 @@ namespace GPN
             /// @brief Set distribution of verticle fluxes in cement, 
             /// and horizontal fluxes at sandface and tube walls
             /// @param RFP_w verticle distribution of horizontal mass flux along the sandface surface
-            void set_flux(const Logs::RFP &RFP_w)
+            void set_flux(const Logs::RFP &RFP)
             {
                 // save the rfp data
-                const_cast<StepPropertyContainer&>(rfp) = RFP_w.log_vals;
+                const_cast<StepPropertyContainer&>(rfp) = RFP.log_vals;
                 // set the cross-flows in cement
                 for (auto id{0ull}; id < cross_flow_handler.size(); ++id)
-                    const_cast<CrossFlowsHandler &>(cross_flow_handler)[id].set_flux(RFP_w);
+                    const_cast<CrossFlowsHandler &>(cross_flow_handler)[id].set_flux(RFP);
                 // use cross-flows to set the verticle mass fluxes in cement
-                const_cast<StepPropertyContainer &>(verticle_flux_in_cement) = get_cement_verticle_flux(RFP_w);
+                const_cast<StepPropertyContainer &>(verticle_flux_in_cement) = get_cement_verticle_flux(RFP);
                 // set wfp mass fluxes into the tube at its internal surface
                 const_cast<StepPropertyContainer&>(wfp) = 
                     create_WFP_weights(
                         is_perforated,
-                        RFP_w,
+                        RFP,
                         cross_flow_handler).log_vals;
                 // set the verticle flux in well.
                 // Incompressible flow is assumed.
@@ -304,10 +305,9 @@ namespace GPN
                 return out;
             }
             
-
             /// @brief It should take Adamov equation into account as well
             /// @param wfp verticle distribution of horizontal mass flux at the tube internal wall surface
-            /// @return 
+            /// @return Mass flux for GasProducer and volume flux for LowCompressible
             const StepPropertyContainer get_well_verticle_flux(
                 StepPropertyContainer wfp) const
             {
