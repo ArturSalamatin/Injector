@@ -53,7 +53,7 @@ auto read_z_ref(const json &data)
     {
         return data["collector"]["hydrostat"]["z_ref"].get<RealType>();
     }
-    catch(...)
+    catch (...)
     {
         return 100.0;
     }
@@ -63,31 +63,27 @@ auto make_history(const json &data)
 {
     using namespace GPN;
     using namespace GPN::Logs;
-    
+
     const RealType Atm2Pa{1e5};
     const RealType factor{read_units_factor(data)};
 #pragma region CHOOSE-HISTORY-TYPE
     const std::string history_type{data["history"]["history_type"].get<std::string>()};
-    const std::string control_type{
-        data["history"].contains("control_type")
-            ? data["history"]["control_type"].get<std::string>()
-            : std::string("RFP")};
+    const std::string control_type{data["history"]["control_type"].get<std::string>()};
     if (history_type == "dynamic")
     {
-        const auto &data2 {data["history"]["dynamic"]};
+        const auto &data2{data["history"]["dynamic"]};
         VR t_major_steps{data2["t_major_step"].get<VR>()};
         for (auto &v : t_major_steps)
             v = v * factor; // change units of time-steps to seconds
-        const VR inlet_temps {data2["inlet_temperature"].get<VR>()};
+        const VR inlet_temps{data2["inlet_temperature"].get<VR>()};
         if ((control_type == "RFP") || (control_type == "BHR"))
         {
-            const VR well_rates { data2["well_rate"].get<VR>()};
+            const VR well_rates{data2["well_rate"].get<VR>()};
             return HistoryFactory::createFixedRate(t_major_steps, well_rates, inlet_temps, read_z_ref(data));
         }
         else if (control_type == "BHP")
         {
-            const std::string bhp_key{data2.contains("pressure") ? "pressure" : "bottomhole_pressure"};
-            VR bothole_pressure = data2[bhp_key].get<VR>();
+            VR bothole_pressure = data2["pressure"].get<VR>();
             for (auto &v : bothole_pressure)
                 v = v * Atm2Pa; // change units of pressure to Pa
             return HistoryFactory::createFixedPressure(
@@ -128,8 +124,7 @@ auto make_history(const json &data)
         }
         else if (control_type == "BHP")
         {
-            const std::string bhp_key_s{data2.contains("pressure") ? "pressure" : "bothole_pressure"};
-            const RealType bothole_pressure{Atm2Pa*data2[bhp_key_s].get<RealType>()}; //
+            const RealType bothole_pressure{Atm2Pa * data2["pressure"].get<RealType>()}; //
             const std::vector<RealType> bothole_pressures(t_major_steps.size(), bothole_pressure);
             return HistoryFactory::createFixedPressure(t_major_steps, bothole_pressures, inlet_temps, read_z_ref(data));
         }
@@ -156,11 +151,11 @@ std::shared_ptr<GPN::History> make_history_ptr(const json &data)
 auto read_minor_step(const json &data)
 {
     using namespace GPN;
-    return data["history"]["t_minor_step"].get<RealType>()*read_units_factor(data);
+    return data["history"]["t_minor_step"].get<RealType>() * read_units_factor(data);
 }
 
 auto read_start_time(const json &data)
 {
     using namespace GPN;
-    return data["history"]["start_time"].get<RealType>()*read_units_factor(data);
+    return data["history"]["start_time"].get<RealType>() * read_units_factor(data);
 }
