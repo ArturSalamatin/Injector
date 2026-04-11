@@ -36,5 +36,8 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
+      - name: Install test data
+        run: cmake --install build --config Release
+
       - name: Test
         run: ctest --test-dir build -C Release --parallel 4 --output-on-failure
