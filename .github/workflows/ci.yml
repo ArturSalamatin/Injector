@@ -28,14 +28,13 @@ jobs:
       - name: Configure CMake
         run: |
           cmake -S tests -B build `
-            -G Ninja `
-            -DCMAKE_BUILD_TYPE=Release `
+            -G "Visual Studio 17 2022" -A x64 `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DREPO_ROOT=${{ github.workspace }}
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --config Release --parallel
 
       - name: Test
         run: ctest --test-dir build --parallel 4 --output-on-failure
