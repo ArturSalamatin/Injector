@@ -157,7 +157,7 @@ namespace GPN
 
                 /// @brief Assemble triplets for the two closure equations and West-BC columns.
                 ///
-                /// Equation 0 (row field_size):   p_surface - P(z_top; p_ref, Q_s*rho_s) = 0
+                /// Equation 0 (row field_size):   P(z_top; p_ref, Q_s*rho_s) - p_surface = 0
                 /// Equation 1 (row field_size+1): rho_s*Q_s - sum_i[rho_i/mu_i * PI_i*(p_wf_i - P_{i,3})] = 0
                 /// typical use case: Q_s < 0, p_wf_i < P_{i,3})
                 ///
@@ -205,7 +205,7 @@ namespace GPN
                         // K = rho/mu (mobility), used directly as the mass-flux coefficient
                         const auto l{grid_ptr->to_linear(z_id, 0ll)};
 
-                        RealType dp_wf_d_pref, dp_wf_d_Qs;
+                        RealType dp_wf_d_pref{1.0}, dp_wf_d_Qs{0.0};
                         if (z_id < well_pressure_factory.z_ref_id)
                         {
                             const auto dz{grid_ptr->first_coord().mesh_nodes(z_id) - history->z_ref};
@@ -213,11 +213,6 @@ namespace GPN
                             const auto theta_z{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_z - 1.0)};
                             dp_wf_d_pref = A_z * p_ref / p_wf;
                             dp_wf_d_Qs   = Q_s * theta_z / p_wf;
-                        }
-                        else
-                        {
-                            dp_wf_d_pref = 1.0;
-                            dp_wf_d_Qs   = 0.0;
                         }
 
                         // West-BC column: d(flux_i)/d(p_ref) → column field_size
