@@ -161,7 +161,7 @@ TEST_CASE("GasFlow_test")
                                     DKDP_face = 0.0;
                                 const auto temp_face{(collector_pressure(row, col + 1ll) - collector_pressure(row, col)) * DKDP_face / 2.0};
                                 const auto medium_c{ctx_fg.collector_data_factory.medium_compressibility_field()};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto dp{p_wf - collector_pressure(row, col)};
                                 const auto laplace{
                                     2.0 * pi * k * h * K_face *
@@ -302,7 +302,7 @@ TEST_CASE("GasFlow_test")
                                 const auto T_val{PointTD::T{collector_temperature(row, col)}};
                                 const auto P_val{PointTD::P{collector_pressure(row, col)}};
                                 const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
                                 const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
                                 const auto pres_right{(overall_pressure(row, left_margin) + overall_pressure(row, left_margin + 1ll)) / 2};
@@ -410,7 +410,7 @@ TEST_CASE("GasFlow_test")
                                 const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
                                 const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
                                 const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
                                 INFO("FG PRESSURE BHP flux row: " << row);
                                 REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
@@ -486,7 +486,7 @@ TEST_CASE("GasFlow_test")
                                 const auto K{gas.K(PointTD::T{temp}, PointTD::P{pres})};
                                 const auto mass_rate{mass_rfp(row)};
                                 const auto K_sf{gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{collector_pressure(row, 0ll)})};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto ref_mass_rate{well->PI(row) * K_sf * (p_wf - collector_pressure(row, 0ll))};
                                 REQUIRE_THAT(ref_mass_rate, WithinRel(mass_rate, tol));
                                 REQUIRE_THAT(mass_flux2(row, col), WithinRel(mass_rate, tol));
@@ -1522,7 +1522,7 @@ TEST_CASE("GasFlow_test")
                                     const auto P_val{PointTD::P{collector_pressure(row, col)}};
                                     const auto K_val{gas.K(T_val, P_val)};
                                     const auto dK_dP{gas.K.D_DP(T_val, P_val)};
-                                    const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                    const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                     const auto dp{p_wf - collector_pressure(row, col)};
                                     const auto laplace{
                                         2.0 * pi * k * h * K_val *
@@ -1659,7 +1659,7 @@ TEST_CASE("GasFlow_test")
                                 const auto T_val{PointTD::T{collector_temperature(row, col)}};
                                 const auto P_val{PointTD::P{collector_pressure(row, col)}};
                                 const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 // BHP sandface flux: PI * K * (p_wf - p_collector)
                                 const auto bhp_flux{well->PI(row) * K_val * (p_wf - collector_pressure(row, col))};
                                 const auto temp_right{(overall_temperature(row, left_margin) + overall_temperature(row, left_margin + 1ll)) / 2};
@@ -1793,7 +1793,7 @@ TEST_CASE("GasFlow_test")
                                 const auto T_val{PointTD::T{collector_temperature(row, 0ll)}};
                                 const auto P_val{PointTD::P{collector_pressure(row, 0ll)}};
                                 const auto K_val{gas.K(T_val, P_val)};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto expected_rfp{well->PI(row) * K_val * (p_wf - collector_pressure(row, 0ll))};
                                 INFO("row: " << row << ", mass_rate: " << mass_rate << ", expected_rfp: " << expected_rfp);
                                 REQUIRE_THAT(mass_rate, WithinRel(expected_rfp, tol));
@@ -1893,7 +1893,7 @@ TEST_CASE("GasFlow_test")
                                 const auto mass_rate{mass_rfp(row)};
                                 // BHP sandface flux: PI * K_sandface * (p_wf - p_collector)
                                 const auto K_sf{gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{collector_pressure(row, 0ll)})};
-                                const auto p_wf{well->hydrostatic_factory.create(history->pressure()).log_vals(row)};
+                                const auto p_wf{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals(row)};
                                 const auto ref_mass_rate{well->PI(row) * K_sf * (p_wf - collector_pressure(row, 0ll))};
                                 {
                                     INFO("row: " << row << ", col: " << col << ", mass_rate: " << mass_rate << "\npressure: " << P.row(row).leftCols(5ll) - ctx.core_logs.ext_pressure(row));

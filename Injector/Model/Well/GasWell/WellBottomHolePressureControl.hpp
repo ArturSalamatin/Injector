@@ -8,6 +8,7 @@
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Properties/LogsFactory.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
@@ -21,16 +22,18 @@ namespace GPN
 #pragma region BOUNDARY-CONDITION
             /// @brief Functor that calculates and sets boundary conditions for bottomhole pressure control.
             /// West BC: Newton-linearized flux PI*K*(p_wf - p_collector), with d(PI*K)/dP in Jacobian.
+            /// p_wf(z) is computed by AdamovPressureFactory using the current Q_mass.
             template <typename Well_t, typename History_t, typename Fluid_t, typename Grid2D_t>
             struct BHPFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
-                using HydrostaticPressureFactory_t =
-                    Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
+                using AdamovPressureFactory_t =
+                    Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
 
                 BHPFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
-                    const HydrostaticPressureFactory_t &hydrostatic_factory,
+                    const AdamovPressureFactory_t &well_pressure_factory,
+                    const RealType &Q_mass,
                     const StepPropertyContainer &PI,
                     const ptr<const Grid2D_t> grid_ptr,
                     const cMapGridNodeValues2D collector_pressure,
@@ -39,7 +42,8 @@ namespace GPN
                     : BoundaryConditions::GeneralBC::BCFunctorBase{},
                       history{history},
                       ext_pressure{ext_pressure},
-                      hydrostatic_factory{hydrostatic_factory},
+                      well_pressure_factory{well_pressure_factory},
+                      Q_mass{Q_mass},
                       PI{PI},
                       grid_ptr{grid_ptr},
                       pressure{collector_pressure},
@@ -57,15 +61,12 @@ namespace GPN
                     {
                         assert(bc_type == BCType::second);
 
-                        const auto p_wf{hydrostatic_factory.create(history->pressure()).log_vals(z_id)};
+                        const auto p_wf{well_pressure_factory.create(history->pressure(), Q_mass).log_vals(z_id)};
                         const auto T_val{PointTD::T{temperature(z_id, 0ll)}};
                         const auto P_val{PointTD::P{pressure(z_id, 0ll)}};
                         const auto K_val{fluid.K(T_val, P_val)};
                         const auto dK_dP{fluid.K.D_DP(T_val, P_val)};
                         const auto dp{p_wf - pressure(z_id, 0ll)};
-                        // flux = PI * K * (p_wf - p), linearized:
-                        // rhs contribution:       PI * K * dp
-                        // -d(flux)/dP added to Jacobian diagonal: PI * (K - dp * dK/dP)
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
                             PI(z_id) * (K_val - dp * dK_dP));
@@ -94,7 +95,8 @@ namespace GPN
             protected:
                 const ptr<const History_t> history;
                 const Logs::ExternalPressure &ext_pressure;
-                const HydrostaticPressureFactory_t &hydrostatic_factory;
+                const AdamovPressureFactory_t &well_pressure_factory;
+                const RealType &Q_mass;
                 const StepPropertyContainer &PI;
                 const ptr<const Grid2D_t> grid_ptr;
                 const cMapGridNodeValues2D pressure;
@@ -172,10 +174,15 @@ namespace GPN
                     const GPN::GridNodeValues2D &overall_pressure)
                     : Base{core_logs, well_base, history, grid2D_rocks,
                            overall_temperature, overall_pressure, fluid},
-                      hydrostatic_factory{history->z_ref,
-                                          fluid, grid2D_rocks->first_coord(),
-                                          overall_temperature,
-                                          overall_pressure}
+                      well_pressure_factory{history->z_ref,
+                                            fluid, grid2D_rocks->first_coord(),
+                                            overall_temperature, overall_pressure,
+                                            well_base,
+                                            well_base.rho_m,
+                                            well_base.p_m,
+                                            well_base.d,
+                                            well_base.f},
+                      Q_mass_{0.0}
                 {
                 }
 
@@ -186,7 +193,8 @@ namespace GPN
                         std::make_shared<const functor_type>(
                             Base::history,
                             Base::ext_pressure,
-                            hydrostatic_factory,
+                            well_pressure_factory,
+                            Q_mass_,
                             Base::PI,
                             Base::grid2D_rocks,
                             guess,
@@ -200,7 +208,8 @@ namespace GPN
                     const auto &,
                     const auto &) const
                 {
-                    return hydrostatic_factory.create(Base::history->pressure()).log_vals * Base::is_permeable.log_vals;
+                    return well_pressure_factory.create(Base::history->pressure(), Q_mass_).log_vals
+                           * Base::is_permeable.log_vals;
                 }
 
                 template <typename HistoryRecord_t>
@@ -209,8 +218,11 @@ namespace GPN
                     const HistoryRecord_t &record,
                     const auto &collector_pressure)
                 {
+                    // Update Q_mass after Newton convergence: rfp.sum() is total mass flow rate
+                    Q_mass_ = Base::rfp.sum();
+
                     const auto well_pres_prof{
-                        hydrostatic_factory.create(Base::history->pressure()).log_vals};
+                        well_pressure_factory.create(Base::history->pressure(), Q_mass_).log_vals};
                     Base::set_flux(
                         Base::set_RFP(well_pres_prof, collector_pressure));
 
@@ -221,12 +233,17 @@ namespace GPN
                         Base::get_WFP(record),
                         Base::get_RFP(record),
                         Base::history->pressure(),
-                        Base::rfp.sum(),
+                        Q_mass_,
                         well_pres_prof);
                 }
 
-                const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
-                    hydrostatic_factory;
+                RealType Q_mass() const { return Q_mass_; }
+
+                const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
+                    well_pressure_factory;
+
+            private:
+                mutable RealType Q_mass_;
             };
         } // BHPControl
     } // GasWells
