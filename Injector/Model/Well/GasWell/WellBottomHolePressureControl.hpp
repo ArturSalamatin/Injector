@@ -67,6 +67,9 @@ namespace GPN
                         const auto K_val{fluid.K(T_val, P_val)};
                         const auto dK_dP{fluid.K.D_DP(T_val, P_val)};
                         const auto dp{p_wf - pressure(z_id, 0ll)};
+                        // flux = PI * K * (p_wf - p), linearized:
+                        // rhs contribution:       PI * K * dp
+                        // -d(flux)/dP added to Jacobian diagonal: PI * (K - dp * dK/dP)
                         return BC_descriptor::BC_II_Newton(
                             PI(z_id) * K_val * dp,
                             PI(z_id) * (K_val - dp * dK_dP));

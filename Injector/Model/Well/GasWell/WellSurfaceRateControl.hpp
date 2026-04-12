@@ -349,8 +349,15 @@ namespace GPN
                     well_pressure_factory;
 
             private:
+                // reference to the p(z_ref) pressure, calculated in the solver together with
+                // the collector pressure field
                 mutable Eigen::Map<Eigen::VectorX<RealType>> p_ref_map_;
-
+                
+                /// @brief Init p_ref=p(z_ref) as the average value of pressures at external boundary
+                /// for permeable layers
+                /// @param pressure
+                /// @param is_perm
+                /// @return
                 static RealType init_p_ref(
                     const cMapGridNodeValues2D pressure,
                     const Logs::IsPermeable &is_perm)
