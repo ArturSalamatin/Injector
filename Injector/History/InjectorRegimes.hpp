@@ -7,7 +7,8 @@ namespace GPN
         enum Type
         {
             FixedRate,
-            FixedBottomHolePressure
+            FixedBottomHolePressure,
+            FixedSurfacePressure
         };
     };
 } // GPN

@@ -29,14 +29,14 @@ namespace GPN
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
             using Base = Hydrodynamic::SomeFluidField<
                 CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
-            using hydro_bc_type = typename Well_t::hydro_bc_type;
+            using pressure_bc_type = typename Well_t::pressure_bc_type;
 
             using Solver_t =
                 typename Well_t::template solver_type<
                     Grid2D_Rocks_t,
                     CompressibleGasSolverFactory::Capacity<Fluid_t>,
                     CompressibleGasSolverFactory::Laplace<Fluid_t>,
-                    hydro_bc_type>;
+                    pressure_bc_type>;
 
             CompressibleGasField(
                 const RealType start_time,

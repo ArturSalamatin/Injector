@@ -11,7 +11,6 @@
 #include <Injector/Grids/Defines.h>
 #include <Injector/Grids/CoordinateTypes.h>
 
-#include <Injector/Declarations.h>
 
 namespace GPN
 {
