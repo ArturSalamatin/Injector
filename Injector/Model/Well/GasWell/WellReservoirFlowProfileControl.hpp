@@ -9,6 +9,7 @@
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Properties/LogsFactory.hpp>
 
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
@@ -99,10 +100,6 @@ namespace GPN
 
                 void update_state(const RealType cur_time, const RealType step) const override
                 {
-                    // const_cast<Well_t &>(well).set_well_flow_field(
-                    //     cur_time, step,
-                    //     history->get_current_record(),
-                    //     pressure);
                 }
 
             protected:
@@ -161,6 +158,7 @@ namespace GPN
 
                 using functor_type = RFPControlFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = RFPControlBC;
+                using pressure_bc_type = hydro_bc_type;
                 using grid_type = Grid2D_t;
 
                 template <
@@ -236,19 +234,26 @@ namespace GPN
                     const auto wfp_{Base::get_WFP(record)};
                     const auto vert_cem_flow_{Base::get_verticle_cement_flow(record)};
                     const auto vert_well_flow_{Base::get_verticle_well_flow(record)};
-                    const auto well_p{hydrostatic_factory.create_const(std::numeric_limits<RealType>::quiet_NaN())};
+
+                    // Compute pressure profile using Adamov formula after Newton convergence.
+                    // Q_mass = rfp.sum() is total mass flow rate (positive = production).
+                    // p_ref is taken from collector pressure at z_ref node (RFP has no fixed pressure).
+                    const auto Q_mass{Base::rfp.sum()};
+                    const auto p_ref{collector_pressure(well_pressure_factory.z_ref_id, 0ll)};
+                    const auto well_p{well_pressure_factory.create(p_ref, Q_mass).log_vals};
+
                     Base::set_well_flow_field(
                         t, t_step,
                         vert_well_flow_,
                         vert_cem_flow_,
                         wfp_, rfp_,
-                        std::numeric_limits<RealType>::quiet_NaN(),
-                        get_total_bottomhole_rate(record, collector_pressure),
-                        well_p.log_vals);
+                        p_ref,
+                        Q_mass,
+                        well_p);
                 }
 
-                const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
-                    hydrostatic_factory;
+                const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
+                    well_pressure_factory;
 
             private:
                 WellReservoirFlowProfileControl(
@@ -263,10 +268,14 @@ namespace GPN
                     : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature,
                            overall_pressure, fluid},
                       resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
-                      hydrostatic_factory{history->z_ref, fluid,
-                                          grid2D_rocks->first_coord(),
-                                          overall_temperature,
-                                          overall_pressure},
+                      well_pressure_factory{history->z_ref, fluid,
+                                            grid2D_rocks->first_coord(),
+                                            overall_temperature, overall_pressure,
+                                            well_base,
+                                            well_base.rho_m,
+                                            well_base.p_m,
+                                            well_base.d,
+                                            well_base.f},
                       volume_rfp_w{volume_rfp_w.log_vals}
                 {
                 }
@@ -299,8 +308,6 @@ namespace GPN
                                                                   core_logs.permeability.log_vals *
                                                                   grid2D_rocks->first_coord().volumes())};
 
-                    //    std::cout << is_permeable.transpose() << std::endl;
-
                     for (auto row{0ll}; row < grid2D_rocks->first_coord().mesh_size(); ++row)
                     {
                         assert((is_permeable(row) == 0.0) || (is_permeable(row) == 1.0));
@@ -314,5 +321,5 @@ namespace GPN
                 const StepPropertyContainer volume_rfp_w;
             };
         } // ResFlowProfileControl
-    } // Wells
+    } // GasWells
 } // GPN
