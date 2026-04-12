@@ -251,6 +251,7 @@ namespace GPN
 
                 using functor_type = SurfaceRateFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = SurfaceRateControlBC<History_t, Fluid_t, Grid2D_t>;
+                using pressure_bc_type = hydro_bc_type;
                 using grid_type = Grid2D_t;
 
                 template <typename G, typename C, typename L, typename B>
@@ -321,7 +322,7 @@ namespace GPN
                     const auto &,
                     const auto &) const
                 {
-                    return hydrostatic_factory.create(T_ref, p_bot()).log_vals * Base::is_permeable.log_vals;
+                    return hydrostatic_factory.create(p_bot()).log_vals * Base::is_permeable.log_vals;
                 }
 
                 template <typename HistoryRecord_t>
@@ -332,7 +333,7 @@ namespace GPN
                 {
                     const auto p_ref = p_bot();
                     const auto well_pres_prof{
-                        hydrostatic_factory.create(T_ref, p_ref).log_vals};
+                        hydrostatic_factory.create(p_ref).log_vals};
                     Base::set_flux(Base::set_RFP(well_pres_prof, collector_pressure));
                     Base::set_well_flow_field(
                         t, t_step,
