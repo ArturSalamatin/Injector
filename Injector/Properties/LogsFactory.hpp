@@ -469,7 +469,7 @@ namespace GPN
             /// @brief Create log of pressure using Adamov formula above z_ref
             ///        and hydrostatic law below z_ref
             /// @param P_bot Bottomhole pressure at z_ref
-            /// @param Q_bot Mass flow rate at z_ref [kg/s]
+            /// @param Q_bot Mass flow rate along the well at z_ref [kg/s]
             /// @return
             AdamovPressure create(
                 const RealType P_bot,
