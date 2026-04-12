@@ -161,6 +161,7 @@ namespace GPN
 
                 using functor_type = RFPControlFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = RFPControlBC;
+                using pressure_bc_type = hydro_bc_type;
                 using grid_type = Grid2D_t;
 
                 template <
