@@ -237,7 +237,7 @@ auto t0_pm = Clock::now();
                                     const auto dz    = grid_rocks_z.coordinate(row) - history->z_ref;
                                     const auto A_z   = std::exp(2.0 * alpha * dz);
                                     const auto theta_z = (beta / alpha) * (A_z - 1.0);
-                                    dp_wf_d_pref = std::sqrt(A_z) * p_ref / p_wf;
+                                    dp_wf_d_pref = A_z * p_ref / p_wf;
                                     dp_wf_d_Qs   = Q_s_solved * theta_z / p_wf;
                                 }
                                 else
@@ -293,7 +293,7 @@ auto t0_pm = Clock::now();
                         // Row field_size
                         INFO("LAST-TWO-ROWS eq0 diagonal");
                         REQUIRE_THAT(A.coeff(field_size, field_size),
-                            WithinRel(-(std::sqrt(A_top) * p_ref / P_top), exact_tol));
+                            WithinRel(-(A_top * p_ref / P_top), exact_tol));
                         REQUIRE_THAT(A.coeff(field_size, field_size + 1ll),
                             WithinRel(-(Q_s_solved * theta_top / P_top), exact_tol));
                         for (auto col_idx{0ll}; col_idx < field_size; ++col_idx)
@@ -317,7 +317,7 @@ auto t0_pm = Clock::now();
                                 const auto dz  = grid_rocks_z.coordinate(row2) - history->z_ref;
                                 const auto A_z = std::exp(2.0 * alpha * dz);
                                 const auto theta_z = (beta / alpha) * (A_z - 1.0);
-                                dp_wf_d_pref = std::sqrt(A_z) * p_ref / p_wf;
+                                dp_wf_d_pref = A_z * p_ref / p_wf;
                                 dp_wf_d_Qs   = Q_s_solved * theta_z / p_wf;
                             }
                             else { dp_wf_d_pref = 1.0; dp_wf_d_Qs = 0.0; }

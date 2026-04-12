@@ -162,7 +162,7 @@ namespace GPN
                 /// typical use case: Q_s < 0, p_wf_i < P_{i,3})
                 ///
                 /// Derivatives of P(z) by p_ref (above z_ref, Adamov):
-                ///   dP/d(p_ref) = sqrt(A_z) * p_ref / P(z)
+                ///   dP/d(p_ref) = A_z * p_ref / P(z)
                 /// Derivatives of P(z) by p_ref (below z_ref, hydrostatic):
                 ///   dP/d(p_ref) = 1
                 /// Derivatives of P(z) by Q_s (above z_ref, Adamov):
@@ -182,9 +182,9 @@ namespace GPN
                     const auto dz_top{grid_ptr->first_coord().mesh_nodes(z_top_id) - history->z_ref};
                     const auto A_top{std::exp(2.0 * well_pressure_factory.alpha * dz_top)};
                     const auto theta_top{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_top - 1.0)};
-                    // d(P_top)/d(p_ref) = sqrt(A_top) * p_ref / P_top
+                    // d(P_top)/d(p_ref) = A_top * p_ref / P_top
                     tripletList.emplace_back(field_size, field_size,
-                        -(std::sqrt(A_top) * p_ref / P_top));
+                        -(A_top * p_ref / P_top));
                     // d(P_top)/d(Q_s)
                     tripletList.emplace_back(field_size, field_size + 1ll,
                         -(Q_s * theta_top / P_top));
@@ -211,7 +211,7 @@ namespace GPN
                             const auto dz{grid_ptr->first_coord().mesh_nodes(z_id) - history->z_ref};
                             const auto A_z{std::exp(2.0 * well_pressure_factory.alpha * dz)};
                             const auto theta_z{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_z - 1.0)};
-                            dp_wf_d_pref = std::sqrt(A_z) * p_ref / p_wf;
+                            dp_wf_d_pref = A_z * p_ref / p_wf;
                             dp_wf_d_Qs   = Q_s * theta_z / p_wf;
                         }
                         else
