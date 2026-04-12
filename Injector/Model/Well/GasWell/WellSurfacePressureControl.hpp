@@ -219,6 +219,9 @@ namespace GPN
                         tripletList.emplace_back(l, field_size,     -PI(z_id) * K * dp_wf_d_pref);
                         // West-BC column: d(flux_i)/d(Q_s)   → column field_size+1
                         tripletList.emplace_back(l, field_size + 1ll, -PI(z_id) * K * dp_wf_d_Qs);
+                        
+                        // West-BC column: d(flux_i)/d(p_ref)   → column field_size+1
+                        //tripletList.emplace_back(field_size + 1ll, l, PI(z_id) * K * dp_wf_d_pref);
 
                         // Equation 1: d(F_1)/d(p_ref), d(F_1)/d(Q_s)
                         // A[fs+1, l] omitted — coupling with P_l destabilizes Picard iterations
