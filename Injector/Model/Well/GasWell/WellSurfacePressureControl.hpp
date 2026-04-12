@@ -182,9 +182,9 @@ namespace GPN
                     const auto dz_top{grid_ptr->first_coord().mesh_nodes(z_top_id) - history->z_ref};
                     const auto A_top{std::exp(2.0 * well_pressure_factory.alpha * dz_top)};
                     const auto theta_top{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_top - 1.0)};
-                    // d(P_top)/d(p_ref)
+                    // d(P_top)/d(p_ref) = sqrt(A_top) * p_ref / P_top
                     tripletList.emplace_back(field_size, field_size,
-                        -(A_top * p_ref / P_top));
+                        -(std::sqrt(A_top) * p_ref / P_top));
                     // d(P_top)/d(Q_s)
                     tripletList.emplace_back(field_size, field_size + 1ll,
                         -(Q_s * theta_top / P_top));
