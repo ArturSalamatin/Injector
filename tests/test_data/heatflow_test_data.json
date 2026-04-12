@@ -1,4 +1,8 @@
 {
+   "well": {
+      "tube_diameter": 1.0,
+      "friction_factor": 0.0
+   },
    "fluid": {
       "density": 1000.0,
       "viscosity": 0.001,

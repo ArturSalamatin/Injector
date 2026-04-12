@@ -138,10 +138,8 @@ auto t0_pm = Clock::now();
                                 // The BC II Newton adds factor=PI*(K+dp*dK) to diagonal via add_rhs_type_II
                                 {
                                     const auto p_ref = well->p_bot();
-                                    const auto T_ref = well->T_ref;
-                                    const auto rho_h = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                                    const auto dz    = grid_rocks_z.coordinate(row) - history->z_ref;
-                                    const auto p_wf  = p_ref + rho_h * Gravity::value() * dz;
+                                    const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
+                                    const auto p_wf  = well->well_pressure_factory.create(p_ref, Q_mass).log_vals(row);
                                     const auto p_z   = collector_pressure(row, 0ll);
                                     const auto dp    = p_wf - p_z;
                                     const auto K_sf  = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
@@ -222,18 +220,23 @@ auto t0_pm = Clock::now();
                             }
 #pragma endregion
 #pragma region LAST-COLUMN
-                            // A(l_sandface, field_size) = PI(row)*K*(1 + drho_h*g*dz)
+                            // A(l_sandface, field_size) = -PI(row)*K * dp_wf_d_pref
                             {
                                 const auto col{0ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 const auto p_ref  = well->p_bot();
-                                const auto T_ref  = well->T_ref;
-                                const auto drho_h = gas.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
-                                const auto g      = Gravity::value();
-                                const auto dz     = grid_rocks_z.coordinate(row) - history->z_ref;
+                                const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
+                                const auto p_wf   = well->well_pressure_factory.create(p_ref, Q_mass).log_vals(row);
                                 const auto p_z    = collector_pressure(row, 0ll);
                                 const auto K      = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
-                                const auto expected = -well->PI(row) * K * (1.0 + drho_h * g * dz);
+                                RealType dp_wf_d_pref{1.0};
+                                if (row < well->well_pressure_factory.z_ref_id)
+                                {
+                                    const auto dz = grid_rocks_z.mesh_nodes(row) - history->z_ref;
+                                    const auto A_z = std::exp(2.0 * well->well_pressure_factory.alpha * dz);
+                                    dp_wf_d_pref = A_z * p_ref / p_wf;
+                                }
+                                const auto expected = -well->PI(row) * K * dp_wf_d_pref;
                                 INFO("LAST-COLUMN row=" << row);
                                 REQUIRE_THAT(A.coeff(l, field_size), WithinRel(expected, tol));
                             }
@@ -260,23 +263,27 @@ auto t0_pm = Clock::now();
                     // A(field_size, l_sandface) = -PI(row)*(K + dp*dK_dP) for each permeable row
                     {
                         const auto p_ref  = well->p_bot();
-                        const auto T_ref  = well->T_ref;
-                        const auto rho_h  = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                        const auto drho_h = gas.density.D_DP(PointTD::T{T_ref}, PointTD::P{p_ref});
-                        const auto g      = Gravity::value();
+                        const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
+                        const auto p_wf_log = well->well_pressure_factory.create(p_ref, Q_mass).log_vals;
                         RealType diag_sum{0.0};
                         for (auto row{0ll}; row < nz; ++row)
                         {
                             if (is_permeable(row) != 1.0) continue;
-                            const auto dz     = grid_rocks_z.coordinate(row) - history->z_ref;
-                            const auto p_wf   = p_ref + rho_h * g * dz;
+                            const auto p_wf   = p_wf_log(row);
                             const auto p_z    = collector_pressure(row, 0ll);
                             const auto dp     = p_wf - p_z;
                             const auto T_v    = PointTD::T{collector_temperature(row, 0ll)};
                             const auto P_v    = PointTD::P{p_z};
                             const auto K      = gas.K(T_v, P_v);
                             const auto dK     = gas.K.D_DP(T_v, P_v);
-                            const auto d_flux_d_pref = well->PI(row) * K * (1.0 + drho_h * g * dz);
+                            RealType dp_wf_d_pref{1.0};
+                            if (row < well->well_pressure_factory.z_ref_id)
+                            {
+                                const auto dz = grid_rocks_z.mesh_nodes(row) - history->z_ref;
+                                const auto A_z = std::exp(2.0 * well->well_pressure_factory.alpha * dz);
+                                dp_wf_d_pref = A_z * p_ref / p_wf;
+                            }
+                            const auto d_flux_d_pref = well->PI(row) * K * dp_wf_d_pref;
                             diag_sum += d_flux_d_pref;
                             const auto l = grid2D_rocks->to_linear(row, 0ll);
                             const auto expected_off = well->PI(row) * (K - dp * dK);
@@ -369,7 +376,7 @@ auto t0_tr = Clock::now();
 
                     // surface-rate specific: sum of sandface fluxes == rho_s * q_s
                     {
-                        const RealType expected_mass_rate{well->rho_s * history->rate()};
+                        const RealType expected_mass_rate{well->well_pressure_factory.rho_s * history->rate()};
                         const RealType actual_mass_rate{mass_Q};
                         INFO("VERTICAL-BALANCE: expected=" << expected_mass_rate << " actual=" << actual_mass_rate);
                         if (std::abs(expected_mass_rate) < tol)
@@ -566,20 +573,19 @@ auto t0_rhs = Clock::now();
                     {
                         const auto field_size{grid2D_rocks->mesh_size()};
                         const auto p_ref  = well->p_bot();
-                        const auto T_ref  = well->T_ref;
-                        const auto rho_h  = gas.density(PointTD::T{T_ref}, PointTD::P{p_ref});
-                        const auto g      = Gravity::value();
+                        const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
+                        const auto p_wf_log = well->well_pressure_factory.create(p_ref, Q_mass).log_vals;
                         RealType flux_sum{0.0};
                         for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                         {
                             if (is_permeable(row) != 1.0) continue;
-                            const auto dz   = grid_rocks_z.coordinate(row) - history->z_ref;
-                            const auto p_wf = p_ref + rho_h * g * dz;
+                            const auto p_wf = p_wf_log(row);
                             const auto p_z  = collector_pressure(row, 0ll);
                             const auto K    = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
                             flux_sum += well->PI(row) * K * (p_wf - p_z);
                         }
-                        const auto expected = well->rho_s * history->rate() - flux_sum;
+                        // rhs_tail(0) = -rho_s*Q_s + flux_sum => expected = rho_s*Q_s - flux_sum = history->rate() - flux_sum
+                        const auto expected = -Q_mass + flux_sum;
                         INFO("BALANCE-EQUATION rhs");
                         REQUIRE_THAT(rhs(field_size), WithinAbs(expected, tol));
                     }
@@ -1387,14 +1393,12 @@ auto t0_tm = Clock::now();
                         const auto col_P_fg{grid2D_rocks->map(overall_pressure_fg)};
                         const auto col_T_fg{grid2D_rocks->map(overall_temperature_fg)};
                         const auto p_ref_fg  = well_fg->p_bot();
-                        const auto T_ref_fg  = well_fg->T_ref;
-                        const auto rho_h_fg  = gas_fg.density(PointTD::T{T_ref_fg}, PointTD::P{p_ref_fg});
-                        const auto g_fg      = Gravity::value();
+                        const auto Q_mass_fg = well_fg->well_pressure_factory.rho_s * history_fg->rate();
+                        const auto p_wf_log_fg = well_fg->well_pressure_factory.create(p_ref_fg, Q_mass_fg).log_vals;
                         for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
                         {
                             if (is_permeable(row) != 1.0) continue;
-                            const auto dz   = grid_rocks_z.coordinate(row) - history_fg->z_ref;
-                            const auto p_wf = p_ref_fg + rho_h_fg * g_fg * dz;
+                            const auto p_wf = p_wf_log_fg(row);
                             const auto p_z  = col_P_fg(row, 0ll);
                             const auto K_sf = gas_fg.K(PointTD::T{col_T_fg(row, 0ll)}, PointTD::P{p_z});
                             const auto expected_rfp = well_fg->PI(row) * K_sf * (p_wf - p_z);
