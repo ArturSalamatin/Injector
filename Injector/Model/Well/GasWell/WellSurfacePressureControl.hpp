@@ -182,12 +182,12 @@ namespace GPN
                     const auto dz_top{grid_ptr->first_coord().mesh_nodes(z_top_id) - history->z_ref};
                     const auto A_top{std::exp(2.0 * well_pressure_factory.alpha * dz_top)};
                     const auto theta_top{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_top - 1.0)};
-                    // d(P_top)/d(p_ref) = A_top * p_ref / P_top
+                    // J[fs, fs]   = dF_0/dp_ref = dP_top/dp_ref = A_top * p_ref / P_top
                     tripletList.emplace_back(field_size, field_size,
-                        -(A_top * p_ref / P_top));
-                    // d(P_top)/d(Q_s)
+                        A_top * p_ref / P_top);
+                    // J[fs, fs+1] = dF_0/dQ_s  = Q_s * theta_top / P_top
                     tripletList.emplace_back(field_size, field_size + 1ll,
-                        -(Q_s * theta_top / P_top));
+                        Q_s * theta_top / P_top);
 
                     // ── West BC columns and Equation 1 ──────────────────────────────────
                     RealType sum_d_by_pref{0.0};
@@ -231,12 +231,11 @@ namespace GPN
                         sum_d_by_Qs   += PI(z_id) * K * dp_wf_d_Qs;
                     }
 
-                    // A = -J, so A[row, col] = -d(rhs)/d(unknown)
-                    // d(rhs_1)/d(p_ref) = -sum(PI*K*dp_wf_d_pref) → A[fs+1,fs] = sum_d_by_pref
-                    tripletList.emplace_back(field_size + 1ll, field_size,      sum_d_by_pref);
-                    // d(rhs_1)/d(Q_s) = rho_s - sum(PI*K*dp_wf_d_Qs) → A[fs+1,fs+1] = -(rho_s - sum_d_by_Qs)
+                    // J[fs+1, fs]   = dF_1/dp_ref = -sum(PI*K*dp_wf_d_pref)
+                    tripletList.emplace_back(field_size + 1ll, field_size,     -sum_d_by_pref);
+                    // J[fs+1, fs+1] = dF_1/dQ_s  = rho_s - sum(PI*K*dp_wf_d_Qs)
                     tripletList.emplace_back(field_size + 1ll, field_size + 1ll,
-                        sum_d_by_Qs - well_pressure_factory.rho_s);
+                        well_pressure_factory.rho_s - sum_d_by_Qs);
                 }
 
                 /// @brief RHS for the two closure equations.
@@ -265,8 +264,8 @@ namespace GPN
                         // K = rho/mu is the mass-flux coefficient
                         sum_flux += PI(z_id) * K * (p_wf - p_z);
                     }
-                    // rhs = F_1 = rho_s*Q_s - sum_flux  (convention: A = -J, rhs = F)
-                    rhs_tail(1) = well_pressure_factory.rho_s * Q_s - sum_flux;
+                    // rhs = -F_1 = -(rho_s*Q_s - sum_flux)  (convention: A = J, rhs = -F)
+                    rhs_tail(1) = sum_flux - well_pressure_factory.rho_s * Q_s;
                 }
 
                 Eigen::Map<Eigen::VectorX<RealType>> unknowns_map;

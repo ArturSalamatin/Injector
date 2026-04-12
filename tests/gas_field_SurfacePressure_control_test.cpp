@@ -293,9 +293,9 @@ auto t0_pm = Clock::now();
                         // Row field_size
                         INFO("LAST-TWO-ROWS eq0 diagonal");
                         REQUIRE_THAT(A.coeff(field_size, field_size),
-                            WithinRel(-(A_top * p_ref / P_top), exact_tol));
+                            WithinRel(A_top * p_ref / P_top, exact_tol));
                         REQUIRE_THAT(A.coeff(field_size, field_size + 1ll),
-                            WithinRel(-(Q_s_solved * theta_top / P_top), exact_tol));
+                            WithinRel(Q_s_solved * theta_top / P_top, exact_tol));
                         for (auto col_idx{0ll}; col_idx < field_size; ++col_idx)
                             REQUIRE(A.coeff(field_size, col_idx) == 0.0);
 
@@ -328,10 +328,10 @@ auto t0_pm = Clock::now();
                         }
                         INFO("LAST-TWO-ROWS eq1 p_ref col");
                         REQUIRE_THAT(A.coeff(field_size + 1ll, field_size),
-                            WithinRel(sum_d_pref, exact_tol));
+                            WithinRel(-sum_d_pref, exact_tol));
                         INFO("LAST-TWO-ROWS eq1 Q_s col");
                         REQUIRE_THAT(A.coeff(field_size + 1ll, field_size + 1ll),
-                            WithinRel(sum_d_Qs - rho_s, exact_tol));
+                            WithinRel(rho_s - sum_d_Qs, exact_tol));
                     }
 #pragma endregion
                 }
