@@ -184,7 +184,7 @@ namespace GPN
                     const auto theta_top{(well_pressure_factory.beta / well_pressure_factory.alpha) * (A_top - 1.0)};
                     // d(P_top)/d(p_ref)
                     tripletList.emplace_back(field_size, field_size,
-                        -(std::sqrt(A_top) * p_ref / P_top));
+                        -(A_top * p_ref / P_top));
                     // d(P_top)/d(Q_s)
                     tripletList.emplace_back(field_size, field_size + 1ll,
                         -(Q_s * theta_top / P_top));
