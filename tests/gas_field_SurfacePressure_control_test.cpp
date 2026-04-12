@@ -106,10 +106,9 @@ TEST_CASE("GasFlow_SurfacePressure_test")
                 using Clock = std::chrono::steady_clock;
                 auto t0_iter = Clock::now();
                 rates_factory.set_flow_field(cur_time, step);
-                // after set_flow_field: well->rfp is updated by set_well_flow_field.
-                // matrix was assembled with rfp from *before* set_well_flow_field within this step.
-                // use current rfp as best available approximation for the last iteration's Q.
-                const auto Q_for_matrix{well->rfp.sum()};
+                // Q_s is now an explicit unknown solved by Newton — no timing mismatch.
+                const auto Q_s_solved{well->Q_s()};
+                const auto Q_mass_solved{Q_s_solved * well->well_pressure_factory.rho_s};
                 const auto collector_pressure{grid2D_rocks->map(ctx.overall_pressure())};
                 const auto collector_temperature{grid2D_rocks->map(ctx.overall_temperature())};
                 const auto &overall_temperature{ctx.overall_temperature()};
@@ -137,7 +136,7 @@ auto t0_pm = Clock::now();
                                 const auto k{permeability(row)};
                                 {
                                     const auto p_ref  = well->p_bot();
-                                    const auto p_wf   = well->well_pressure_factory.create(p_ref, Q_for_matrix).log_vals(row);
+                                    const auto p_wf   = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(row);
                                     const auto p_z    = collector_pressure(row, 0ll);
                                     const auto dp     = p_wf - p_z;
                                     const auto K_sf  = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
@@ -178,6 +177,7 @@ auto t0_pm = Clock::now();
                                 for (auto idx{l + 1ll}; idx < field_size; ++idx)
                                     REQUIRE(A.coeff(l, idx) == 0.0);
                                 REQUIRE(A.coeff(l, field_size) == 0.0);
+                                REQUIRE(A.coeff(l, field_size + 1ll) == 0.0);
                             }
 #pragma endregion
 #pragma region INTERNAL-CELLS
@@ -213,35 +213,43 @@ auto t0_pm = Clock::now();
                                         (1.0 / std::log(grid_rocks_r.mesh_nodes(col + 1ll) / grid_rocks_r.mesh_nodes(col)))};
                                     REQUIRE_THAT(A.coeff(l, idx), WithinRel(val, exact_tol));
                                 }
-                                // last column: zero for internal cells
+                                // last two columns: zero for internal cells
                                 REQUIRE(A.coeff(l, field_size) == 0.0);
+                                REQUIRE(A.coeff(l, field_size + 1ll) == 0.0);
                             }
 #pragma endregion
-#pragma region LAST-COLUMN
-                            // A(l_sandface, field_size) = -PI(row)*K*dp_wf_d_pref
-                            // above z_ref: dp_wf_d_pref = A_z^{1/2} * p_ref / p_wf(z)
-                            // below z_ref: dp_wf_d_pref = 1.0
+#pragma region LAST-TWO-COLUMNS
+                            // Column field_size:   d(flux_i)/d(p_ref) < 0 (flux increases with p_ref)
+                            // Column field_size+1: d(flux_i)/d(Q_s)   < 0 (above z_ref only)
                             {
                                 const auto col{0ll};
                                 const auto l{grid2D_rocks->to_linear(row, col)};
                                 const auto p_ref    = well->p_bot();
                                 const auto z_ref_id = well->well_pressure_factory.z_ref_id;
-                                const auto p_wf     = well->well_pressure_factory.create(p_ref, Q_for_matrix).log_vals(row);
+                                const auto alpha    = well->well_pressure_factory.alpha;
+                                const auto beta     = well->well_pressure_factory.beta;
+                                const auto p_wf     = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(row);
                                 const auto p_z      = collector_pressure(row, 0ll);
                                 const auto K        = gas.K(PointTD::T{collector_temperature(row, 0ll)}, PointTD::P{p_z});
-                                RealType dp_wf_d_pref;
+                                RealType dp_wf_d_pref, dp_wf_d_Qs;
                                 if (row < z_ref_id)
                                 {
-                                    const auto alpha = well->well_pressure_factory.alpha;
                                     const auto dz    = grid_rocks_z.coordinate(row) - history->z_ref;
                                     const auto A_z   = std::exp(2.0 * alpha * dz);
+                                    const auto theta_z = (beta / alpha) * (A_z - 1.0);
                                     dp_wf_d_pref = std::sqrt(A_z) * p_ref / p_wf;
+                                    dp_wf_d_Qs   = Q_s_solved * theta_z / p_wf;
                                 }
                                 else
+                                {
                                     dp_wf_d_pref = 1.0;
-                                // negative sign: sandface flux increases with p_ref
-                                INFO("LAST-COLUMN sign check row=" << row);
-                                CHECK(A.coeff(l, field_size) < 0.0);
+                                    dp_wf_d_Qs   = 0.0;
+                                }
+                                const auto expected_pref = -well->PI(row) * K * dp_wf_d_pref;
+                                const auto expected_Qs   = -well->PI(row) * K * dp_wf_d_Qs;
+                                INFO("LAST-TWO-COLUMNS row=" << row);
+                                REQUIRE_THAT(A.coeff(l, field_size),       WithinRel(expected_pref, exact_tol));
+                                REQUIRE_THAT(A.coeff(l, field_size + 1ll), WithinRel(expected_Qs,   exact_tol));
                             }
 #pragma endregion
                         }
@@ -255,29 +263,75 @@ auto t0_pm = Clock::now();
                                 REQUIRE_THAT(A.coeff(l, l), WithinRel(1.0, exact_tol));
                                 for (auto idx{0ll}; idx < l; ++idx)
                                     REQUIRE(A.coeff(l, idx) == 0.0);
-                                for (auto idx{l + 1ll}; idx <= field_size; ++idx)
+                                for (auto idx{l + 1ll}; idx <= field_size + 1ll; ++idx)
                                     REQUIRE(A.coeff(l, idx) == 0.0);
                             }
                         }
 #pragma endregion
                     }
-#pragma region LAST-ROW
-                    // THP closure: A(field_size, field_size) = -(A_top^{1/2} * p_ref / P_top)
-                    // A(field_size, l) = 0 for all collector cells
+#pragma region LAST-TWO-ROWS
+                    // Row field_size (Eq 0 — pressure closure at z_top):
+                    //   A(field_size, field_size)     = -(A_top^{1/2} * p_ref / P_top)
+                    //   A(field_size, field_size+1)   = -(Q_s * theta_top / P_top)
+                    //   A(field_size, collector_cell) = 0
+                    // Row field_size+1 (Eq 1 — flow balance):
+                    //   A(field_size+1, field_size)   = -sum(mob_i*PI_i*K_i*dp_wf_d_pref_i)
+                    //   A(field_size+1, field_size+1) = rho_s - sum(mob_i*PI_i*K_i*dp_wf_d_Qs_i)
+                    //   A(field_size+1, l_sandface_i) = +mob_i*PI_i*K_i
                     {
-                        const auto p_ref   = well->p_bot();
-                        const auto alpha   = well->well_pressure_factory.alpha;
+                        const auto p_ref    = well->p_bot();
+                        const auto alpha    = well->well_pressure_factory.alpha;
+                        const auto beta     = well->well_pressure_factory.beta;
+                        const auto rho_s    = well->well_pressure_factory.rho_s;
                         const auto z_top_id = 0ll;
-                        const auto z_top   = grid2D_rocks->first_coord().mesh_nodes(z_top_id);
-                        const auto dz_top  = z_top - history->z_ref;
-                        const auto A_top   = std::exp(2.0 * alpha * dz_top);
-                        const auto P_top   = well->well_pressure_factory.create(p_ref, Q_for_matrix).log_vals(z_top_id);
-                        const auto expected_diag = -(std::sqrt(A_top) * p_ref / P_top);
-                        INFO("LAST-ROW diagonal (THP closure)");
-                        REQUIRE_THAT(A.coeff(field_size, field_size), WithinRel(expected_diag, 1e-2));
-                        // all off-diagonal entries in last row are zero
+                        const auto z_top    = grid2D_rocks->first_coord().mesh_nodes(z_top_id);
+                        const auto dz_top   = z_top - history->z_ref;
+                        const auto A_top    = std::exp(2.0 * alpha * dz_top);
+                        const auto theta_top = (beta / alpha) * (A_top - 1.0);
+                        const auto P_top    = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(z_top_id);
+
+                        // Row field_size
+                        INFO("LAST-TWO-ROWS eq0 diagonal");
+                        REQUIRE_THAT(A.coeff(field_size, field_size),
+                            WithinRel(-(std::sqrt(A_top) * p_ref / P_top), exact_tol));
+                        REQUIRE_THAT(A.coeff(field_size, field_size + 1ll),
+                            WithinRel(-(Q_s_solved * theta_top / P_top), exact_tol));
                         for (auto col_idx{0ll}; col_idx < field_size; ++col_idx)
                             REQUIRE(A.coeff(field_size, col_idx) == 0.0);
+
+                        // Row field_size+1
+                        RealType sum_d_pref{0.0}, sum_d_Qs{0.0};
+                        for (auto row2{0ll}; row2 < nz; ++row2)
+                        {
+                            if (is_permeable(row2) != 1.0) continue;
+                            const auto l{grid2D_rocks->to_linear(row2, 0ll)};
+                            const auto p_z  = collector_pressure(row2, 0ll);
+                            const auto T_v  = PointTD::T{collector_temperature(row2, 0ll)};
+                            const auto P_v  = PointTD::P{p_z};
+                            const auto K    = gas.K(T_v, P_v); // K = rho/mu
+                            const auto p_wf = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(row2);
+                            const auto z_ref_id = well->well_pressure_factory.z_ref_id;
+                            RealType dp_wf_d_pref, dp_wf_d_Qs;
+                            if (row2 < z_ref_id)
+                            {
+                                const auto dz  = grid_rocks_z.coordinate(row2) - history->z_ref;
+                                const auto A_z = std::exp(2.0 * alpha * dz);
+                                const auto theta_z = (beta / alpha) * (A_z - 1.0);
+                                dp_wf_d_pref = std::sqrt(A_z) * p_ref / p_wf;
+                                dp_wf_d_Qs   = Q_s_solved * theta_z / p_wf;
+                            }
+                            else { dp_wf_d_pref = 1.0; dp_wf_d_Qs = 0.0; }
+                            // A[fs+1, l] is omitted (Picard stability)
+                            REQUIRE(A.coeff(field_size + 1ll, l) == 0.0);
+                            sum_d_pref += well->PI(row2) * K * dp_wf_d_pref;
+                            sum_d_Qs   += well->PI(row2) * K * dp_wf_d_Qs;
+                        }
+                        INFO("LAST-TWO-ROWS eq1 p_ref col");
+                        REQUIRE_THAT(A.coeff(field_size + 1ll, field_size),
+                            WithinRel(sum_d_pref, exact_tol));
+                        INFO("LAST-TWO-ROWS eq1 Q_s col");
+                        REQUIRE_THAT(A.coeff(field_size + 1ll, field_size + 1ll),
+                            WithinRel(sum_d_Qs - rho_s, exact_tol));
                     }
 #pragma endregion
                 }
@@ -334,9 +388,8 @@ auto t0_tr = Clock::now();
 
 #pragma region SURFACE-PRESSURE-CLOSURE
                     {
-                        const auto p_ref           = well->p_bot();
-                        const auto Q_cur           = well->rfp.sum();
-                        const auto P_top           = well->well_pressure_factory.create(p_ref, Q_cur).log_vals(0ll);
+                        const auto p_ref              = well->p_bot();
+                        const auto P_top              = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(0ll);
                         const auto p_surface_expected = history->pressure();
                         INFO("SURFACE-PRESSURE-CLOSURE: expected=" << p_surface_expected
                              << " actual=" << P_top);
@@ -437,11 +490,30 @@ auto t0_rhs = Clock::now();
                     {
                         const auto field_size{grid2D_rocks->mesh_size()};
                         const auto p_ref     = well->p_bot();
-                        const auto P_top     = well->well_pressure_factory.create(p_ref, Q_for_matrix).log_vals(0ll);
+                        const auto P_top     = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(0ll);
                         const auto p_surface = history->pressure();
-                        const auto expected  = p_surface - P_top;
-                        INFO("THP-CLOSURE-RHS");
-                        REQUIRE_THAT(rhs(field_size), WithinAbs(expected, 1e-3 * p_surface));
+                        INFO("THP-CLOSURE-RHS eq0");
+                        REQUIRE_THAT(rhs(field_size), WithinAbs(p_surface - P_top, 1e-3 * p_surface));
+
+                        // Eq 1: rho_s*Q_s = sum(PI*K*(p_wf-p_z)) at convergence.
+                        // Verify with the final (post-advance) pressures.
+                        RealType sum_flux_final{0.0};
+                        for (auto row2{0ll}; row2 < grid_rocks_z.mesh_size(); ++row2)
+                        {
+                            if (is_permeable(row2) != 1.0) continue;
+                            const auto p_z2  = collector_pressure(row2, 0ll);
+                            const auto T_v2  = PointTD::T{collector_temperature(row2, 0ll)};
+                            const auto K2    = gas.K(T_v2, PointTD::P{p_z2});
+                            const auto p_wf2 = well->well_pressure_factory.create(p_ref, Q_mass_solved).log_vals(row2);
+                            sum_flux_final += well->PI(row2) * K2 * (p_wf2 - p_z2);
+                        }
+                        const auto rho_s   = well->well_pressure_factory.rho_s;
+                        const auto F1_final = rho_s * Q_s_solved - sum_flux_final;
+                        const auto scale1   = std::abs(sum_flux_final) + 1e-10;
+                        INFO("THP-CLOSURE-RHS eq1: F1_final=" << F1_final
+                             << " sum_flux=" << sum_flux_final
+                             << " rho_s*Q_s=" << rho_s * Q_s_solved);
+                        REQUIRE_THAT(F1_final, WithinAbs(0.0, 1e-2 * scale1));
                     }
 #pragma endregion
                 }
