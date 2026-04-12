@@ -1,4 +1,8 @@
 {
+   "well": {
+      "tube_diameter": 1.0,
+      "friction_factor": 0.0
+   },
    "fluid": {
       "density": 1000.0,
       "viscosity": 0.001,
@@ -253,7 +257,7 @@
             -0.002314814814814815,
             -0.002314814814814815
          ],
-         "bottomhole_pressure": [
+         "pressure": [
             350,
             350,
             350,

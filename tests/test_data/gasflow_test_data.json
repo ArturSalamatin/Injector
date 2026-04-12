@@ -1,4 +1,8 @@
 {
+   "well": {
+      "tube_diameter": 1.0,
+      "friction_factor": 0.0
+   },
    "fluid": {
       "density_path": "input/density.csv",
       "viscosity_path": "input/viscosity.csv",
@@ -242,7 +246,9 @@
       "control_type": "RFP",
       "control types": [
          "RFP",
-         "BHP"
+         "BHP",
+         "BHR",
+         "THP"
       ],
       "dynamic": {
          "t_major_step": [
@@ -257,11 +263,11 @@
             -0.002314814814814815,
             -0.002314814814814815
          ],
-         "bottomhole_pressure": [
-            350,
-            350,
-            350,
-            350
+         "pressure": [
+            50,
+            50,
+            50,
+            50
          ],
          "inlet_temperature": [
             293,

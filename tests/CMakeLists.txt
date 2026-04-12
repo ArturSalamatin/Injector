@@ -8,12 +8,20 @@ cmake_minimum_required(VERSION 3.14)
 set (project_name injector_test)
 project(${project_name})
 
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Resolve cmake/ directory: works both from repo root and from tests/ subdirectory
+if(NOT DEFINED REPO_ROOT)
+  set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+endif()
+
 # Include Catch2
-include(${CMAKE_SOURCE_DIR}/cmake/Catch2.cmake)
+include(${REPO_ROOT}/cmake/Catch2.cmake)
 # Include nlohmann_json::nlohmann_json
-include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
+include(${REPO_ROOT}/cmake/JSON_lib.cmake)
 # add macro with add_catch2_test definition
-include(${CMAKE_SOURCE_DIR}/cmake/AddTest.cmake)
+include(${REPO_ROOT}/cmake/AddTest.cmake)
 
 # Enable CTest
 include(CTest)
@@ -137,6 +145,27 @@ add_custom_command(
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/specific_heat_capacity.csv
     COMMENT "Copying test data to output directory of gas_field_SurfaceRate_control_test.\n"
 )
+add_catch2_test(gas_field_SurfacePressure_control_test)
+add_custom_command(
+    TARGET gas_field_SurfacePressure_control_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        ${CMAKE_CURRENT_BINARY_DIR}/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/specific_heat_capacity.csv
+    COMMENT "Copying test data to output directory of gas_field_SurfacePressure_control_test.\n"
+)
 add_catch2_test(gas_field_RFP_control_test)
 add_custom_command(
     TARGET gas_field_RFP_control_test
@@ -190,11 +219,6 @@ install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
     DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-    
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/bothole_pres_test_data.json
     DESTINATION ${PROJECT_BINARY_DIR})
     
 install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json

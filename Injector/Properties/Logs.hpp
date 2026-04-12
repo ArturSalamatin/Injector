@@ -284,6 +284,18 @@ namespace GPN
             }
         };
 
+        struct AdamovPressure
+            : public StepPropertyGrid,
+              private AssertNonNegative
+        {
+            AdamovPressure(
+                const StepPropertyGrid &pressure)
+                : StepPropertyGrid{pressure}
+                // , AssertNonNegative{pressure}
+            {
+            }
+        };
+
         namespace InternalUse
         {
             /// @brief Rate distribution along the

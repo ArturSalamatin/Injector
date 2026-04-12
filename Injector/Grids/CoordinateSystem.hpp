@@ -1,9 +1,17 @@
 #pragma once
 
-#include <Injector/Declarations.h>
+#include <concepts>
 
 namespace GPN
 {
+    namespace CoordinateTypes
+    {
+        struct X;
+        struct Y;
+        struct Z;
+        struct R_CylCoord;
+    }
+
     /// @brief Definition of types of coordinates in 2D system
     /// @tparam Axes1_t First coordinate (X,Y,Z,R etc)
     /// @tparam Axes2_t Second coordinate (X,Y,Z,R etc)
@@ -52,4 +60,14 @@ namespace GPN
             CoordinateTypes::X,
             CoordinateTypes::Y,
             CoordinateTypes::Z>{};
+
+    namespace Grids
+    {
+        template <typename CoordinateSystem_t>
+        concept IStructuredGrid2D = requires {
+            typename CoordinateSystem_t::Axes1;
+            typename CoordinateSystem_t::Axes2;
+            CoordinateSystem_t::Dim();
+        };
+    } // Grids
 } // GPN
