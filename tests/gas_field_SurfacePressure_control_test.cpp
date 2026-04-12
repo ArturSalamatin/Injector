@@ -321,8 +321,8 @@ auto t0_pm = Clock::now();
                                 dp_wf_d_Qs   = Q_s_solved * theta_z / p_wf;
                             }
                             else { dp_wf_d_pref = 1.0; dp_wf_d_Qs = 0.0; }
-                            // A[fs+1, l] is omitted (Picard stability)
-                            REQUIRE(A.coeff(field_size + 1ll, l) == 0.0);
+                            REQUIRE_THAT(A.coeff(field_size + 1ll, l),
+                                WithinRel(well->PI(row2) * K * dp_wf_d_pref, exact_tol));
                             sum_d_pref += well->PI(row2) * K * dp_wf_d_pref;
                             sum_d_Qs   += well->PI(row2) * K * dp_wf_d_Qs;
                         }
