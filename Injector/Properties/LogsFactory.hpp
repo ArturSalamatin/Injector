@@ -347,21 +347,6 @@ namespace GPN
                         grid_z}};
             }
 
-            /// @brief Create log of hydrostatic pressure with explicit temperature at z_ref
-            /// @param T_ref Temperature at reference point
-            /// @param P_bot Bottomhole pressure at reference point
-            /// @return
-            HydrostaticPressure create(
-                const RealType T_ref, const RealType P_bot) const
-            {
-                const auto rho_ref{fluid.density(PointTD::T{T_ref}, PointTD::P{P_bot})};
-                return {
-                    StepPropertyGrid{
-                        StepPropertyContainer{
-                            (rho_ref * Gravity::value()) * (grid_z.mesh_nodes - z_ref) + P_bot},
-                        grid_z}};
-            }
-
             /// @brief Create const-value pressure log
             /// @param P_bot Const pressure value
             /// @return
@@ -484,7 +469,7 @@ namespace GPN
             /// @brief Create log of pressure using Adamov formula above z_ref
             ///        and hydrostatic law below z_ref
             /// @param P_bot Bottomhole pressure at z_ref
-            /// @param Q_bot Mass flow rate at z_ref [kg/s]
+            /// @param Q_bot Mass flow rate along the well at z_ref [kg/s]
             /// @return
             AdamovPressure create(
                 const RealType P_bot,
