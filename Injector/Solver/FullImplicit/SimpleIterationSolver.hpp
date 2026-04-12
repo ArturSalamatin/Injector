@@ -149,7 +149,7 @@ namespace GPN
                                  return bc_factory.boundary_condition_factory(Base::guess);
                          }()}
                 {
-                    assert(A_size == grid->mesh_size() + BC_t::added_unknowns());
+                    assert(Base::A_size == grid->mesh_size() + BC_t::added_unknowns());
                 }
 
                 auto iterate_once()

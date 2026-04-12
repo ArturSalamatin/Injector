@@ -48,17 +48,7 @@ auto make_cross_flow(
         return CrossFlows{
             from_coords, to_layers, volume_rfp_weights, is_perforated};
     }
-    else if ((control_type == "BHP"))
-    {
-        return CrossFlows{
-            from_coords, to_layers, is_perforated};
-    }
-    else if (control_type == "BHR")
-    {
-        return CrossFlows{
-            from_coords, to_layers, is_perforated, standard_density};
-    }
-    else if (control_type == "THP")
+    else if ((control_type == "BHP") || (control_type == "BHR") || (control_type == "THP"))
     {
         const RealType d{data["well"]["tube_diameter"]};
         const RealType f{data["well"]["friction_factor"]};
