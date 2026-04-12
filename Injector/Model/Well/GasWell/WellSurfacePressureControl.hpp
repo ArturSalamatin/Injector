@@ -158,7 +158,7 @@ namespace GPN
                 /// @brief Assemble triplets for the two closure equations and West-BC columns.
                 ///
                 /// Equation 0 (row field_size):   p_surface - P(z_top; p_ref, Q_s*rho_s) = 0
-                /// Equation 1 (row field_size+1): rho_s*Q_s - sum_i[rho_i/mu_i * PI_i*K_i*(p_wf_i - P_{i,3})] = 0
+                /// Equation 1 (row field_size+1): rho_s*Q_s - sum_i[rho_i/mu_i * PI_i*(p_wf_i - P_{i,3})] = 0
                 /// typical use case: Q_s < 0, p_wf_i < P_{i,3})
                 ///
                 /// Derivatives of P(z) by p_ref (above z_ref, Adamov):
