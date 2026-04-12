@@ -1,6 +1,5 @@
 #pragma once
 
-#include <Injector/Declarations.h>
 #include <Injector/Grids/Grids1D.hpp>
 
 namespace GPN

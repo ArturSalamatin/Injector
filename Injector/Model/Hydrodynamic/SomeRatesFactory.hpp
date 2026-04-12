@@ -83,7 +83,8 @@ namespace GPN
             {
                 // this method only works at FixedRate injection
                 assert((history->regime() == InjectorRegimes::FixedRate) ||
-                       (history->regime() == InjectorRegimes::FixedBottomHolePressure));
+                       (history->regime() == InjectorRegimes::FixedBottomHolePressure) ||
+                       (history->regime() == InjectorRegimes::FixedSurfacePressure));
 
                 // the filed is updated at every time step
                 // non-stationary hydrodynamics is assumed
