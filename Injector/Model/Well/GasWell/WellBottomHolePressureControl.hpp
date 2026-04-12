@@ -150,6 +150,7 @@ namespace GPN
 
                 using functor_type = BHPFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
                 using hydro_bc_type = BHPControlBC;
+                using pressure_bc_type = hydro_bc_type;
                 using grid_type = Grid2D_t;
 
                 template <
