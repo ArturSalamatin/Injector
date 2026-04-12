@@ -145,6 +145,27 @@ add_custom_command(
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/specific_heat_capacity.csv
     COMMENT "Copying test data to output directory of gas_field_SurfaceRate_control_test.\n"
 )
+add_catch2_test(gas_field_SurfacePressure_control_test)
+add_custom_command(
+    TARGET gas_field_SurfacePressure_control_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+        ${CMAKE_CURRENT_BINARY_DIR}/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+        $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/specific_heat_capacity.csv
+    COMMENT "Copying test data to output directory of gas_field_SurfacePressure_control_test.\n"
+)
 add_catch2_test(gas_field_RFP_control_test)
 add_custom_command(
     TARGET gas_field_RFP_control_test
