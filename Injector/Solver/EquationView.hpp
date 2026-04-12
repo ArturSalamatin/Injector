@@ -117,6 +117,7 @@ namespace GPN
                   field_size{first_coord_size * second_coord_size},
                   rhs(A_size)
             {
+                assert(A_size >= field_size);
                 overall_guess.head(field_size) = guess.reshaped().matrix();
                 rhs.fill(0.0);
             }
