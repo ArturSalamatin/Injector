@@ -44,8 +44,6 @@ TEST_CASE("GasFlow_SurfaceRate_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
     data["history"]["control_type"] = "BHR";
-    // rho_s: standard conditions density (kg/m^3), e.g. 1.0 kg/m^3 for gas
-    data["history"]["rho_s"] = 1.0;
 
     const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
     auto ctx{make_gas_test_context(point_gas, data)};
@@ -1172,7 +1170,6 @@ auto t0_tm = Clock::now();
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
         data_fg["history"]["control_type"] = "BHR";
-        data_fg["history"]["rho_s"] = 1.0;
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, data_fg)};
