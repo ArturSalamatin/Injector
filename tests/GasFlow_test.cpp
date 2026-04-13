@@ -1,6 +1,7 @@
 #include <fstream>
 #include <numbers>
 #include <cmath>
+#include <iostream>
 
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
