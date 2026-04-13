@@ -15,6 +15,10 @@ namespace GPN
             static auto create_spatial(
                 const auto &rates_factory)
             {
+                const auto &overall_temperature{rates_factory.pressure_field->current_temperature()};
+                const auto &overall_pressure{rates_factory.pressure_field->current_pressure()};
+                const auto JT{rates_factory.fluid.JT(overall_temperature, overall_pressure)};
+
                 const auto /*not &*/ grid2D_ptr{rates_factory.grid2D};
                 const auto first_coord_size{
                     grid2D_ptr->first_coord().mesh_size()};
@@ -51,9 +55,13 @@ namespace GPN
                             flux2_pos.block(row, 1ll, 1ll, second_coord_size - 1ll) *
                             pressure.row(row).head(second_coord_size - 1ll);
 
-                        values.row(row) = buffer*rates_factory.fluid.JT;
+                        values.row(row) = buffer*JT;
                     }
                 }
+                // temporal contribution of JT
+                // inside the cement is assumed zero
+                values.leftCols(rates_factory.grid2D_rocks->l_margin-1ll) = 0.0;
+                // but the cement temperature may be affected by the incoming flux from collector
                 
                 for(auto row{0ll}; row < values.rows(); ++row)
                     for(auto col{0ll}; col < values.cols(); ++col)
@@ -65,10 +73,12 @@ namespace GPN
             static auto create_temporal(
                 const auto &rates_factory)
             {
+                const auto &overall_temperature{rates_factory.pressure_field->current_temperature()};
+                const auto &overall_pressure{rates_factory.pressure_field->current_pressure()};
+                const auto adiabatic_factor{rates_factory.fluid.adiabatic_factor(overall_temperature, overall_pressure)};
+
                 const auto& p_field{*(rates_factory.pressure_field)};
                 const auto& porosity{p_field.porosity.log_vals};
-                const auto& adiabatic_factor{
-                    p_field.fluid.adiabatic_factor};
 
                 const auto /*not &*/ grid2D_ptr{rates_factory.grid2D};
                 const auto first_coord_size{
@@ -76,7 +86,7 @@ namespace GPN
                 const auto second_coord_size{
                     grid2D_ptr->second_coord().mesh_size()};
                 GridNodeValues2D values{
-                    p_field.delta_pressure()*(grid2D_ptr->volumes().colwise()*(porosity*adiabatic_factor))};
+                    p_field.delta_pressure()*((grid2D_ptr->volumes()*adiabatic_factor).array().colwise()*porosity)};
 
                 // temporal contribution of JT
                 // inside the sandface is assumed zero

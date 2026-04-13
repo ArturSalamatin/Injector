@@ -42,6 +42,8 @@ namespace GPN
             typename K_t,
             typename VolumeticHeatCapacity_t,
             typename SpecificHeatCapacity_t,
+            typename JouleThomson_t,
+            typename AdiabaticFactor_t,
             typename HeatConductivity_t>
         struct Gas : public BaseGas<Viscosity_t, Density_t, SpecificHeatCapacity_t, HeatConductivity_t>
         {
@@ -49,10 +51,9 @@ namespace GPN
             Gas(const Viscosity_t &viscosity_table,
                 const Density_t &density_table,
                 const SpecificHeatCapacity_t &specific_heat_capacity_table,
-                const HeatConductivity_t heat_conductivity,
-                const RealType joule_thomson,
-                const RealType adiabatic_weight,
-                const RealType adiabatic_factor)
+                const JouleThomson_t &joule_thomson,
+                const AdiabaticFactor_t &adiabatic_factor,
+                const HeatConductivity_t &heat_conductivity)
                 : Base{viscosity_table, density_table, specific_heat_capacity_table, heat_conductivity},
                   K{K_t{Base::density, Base::viscosity}},
                   volumetric_heat_capacity{
@@ -60,16 +61,14 @@ namespace GPN
                           Base::density,
                           Base::specific_heat_capacity}},
                   JT{joule_thomson},
-                  adiabatic_weight{adiabatic_weight},
                   adiabatic_factor{adiabatic_factor}
             {
             }
 
             const K_t K;
             const VolumeticHeatCapacity_t volumetric_heat_capacity;
-            const RealType JT;
-            const RealType adiabatic_weight;
-            const RealType adiabatic_factor;
+            const JouleThomson_t JT;
+            const AdiabaticFactor_t adiabatic_factor;
         };
     } // Phases
 
@@ -130,6 +129,14 @@ namespace GPN
             {
             }
         };
+        struct JouleThomson : public SomePhasePointProperty
+        {
+            using SomePhasePointProperty::SomePhasePointProperty;
+        };
+        struct AdiabaticFactor : public SomePhasePointProperty
+        {
+            using SomePhasePointProperty::SomePhasePointProperty;
+        };
         
         struct HeatConductivity : public SomePhasePointProperty
         {
@@ -139,7 +146,9 @@ namespace GPN
         using PointGas = Phases::Gas<
             Viscosity, Density, K, 
             VolumetricHeatCapacity, 
-            SpecificHeatCapacity, 
+            SpecificHeatCapacity,
+            JouleThomson,
+            AdiabaticFactor,
             HeatConductivity>;
     } // PhasePointProperties
 
@@ -472,6 +481,28 @@ namespace GPN
             {
             }
         };
+        struct JouleThomson : public SomePhaseTableProperty
+        {
+            JouleThomson(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            JouleThomson(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
+        };
+        struct AdiabaticFactor : public SomePhaseTableProperty
+        {
+            AdiabaticFactor(const SomePhaseTableProperty &v)
+                : SomePhaseTableProperty{v}
+            {
+            }
+            AdiabaticFactor(SomePhaseTableProperty &&v)
+                : SomePhaseTableProperty{std::move(v)}
+            {
+            }
+        };
         struct SpecificHeatCapacity : public SomePhaseTableProperty
         {
             SpecificHeatCapacity(const SomePhaseTableProperty &v)
@@ -483,13 +514,13 @@ namespace GPN
             {
             }
         };
-        struct ThermalConductivity : public SomePhaseTableProperty
+        struct HeatConductivity : public SomePhaseTableProperty
         {
-            ThermalConductivity(const SomePhaseTableProperty &v)
+            HeatConductivity(const SomePhaseTableProperty &v)
                 : SomePhaseTableProperty{v}
             {
             }
-            ThermalConductivity(SomePhaseTableProperty &&v)
+            HeatConductivity(SomePhaseTableProperty &&v)
                 : SomePhaseTableProperty{std::move(v)}
             {
             }
@@ -521,7 +552,9 @@ namespace GPN
         using FieldGas = Phases::Gas<
             Viscosity, Density, K, 
             VolumetricHeatcapacity, 
-            SpecificHeatCapacity, 
+            SpecificHeatCapacity,
+            JouleThomson,
+            AdiabaticFactor,
             PhasePointProperties::HeatConductivity>;
 
     } // PhaseFieldProperties
