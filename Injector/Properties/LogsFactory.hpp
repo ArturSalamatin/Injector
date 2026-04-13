@@ -453,7 +453,7 @@ namespace GPN
                   z_ref_id{set_z_ref_id(z_ref, grid_z)},
                   rho_s{cross_flow.rho_s},
                   alpha{rho_m * Gravity::value() / p_m},
-                  beta{8.0 * f * rho_s * rho_s / (std::pow(d, 5) * std::numbers::pi * std::numbers::pi) * p_m / rho_m}
+                  beta{8.0 * f * cross_flow.rho_s * cross_flow.rho_s / (std::pow(d, 5) * std::numbers::pi * std::numbers::pi) * p_m / rho_m}
             {
                 assert(z_ref_id >= 0ll);
             }
