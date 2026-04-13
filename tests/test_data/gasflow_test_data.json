@@ -1,7 +1,7 @@
 {
   "well": {
     "tube_diameter": 1.0,
-    "friction_factor": 0.0
+    "friction_factor": 0.03
   },
   "fluid": {
     "density_path": "input/density.csv",
