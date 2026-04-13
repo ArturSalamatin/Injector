@@ -367,9 +367,9 @@ namespace GPN
             {
                 const auto &grid{grid_z.dual_nodes};
                 const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
-                             { return v > z_ref; })};
+                                           { return v > z_ref; })};
 
-                return std::distance(grid.begin(), it)-1ll;
+                return std::distance(grid.begin(), it) - 1ll;
             }
 
             RealType get_density_ref(const RealType P_bot) const
@@ -425,7 +425,7 @@ namespace GPN
             {
                 const auto &grid{grid_z.dual_nodes};
                 const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
-                             { return v > z_ref; })};
+                                           { return v > z_ref; })};
                 return std::distance(grid.begin(), it) - 1ll;
             }
         };
@@ -509,7 +509,7 @@ namespace GPN
             {
                 const auto &grid{grid_z.dual_nodes};
                 const auto it{std::find_if(grid.begin(), grid.end(), [z_ref](double v)
-                             { return v > z_ref; })};
+                                           { return v > z_ref; })};
                 return std::distance(grid.begin(), it) - 1ll;
             }
 
