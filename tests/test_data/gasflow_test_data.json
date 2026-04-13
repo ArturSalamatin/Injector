@@ -15,7 +15,7 @@
     "adiabatic_factor": 1,
     "standard_temperature": 273,
     "standard_pressure": 1,
-    "density": 1000.0,
+    "density": 1.0,
     "specific_heat_capacity": 1.0,
     "viscosity": 0.04
   },
