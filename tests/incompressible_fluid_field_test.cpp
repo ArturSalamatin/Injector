@@ -423,21 +423,21 @@ TEST_CASE("incompressible_fluid_field_test")
             {
                 const auto col{0ll};
                 CHECK_THAT(
-                    water.JT * (flux2_pos(row, col) * (pressure(row, col)) +
+                    water.JT(nullptr, nullptr) * (flux2_pos(row, col) * (pressure(row, col)) +
                                 flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
                     WithinRel(JT_term.value(row, col), tol));
             }
             for (auto col{1ll}; col < JT_term.cols() - 1ll; ++col)
             {
                 CHECK_THAT(
-                    water.JT * (flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+                    water.JT(nullptr, nullptr) * (flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
                                 flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
                     WithinRel(JT_term.value(row, col), tol));
             }
             {
                 const auto col{JT_term.cols() - 1ll};
                 CHECK_THAT(
-                    water.JT * (flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+                    water.JT(nullptr, nullptr) * (flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
                                 flux2_neg(row, col + 1ll) * (-pressure(row, col))),
                     WithinRel(JT_term.value(row, col), tol));
             }
@@ -449,7 +449,7 @@ TEST_CASE("incompressible_fluid_field_test")
             {
                 for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
                 {
-                    const auto ref{water.adiabatic_factor * grid2D->volume(row, col) * porosity(row) *
+                    const auto ref{water.adiabatic_factor(nullptr, nullptr) * grid2D->volume(row, col) * porosity(row) *
                                    (rates_factory.pressure_field->P(row, col) -
                                     rates_factory.pressure_field->P_prev(row, col))};
                     INFO(
