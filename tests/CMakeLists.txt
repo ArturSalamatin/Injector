@@ -45,13 +45,13 @@ add_catch2_test(compressible_fluid_field_RFP_control_test)
 add_custom_command(
     TARGET compressible_fluid_field_RFP_control_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
-        $<TARGET_FILE_DIR:GasFlow_test>/heatflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE_DIR:compressible_fluid_field_RFP_control_test>/heatflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/test_data/heatflow_test_data.json
         ${PROJECT_BINARY_DIR}/heatflow_test_data.json
-    COMMENT "Copying heatflow_test_data.json to output directory of compressible_fluid_field_RFP_control_test.\n"
+    COMMENT "Copying heatflow_test_data.json to output directory of compressible_fluid_field_RFP_control_test."
 )
 add_catch2_test(compressible_fluid_field_bottom_pressure_control_test)
 add_catch2_test(compressible_fluid_field_rate_control_test)
@@ -80,164 +80,175 @@ add_catch2_test(geotherma_test)
 add_catch2_test(hydrostatic_pressure_test)
 
 
+# Shared custom target: copies common test data to ${PROJECT_BINARY_DIR} once (no race condition)
+set(TEST_DATA_SRC ${CMAKE_CURRENT_SOURCE_DIR}/test_data)
+add_custom_target(copy_shared_test_data
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
+        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
+        ${PROJECT_BINARY_DIR}/input/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
+        ${PROJECT_BINARY_DIR}/input/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
+        ${PROJECT_BINARY_DIR}/input/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
+        ${PROJECT_BINARY_DIR}/input/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
+        ${PROJECT_BINARY_DIR}/input/specific_heat_capacity.csv
+    COMMENT "Copying shared test data to ${PROJECT_BINARY_DIR}"
+)
+
 add_catch2_test(thermodynamic_parameters_test)
+add_dependencies(thermodynamic_parameters_test copy_shared_test_data)
 add_custom_command(
     TARGET thermodynamic_parameters_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:thermodynamic_parameters_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMENT "Copying gasflow_test_data.json to output directory of thermodynamic_parameters_test.\n"
+    COMMENT "Copying gasflow_test_data.json to output directory of thermodynamic_parameters_test."
 )
 
 add_catch2_test(GasFlow_test)
+add_dependencies(GasFlow_test copy_shared_test_data)
 add_custom_command(
     TARGET GasFlow_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:GasFlow_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:GasFlow_test>/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
-        ${PROJECT_BINARY_DIR}/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/adiabatic_factor.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/joule_thomson.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
-        ${PROJECT_BINARY_DIR}/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:GasFlow_test>/input/specific_heat_capacity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
-        ${PROJECT_BINARY_DIR}/input/specific_heat_capacity.csv
-    COMMENT "Copying gasflow_test_data.json and tables to output directory of GasFlow_test.\n"
+    COMMENT "Copying gasflow_test_data.json and tables to output directory of GasFlow_test."
 )
 
 add_catch2_test(gas_field_SurfaceRate_control_test)
+add_dependencies(gas_field_SurfaceRate_control_test copy_shared_test_data)
 add_custom_command(
     TARGET gas_field_SurfaceRate_control_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/adiabatic_factor.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/joule_thomson.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_SurfaceRate_control_test>/input/specific_heat_capacity.csv
-    COMMENT "Copying test data to output directory of gas_field_SurfaceRate_control_test.\n"
+    COMMENT "Copying test data to output directory of gas_field_SurfaceRate_control_test."
 )
+
 add_catch2_test(gas_field_SurfacePressure_control_test)
+add_dependencies(gas_field_SurfacePressure_control_test copy_shared_test_data)
 add_custom_command(
     TARGET gas_field_SurfacePressure_control_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${CMAKE_CURRENT_BINARY_DIR}/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/adiabatic_factor.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/joule_thomson.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_SurfacePressure_control_test>/input/specific_heat_capacity.csv
-    COMMENT "Copying test data to output directory of gas_field_SurfacePressure_control_test.\n"
+    COMMENT "Copying test data to output directory of gas_field_SurfacePressure_control_test."
 )
+
 add_catch2_test(gas_field_RFP_control_test)
+add_dependencies(gas_field_RFP_control_test copy_shared_test_data)
 add_custom_command(
     TARGET gas_field_RFP_control_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/adiabatic_factor.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/joule_thomson.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_RFP_control_test>/input/specific_heat_capacity.csv
-    COMMENT "Copying test data to output directory of gas_field_RFP_control_test.\n"
+    COMMENT "Copying test data to output directory of gas_field_RFP_control_test."
 )
 
 add_catch2_test(gas_field_BHP_control_test)
+add_dependencies(gas_field_BHP_control_test copy_shared_test_data)
 add_custom_command(
     TARGET gas_field_BHP_control_test
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/gasflow_test_data.json
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/gasflow_test_data.json
-        ${PROJECT_BINARY_DIR}/gasflow_test_data.json
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/adiabatic_factor.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/adiabatic_factor.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/joule_thomson.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/joule_thomson.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/density.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/density.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/density.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/viscosity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/viscosity.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/viscosity.csv
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_CURRENT_SOURCE_DIR}/test_data/specific_heat_capacity.csv
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/specific_heat_capacity.csv
         $<TARGET_FILE_DIR:gas_field_BHP_control_test>/input/specific_heat_capacity.csv
-    COMMENT "Copying test data to output directory of gas_field_BHP_control_test.\n"
+    COMMENT "Copying test data to output directory of gas_field_BHP_control_test."
 )
 
 
