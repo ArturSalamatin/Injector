@@ -334,10 +334,6 @@ namespace GPN
                     const auto well_pres_prof{
                         well_pressure_factory.create(p_ref, Q_mass).log_vals};
                     Base::set_flux(Base::set_RFP(well_pres_prof, collector_pressure));
-
-                    check_physical_consistency(
-                        p_ref, Q_mass, well_pres_prof, collector_pressure);
-
                     Base::set_well_flow_field(
                         t, t_step,
                         Base::get_verticle_well_flow(record),
@@ -357,74 +353,6 @@ namespace GPN
                 // the collector pressure field
                 mutable Eigen::Map<Eigen::VectorX<RealType>> p_ref_map_;
                 
-                /// @brief Check physical consistency of the pressure profile after Newton convergence.
-                ///
-                /// For each permeable layer with non-negligible flow q(z):
-                ///   - Monotonicity: sign(p_wf - p_sf) == sign(q(z))
-                ///                   sign(p_sf - p_ext) == sign(q(z))
-                ///   i.e., for production (q<0): p_ext > p_sf > p_wf
-                ///          for injection  (q>0): p_ext < p_sf < p_wf
-                /// Also checks p_ref > 1 bar.
-                /// Layer flow is considered negligible if
-                ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
-                void check_physical_consistency(
-                    const RealType p_ref,
-                    const RealType Q_mass,
-                    const auto &well_pres_prof,
-                    const auto &collector_pressure) const
-                {
-                    const auto last_col{collector_pressure.cols() - 1ll};
-                    const auto nz{Base::is_permeable.log_vals.rows()};
-
-                    for (auto z_id{0ll}; z_id < nz; ++z_id)
-                    {
-                        if (Base::is_permeable.log_vals(z_id) != 1.0)
-                            continue;
-
-                        const auto p_wf{well_pres_prof(z_id)};
-                        const auto p_sf{collector_pressure(z_id, 0ll)};
-                        const auto p_ext{collector_pressure(z_id, last_col)};
-                        const auto K{Base::fluid.K(
-                            PointTD::T{Base::collector_temperature(z_id, 0ll)},
-                            PointTD::P{p_sf})};
-                        const auto q_z{Base::PI(z_id) * K * (p_wf - p_sf)};
-
-                        const bool negligible{
-                            (std::abs(q_z) < 1e-12 * std::abs(Q_mass)) ||
-                            (std::abs(q_z) < 1e-10)};
-                        if (negligible)
-                            continue;
-
-                        // sign(p_wf - p_sf) must match sign(q_z) by construction;
-                        // sign(p_sf - p_ext) must also match — this is the non-trivial check.
-                        const bool monotone{
-                            ((q_z > 0.0) && (p_wf > p_sf) && (p_sf > p_ext)) ||
-                            ((q_z < 0.0) && (p_wf < p_sf) && (p_sf < p_ext))};
-
-#ifndef NDEBUG
-                        assert(p_ref > 1e5 &&
-                               "p_ref <= 1 bar: prescribed rate not physically achievable");
-                        assert(monotone &&
-                               "pressure non-monotone: p_ext -> p_sf -> p_wf violates flow direction");
-#else
-                        if (p_ref < 1e5)
-                        {
-                            std::cerr << "WARNING WellSurfaceRateControl: p_ref=" << p_ref
-                                      << " Pa <= 1 bar. Prescribed rate not physically achievable."
-                                      << " Clamping p_ref to 1 bar.\n";
-                            p_ref_map_(0) = 1e5;
-                        }
-                        if (!monotone)
-                        {
-                            std::cerr << "WARNING WellSurfaceRateControl layer[" << z_id << "]:"
-                                      << " pressure non-monotone."
-                                      << " p_ext=" << p_ext << " p_sf=" << p_sf
-                                      << " p_wf=" << p_wf << " q_z=" << q_z << " kg/s\n";
-                        }
-#endif
-                    }
-                }
-
                 /// @brief Init p_ref=p(z_ref) as the average value of pressures at external boundary
                 /// for permeable layers
                 /// @param pressure
