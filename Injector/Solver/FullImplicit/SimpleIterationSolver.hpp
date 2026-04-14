@@ -201,20 +201,6 @@ namespace GPN
                         ++s;
                     }
 
-                    // Re-sync added unknowns with converged pressure field and re-assemble
-                    // so get_problem_matrix() is consistent with p_bot() at query time.
-                    if constexpr (BC_t::added_unknowns() > 0ll)
-                    {
-                        bc.set_bc_type(cur_time, tau);
-                        bc.assemble_balance_row = true;
-                        laplace_factor.set_cur_guess(Base::guess);
-                        time_factor.iterative_divide_by_time_step(tau, Base::guess);
-                        assemble_matrix();
-                        assemble_RHS();
-                        Base::applyBC(bc, grid);
-                        bc.assemble_balance_row = false;
-                    }
-
                     // save the last guess
                     state.cur_state = guess;
                     cur_time += tau;
