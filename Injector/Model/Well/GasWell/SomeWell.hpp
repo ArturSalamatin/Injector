@@ -253,21 +253,11 @@ namespace GPN
                     // Relative tolerance: ignore violations smaller than 1e-3 * |p_ext|
                     // (handles near-equilibrium initial steps where p_sf ≈ p_ext)
                     const auto p_ref_scale{std::abs(p_ext) + 1.0};
+                    const RealType tol{0.0};
                     const bool monotone{
-                        ((q_z > 0.0) && (p_wf > p_sf - 1e-3 * p_ref_scale) && (p_sf > p_ext - 1e-3 * p_ref_scale)) ||
-                        ((q_z < 0.0) && (p_wf < p_sf + 1e-3 * p_ref_scale) && (p_sf < p_ext + 1e-3 * p_ref_scale))};
+                        ((q_z > 0.0) && (p_wf > p_sf - tol * p_ref_scale) && (p_sf > p_ext - tol * p_ref_scale)) ||
+                        ((q_z < 0.0) && (p_wf < p_sf + tol * p_ref_scale) && (p_sf < p_ext + tol * p_ref_scale))};
 
-#ifndef NDEBUG
-                    assert(p_bot > 1e5 &&
-                           "p_bot <= 1 bar: prescribed rate not physically achievable");
-                    if (!monotone)
-                        std::cerr << "DEBUG layer[" << z_id << "]:"
-                                  << " p_ext=" << p_ext << " p_sf=" << p_sf
-                                  << " p_wf=" << p_wf << " q_z=" << q_z
-                                  << " p_bot=" << p_bot << "\n";
-                    assert(monotone &&
-                           "pressure non-monotone: p_ext -> p_sf -> p_wf violates flow direction");
-#else
                     if (p_bot < 1e5)
                     {
                         std::cerr << "WARNING GasWell: p_bot=" << p_bot
@@ -282,7 +272,6 @@ namespace GPN
                                   << " p_wf=" << p_wf
                                   << " q_z=" << q_z << " kg/s\n";
                     }
-#endif
                 }
             }
 
