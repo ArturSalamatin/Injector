@@ -150,8 +150,8 @@ namespace GPN
                 {
                     this->t = cur_time + step;
                     functor->update_state(cur_time, step);
-                    // Solve balance equation F(p_ref)=0 independently of the pressure field.
-                    // dF/dp_ref = -d_flux/dp_ref, so Newton step: p_ref += F / d_flux_d_p
+                    // Solve F(p_ref) = Q_mass - flux(p_ref, p_z) = 0 with fixed p_z.
+                    // dF/dp_ref = -d_flux/dp_ref  =>  Newton: p_ref += F / d_flux_d_p
                     const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
                     auto p_ref{p_ref_map(0)};
                     for (auto it{0}; it < 20; ++it)
@@ -195,8 +195,6 @@ namespace GPN
                 {
                     if (!assemble_balance_row)
                     {
-                        // p_ref is updated by inner Newton in set_bc_type.
-                        // Use identity row so LU gives delta_p_ref = 0.
                         tripletList.emplace_back(field_size, field_size, 1.0);
                         return;
                     }
@@ -234,6 +232,8 @@ namespace GPN
                     tripletList.emplace_back(field_size, field_size, accum_val);
                 }
 
+                bool assemble_balance_row{false};
+
                 void set_rhs(Eigen::Map<Eigen::VectorX<RealType>> rhs_tail)
                 {
                     if (!assemble_balance_row)
@@ -257,8 +257,6 @@ namespace GPN
                     }
                     rhs_tail(0) = flux_sum - Q_mass;
                 }
-
-                bool assemble_balance_row{false};
 
                 Eigen::Map<Eigen::VectorX<RealType>> p_ref_map;
                 const ptrdiff_t field_size;
