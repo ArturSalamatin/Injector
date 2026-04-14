@@ -265,6 +265,9 @@ namespace GPN
                     rhs_tail(1) = sum_flux - well_pressure_factory.rho_s * Q_s;
                 }
 
+                // Always true for PressureControl — balance row is always assembled.
+                bool assemble_balance_row{true};
+
                 Eigen::Map<Eigen::VectorX<RealType>> unknowns_map;
                 const ptrdiff_t field_size;
                 const StepPropertyContainer &PI;

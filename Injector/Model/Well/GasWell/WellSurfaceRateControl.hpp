@@ -150,6 +150,39 @@ namespace GPN
                 {
                     this->t = cur_time + step;
                     functor->update_state(cur_time, step);
+                    // Pre-update p_ref via inner Newton on balance equation F(p_ref)=0:
+                    //   F = Q_mass - sum_i[PI_i*K_i*(p_wf_i(p_ref) - p_z_i)]
+                    // This keeps p_ref near the solution before the outer Newton assembles
+                    // the Jacobian, improving conditioning and convergence.
+                    const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
+                    auto p_ref{p_ref_map(0)};
+                    for (auto it{0}; it < 20; ++it)
+                    {
+                        const auto p_wf_log{well_pressure_factory.create(p_ref, Q_mass).log_vals};
+                        RealType flux{0.0}, d_flux_d_p{0.0};
+                        for (auto z_id{0ll}; z_id < is_permeable.log_vals.rows(); ++z_id)
+                        {
+                            if (is_permeable.log_vals(z_id) != 1.0) continue;
+                            const auto p_wf{p_wf_log(z_id)};
+                            const auto p_z{pressure(z_id, 0ll)};
+                            const auto K{fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z})};
+                            flux += PI(z_id) * K * (p_wf - p_z);
+                            RealType dp_wf_d_pref{1.0};
+                            if (z_id < well_pressure_factory.z_ref_id)
+                            {
+                                const auto dz{grid_ptr->first_coord().mesh_nodes(z_id) - history->z_ref};
+                                const auto A_z{std::exp(2.0 * well_pressure_factory.alpha * dz)};
+                                dp_wf_d_pref = A_z * p_ref / p_wf;
+                            }
+                            d_flux_d_p += PI(z_id) * K * dp_wf_d_pref;
+                        }
+                        const auto F{Q_mass - flux};
+                        if (std::abs(F) < 1e-12 * std::abs(Q_mass)) break;
+                        // dF/d(p_ref) = -d_flux_d_p
+                        const auto delta_p{F / d_flux_d_p};
+                        p_ref += delta_p;
+                    }
+                    p_ref_map(0) = p_ref;
                 }
 
                 constexpr static ptrdiff_t added_unknowns() { return 1ll; }
@@ -164,6 +197,14 @@ namespace GPN
                 ///   dP/d(p_ref) = 1
                 void set_triplet(TripletContainer &tripletList)
                 {
+                    if (!assemble_balance_row)
+                    {
+                        // During outer Newton iterations, hold p_ref fixed:
+                        // identity row so the LU solve gives delta_p_ref = 0.
+                        tripletList.emplace_back(field_size, field_size, 1.0);
+                        return;
+                    }
+
                     const auto p_ref{p_ref_map(0)};
                     const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
                     const auto p_wf_log{well_pressure_factory.create(p_ref, Q_mass).log_vals};
@@ -205,6 +246,12 @@ namespace GPN
 
                 void set_rhs(Eigen::Map<Eigen::VectorX<RealType>> rhs_tail)
                 {
+                    if (!assemble_balance_row)
+                    {
+                        rhs_tail(0) = 0.0;
+                        return;
+                    }
+
                     const auto p_ref{p_ref_map(0)};
                     const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
                     const auto p_wf_log{well_pressure_factory.create(p_ref, Q_mass).log_vals};
@@ -223,6 +270,8 @@ namespace GPN
                     // F = rho_s * Q_s - flux_sum = Q_mass - flux_sum; rhs = -F
                     rhs_tail(0) = -Q_mass + flux_sum;
                 }
+
+                bool assemble_balance_row{false};
 
                 Eigen::Map<Eigen::VectorX<RealType>> p_ref_map;
                 const ptrdiff_t field_size;
