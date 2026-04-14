@@ -201,9 +201,8 @@ namespace GPN
                         ++s;
                     }
 
-                    // Re-sync added unknowns (e.g. p_ref) with the converged pressure field,
-                    // then re-assemble the matrix so get_problem_matrix() is consistent
-                    // with p_bot() at query time.
+                    // Re-sync added unknowns with converged pressure field and re-assemble
+                    // so get_problem_matrix() is consistent with p_bot() at query time.
                     if constexpr (BC_t::added_unknowns() > 0ll)
                     {
                         bc.set_bc_type(cur_time, tau);

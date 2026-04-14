@@ -150,10 +150,8 @@ namespace GPN
                 {
                     this->t = cur_time + step;
                     functor->update_state(cur_time, step);
-                    // Pre-update p_ref via inner Newton on balance equation F(p_ref)=0:
-                    //   F = Q_mass - sum_i[PI_i*K_i*(p_wf_i(p_ref) - p_z_i)]
-                    // This keeps p_ref near the solution before the outer Newton assembles
-                    // the Jacobian, improving conditioning and convergence.
+                    // Solve balance equation F(p_ref)=0 independently of the pressure field.
+                    // dF/dp_ref = -d_flux/dp_ref, so Newton step: p_ref += F / d_flux_d_p
                     const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
                     auto p_ref{p_ref_map(0)};
                     for (auto it{0}; it < 20; ++it)
@@ -178,9 +176,7 @@ namespace GPN
                         }
                         const auto F{Q_mass - flux};
                         if (std::abs(F) < 1e-12 * std::abs(Q_mass)) break;
-                        // dF/d(p_ref) = -d_flux_d_p
-                        const auto delta_p{F / d_flux_d_p};
-                        p_ref += delta_p;
+                        p_ref += F / d_flux_d_p;
                     }
                     p_ref_map(0) = p_ref;
                 }
@@ -199,8 +195,8 @@ namespace GPN
                 {
                     if (!assemble_balance_row)
                     {
-                        // During outer Newton iterations, hold p_ref fixed:
-                        // identity row so the LU solve gives delta_p_ref = 0.
+                        // p_ref is updated by inner Newton in set_bc_type.
+                        // Use identity row so LU gives delta_p_ref = 0.
                         tripletList.emplace_back(field_size, field_size, 1.0);
                         return;
                     }
@@ -210,11 +206,9 @@ namespace GPN
                     const auto p_wf_log{well_pressure_factory.create(p_ref, Q_mass).log_vals};
 
                     auto accum_val{0.0};
-
                     for (auto z_id{0ll}; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
-                        if (is_permeable.log_vals(z_id) != 1.0)
-                            continue;
+                        if (is_permeable.log_vals(z_id) != 1.0) continue;
 
                         const auto p_wf{p_wf_log(z_id)};
                         const auto p_z{pressure(z_id, 0ll)};
@@ -232,12 +226,8 @@ namespace GPN
                             const auto A_z{std::exp(2.0 * well_pressure_factory.alpha * dz)};
                             dp_wf_d_pref = A_z * p_ref / p_wf;
                         }
-
                         const auto d_flux_d_pref{PI(z_id) * K * dp_wf_d_pref};
-
-                        // West BC row: derivative of flux by p_ref
                         tripletList.emplace_back(l, field_size, -d_flux_d_pref);
-                        // Balance equation row (field_size):
                         accum_val += (-d_flux_d_pref);
                         tripletList.emplace_back(field_size, l, PI(z_id) * (K - dp * dK));
                     }
@@ -256,19 +246,16 @@ namespace GPN
                     const auto Q_mass{well_pressure_factory.rho_s * history->rate()};
                     const auto p_wf_log{well_pressure_factory.create(p_ref, Q_mass).log_vals};
 
-                    RealType flux_sum = 0.0;
+                    RealType flux_sum{0.0};
                     for (auto z_id = 0ll; z_id < is_permeable.log_vals.rows(); ++z_id)
                     {
-                        if (is_permeable.log_vals(z_id) != 1.0)
-                            continue;
+                        if (is_permeable.log_vals(z_id) != 1.0) continue;
                         const auto p_wf{p_wf_log(z_id)};
                         const auto p_z{pressure(z_id, 0ll)};
-                        const auto dp{p_wf - p_z};
                         const auto K{fluid.K(PointTD::T{temperature(z_id, 0ll)}, PointTD::P{p_z})};
-                        flux_sum += PI(z_id) * K * dp;
+                        flux_sum += PI(z_id) * K * (p_wf - p_z);
                     }
-                    // F = rho_s * Q_s - flux_sum = Q_mass - flux_sum; rhs = -F
-                    rhs_tail(0) = -Q_mass + flux_sum;
+                    rhs_tail(0) = flux_sum - Q_mass;
                 }
 
                 bool assemble_balance_row{false};
