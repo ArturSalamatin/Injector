@@ -175,7 +175,7 @@ TEST_CASE("heat_compressible_fluid_field_RFP_control_test")
             StepProperty{RFP_weights_stencils},
             core_logs.is_permeable)};
     const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, core_logs.is_perforated};
+        from_coords, to_layers, RFP_w, core_logs.is_perforated, 1.0, 1.0, 1.0, 1.0, 1.0};
 
     using Well_t =
         decltype(WellReservoirFlowProfileControl{
