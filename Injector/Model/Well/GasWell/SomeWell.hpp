@@ -2,6 +2,8 @@
 
 #include <vector>
 #include <numeric>
+#include <cassert>
+#include <iostream>
 #include <Eigen/Dense>
 
 #include <Injector/Grids/Defines.h>
@@ -143,6 +145,8 @@ namespace GPN
                 flow_axes2_value.col(1ll) = wfp;
                 flow_axes2_value.col(2ll) = wfp;
                 flow_axes2_value.col(3ll) = rfp;
+
+                check_physical_consistency(p_bot, q_bot, well_p, rfp);
 #pragma region PUSH-TO-SOLUTION
                 {
                     const auto mid_time{history->get_current_record().mid_time};
@@ -212,6 +216,76 @@ namespace GPN
             }
 
         protected:
+            /// @brief Check physical consistency of the pressure profile after Newton convergence.
+            ///
+            /// For each permeable layer with non-negligible flow q(z) = rfp.log_vals(z):
+            ///   Monotonicity: sign(p_wf(z) - p_sf(z)) and sign(p_sf(z) - p_ext(z))
+            ///   must match sign(q(z)).
+            ///   i.e., production (q<0): p_ext > p_sf > p_wf
+            ///          injection  (q>0): p_ext < p_sf < p_wf
+            /// Layer flow is considered negligible if
+            ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
+            void check_physical_consistency(
+                const RealType p_bot,
+                const RealType Q_mass,
+                const auto &well_pres_prof,
+                const auto &rfp) const
+            {
+                const auto last_col{collector_pressure.cols() - 1ll};
+                const auto nz{is_permeable.log_vals.rows()};
+
+                for (auto z_id{0ll}; z_id < nz; ++z_id)
+                {
+                    if (is_permeable.log_vals(z_id) != 1.0)
+                        continue;
+
+                    const auto q_z{rfp(z_id)};
+                    const bool negligible{
+                        (std::abs(q_z) < 1e-12 * std::abs(Q_mass)) ||
+                        (std::abs(q_z) < 1e-10)};
+                    if (negligible)
+                        continue;
+
+                    const auto p_wf{well_pres_prof(z_id)};
+                    const auto p_sf{collector_pressure(z_id, 0ll)};
+                    const auto p_ext{collector_pressure(z_id, last_col)};
+
+                    // Relative tolerance: ignore violations smaller than 1e-3 * |p_ext|
+                    // (handles near-equilibrium initial steps where p_sf ≈ p_ext)
+                    const auto p_ref_scale{std::abs(p_ext) + 1.0};
+                    const bool monotone{
+                        ((q_z > 0.0) && (p_wf > p_sf - 1e-3 * p_ref_scale) && (p_sf > p_ext - 1e-3 * p_ref_scale)) ||
+                        ((q_z < 0.0) && (p_wf < p_sf + 1e-3 * p_ref_scale) && (p_sf < p_ext + 1e-3 * p_ref_scale))};
+
+#ifndef NDEBUG
+                    assert(p_bot > 1e5 &&
+                           "p_bot <= 1 bar: prescribed rate not physically achievable");
+                    if (!monotone)
+                        std::cerr << "DEBUG layer[" << z_id << "]:"
+                                  << " p_ext=" << p_ext << " p_sf=" << p_sf
+                                  << " p_wf=" << p_wf << " q_z=" << q_z
+                                  << " p_bot=" << p_bot << "\n";
+                    assert(monotone &&
+                           "pressure non-monotone: p_ext -> p_sf -> p_wf violates flow direction");
+#else
+                    if (p_bot < 1e5)
+                    {
+                        std::cerr << "WARNING GasWell: p_bot=" << p_bot
+                                  << " Pa <= 1 bar. Prescribed rate not physically achievable.\n";
+                    }
+                    if (!monotone)
+                    {
+                        std::cerr << "WARNING GasWell layer[" << z_id << "]:"
+                                  << " pressure non-monotone."
+                                  << " p_ext=" << p_ext
+                                  << " p_sf=" << p_sf
+                                  << " p_wf=" << p_wf
+                                  << " q_z=" << q_z << " kg/s\n";
+                    }
+#endif
+                }
+            }
+
             /// @brief Sets constant part of productivity index, i.e., 2*pi*k*h/log(r_collector/r_sandface)
             /// @param core_logs
             /// @param grid2D_rocks
