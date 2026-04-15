@@ -1433,17 +1433,19 @@ TEST_CASE("GasFlow_test")
                             if (col == nr - 1ll)
                             {
                                 // east boundary: depends on flow direction
+                                // mirrors HeatBoundaryConditions: p_inner > p_outer + 1e-6*max(|p_inner|,|p_outer|) -> BC_II
                                 const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
                                 const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const RealType east_tol{1e-6 * std::max(std::abs(ext_col_pressure_prev), std::abs(ext_col_pressure))};
+                                if (ext_col_pressure_prev > ext_col_pressure + east_tol)
                                 {
-                                    // gas flows OUT: BC_II(0.0), rhs unchanged
+                                    // gas flows OUT (injection): pressure drops outward, BC_II(0.0), rhs unchanged
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(base, exact_tol));
                                 }
                                 else
                                 {
-                                    // gas flows IN: BC_I, rhs = geotherma(row)
+                                    // gas flows IN (production) or near-equilibrium: BC_I, rhs = geotherma(row)
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(ctx.geotherma->operator()(row), exact_tol));
                                 }
@@ -1928,7 +1930,8 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
                                 const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const RealType east_tol{1e-6 * std::max(std::abs(ext_col_pressure_prev), std::abs(ext_col_pressure))};
+                                if (ext_col_pressure_prev > ext_col_pressure + east_tol)
                                 {
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(base, exact_tol));

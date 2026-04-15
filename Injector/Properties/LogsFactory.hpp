@@ -456,6 +456,11 @@ namespace GPN
                   beta{8.0 * f * cross_flow.rho_s * cross_flow.rho_s / (std::pow(d, 5) * std::numbers::pi * std::numbers::pi) * p_m / rho_m}
             {
                 assert(z_ref_id >= 0ll);
+                assert(!std::isinf(alpha) && !std::isnan(alpha));
+                assert(!std::isinf(rho_m) && !std::isnan(rho_m));
+                assert(!std::isinf(beta) && !std::isnan(beta));
+                assert(!std::isinf(rho_s) && !std::isnan(rho_s));
+                assert(!std::isinf(p_m) && !std::isnan(p_m));
             }
 
             const Fluid_t &fluid;
@@ -489,12 +494,14 @@ namespace GPN
                         const auto A{std::exp(2.0 * alpha * dz)};
                         const auto theta{(beta / alpha) * (A - 1.0)};
                         pressure[i] = std::sqrt(A * P_bot * P_bot + Q_s * Q_s * theta);
+                        assert(!std::isinf(pressure[i]) && !std::isnan(pressure[i]));
                     }
                     else
                     {
                         // Hydrostatic: below z_ref
                         const auto rho_hydrostatic{get_density_ref(P_bot)};
                         pressure[i] = rho_hydrostatic * Gravity::value() * (z[i] - z_ref) + P_bot;
+                        assert(!std::isinf(pressure[i]) && !std::isnan(pressure[i]));
                     }
                 }
 

@@ -268,7 +268,7 @@ TEST_CASE("incompressible_fluid_field_test")
     CHECK(RFP_w.log_vals.sum() == 1.0);
 
     const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, core_logs.is_perforated};
+        from_coords, to_layers, RFP_w, core_logs.is_perforated, 1.0, 1.0, 1.0, 1.0, 1.0};
     const auto WFP_weights{
         create_WFP_weights(
             core_logs.is_perforated,

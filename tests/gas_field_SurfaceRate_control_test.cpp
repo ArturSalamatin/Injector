@@ -257,8 +257,8 @@ auto t0_pm = Clock::now();
 #pragma endregion
                     }
 #pragma region LAST-ROW
-                    // A(field_size, field_size) = sum d_flux_d_pref over permeable rows
-                    // A(field_size, l_sandface) = -PI(row)*(K + dp*dK_dP) for each permeable row
+                    // A(field_size, field_size) = -sum(PI*K*dp_wf_d_pref) over permeable rows
+                    // A(field_size, l_sandface) = PI(row)*(K - dp*dK) for each permeable row
                     {
                         const auto p_ref  = well->p_bot();
                         const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
@@ -287,7 +287,6 @@ auto t0_pm = Clock::now();
                             const auto expected_off = well->PI(row) * (K - dp * dK);
                             INFO("LAST-ROW off-diag row=" << row);
                             REQUIRE_THAT(A.coeff(field_size, l), WithinRel(expected_off, tol));
-                            // all other entries in this last-row that are not sandface col=0 should be 0
                             for (auto col{1ll}; col < grid_rocks_r.mesh_size(); ++col)
                             {
                                 const auto lc = grid2D_rocks->to_linear(row, col);
