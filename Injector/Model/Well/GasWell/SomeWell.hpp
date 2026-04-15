@@ -254,7 +254,7 @@ namespace GPN
                         ((q_z > 0.0) && (p_wf > p_sf - tol * p_ref_scale) && (p_sf > p_ext - tol * p_ref_scale)) ||
                         ((q_z < 0.0) && (p_wf < p_sf + tol * p_ref_scale) && (p_sf < p_ext + tol * p_ref_scale))};
 
-                    if (p_bot < 1e5)
+                    if (bottom_pressure < 1e5)
                     {
                         std::cerr << "WARNING GasWell: p_bot=" << bottom_pressure
                                   << " Pa <= 1 bar. Prescribed rate not physically achievable.\n";
