@@ -1,3 +1,9 @@
+/** @file SomeWell.hpp
+ * @brief Базовый шаблонный класс газовой скважины.
+ * @details Содержит контейнер GasWells::SomeWell, управляющий полями температуры и давления
+ * в коллекторе, профилями потоков (RFP, WFP), индексом продуктивности и историей решения.
+ * Поддерживает проверку физической согласованности профиля давления после сходимости итераций Ньютона.
+ */
 #pragma once
 
 #include <vector>
@@ -16,6 +22,15 @@ namespace GPN
 {
     namespace GasWells
     {
+        /** @brief Базовый шаблонный класс газовой скважины.
+         * @details Наследует CrossFlow_t и добавляет хранение двумерных полей температуры/давления,
+         * профилей потоков, индекса продуктивности, а также методы вычисления RFP с учётом
+         * подвижности газа (rho/mu) и проверки физической согласованности.
+         * @tparam Fluid_t тип газового флюида
+         * @tparam History_t тип истории режимов работы скважины
+         * @tparam Grid2D_t тип двумерной сетки коллектора
+         * @tparam CrossFlow_t базовый тип поперечного перетока
+         */
         template <
             typename Fluid_t,
             typename History_t,
@@ -23,12 +38,18 @@ namespace GPN
             typename CrossFlow_t>
         struct SomeWell : public CrossFlow_t
         {
+            /** @brief Псевдоним базового класса CrossFlow_t. */
             using Base = CrossFlow_t;
-            
+
+            /** @brief Псевдоним одномерного координатного типа сетки. */
             using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
+            /** @brief Контейнер одномерных профилей решения на промежуточных временных срезах. */
             struct Solution1D
             {
+                /** @brief Конструктор с резервированием памяти по размеру истории.
+                 * @param history указатель на объект истории режимов работы
+                 */
                 Solution1D(const auto history)
                 {
                     times.reserve(history->size());
@@ -40,15 +61,22 @@ namespace GPN
                     well_pressure.reserve(history->size());
                 }
 
+                /** @brief Моменты времени сохранённых профилей. */
                 std::vector<RealType> times;
+                /** @brief Одномерные профили RFP, WFP, вертикального потока в цементе,
+                 *         вертикального потока в трубе и давления вдоль скважины. */
                 std::vector<EqSolver::State::State1D>
                     rfp, wfp,
                     verticle_cement_flow,
                     verticle_well_flow,
                     well_pressure;
             };
+            /** @brief Контейнер точечных данных (забойное давление, дебит) на каждом шаге. */
             struct SolutionPoint
             {
+                /** @brief Конструктор с резервированием памяти (10 записей на каждый режим истории).
+                 * @param history указатель на объект истории режимов работы
+                 */
                 SolutionPoint(const auto history)
                     : z_ref{history->z_ref}
                 {
@@ -56,9 +84,14 @@ namespace GPN
                     bottom_pressure.reserve(10 * history->size());
                     bottom_rate.reserve(10 * history->size());
                 }
+                /** @brief Моменты времени, забойное давление (Па) и массовый дебит (кг/с) по шагам. */
                 std::vector<RealType> times, bottom_pressure, bottom_rate;
+                /** @brief Вертикальная координата опорной точки скважины, м. */
                 const RealType z_ref;
 
+                /** @brief Сформировать матрицу выходных данных: время (с), давление (бар), дебит.
+                 * @return матрица Nx3
+                 */
                 const auto output() const
                 {
                     Eigen::ArrayXX<RealType> out(static_cast<ptrdiff_t>(times.size()), 3ll);
@@ -72,9 +105,21 @@ namespace GPN
                 }
             };
 
+            /** @brief История одномерных профилей решения. */
             Solution1D solution1D;
+            /** @brief История точечных данных забойного давления и массового дебита. */
             SolutionPoint solutionPoint;
 
+            /** @brief Конструктор базового класса газовой скважины.
+             * @param core_logs данные кернового анализа (проницаемость, пористость, флюид)
+             * @param well_base объект поперечного перетока
+             * @param history указатель на историю режимов работы
+             * @param grid2D_rocks двумерная сетка коллектора
+             * @param overall_temperature полное поле температуры (2D массив), К
+             * @param overall_pressure полное поле давления (2D массив), Па
+             * @param fluid газовый флюид
+             * @param init_bottom_pressure начальное забойное давление, Па
+             */
             SomeWell(
                 const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                 const CrossFlow_t &well_base,
@@ -121,6 +166,17 @@ namespace GPN
                                    { return v > 0.0; }));
             }
 
+            /** @brief Обновить поля потоков скважины и записать данные в историю решения.
+             * @param t текущее время, с
+             * @param t_step размер временного шага, с
+             * @param vert_well_flow вертикальный поток внутри трубы скважины
+             * @param vert_cem_flow вертикальный поток в цементном кольцевом зазоре
+             * @param wfp поток на внутренней стенке трубы (WFP)
+             * @param rfp поток на призабойной поверхности (RFP)
+             * @param p_bot забойное давление, Па
+             * @param q_bot суммарный массовый дебит на забое, кг/с
+             * @param well_p профиль давления вдоль скважины
+             */
             void set_well_flow_field(
                 double t, RealType t_step,
                 const auto &vert_well_flow,
@@ -164,48 +220,73 @@ namespace GPN
 #pragma endregion
             }
 
+            /** @brief Получить вертикальную координату опорной точки скважины.
+             * @return координата z_ref из объекта истории, м
+             */
             const RealType z_ref() const
             {
                 return history->z_ref;
             }
 
 #pragma region WELL-PARAMS-OF-INTEREST
+            /** @brief Получить профиль массового потока на призабойной поверхности (RFP). */
             const auto RFP() const
             {
                 return flow_axes2_value.col(3ll);
             }
+            /** @brief Получить профиль потока на внутренней стенке трубы (WFP). */
             const auto WFP() const
             {
                 return flow_axes2_value.col(1ll);
             }
+            /** @brief Получить вертикальный поток в цементном кольцевом зазоре. */
             const auto verticle_cement_flow() const
             {
                 return flow_axes1_value.col(2ll);
             }
+            /** @brief Получить вертикальный поток внутри трубы скважины. */
             const auto verticle_well_flow() const
             {
                 return flow_axes1_value.col(0ll);
             }
+            /** @brief Забойное давление (Па) и суммарный массовый дебит (кг/с). */
             const RealType bottom_pressure, bottom_rate;
+            /** @brief Профиль давления вдоль скважины, Па. */
             const StepPropertyContainer well_pressure;
 #pragma endregion
 
+            /** @brief Поля потоков по вертикальным (axes1) и радиальным (axes2) граням. */
             FaceValuesContainer flow_axes1_value, flow_axes2_value;
+            /** @brief Двумерная сетка коллектора. */
             const cptr<Grid2D_t> grid2D_rocks;
+            /** @brief Постоянная часть индекса продуктивности по слоям: 2*pi*k*h/ln(r_coll/r_sf). */
             const StepPropertyContainer PI;
+            /** @brief Указатель на историю режимов работы скважины. */
             const cptr<History_t> history;
+            /** @brief Индикатор проницаемых слоёв. */
             const Logs::IsPermeable &is_permeable;
+            /** @brief Пористость по слоям. */
             const Logs::Porosity &porosity;
+            /** @brief Давление на внешнем контуре коллектора. */
             const Logs::ExternalPressure &ext_pressure;
 
+            /** @brief Данные кернового анализа (проницаемость, пористость, флюид). */
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
 
+            /** @brief Полное поле температуры по всей расчётной области, К. */
             const GridNodeValues2D &overall_temperature;
+            /** @brief Отображение поля температуры на сетку коллектора. */
             const cMapGridNodeValues2D collector_temperature;
+            /** @brief Полное поле давления по всей расчётной области, Па. */
             const GridNodeValues2D &overall_pressure;
+            /** @brief Отображение поля давления на сетку коллектора. */
             const cMapGridNodeValues2D collector_pressure;
+            /** @brief Газовый флюид (плотность, вязкость, подвижность). */
             const Fluid_t &fluid;
 
+            /** @brief Получить температуру на призабойной поверхности как среднее двух ближайших ячеек.
+             * @return вектор температур на призабойной поверхности по слоям, К
+             */
             const auto get_sandface_temperature() const
             {
                 const auto margin{grid2D_rocks->l_margin};
@@ -269,10 +350,11 @@ namespace GPN
                 }
             }
 
-            /// @brief Sets constant part of productivity index, i.e., 2*pi*k*h/log(r_collector/r_sandface)
-            /// @param core_logs
-            /// @param grid2D_rocks
-            /// @return
+            /** @brief Вычислить постоянную часть индекса продуктивности: 2*pi*k*h/ln(r_coll/r_sf).
+             * @param core_logs логи
+             * @param grid2D_rocks двумерная сетка коллектора
+             * @return вектор значений индекса продуктивности по слоям
+             */
             static auto set_productivity_index(
                 const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                 const ptr<const Grid2D_t> grid2D_rocks)
@@ -298,6 +380,12 @@ namespace GPN
                 return out;
             }
 
+            /** @brief Вычислить профиль RFP с учётом подвижности газа rho/mu.
+             * @details mass_rfp = K * PI * (p_wf - p_coll), где K = rho/mu.
+             * @param well_pres_prof профиль давления вдоль скважины
+             * @param collector_pressure поле давления в коллекторе
+             * @return объект Logs::RFP с вычисленным профилем
+             */
             const auto set_RFP(
                 const auto &well_pres_prof,
                 const auto &collector_pressure) const
@@ -309,7 +397,11 @@ namespace GPN
                 return set_RFP((K * PI * (well_pres_prof - collector_pressure.col(0ll)))
                                               .eval());
             }
-            
+
+            /** @brief Создать объект Logs::RFP из массового потока по слоям.
+             * @param mass_rfp вектор массовых потоков на призабойной поверхности
+             * @return объект Logs::RFP
+             */
             const auto set_RFP(
                 const StepPropertyContainer &mass_rfp) const
             {
