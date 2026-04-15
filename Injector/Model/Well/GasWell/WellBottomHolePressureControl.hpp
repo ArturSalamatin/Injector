@@ -239,7 +239,7 @@ namespace GPN
                         Q_mass_,
                         well_pres_prof);
 
-                    check_physical_consistency();
+                    Base::check_physical_consistency();
                 }
 
                 RealType Q_mass() const { return Q_mass_; }

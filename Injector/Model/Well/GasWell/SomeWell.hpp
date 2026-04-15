@@ -145,8 +145,6 @@ namespace GPN
                 flow_axes2_value.col(1ll) = wfp;
                 flow_axes2_value.col(2ll) = wfp;
                 flow_axes2_value.col(3ll) = rfp;
-
-                check_physical_consistency(p_bot, q_bot, well_p, rfp);
 #pragma region PUSH-TO-SOLUTION
                 {
                     const auto mid_time{history->get_current_record().mid_time};

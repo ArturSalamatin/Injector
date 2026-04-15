@@ -396,7 +396,7 @@ namespace GPN
                         Q_mass,
                         well_pres_prof);
 
-                    check_physical_consistency();
+                    Base::check_physical_consistency();
                 }
 
                 const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>

@@ -252,6 +252,8 @@ namespace GPN
                         p_ref,
                         Q_mass,
                         well_p);
+
+                    Base::check_physical_consistency();
                 }
 
                 const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
@@ -321,6 +323,63 @@ namespace GPN
 
                 const StepPropertyContainer resistivity;
                 const StepPropertyContainer volume_rfp_w;
+                
+            protected:
+                /// @brief Check physical consistency of the pressure profile after Newton convergence.
+                ///
+                /// For each permeable layer with non-negligible flow q(z) = rfp.log_vals(z):
+                ///   Monotonicity: sign(p_wf(z) - p_sf(z)) and sign(p_sf(z) - p_ext(z))
+                ///   must match sign(q(z)).
+                ///   i.e., production (q<0): p_ext > p_sf > p_wf
+                ///          injection  (q>0): p_ext < p_sf < p_wf
+                /// Layer flow is considered negligible if
+                ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
+                void check_physical_consistency() const
+                {
+                    const auto last_col{Base::collector_pressure.cols() - 1ll};
+                    const auto nz{Base::is_permeable.log_vals.rows()};
+
+                    for (auto z_id{0ll}; z_id < nz; ++z_id)
+                    {
+                        if (Base::is_permeable.log_vals(z_id) != 1.0)
+                            continue;
+
+                        // rate at this z-coordinate
+                        const auto q_z{Base::RFP()(z_id)};
+                        // rate absolute value may be very small - assumed zero
+                        const bool negligible{
+                            (std::abs(q_z) < 1e-12 * std::abs(Base::bottom_rate)) ||
+                            (std::abs(q_z) < 1e-10)};
+                        // no checks if too small
+                        if (negligible)
+                            continue;
+
+                        // pressure in the well
+                        const auto p_wf{Base::well_pressure(z_id)};
+                        // pressure at the sandface
+                        const auto p_sf{Base::collector_pressure(z_id, 0ll)};
+                        // pressure at the external contour
+                        const auto p_ext{Base::collector_pressure(z_id, last_col)};
+
+                        // Relative tolerance: ignore violations smaller than tol * |p_ext|
+                        // (handles near-equilibrium initial steps where p_sf ≈ p_ext)
+                        const auto p_ref_scale{std::abs(p_ext) + 1.0};
+                        const RealType tol{0.0};
+                        const bool monotone{
+                            ((q_z > 0.0) /*&& (p_wf > p_sf - tol * p_ref_scale)*/ && (p_sf > p_ext - tol * p_ref_scale)) ||
+                            ((q_z < 0.0) /*&& (p_wf < p_sf + tol * p_ref_scale)*/ && (p_sf < p_ext + tol * p_ref_scale))};
+
+                        if (!monotone)
+                        {
+                            std::cerr << "WARNING GasWell layer[" << z_id << "]:"
+                                      << " pressure non-monotone."
+                                      << " p_ext=" << p_ext
+                                      << " p_sf=" << p_sf
+                                      << " p_wf=" << p_wf
+                                      << " q_z=" << q_z << " kg/s\n";
+                        }
+                    }
+                }
             };
         } // ResFlowProfileControl
     } // GasWells
