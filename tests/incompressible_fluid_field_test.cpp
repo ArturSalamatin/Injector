@@ -1,3 +1,9 @@
+/**
+ * @file incompressible_fluid_field_test.cpp
+ * @brief Тест поля давления несжимаемой жидкости в цилиндрическом коллекторе:
+ *        проверка соответствия аналитическому решению, подвижностей на гранях
+ *        контрольных объёмов, отображения сетки породы и эффекта Джоуля–Томсона.
+ */
 
 #include <vector>
 #include <fstream>
@@ -59,6 +65,10 @@ using namespace GPN::Wells::ResFlowProfileControl;
 const RealType pi{std::numbers::pi_v<RealType>};
 const RealType tol{1e-10};
 
+/** @brief Тест поля давления несжимаемой жидкости: проверяет корректность
+ *         отображения сетки породы (CylinderGridRock), аналитический профиль
+ *         давления по формуле Дюпюи, подвижности на гранях контрольных объёмов,
+ *         а также пространственные и временные члены эффекта Джоуля–Томсона. */
 TEST_CASE("incompressible_fluid_field_test")
 {
     ifstream f("heatflow_test_data.json");

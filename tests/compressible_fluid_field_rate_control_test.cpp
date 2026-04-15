@@ -1,3 +1,10 @@
+/**
+ * @file compressible_fluid_field_rate_control_test.cpp
+ * @brief Тесты гидродинамического поля сжимаемой жидкости при управлении
+ *        скважиной по забойному дебиту (BHR): индекс продуктивности PI,
+ *        расширенная матрица (включая уравнение для забойного давления P_bot),
+ *        давление и расходы в каждом контрольном объёме, эффект Джоуля–Томсона.
+ */
 
 #include <fstream>
 #include <numbers>
@@ -38,6 +45,8 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
+/** @brief Верификация расширенной матрицы (P_bot), давления и расходов
+ *         сжимаемого флюида при управлении по забойному дебиту (BHR). */
 TEST_CASE("compressible_fluid_field_rate_control_test")
 {
     ifstream f("heatflow_test_data.json");

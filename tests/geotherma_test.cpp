@@ -1,3 +1,9 @@
+/**
+ * @file geotherma_test.cpp
+ * @brief Тесты построения геотермального профиля температуры:
+ *        линейная интерполяция по узлам сетки и корректность значений
+ *        на основной и уплотнённой расчётных сетках.
+ */
 #include <iostream>
 
 #include <Injector/Grids/CoordinateTypes.h>
@@ -33,6 +39,8 @@ const auto geotherma_vals{
     Logs::RawDataFactory::generate_geotherma_vals_linear(
         geotherma_nodes, ref_node, ref_val, slope)};
 
+/** @brief Проверка линейной интерполяции геотермального профиля по узлам
+ *         равномерной и уплотнённой (RefinerVerticle) расчётных сеток. */
 TEST_CASE("geotherma_test")
 {
     {

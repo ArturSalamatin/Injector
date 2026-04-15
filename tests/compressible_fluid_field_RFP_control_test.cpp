@@ -1,3 +1,10 @@
+/**
+ * @file compressible_fluid_field_RFP_control_test.cpp
+ * @brief Тесты гидродинамического поля сжимаемой жидкости при управлении
+ *        скважиной по профилю притока из пласта (RFP): матрица и правая часть
+ *        системы уравнений давления, поля давления и расходов (горизонтальных и
+ *        вертикальных) в каждом контрольном объёме, эффект Джоуля–Томсона.
+ */
 
 #include <fstream>
 #include <numbers>
@@ -36,6 +43,8 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
+/** @brief Верификация матрицы, правой части, давления и расходов сжимаемого
+ *         флюида при управлении по профилю притока (RFP) на каждом шаге по времени. */
 TEST_CASE("compressible_fluid_field_RFP_control_test")
 {
     ifstream f("heatflow_test_data.json");

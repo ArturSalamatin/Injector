@@ -1,3 +1,10 @@
+/**
+ * @file gas_field_RFP_control_test.cpp
+ * @brief Тесты гидродинамического и теплового полей газовой скважины при
+ *        управлении по профилю притока из пласта (RFP): матрица и правая часть
+ *        системы давления, поля давления и расходов в каждом контрольном объёме,
+ *        тепловые потоки, для режимов PointGas и FieldGas.
+ */
 #include <fstream>
 #include <numbers>
 #include <cmath>
@@ -42,6 +49,8 @@ const RealType tol{1e-10};
 const RealType sandface_darcy_tol{1e-8}; // relaxed: Darcy flux from gradient vs BC flux rounding at sandface
 const RealType pi{std::numbers::pi};
 
+/** @brief Верификация полей давления, расходов и тепловых потоков газовой скважины
+ *         при управлении по профилю притока (RFP) для PointGas и FieldGas. */
 TEST_CASE("GasFlow_test")
 {
 
