@@ -225,11 +225,7 @@ namespace GPN
             ///          injection  (q>0): p_ext < p_sf < p_wf
             /// Layer flow is considered negligible if
             ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
-            void check_physical_consistency(
-                const RealType p_bot,
-                const RealType Q_mass,
-                const auto &well_pres_prof,
-                const auto &rfp) const
+            void check_physical_consistency() const
             {
                 const auto last_col{collector_pressure.cols() - 1ll};
                 const auto nz{is_permeable.log_vals.rows()};
@@ -239,14 +235,14 @@ namespace GPN
                     if (is_permeable.log_vals(z_id) != 1.0)
                         continue;
 
-                    const auto q_z{rfp(z_id)};
+                    const auto q_z{RFP()(z_id)};
                     const bool negligible{
-                        (std::abs(q_z) < 1e-12 * std::abs(Q_mass)) ||
+                        (std::abs(q_z) < 1e-12 * std::abs(bottom_rate)) ||
                         (std::abs(q_z) < 1e-10)};
                     if (negligible)
                         continue;
 
-                    const auto p_wf{well_pres_prof(z_id)};
+                    const auto p_wf{well_pressure(z_id)};
                     const auto p_sf{collector_pressure(z_id, 0ll)};
                     const auto p_ext{collector_pressure(z_id, last_col)};
 
@@ -260,7 +256,7 @@ namespace GPN
 
                     if (p_bot < 1e5)
                     {
-                        std::cerr << "WARNING GasWell: p_bot=" << p_bot
+                        std::cerr << "WARNING GasWell: p_bot=" << bottom_pressure
                                   << " Pa <= 1 bar. Prescribed rate not physically achievable.\n";
                     }
                     if (!monotone)
