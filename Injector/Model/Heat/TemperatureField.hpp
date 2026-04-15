@@ -83,11 +83,6 @@ namespace GPN
                   solution{history}
             {
                 save_state();
-                solver =
-                    CompressibleGasTempSolverFactory::create_solver_ptr(
-                        fluid, *this, mass_flux_factory,
-                        collector_heat_data_factory, bc,
-                        current_time, grid2D);
             }
 
             Solution solution;
@@ -104,6 +99,11 @@ namespace GPN
                 const RealType time_step,
                 const HistoryRecord_t &history_record)
             {
+                solver =
+                    CompressibleGasTempSolverFactory::create_solver_ptr(
+                        fluid, *this, mass_flux_factory,
+                        collector_heat_data_factory, bc,
+                        current_time, grid2D);
                 solver->advance(time_step);
                 // update the temperature field first, then save as T_prev
                 // so that previous_temperature() returns T_n (= the initial guess
