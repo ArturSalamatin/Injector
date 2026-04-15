@@ -23,6 +23,7 @@
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Well/GasWell/WellBottomHolePressureControl.hpp>
 #include <Injector/Model/Well/GasWell/WellSurfaceRateControl.hpp>
+#include <Injector/Model/Well/GasWell/WellSurfacePressureControl.hpp>
 #include <Injector/Model/Completion.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Model/Heat/HeatBoundaryConditions.hpp>
@@ -604,6 +605,11 @@ namespace GasProducer
         {
             std::cout << "BHR is used as well control condition...\n";
             WrapperFactory<GPN::GasWells::SurfaceRateControl::WellSurfaceRateControl>::choose_well(data);
+        }
+        else if (control_type == "THP")
+        {
+            std::cout << "THP is used as well control condition...\n";
+            WrapperFactory<GPN::GasWells::SurfacePressureControl::WellSurfacePressureControl>::choose_well(data);
         }
         else
             throw std::runtime_error("Incorrect well control type.");

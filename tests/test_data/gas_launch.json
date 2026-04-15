@@ -103,7 +103,7 @@
     "history_type": "dynamic",
     "history_types": ["static", "dynamic"],
     "control_type": "BHR",
-    "control types": ["RFP", "BHP", "BHR"],
+    "control types": ["RFP", "BHP", "BHR", "THP"],
     "dynamic": {
       "t_major_step": [0.1, 1.0, 1.0],
       "well_rate": [-0.005, -0.005, -0.005],
