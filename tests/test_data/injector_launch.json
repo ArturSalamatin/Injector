@@ -1,7 +1,9 @@
 {
    "well": {
       "tube_diameter": 1.0,
-      "friction_factor": 0.0
+      "friction_factor": 0.0,
+      "rho_m": 1000.0,
+      "p_m": 100
    },
   "fluid": {
     "density": 1000,
@@ -106,7 +108,7 @@
     "dynamic": {
       "t_major_step": [0.1, 1.0, 1.0],
       "well_rate": [0.005, 0.005, 0.005],
-      "bottomhole_pressure": [500, 500, 500],
+      "pressure": [500, 500, 500],
       "inlet_temperature": [20, 20, 20]
     }
   }

@@ -1,12 +1,16 @@
 {
    "well": {
       "tube_diameter": 1.0,
-      "friction_factor": 0.0
+      "friction_factor": 0.0,
+      "rho_m": 0.8,
+      "p_m": 100
    },
   "fluid": {
     "density_path": "input/density.csv",
     "viscosity_path": "input/viscosity.csv",
     "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
+    "joule_thomson_path": "input/joule_thomson.csv",
+    "adiabatic_factor_path": "input/adiabatic_factor.csv",
     "heat_conductivity": 1.00000,
     "joule_thomson": 0.3,
     "adiabatic_weight": 1,
@@ -107,7 +111,7 @@
     "dynamic": {
       "t_major_step": [0.1, 1.0, 1.0],
       "well_rate": [-0.005, -0.005, -0.005],
-      "bottomhole_pressure": [500, 500, 500],
+      "pressure": [500, 500, 500],
       "inlet_temperature": [20, 20, 20]
     }
   }
