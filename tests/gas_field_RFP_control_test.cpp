@@ -671,6 +671,25 @@ TEST_CASE("GasFlow_test")
                         }
                     }
 #pragma endregion
+#pragma region PHYSICAL-CONSISTENCY
+                    {
+                        // RFP override: only p_sf vs p_ext is checked (p_wf vs p_sf is not enforced)
+                        const auto last_col{collector_pressure.cols() - 1ll};
+                        for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                        {
+                            if (is_permeable(row) != 1.0) continue;
+                            const RealType q_z{mass_rfp(row)};
+                            if (std::abs(q_z) < 1e-12 * std::abs(mass_Q) || std::abs(q_z) < 1e-10) continue;
+                            const RealType p_sf{collector_pressure(row, 0ll)};
+                            const RealType p_ext{collector_pressure(row, last_col)};
+                            INFO("PHYSICAL-CONSISTENCY row=" << row << " p_sf=" << p_sf << " p_ext=" << p_ext << " q_z=" << q_z);
+                            const bool monotone{
+                                (q_z > 0.0 && p_sf > p_ext) ||
+                                (q_z < 0.0 && p_sf < p_ext)};
+                            CHECK(monotone);
+                        }
+                    }
+#pragma endregion
                 }
 #pragma endregion
 
