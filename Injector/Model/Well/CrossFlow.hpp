@@ -1,3 +1,8 @@
+/** @file CrossFlow.hpp
+ * @brief Модели поперечных перетоков (cross-flow) сквозь цементный кольцевой зазор скважины.
+ * @details Содержит дескрипторы одиночного поперечного перетока и обработчик множества перетоков,
+ * а также вспомогательную функцию сборки профиля WFP из RFP с учётом сквозных перетоков.
+ */
 #pragma once
 
 #include <vector>
@@ -15,16 +20,19 @@ namespace GPN
 {
     namespace CrossFlow
     {
-        /// @brief Descriptor of a single cross flow flux,
-        /// from a single hole in the column vertically along the cement towards a permeable layer.
-        /// It implements quasi-stationary mass balance, i.e., div(rho*v) = 0
+        /** @brief Дескриптор одиночного поперечного перетока.
+         * @details Описывает вертикальный поток флюида в цементном кольцевом зазоре,
+         * возникающий из-за одного отверстия в колонне, направленного к проницаемому пласту.
+         * Реализует квазистационарный баланс масс: div(rho*v) = 0.
+         */
         struct SingleCrossFlow
         {
-            /// @brief Container for verticle flux in the cement due to a singel hole in the column
-            /// @param some_log just some log to get the grid pointer and log_vals.size
-            /// @param from_id id of cell with a hole in the column
-            /// @param to_id id of cell with a hole in the sandface
-            /// @param flux_amount An element of RFP profile
+            /** @brief Конструктор дескриптора вертикального потока в цементе от одного отверстия в колонне.
+             * @param some_log произвольный лог для получения указателя на сетку и размера log_vals
+             * @param from_id индекс контрольного объёма с отверстием в колонне
+             * @param to_id индекс контрольного объёма с отверстием в зоне призабойной поверхности
+             * @param flux_amount элемент профиля RFP (поток на призабойной поверхности)
+             */
             SingleCrossFlow(
                 const Logs::StepPropertyGrid &some_log,
                 const std::ptrdiff_t from_id,
@@ -41,16 +49,26 @@ namespace GPN
                 set_flux(flux_amount);
             }
 
-            // the flux values take into account the direction of flow
-            const std::ptrdiff_t from_id, to_id;
+            /** @brief Индекс начального контрольного объёма (с отверстием в колонне). */
+            const std::ptrdiff_t from_id;
+            /** @brief Индекс конечного контрольного объёма (у проницаемого пласта). */
+            const std::ptrdiff_t to_id;
+            /** @brief Направление потока: +1.0 — вниз, -1.0 — вверх. */
             const RealType dir;
+            /** @brief Вертикальный массовый поток в цементном зазоре (значения на сопряжённых узлах сетки). */
             const StepPropertyContainer verticle_flux;
 
+            /** @brief Установить поток из профиля RFP.
+             * @param flux профиль потока на призабойной поверхности
+             */
             void set_flux(const Logs::RFP &flux)
             {
                 set_flux(flux(to_id));
             }
 
+            /** @brief Установить поток заданным скалярным значением.
+             * @param flux_amount величина потока (положительная — в сторону пласта)
+             */
             void set_flux(const RealType flux_amount)
             {
                 const RealType directed_flux{flux_amount * dir};
@@ -60,6 +78,11 @@ namespace GPN
 
 #pragma region PRIVATE-METHODS
         private:
+            /** @brief Определить знак направления потока между двумя контрольными объёмами.
+             * @param from_id индекс начального контрольного объёма
+             * @param to_id индекс конечного контрольного объёма
+             * @return +1.0, если поток направлен вниз; -1.0, если вверх
+             */
             static RealType get_dir(
                 const std::ptrdiff_t from_id,
                 const std::ptrdiff_t to_id)
@@ -71,10 +94,17 @@ namespace GPN
 #pragma endregion
         };
 
-        /// @brief Handker for a set of cross-flows, when multiple
-        /// holes are present
+        /** @brief Обработчик набора поперечных перетоков при наличии нескольких отверстий в колонне.
+         * @details Хранит коллекцию объектов SingleCrossFlow и управляет их инициализацией
+         * по координатам отверстий в колонне и номерам принимающих пластов.
+         */
         struct CrossFlowsHandler
         {
+            /** @brief Конструктор обработчика поперечных перетоков.
+             * @param from_coords вертикальные координаты отверстий в колонне
+             * @param to_layers индексы принимающих (проницаемых) пластов
+             * @param some_log произвольный лог для получения сетки
+             */
             CrossFlowsHandler(
                 const std::vector<RealType> &from_coords,
                 const std::vector<ptrdiff_t> &to_layers,
@@ -93,28 +123,41 @@ namespace GPN
                     assert(this_coord[i] >= this_coord[i - 1ull] + min_spacing);
             }
 
+            /** @brief Доступ к элементу по индексу (неконстантный).
+             * @param i индекс поперечного перетока
+             * @return ссылка на SingleCrossFlow
+             */
             SingleCrossFlow &operator[](const size_t i)
             {
                 return const_cast<std::vector<SingleCrossFlow> &>(cross_flow_data)[i];
             }
+            /** @brief Доступ к элементу по индексу (константный).
+             * @param i индекс поперечного перетока
+             * @return константная ссылка на SingleCrossFlow
+             */
             const SingleCrossFlow &operator[](const size_t i) const
             {
                 return cross_flow_data[i];
             }
 
+            /** @brief Количество поперечных перетоков.
+             * @return Число объектов SingleCrossFlow в коллекции
+             */
             const size_t size() const
             {
                 return cross_flow_data.size();
             }
 
+            /** @brief Контейнер дескрипторов поперечных перетоков. */
             const std::vector<SingleCrossFlow> cross_flow_data;
 #pragma region PRIVATE-METHODS
         private:
-            /// @brief Initialize every cross-flow with a zero-value flow
-            /// @param some_log just some log to get the grid
-            /// @param from_coords
-            /// @param to_layers
-            /// @return
+            /** @brief Инициализировать все поперечные перетоки нулевым потоком.
+             * @param some_log произвольный лог для получения сетки
+             * @param from_coords координаты отверстий в колонне
+             * @param to_layers индексы принимающих пластов
+             * @return вектор инициализированных объектов SingleCrossFlow
+             */
             static std::vector<SingleCrossFlow> set_cross_flow_data(
                 const Logs::StepPropertyGrid &some_log,
                 const std::vector<RealType> &from_coords,
@@ -137,6 +180,11 @@ namespace GPN
                 return out;
             }
 
+            /** @brief Найти индекс контрольного объёма сетки, содержащего заданную координату.
+             * @param grid одномерная сетка (сопряжённые узлы и узлы сетки)
+             * @param from_coord вертикальная координата для поиска
+             * @return индекс контрольного объёма
+             */
             static std::ptrdiff_t get_mesh_cell_id(
                 const Logs::StepPropertyGrid::Grid_t &grid,
                 const RealType from_coord)
@@ -163,6 +211,11 @@ namespace GPN
                 return idx;
             }
 
+            /** @brief Получить индекс контрольного объёма принимающего пласта по его порядковому номеру.
+             * @param grid одномерная сетка
+             * @param to_id порядковый номер принимающего пласта (индекс в сопряжённом трафарете)
+             * @return индекс контрольного объёма принимающего пласта
+             */
             static std::ptrdiff_t get_to_cell_id(
                 const Logs::StepPropertyGrid::Grid_t &grid,
                 const std::ptrdiff_t to_id)
@@ -178,13 +231,15 @@ namespace GPN
 #pragma endregion
         };
 
-        /// @brief Assumption: multiple flows can start from the same well node,
-        /// but they have to come to different layers of the reservoir.
-        /// This allows to assemble the WFP from the RFP
-        /// @param is_perforated indicator of perforated layers
-        /// @param RFP_w verticle distribution of horizontal mass flux along the sandface surface
-        /// @param cross_flow_handler contaainer of cross-flow links
-        /// @return verticle distribution of horizontal mass flux along the internal tube wall surface.
+        /** @brief Сформировать весовой профиль WFP из профиля RFP с учётом поперечных перетоков.
+         * @details Предполагается, что несколько потоков могут стартовать из одного узла скважины,
+         * но каждый должен приходить в свой уникальный пласт-приёмник.
+         * Это позволяет собрать WFP из RFP.
+         * @param is_perforated индикатор перфорированных слоёв
+         * @param RFP_w вертикальное распределение горизонтального массового потока вдоль призабойной поверхности
+         * @param cross_flow_handler контейнер связей поперечных перетоков
+         * @return вертикальное распределение горизонтального массового потока вдоль внутренней стенки трубы
+         */
         Logs::WFP create_WFP_weights(
             const Logs::IsPerforated &is_perforated,
             const Logs::RFP &RFP_w,
@@ -219,8 +274,23 @@ namespace GPN
                 wfp_step_prop_grid, is_perforated + is_damaged);
         }
 
+        /** @brief Котейнер, хранящий все поперечные перетоки и результирующие профили потоков.
+         * @details Содержит обработчик перетоков CrossFlowsHandler, а также вертикальные и радиальные
+         * профили потоков в цементном зазоре, трубе и на призабойной поверхности.
+         */
         struct CrossFlows
         {
+            /** @brief Конструктор с явно заданным весовым профилем RFP.
+             * @param from_coords вертикальные координаты отверстий в колонне
+             * @param to_layers индексы принимающих пластов
+             * @param rfp весовой профиль RFP (объёмный)
+             * @param is_perforated индикатор перфорированных слоёв
+             * @param rho_s плотность газа на поверхности, кг/м³
+             * @param rho_m плотность флюида в узловой точке (при p_m, T_m), кг/м³
+             * @param p_m давление в узловой точке для закона Адамова, Па
+             * @param d внутренний диаметр трубы, м
+             * @param f коэффициент гидравлического трения
+             */
             CrossFlows(
                 const std::vector<RealType> &from_coords,
                 const std::vector<ptrdiff_t> &to_layers,
@@ -243,6 +313,16 @@ namespace GPN
             {
                 set_flux(rfp);
             }
+            /** @brief Конструктор без начального профиля RFP (потоки не установлены).
+             * @param from_coords вертикальные координаты отверстий в колонне
+             * @param to_layers индексы принимающих пластов
+             * @param is_perforated индикатор перфорированных слоёв
+             * @param rho_s плотность газа на поверхности, кг/м³
+             * @param rho_m плотность флюида в узловой точке (при p_m, T_m), кг/м³
+             * @param p_m давление в узловой точке для закона Адамова, Па
+             * @param d внутренний диаметр трубы, м
+             * @param f коэффициент гидравлического трения
+             */
             CrossFlows(
                 const std::vector<RealType> &from_coords,
                 const std::vector<ptrdiff_t> &to_layers,
@@ -264,11 +344,17 @@ namespace GPN
             {
             }
 
+            /** @brief Объёмный весовой профиль RFP (опциональный, отсутствует при управлении забойным давлением). */
             const std::optional<const Logs::RFP_weights> volume_rfp_w;
+            /** @brief Плотность газа на поверхности, кг/м³. */
             const RealType rho_s;
+            /** @brief Плотность флюида в узловой точке Адамова, кг/м³. */
             const RealType rho_m;
+            /** @brief Давление в узловой точке Адамова, Па. */
             const RealType p_m;
+            /** @brief Внутренний диаметр трубы, м. */
             const RealType d;
+            /** @brief Коэффициент гидравлического трения. */
             const RealType f;
 
             /// @brief Set distribution of verticle fluxes in cement, 
@@ -295,17 +381,27 @@ namespace GPN
                 const_cast<StepPropertyContainer&>(verticle_flux_in_well) = get_well_verticle_flux(wfp);
             }
 
+            /** @brief Получить вертикальный поток в цементном зазоре.
+             * @return контейнер вертикальных потоков в цементном кольцевом зазоре
+             */
             const StepPropertyContainer get_verticle_flux() const
             {
                 return verticle_flux_in_cement;
             }
 
+            /** @brief Обработчик перетоков, хранящий связи отверстие–пласт. */
             const CrossFlowsHandler cross_flow_handler;
+            /** @brief Массовый поток на призабойной поверхности (RFP) и внутренней стенке трубы (WFP). */
             const StepPropertyContainer rfp, wfp;
+            /** @brief Вертикальный массовый поток в цементном зазоре и внутри трубы скважины. */
             const StepPropertyContainer verticle_flux_in_cement, verticle_flux_in_well;
 
 #pragma region PRIVET-METHODS
         private:
+            /** @brief Вычислить суммарный вертикальный поток в цементном зазоре от всех перетоков.
+             * @param RFP_w профиль массового потока на призабойной поверхности
+             * @return суммарный вертикальный поток в цементном зазоре
+             */
             const StepPropertyContainer get_cement_verticle_flux(
                 const Logs::RFP &RFP_w) const
             {
@@ -327,6 +423,7 @@ namespace GPN
                 return rate - out;
             }
 
+            /** @brief Индикатор перфорированных слоёв (ссылка на внешний объект). */
             const Logs::IsPerforated &is_perforated;
 #pragma endregion
         };
