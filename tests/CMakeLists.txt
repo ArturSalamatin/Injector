@@ -252,24 +252,34 @@ add_custom_command(
 )
 
 
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:json_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/json_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-    
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:HeatFlow_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/heatflow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
-    
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/apply_well_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+add_custom_command(
+    TARGET json_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/json_test_data.json
+        $<TARGET_FILE_DIR:json_test>/json_test_data.json
+    COMMENT "Copying json_test_data.json to output directory of json_test."
+)
 
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION $<TARGET_FILE_DIR:apply_well_test>)
-install(FILES ${PROJECT_SOURCE_DIR}/test_data/cross_flow_test_data.json
-    DESTINATION ${PROJECT_BINARY_DIR})
+add_custom_command(
+    TARGET HeatFlow_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/heatflow_test_data.json
+        $<TARGET_FILE_DIR:HeatFlow_test>/heatflow_test_data.json
+    COMMENT "Copying heatflow_test_data.json to output directory of HeatFlow_test."
+)
+
+add_custom_command(
+    TARGET apply_well_test
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/apply_well_test_data.json
+        $<TARGET_FILE_DIR:apply_well_test>/apply_well_test_data.json
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${TEST_DATA_SRC}/cross_flow_test_data.json
+        $<TARGET_FILE_DIR:apply_well_test>/cross_flow_test_data.json
+    COMMENT "Copying test data to output directory of apply_well_test."
+)
 
 
