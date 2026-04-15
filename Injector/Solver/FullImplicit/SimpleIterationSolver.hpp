@@ -175,7 +175,7 @@ namespace GPN
 
                     // iterate within a time step
                     bool is_converged{false};
-                    const auto s_max{15ll};
+                    const auto s_max{50ll};
                     ptrdiff_t s{0ll};
                     auto max_delta{0.0};
                     auto max_guess{0.0};
@@ -192,7 +192,7 @@ namespace GPN
                         // accumulate guess by adding the delta
                         Base::overall_guess += delta;
                         // is converged?
-                        max_delta = delta.head(Base::field_size).array().abs().maxCoeff();
+                        max_delta = delta/*.head(Base::field_size)*/.array().abs().maxCoeff();
                         const GridNodeValues2D temp{Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)};
                         // take diffs from external contour pressure as ref values
                         max_guess = (Base::guess.colwise() - Base::guess.rightCols(1ll).col(0ll)).abs().maxCoeff();

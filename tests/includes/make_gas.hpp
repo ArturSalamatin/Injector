@@ -20,17 +20,16 @@ auto make_point_gas(const json &data)
         specific_heat_capacity{data["fluid"]["specific_heat_capacity"]},
         heat_conductivity{data["fluid"]["heat_conductivity"]},
         joule_thomson{data["fluid"]["joule_thomson"]},
-        adiabatic_weight{data["fluid"]["adiabatic_weight"]},
         adiabatic_factor{data["fluid"]["adiabatic_factor"]};
 
     return GasPhase::GasPointFactory::create(
         PhasePointProperties::Viscosity{viscosity},
         PhasePointProperties::Density{density},
         PhasePointProperties::SpecificHeatCapacity{specific_heat_capacity},
-        PhasePointProperties::HeatConductivity{heat_conductivity},
-        joule_thomson * 1e-5,
-        adiabatic_weight,
-        adiabatic_factor);
+        PhasePointProperties::JouleThomson{joule_thomson},
+        PhasePointProperties::AdiabaticFactor{adiabatic_factor},
+        PhasePointProperties::HeatConductivity{heat_conductivity}
+        );
 }
 
 auto make_field_gas(const json &data)
@@ -47,8 +46,7 @@ auto make_field_gas(const json &data)
         data["fluid"]["viscosity_path"],
         data["fluid"]["density_path"],
         data["fluid"]["specific_heat_capacity_path"],
-        PhasePointProperties::HeatConductivity{heat_conductivity},
-        joule_thomson * 1e-5,
-        adiabatic_weight,
-        adiabatic_factor);
+        data["fluid"]["joule_thomson_path"],
+        data["fluid"]["adiabatic_factor_path"],
+        PhasePointProperties::HeatConductivity{heat_conductivity});
 }

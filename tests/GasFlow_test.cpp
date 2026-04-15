@@ -1,6 +1,7 @@
 #include <fstream>
 #include <numbers>
 #include <cmath>
+#include <iostream>
 
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
@@ -1432,17 +1433,19 @@ TEST_CASE("GasFlow_test")
                             if (col == nr - 1ll)
                             {
                                 // east boundary: depends on flow direction
+                                // mirrors HeatBoundaryConditions: p_inner > p_outer + 1e-6*max(|p_inner|,|p_outer|) -> BC_II
                                 const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
                                 const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const RealType east_tol{1e-6 * std::max(std::abs(ext_col_pressure_prev), std::abs(ext_col_pressure))};
+                                if (ext_col_pressure_prev > ext_col_pressure + east_tol)
                                 {
-                                    // gas flows OUT: BC_II(0.0), rhs unchanged
+                                    // gas flows OUT (injection): pressure drops outward, BC_II(0.0), rhs unchanged
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(base, exact_tol));
                                 }
                                 else
                                 {
-                                    // gas flows IN: BC_I, rhs = geotherma(row)
+                                    // gas flows IN (production) or near-equilibrium: BC_I, rhs = geotherma(row)
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(ctx.geotherma->operator()(row), exact_tol));
                                 }
@@ -1510,7 +1513,7 @@ TEST_CASE("GasFlow_test")
     //                     //                     {
     //                     //                         const auto col{0ll};
     //                     //                         REQUIRE_THAT(
-    //                     //                             water.JT * (flux2_pos(row, col) * (pressure(row, col)) +
+    //                     //                             water.JT(nullptr, nullptr) * (flux2_pos(row, col) * (pressure(row, col)) +
     //                     //                                         flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
     //                     //                             WithinRel(JT_term.value(row, col), tol));
     //                     //                     }
@@ -1518,13 +1521,13 @@ TEST_CASE("GasFlow_test")
     //                     //                     {
     //                     //                         // INFO("row: " << row << "col: " << col);
     //                     //                         // REQUIRE_THAT(
-    //                     //                         //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+    //                     //                         //     water.JT(nullptr, nullptr)*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
     //                     //                         //         flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
     //                     //                         //     WithinRel(JT_term.value(row, col), tol));
 
     //                     //                         INFO("row: " << row << "col: " << col);
     //                     //                         REQUIRE_THAT(
-    //                     //                             water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) +
+    //                     //                             water.JT(nullptr, nullptr) * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) +
     //                     //                                         flux2_neg(row, col + 1ll) * pressure(row, col + 1ll) -
     //                     //                                         flux2_pos(row, col) * pressure(row, col - 1ll)),
     //                     //                             WithinRel(JT_term.value(row, col), tol));
@@ -1532,12 +1535,12 @@ TEST_CASE("GasFlow_test")
     //                     //                     {
     //                     //                         const auto col{JT_term.cols() - 1ll};
     //                     //                         // REQUIRE_THAT(
-    //                     //                         //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+    //                     //                         //     water.JT(nullptr, nullptr)*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
     //                     //                         //         flux2_neg(row, col + 1ll) * (-pressure(row, col))),
     //                     //                         //     WithinRel(JT_term.value(row, col), tol));
 
     //                     //                         REQUIRE_THAT(
-    //                     //                             water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) -
+    //                     //                             water.JT(nullptr, nullptr) * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) -
     //                     //                                         flux2_pos(row, col) * pressure(row, col - 1ll)),
     //                     //                             WithinRel(JT_term.value(row, col), tol));
     //                     //                     }
@@ -1549,7 +1552,7 @@ TEST_CASE("GasFlow_test")
     //                     //                     {
     //                     //                         for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
     //                     //                         {
-    //                     //                             const auto ref{porosity(row) * water.adiabatic_factor * grid2D->volume(row, col) *
+    //                     //                             const auto ref{porosity(row) * water.adiabatic_factor(nullptr, nullptr) * grid2D->volume(row, col) *
     //                     //                                            (rates_factory.pressure_field->P->value(row, col) -
     //                     //                                             rates_factory.pressure_field->P_prev->value(row, col))};
     //                     //                             INFO("row: " << row << ", col: " << col);
@@ -1927,7 +1930,8 @@ TEST_CASE("GasFlow_test")
                             {
                                 const auto ext_col_pressure{overall_pressure(row, nr - 1ll)};
                                 const auto ext_col_pressure_prev{overall_pressure(row, nr - 2ll)};
-                                if (ext_col_pressure < ext_col_pressure_prev)
+                                const RealType east_tol{1e-6 * std::max(std::abs(ext_col_pressure_prev), std::abs(ext_col_pressure))};
+                                if (ext_col_pressure_prev > ext_col_pressure + east_tol)
                                 {
                                     REQUIRE_THAT(rhs_T(l),
                                                  WithinRel(base, exact_tol));
