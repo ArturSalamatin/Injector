@@ -79,7 +79,7 @@ TEST_CASE("cross_flow_test")
 
     const RealType total_rate{1.0};
     const CrossFlows cross_flows{
-        from_coords, to_layers, RFP_w, is_perforated};
+        from_coords, to_layers, RFP_w, is_perforated, 1.0, 1.0, 1.0, 1.0, 1.0};
     CHECK(cross_flows.wfp.sum() == 1.0);
     CHECK(cross_flows.rfp.sum() == 1.0);
 
