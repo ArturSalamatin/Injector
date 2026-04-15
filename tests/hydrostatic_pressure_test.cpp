@@ -92,8 +92,9 @@ TEST_CASE("adamov_pressure_test")
         PhasePointProperties::Viscosity{1e-5},
         PhasePointProperties::Density{rho},
         PhasePointProperties::SpecificHeatCapacity{1000.0},
-        PhasePointProperties::HeatConductivity{0.03},
-        0.0, 0.0, 1.4)};
+        PhasePointProperties::JouleThomson{0.0},
+        PhasePointProperties::AdiabaticFactor{0.4},
+        PhasePointProperties::HeatConductivity{0.03})};
 
     // сетка: 10 узлов, z_ref строго внутри, часть узлов выше и ниже
     const auto nZ{10ull};
