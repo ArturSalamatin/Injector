@@ -16,19 +16,17 @@ namespace GPN
                 const PhasePointProperties::Viscosity &viscosity,
                 const PhasePointProperties::Density &density,
                 const PhasePointProperties::SpecificHeatCapacity &specific_heat_capacity,
-                const PhasePointProperties::HeatConductivity &heat_conductivity,
-                const RealType joule_thomson,
-                const RealType adiabatic_weight,
-                const RealType adiabatic_factor)
+                const PhasePointProperties::JouleThomson &joule_thomson,
+                const PhasePointProperties::AdiabaticFactor &adiabatic_factor,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhasePointProperties::PointGas{
                     viscosity,
                     density,
                     specific_heat_capacity,
-                    heat_conductivity,
-                    joule_thomson,
-                    adiabatic_weight,
-                    adiabatic_factor};
+                    joule_thomson*1e-5,
+                    adiabatic_factor,
+                    heat_conductivity};
             }
         };
 
@@ -38,38 +36,34 @@ namespace GPN
                 const std::string &viscosity_path,
                 const std::string &density_path,
                 const std::string &specific_heat_capacity_path,
-                const PhasePointProperties::HeatConductivity &heat_conductivity,
-                const RealType joule_thomson,
-                const RealType adiabatic_weight,
-                const RealType adiabatic_factor)
+                const std::string &JT_path,
+                const std::string &adiabatic_path,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhaseFieldProperties::FieldGas{
                     make_viscosity(viscosity_path),
                     make_density(density_path),
                     make_specific_heat_capacity(specific_heat_capacity_path),
-                    heat_conductivity,
-                    joule_thomson,
-                    adiabatic_weight,
-                    adiabatic_factor};
+                    make_joule_thomson(JT_path),
+                    make_adiabatic_factor(adiabatic_path),
+                    heat_conductivity};
             }
 
             static auto create(
                 const PhaseFieldProperties::Viscosity &viscosity,
                 const PhaseFieldProperties::Density &density,
                 const PhaseFieldProperties::SpecificHeatCapacity &specific_heat_capacity,
-                const PhasePointProperties::HeatConductivity &heat_conductivity,
-                const RealType joule_thomson,
-                const RealType adiabatic_weight,
-                const RealType adiabatic_factor)
+                const PhaseFieldProperties::JouleThomson &joule_thomson,
+                const PhaseFieldProperties::AdiabaticFactor &adiabatic_factor,
+                const PhasePointProperties::HeatConductivity &heat_conductivity)
             {
                 return PhaseFieldProperties::FieldGas{
                     viscosity,
                     density,
                     specific_heat_capacity,
-                    heat_conductivity,
                     joule_thomson,
-                    adiabatic_weight,
-                    adiabatic_factor};
+                    adiabatic_factor,
+                    heat_conductivity};
             }
 
         private:
@@ -129,7 +123,7 @@ namespace GPN
                 }
             }
 
-            static auto make_property(const auto &path)
+            static auto make_property(const auto &path, const RealType factor = 1.0)
             {
                 const auto table{parse_file(path)};
                 const ColumnTD::T T{table.col(0ll).tail(table.rows() - 1ll)};
@@ -137,7 +131,7 @@ namespace GPN
                 const Eigen::MatrixX<RealType> data{table.bottomRightCorner(table.rows() - 1ll, table.cols() - 1ll)};
                 verify_temperature(T, path);
                 verify_pressure(P, path);
-                return PhaseFieldProperties::SomePhaseTableProperty{T, P, data};
+                return PhaseFieldProperties::SomePhaseTableProperty{T, P, data*factor};
             }
 
             static auto make_viscosity(const auto &path)
@@ -151,6 +145,14 @@ namespace GPN
             static auto make_specific_heat_capacity(const auto &path)
             {
                 return PhaseFieldProperties::SpecificHeatCapacity{make_property(path)};
+            }
+            static auto make_joule_thomson(const auto &path)
+            {
+                return PhaseFieldProperties::JouleThomson{make_property(path, 1e-5)};
+            }
+            static auto make_adiabatic_factor(const auto &path)
+            {
+                return PhaseFieldProperties::AdiabaticFactor{make_property(path)};
             }
 
             static void verify_temperature(const auto &T, const auto &path)

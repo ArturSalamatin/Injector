@@ -44,8 +44,6 @@ TEST_CASE("GasFlow_SurfaceRate_test")
     REQUIRE(f.is_open());
     json data = json::parse(f);
     data["history"]["control_type"] = "BHR";
-    // rho_s: standard conditions density (kg/m^3), e.g. 1.0 kg/m^3 for gas
-    data["history"]["rho_s"] = 1.0;
 
     const PhasePointProperties::PointGas point_gas{make_point_gas(data)};
     auto ctx{make_gas_test_context(point_gas, data)};
@@ -259,8 +257,8 @@ auto t0_pm = Clock::now();
 #pragma endregion
                     }
 #pragma region LAST-ROW
-                    // A(field_size, field_size) = sum d_flux_d_pref over permeable rows
-                    // A(field_size, l_sandface) = -PI(row)*(K + dp*dK_dP) for each permeable row
+                    // A(field_size, field_size) = -sum(PI*K*dp_wf_d_pref) over permeable rows
+                    // A(field_size, l_sandface) = PI(row)*(K - dp*dK) for each permeable row
                     {
                         const auto p_ref  = well->p_bot();
                         const auto Q_mass = well->well_pressure_factory.rho_s * history->rate();
@@ -289,7 +287,6 @@ auto t0_pm = Clock::now();
                             const auto expected_off = well->PI(row) * (K - dp * dK);
                             INFO("LAST-ROW off-diag row=" << row);
                             REQUIRE_THAT(A.coeff(field_size, l), WithinRel(expected_off, tol));
-                            // all other entries in this last-row that are not sandface col=0 should be 0
                             for (auto col{1ll}; col < grid_rocks_r.mesh_size(); ++col)
                             {
                                 const auto lc = grid2D_rocks->to_linear(row, col);
@@ -1172,7 +1169,6 @@ auto t0_tm = Clock::now();
         REQUIRE(f_fg.is_open());
         json data_fg = json::parse(f_fg);
         data_fg["history"]["control_type"] = "BHR";
-        data_fg["history"]["rho_s"] = 1.0;
 
         const PhaseFieldProperties::FieldGas field_gas{make_field_gas(data_fg)};
         auto ctx_fg{make_gas_test_context(field_gas, data_fg)};

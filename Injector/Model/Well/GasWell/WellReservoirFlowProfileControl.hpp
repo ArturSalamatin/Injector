@@ -242,6 +242,8 @@ namespace GPN
                     const auto p_ref{collector_pressure(well_pressure_factory.z_ref_id, 0ll)};
                     const auto well_p{well_pressure_factory.create(p_ref, Q_mass).log_vals};
 
+                    assert(std::all_of(well_p.begin(), well_p.end(), [](const RealType v){return !std::isinf(v) && !std::isnan(v);}));
+
                     Base::set_well_flow_field(
                         t, t_step,
                         vert_well_flow_,
