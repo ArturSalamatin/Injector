@@ -75,17 +75,26 @@ namespace GPN
     struct PhasePropertiesJT
     : public PhaseProperties
     {
-        PhasePropertiesJT( 
+        PhasePropertiesJT(
             const PhaseProperties& props,
             const JouleThomson JT,
             const RealType adiabatic_weight) noexcept
             : PhaseProperties{props},
-              JT{JT},
-              adiabatic_factor{(1.0 + JT*props.volumetric_heat_capacity)*adiabatic_weight}
+              JT_value{JT},
+              adiabatic_factor_value{(1.0 + JT*props.volumetric_heat_capacity)*adiabatic_weight}
         {
         }
 
-        const RealType JT, adiabatic_factor;
+        const RealType JT_value, adiabatic_factor_value;
+
+        RealType JT(const auto& /*T*/, const auto& /*P*/) const noexcept
+        {
+            return JT_value;
+        }
+        RealType adiabatic_factor(const auto& /*T*/, const auto& /*P*/) const noexcept
+        {
+            return adiabatic_factor_value;
+        }
     };
 
     struct Water : public PhaseProperties

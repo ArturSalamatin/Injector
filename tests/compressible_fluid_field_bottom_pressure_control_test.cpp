@@ -543,7 +543,7 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
                 {
                     const auto col{0ll};
                     CHECK_THAT(
-                        water.JT * (flux2_pos(row, col) * (pressure(row, col)) +
+                        water.JT(nullptr, nullptr) * (flux2_pos(row, col) * (pressure(row, col)) +
                                     flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
                         WithinRel(JT_term.value(row, col), tol));
                 }
@@ -551,13 +551,13 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
                 {
                     // INFO("row: " << row << "col: " << col);
                     // CHECK_THAT(
-                    //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+                    //     water.JT(nullptr, nullptr)*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
                     //         flux2_neg(row, col + 1ll) * (pressure(row, col + 1ll) - pressure(row, col))),
                     //     WithinRel(JT_term.value(row, col), tol));
 
                     INFO("row: " << row << "col: " << col);
                     CHECK_THAT(
-                        water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) +
+                        water.JT(nullptr, nullptr) * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) +
                                     flux2_neg(row, col + 1ll) * pressure(row, col + 1ll) -
                                     flux2_pos(row, col) * pressure(row, col - 1ll)),
                         WithinRel(JT_term.value(row, col), tol));
@@ -565,12 +565,12 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
                 {
                     const auto col{JT_term.cols() - 1ll};
                     // CHECK_THAT(
-                    //     water.JT*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
+                    //     water.JT(nullptr, nullptr)*(flux2_pos(row, col) * (pressure(row, col) - pressure(row, col - 1ll)) +
                     //         flux2_neg(row, col + 1ll) * (-pressure(row, col))),
                     //     WithinRel(JT_term.value(row, col), tol));
 
                     CHECK_THAT(
-                        water.JT * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) -
+                        water.JT(nullptr, nullptr) * ((flux2_pos(row, col) - flux2_neg(row, col + 1ll)) * pressure(row, col) -
                                     flux2_pos(row, col) * pressure(row, col - 1ll)),
                         WithinRel(JT_term.value(row, col), tol));
                 }
@@ -582,7 +582,7 @@ TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
                 {
                     for (auto col{left_margin}; col < JT_temporal_term.cols(); ++col)
                     {
-                        const auto ref{porosity(row) * water.adiabatic_factor * grid2D->volume(row, col) *
+                        const auto ref{porosity(row) * water.adiabatic_factor(nullptr, nullptr) * grid2D->volume(row, col) *
                                        (rates_factory.pressure_field->P(row, col) -
                                         rates_factory.pressure_field->P_prev(row, col))};
                         INFO("row: " << row << ", col: " << col);

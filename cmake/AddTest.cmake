@@ -59,8 +59,9 @@ macro(add_catch2_test name)
 
   # adding the test, finally
   add_test(
-    NAME ${TEST_NAME} 
-    COMMAND ${TEST_EXECUTABLE})
+    NAME ${TEST_NAME}
+    COMMAND ${TEST_EXECUTABLE}
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:${TEST_NAME}>)
 
     # install(TARGETS ${TEST_NAME}
     # # copy *.dll file
