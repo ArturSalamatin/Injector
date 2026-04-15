@@ -1,3 +1,13 @@
+/**
+ * @file CompressibleGasRatesFactory.hpp
+ * @brief Фабрика расходов для сжимаемого газа.
+ * @details Наследует @ref SomeRatesFactory и реализует вычисление массовых
+ *          расходов на гранях контрольных объёмов с учётом зависимости
+ *          плотности и вязкости газа от температуры и давления.
+ *          Теплоёмкость для умножения теплового потока вычисляется
+ *          поячеечно (для реального газа) или используется константное
+ *          значение (для упрощённой модели PointGas).
+ */
 #pragma once
 
 #include <cassert>
@@ -20,6 +30,19 @@ namespace GPN
 {
     namespace GasFaceProperties
     {
+        /**
+         * @brief Фабрика расходов для сжимаемого газа с T,P-зависимыми свойствами.
+         * @details Расход газа на грани контрольного объёма:
+         *          @f$ q_{ij} = kh_{ij} \cdot K(T_{ij}, P_{ij}) \cdot (P_i - P_j) @f$,
+         *          где @f$ K = \rho/\mu @f$ — отношение плотности к вязкости,
+         *          @f$ kh_{ij} = 2\pi h k / \ln(r/r) @f$ — проницаемость на грани
+         *          (произведение абсолютной проницаемости и площади грани).
+         * @tparam Grid2D_t Тип двумерной сетки с параметрами горных пород.
+         * @tparam Well_t Тип скважины.
+         * @tparam History_t Тип истории режима работы скважины.
+         * @tparam Fluid_t Тип газа.
+         * @tparam Hydrodynamics_t Тип объекта поля давления.
+         */
         template <
             typename Grid2D_t,
             typename Well_t,
@@ -29,6 +52,7 @@ namespace GPN
         struct CompressibleGasRatesFactory
             : public FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
         {
+            /** @brief Псевдоним базового класса. */
             using Base = FaceProperties::SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
             using Base::fluid;
@@ -40,6 +64,18 @@ namespace GPN
             using Base::solution;
             using Base::well;
 
+            /**
+             * @brief Конструктор фабрики расходов газа.
+             * @details Сохраняет @ref kh_factor — произведение проницаемости на
+             *          площадь граней контрольных объёмов (нормальных ко второй оси).
+             *          Выполняет проверки размерностей и корректности значений.
+             * @param pressure_field Разделяемый указатель на поле давления газа.
+             * @param grid2D_rocks Разделяемый указатель на сетку с породами.
+             * @param well Изменяемый указатель на объект скважины.
+             * @param history Изменяемый указатель на историю режима.
+             * @param fluid Константная ссылка на объект газа.
+             * @param overall_temperature Поле температуры по всей расчётной области.
+             */
             CompressibleGasRatesFactory(
                 cptr<Hydrodynamics_t> pressure_field,
                 const cptr<Grid2D_t> grid2D_rocks,
@@ -62,9 +98,17 @@ namespace GPN
                 }
             }
 
-            /// @brief set the flow field at the next time moment
-            /// @param t current time moment
-            /// @param t_step step to the next time moment
+            /**
+             * @brief Обновляет поле потоков на следующем шаге по времени.
+             * @details Вычисляет массовые расходы газа на гранях контрольных
+             *          объёмов. Для теплоёмкости использует:
+             *          - поячеечные значения cp(T, P) — для реального газа;
+             *          - константу — для упрощённой модели PointGas.
+             *          Значения T и P на гранях вычисляются как среднеарифметические
+             *          значений в соседних узлах.
+             * @param t Текущий момент времени.
+             * @param t_step Шаг до следующего момента.
+             */
             void set_flow_field(double t, RealType t_step)
             {
                 const auto &T{overall_temperature};
@@ -172,9 +216,14 @@ namespace GPN
                         }});
             }
 
-            /// @brief for the gas phase it is just permeability,
-            /// multiplied by 2*pi*h
+            /**
+             * @brief Произведение абсолютной проницаемости на площадь граней
+             *        контрольных объёмов, нормальных ко второй оси.
+             * @details Размер: (first_size) × (second_size - l_margin - 1).
+             *          Для газа совпадает с проницаемостью, умноженной на @f$ 2\pi h @f$.
+             */
             const FaceValuesContainer kh_factor;
+            /** @brief Константная ссылка на поле температуры по всей расчётной области. */
             const GridNodeValues2D &overall_temperature;
 
         private:
