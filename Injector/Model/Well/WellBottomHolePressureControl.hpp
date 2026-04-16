@@ -1,3 +1,8 @@
+/** @file WellBottomHolePressureControl.hpp
+ * @brief Модель скважины с управлением по забойному давлению (жидкостная скважина).
+ * @details Реализует граничные условия третьего рода на призабойной поверхности
+ * и первого рода на внешнем контуре. Давление на забое задаётся из истории.
+ */
 #pragma once
 
 #include <cassert>
@@ -20,18 +25,28 @@ namespace GPN
         namespace BotHolePresControl
         {
 #pragma region BOUNDARY-CONDITION
+            /** @brief Функтор граничных условий для управления по забойному давлению.
+             * @details На призабойной поверхности задаётся граничное условие третьего рода (III рода):
+             * поток = PI * (sandface_pressure(z) - p_coll). На внешнем контуре — условие первого рода.
+             * @tparam Fluid_t тип флюида (несжимаемый)
+             * @tparam History_t тип истории режимов работы скважины
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             */
             template <typename Fluid_t, typename History_t, typename Grid2D_t>
             struct BotHolePresFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
             protected:
+                /** @brief Псевдоним фабрики гидростатического давления. */
                 using HydrostaticPressureFactory_t = Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
 
             public:
-                /// @brief
-                /// @param history
-                /// @param ext_pressure
-                /// @param PI productivity index that multiplies pressure difference at sandface
-                /// @param grid_ptr
+                /** @brief Конструктор функтора граничных условий.
+                 * @param history указатель на историю режимов работы
+                 * @param ext_pressure давление на внешнем контуре по слоям
+                 * @param hydrostatic_factory фабрика гидростатического давления по скважине
+                 * @param PI индекс продуктивности, умножающий перепад давления на призабойной поверхности
+                 * @param grid_ptr указатель на двумерную сетку коллектора
+                 */
                 BotHolePresFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
@@ -86,18 +101,32 @@ namespace GPN
                     //    return 0.0;
                 }
 
+                /** @brief Индекс продуктивности по слоям. */
                 const StepPropertyContainer &PI;
+                /** @brief Указатель на историю режимов работы. */
                 const ptr<const History_t> history;
 
             protected:
+                /** @brief Давление на внешнем контуре коллектора. */
                 const Logs::ExternalPressure &ext_pressure;
+                /** @brief Указатель на двумерную сетку коллектора. */
                 const ptr<const Grid2D_t> grid_ptr;
 
+                /** @brief Фабрика гидростатического профиля давления вдоль скважины. */
                 const HydrostaticPressureFactory_t &hydrostatic_factory;
             };
 
+            /** @brief Объект граничных условий для управления по забойному давлению.
+             * @details Устанавливает тип граничного условия III рода на западной границе
+             * и I рода на восточной.
+             */
             struct BotHolePresBC : public BoundaryConditions::GeneralBC
             {
+                /** @brief Конструктор объекта граничных условий.
+                 * @tparam Grid2D_t тип двумерной сетки
+                 * @param grid указатель на двумерную сетку
+                 * @param functor функтор граничных условий
+                 */
                 template <typename Grid2D_t>
                 BotHolePresBC(const cptr<Grid2D_t> &grid,
                               const cptr<const BCFunctorBase> functor)
@@ -107,6 +136,9 @@ namespace GPN
                     bc_types[east_id] = BoundaryCondition::BCType::first;
                     east_bc_type = std::vector<BoundaryCondition::BCType>(grid->first_coord().mesh_size(), bc_types[east_id]);
                 }
+                /** @brief Установить текущее время для функтора.
+                 * @param t текущее время, с
+                 */
                 void set_bc_type(const RealType t)
                 {
                     this->t = t;
@@ -118,10 +150,19 @@ namespace GPN
                 typename Fluid_t,
                 typename Grid2D_t,
                 typename CrossFlow_t>
+            /** @brief Скважина с управлением по забойному давлению (жидкостная скважина).
+             * @details Реализует метод set_well_flow_field, вычисляющий RFP и WFP из гидростатического
+             * профиля давления. Число дополнительных неизвестных равно нулю.
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             * @tparam CrossFlow_t базовый тип поперечного перетока
+             */
             struct WellBottomHolePressureControl
                 : public DefaultWellNumerics<0ll>,
                   public SomeWell<History_t, Grid2D_t, CrossFlow_t>
             {
+                /** @brief Псевдоним базового класса SomeWell. */
                 using Base = SomeWell<History_t, Grid2D_t, CrossFlow_t>;
 
                 using functor_type = BotHolePresFunctorBC<Fluid_t, History_t, Grid2D_t>;
@@ -137,8 +178,16 @@ namespace GPN
                     EqSolver::FullImplicit::Solver<
                         Grid2D_t, Capacity_t, ConvectionTermFactory_t, BC_t>;
 
+                /** @brief Указатель на объект граничных условий гидродинамики. */
                 const ptr<const hydro_bc_type> hydro_bc;
 
+                /** @brief Конструктор скважины с управлением по забойному давлению.
+                 * @param rock_field_props свойства пород коллектора
+                 * @param well_base объект поперечного перетока
+                 * @param history указатель на историю режимов работы
+                 * @param fluid флюид (для вычисления гидростатики)
+                 * @param grid2D_rocks двумерная сетка коллектора
+                 */
                 WellBottomHolePressureControl(
                     const LiquidProperties::Rocks::RocksProps<Grid2D_t> &
                         rock_field_props,
@@ -212,12 +261,19 @@ namespace GPN
                     return well_pressure_profile(record, collector_pressure).log_vals * Base::is_permeable.log_vals;
                 }
 
+                /** @brief Флюид для вычисления гидростатического давления. */
                 const Fluid_t &fluid;
+                /** @brief Число контрольных объёмов по вертикали. */
                 const std::ptrdiff_t size;
+                /** @brief Фабрика гидростатического профиля давления вдоль скважины. */
                 const Logs::HydrostaticPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     hydrostatic_factory;
 
             protected:
+                /** @brief Получить забойное давление из текущей записи истории.
+                 * @param record текущая запись истории режима работы
+                 * @return забойное давление из истории, Па
+                 */
                 template <typename HistoryRecord_t>
                 const RealType P_bot(
                     const HistoryRecord_t &record,
@@ -226,6 +282,11 @@ namespace GPN
                     return record.pressure;
                 }
 
+                /** @brief Получить суммарный дебит на забое как сумму RFP по всем слоям.
+                 * @param record текущая запись истории режима работы
+                 * @param collector_pressure поле давления в коллекторе
+                 * @return суммарный дебит, кг/с или м³/с
+                 */
                 template <typename HistoryRecord_t>
                 RealType get_total_bottomhole_rate(
                     const HistoryRecord_t &record,
