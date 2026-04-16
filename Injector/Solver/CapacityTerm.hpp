@@ -1,3 +1,10 @@
+/**
+ * @file CapacityTerm.hpp
+ * @brief Ёмкостной член (временной член) для метода контрольных объёмов.
+ * @details Содержит структуру TemporalTerm, хранящую произведение ёмкостного коэффициента
+ *          уравнения на объёмы контрольных объёмов сетки.
+ */
+
 #pragma once
 
 #include <Injector/Grids/Defines.h>
@@ -5,19 +12,27 @@
 #include <Eigen/Core>
 
 namespace GPN
-{    
+{
     namespace EqSolver
     {
-        /// @brief A factor that multiplies the time derivative numerical approximation.
-        /// It takes into account the capacity factor in the differential equation,
-        /// the capacity member of the class,
-        /// as well as the cell volumes in the finite volume approximation.
-        /// Later the user of the class calls the divide_by_time_step method to 
-        /// divide the factor by dt for the particular time step of integration.
+        /**
+         * @brief Ёмкостной (временной) член, умножающий численное приближение производной по времени.
+         * @details Учитывает ёмкостной коэффициент дифференциального уравнения и объёмы контрольных объёмов
+         *          в аппроксимации методом конечных объёмов. Перед сборкой СЛАУ необходимо вызвать
+         *          divide_by_time_step(tau), чтобы разделить накопленный коэффициент на шаг по времени.
+         */
         struct TemporalTerm
             {
+                /** @brief Тип двумерного поля значений (матрица Eigen). */
                 using Field_t = Eigen::ArrayXX<RealType>;
 
+                /**
+                 * @brief Конструктор: вычисляет произведение ёмкостного коэффициента на объёмы контрольных объёмов.
+                 * @tparam Capacity_t Тип объекта, предоставляющего метод values() с ёмкостными коэффициентами.
+                 * @tparam Grid_t Тип двумерной расчётной сетки, предоставляющей метод volumes().
+                 * @param factor Ёмкостной коэффициент уравнения (например, rho*c или phi*rho).
+                 * @param grid Расчётная сетка, из которой берутся объёмы контрольных объёмов.
+                 */
                 template <typename Capacity_t, typename Grid_t>
                 TemporalTerm(
                     const Capacity_t &factor,
@@ -32,20 +47,29 @@ namespace GPN
                         }
                 }
 
+                /**
+                 * @brief Возвращает поле capacity, делённое на заданный шаг по времени.
+                 * @param tau Шаг интегрирования по времени (должен быть > 0).
+                 * @return Поле capacity / tau.
+                 */
                 auto Divide(const RealType tau) const
                 {
                     assert(tau > 0.0);
                     return (static_cast<RealType>(1.0) / tau) * capacity;
                 }
 
+                /**
+                 * @brief Вычисляет и сохраняет поле capacity_by_dt = capacity / tau.
+                 * @param tau Шаг интегрирования по времени.
+                 */
                 void divide_by_time_step(const RealType tau)
                 {
                     const_cast<Field_t&>(capacity_by_dt) = Divide(tau);
                 }
 
-                // multiplied by cell volume
+                /** @brief Ёмкостной коэффициент, умноженный на объём контрольного объёма (capacity = volume * factor). */
                 const Field_t capacity;
-                // divided by dt by cell volume
+                /** @brief Ёмкостной коэффициент, делённый на шаг по времени и умноженный на объём контрольного объёма. */
                 const Field_t capacity_by_dt;
             };
     } // EqSolver
