@@ -1,3 +1,11 @@
+/**
+ * @file SimpleIterationSolver.hpp
+ * @brief Нелинейный решатель методом простых итераций для задачи фильтрации в пористой среде.
+ * @details Содержит NonlinearTemporalTerm, NonlinearLaplaceTerm и SimpleIterationSolver —
+ *          полностью неявный итерационный решатель СЛАУ с нелинейными коэффициентами
+ *          (нелинейная ёмкость и проницаемость), зависящими от давления.
+ */
+
 #pragma once
 
 #include <vector>
@@ -20,17 +28,25 @@ namespace GPN
 {
     namespace EqSolver
     {
-        /// @brief A factor that multiplies the time derivative numerical approximation.
-        /// It takes into account the capacity factor in the differential equation,
-        /// the capacity member of the class,
-        /// as well as the cell volumes in the finite volume approximation.
-        /// Later the user of the class calls the divide_by_time_step method to
-        /// divide the factor by dt for the particular time step of integration.
+        /**
+         * @brief Нелинейный ёмкостной член временной производной.
+         * @details Хранит ёмкостной коэффициент как функцию давления (нелинейный случай).
+         *          На каждой итерации вычисляет значение ёмкости и её производную по давлению
+         *          при текущем приближении и делит на шаг по времени.
+         * @tparam Capacity_t Тип нелинейного ёмкостного коэффициента с методами
+         *         operator()(P), D_DP(P) и init_capacity().
+         */
         template <typename Capacity_t>
         struct NonlinearTemporalTerm
         {
+            /** @brief Тип двумерного поля значений. */
             using Field_t = Eigen::ArrayXX<RealType>;
 
+            /**
+             * @brief Конструктор: принимает нелинейный ёмкостной коэффициент по rvalue-ссылке.
+             * @tparam Capacity_t Тип нелинейного ёмкостного коэффициента.
+             * @param factor Нелинейный ёмкостной коэффициент (перемещается во внутреннее хранилище).
+             */
             template <typename Capacity_t>
             NonlinearTemporalTerm(
                 Capacity_t &&factor)
@@ -42,35 +58,68 @@ namespace GPN
                     factor.init_capacity();
             }
 
+            /**
+             * @brief Делит заданное поле на шаг по времени dt.
+             * @param dt Шаг по времени (должен быть > 0).
+             * @param field Поле, которое нужно разделить на dt.
+             * @return Поле, делённое на dt.
+             */
             auto Divide(const RealType dt, const auto &field) const
             {
                 assert(dt > 0.0);
                 return (static_cast<RealType>(1.0) / dt) * field;
             }
 
+            /**
+             * @brief Вычисляет и сохраняет начальное приближение ёмкости, делённое на dt.
+             * @details Вызывается в начале каждого временного шага до итерационного цикла.
+             * @param dt Шаг по времени.
+             */
             void start_divide_by_time_step(const RealType dt)
             {
                 const_cast<Field_t &>(init_guess_by_dt) = Divide(dt, init_capacity);
             }
+            /**
+             * @brief Вычисляет ёмкость и её производную по давлению при текущем приближении, делённые на dt.
+             * @details Вызывается на каждой итерации метода простых итераций.
+             * @param dt Шаг по времени.
+             * @param guess_P Текущее приближение поля давления.
+             */
             void iterative_divide_by_time_step(const RealType dt, const Field_t &guess_P)
             {
                 const_cast<Field_t &>(cur_guess_by_dt) = Divide(dt, factor(guess_P));
                 const_cast<Field_t &>(cur_D_guess_DP_by_dt) = Divide(dt, factor.D_DP(guess_P));
             }
 
+            /** @brief Нелинейный ёмкостной коэффициент как функция давления. */
             const Capacity_t factor;
+            /** @brief Начальная ёмкость (при t^n), вычисленная в начале временного шага. */
             const Field_t init_capacity;
-            const Field_t
-                init_guess_by_dt,
-                cur_guess_by_dt,
-                cur_D_guess_DP_by_dt;
+            /** @brief Начальная ёмкость, делённая на dt (для правой части СЛАУ). */
+            const Field_t init_guess_by_dt;
+            /** @brief Текущее значение ёмкости при текущем приближении давления, делённое на dt. */
+            const Field_t cur_guess_by_dt;
+            /** @brief Производная ёмкости по давлению при текущем приближении, делённая на dt (для якобиана). */
+            const Field_t cur_D_guess_DP_by_dt;
         };
 
+        /**
+         * @brief Нелинейный лапласов член (коэффициент проницаемости как функция давления).
+         * @details Хранит нелинейный коэффициент проницаемости и его производную по давлению
+         *          при текущем приближении. Обновляется на каждой итерации.
+         * @tparam Laplace_t Тип нелинейного коэффициента с методами operator()(P) и D_DP(P).
+         */
         template <typename Laplace_t>
         struct NonlinearLaplaceTerm
         {
+            /** @brief Тип двумерного поля значений. */
             using Field_t = Eigen::ArrayXX<RealType>;
 
+            /**
+             * @brief Конструктор: принимает нелинейный коэффициент проницаемости по rvalue-ссылке.
+             * @tparam Laplace_t Тип нелинейного коэффициента проницаемости.
+             * @param factor Нелинейный коэффициент проницаемости (перемещается во внутреннее хранилище).
+             */
             template <typename Laplace_t>
             NonlinearLaplaceTerm(
                 Laplace_t &&factor)
@@ -78,14 +127,23 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Вычисляет значение коэффициента проницаемости и его производную по давлению
+             *        при текущем приближении поля давления.
+             * @param guess_P Текущее приближение двумерного поля давления.
+             */
             void set_cur_guess(const Field_t &guess_P)
             {
                 const_cast<Field_t &>(cur_guess) = factor(guess_P);
                 const_cast<Field_t &>(cur_D_guess_DP) = factor.D_DP(guess_P);
             }
 
+            /** @brief Нелинейный коэффициент проницаемости как функция давления. */
             const Laplace_t factor;
-            const Field_t cur_guess, cur_D_guess_DP;
+            /** @brief Текущее значение коэффициента проницаемости при текущем приближении давления. */
+            const Field_t cur_guess;
+            /** @brief Производная коэффициента проницаемости по давлению при текущем приближении (для якобиана). */
+            const Field_t cur_D_guess_DP;
         };
     } // EqSolver
 } // GPN
@@ -96,6 +154,16 @@ namespace GPN
     {
         namespace IterativeSolvers
         {
+            /**
+             * @brief Нелинейный итерационный решатель задачи фильтрации методом простых итераций.
+             * @details Реализует полностью неявную схему для нелинейного уравнения фильтрации
+             *          с нелинейными ёмкостным и лапласовым членами. На каждом шаге по времени
+             *          итерирует до сходимости, обновляя коэффициенты матрицы при каждой итерации.
+             * @tparam Grid2D_t Тип двумерной расчётной сетки.
+             * @tparam Capacity_t Тип нелинейного ёмкостного коэффициента.
+             * @tparam Laplace_t Тип нелинейного коэффициента проницаемости.
+             * @tparam BC_t Тип граничных условий с возможными дополнительными неизвестными.
+             */
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
@@ -103,19 +171,21 @@ namespace GPN
                 typename BC_t>
             struct SimpleIterationSolver : public GPN::EqSolver::BaseNonlinearSolver
             {
+                /** @brief Псевдоним базового класса. */
                 using Base = GPN::EqSolver::BaseNonlinearSolver;
 
                 using Base::A;
                 using Base::rhs;
 
-                /// @brief
-                /// @param laplace_factor
-                /// @param grid
-                /// @param time_factor
-                /// @param convection_factory
-                /// @param initial_state pressure field outside the sandface, r_w <= r <= R_ext
-                /// @param bc
-                /// @param current_moment time moment at the beginning of the current temporal integration step
+                /**
+                 * @brief Конструктор нелинейного итерационного решателя.
+                 * @param time_factor Нелинейный ёмкостной коэффициент (перемещается).
+                 * @param laplace_factor Нелинейный коэффициент проницаемости (перемещается).
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 * @param initial_state Начальное поле давления вне поверхности скважины (r_w <= r <= R_ext).
+                 * @param bc_factory Фабрика граничных условий.
+                 * @param current_moment Момент времени в начале текущего шага интегрирования.
+                 */
                 SimpleIterationSolver(
                     Capacity_t &&time_factor,
                     Laplace_t &&laplace_factor,
@@ -152,6 +222,11 @@ namespace GPN
                     assert(Base::A_size == grid->mesh_size() + BC_t::added_unknowns());
                 }
 
+                /**
+                 * @brief Выполняет одну итерацию метода простых итераций: сборка матрицы, правой части,
+                 *        применение граничных условий и решение линейной СЛАУ.
+                 * @return Вектор поправки к текущему приближению поля давления.
+                 */
                 auto iterate_once()
                 {
                     // set permeability*rho/mu value and its derivative
@@ -165,6 +240,12 @@ namespace GPN
                     return Base::solve_linear_problem();
                 }
 
+                /**
+                 * @brief Выполняет один шаг интегрирования по времени методом простых итераций.
+                 * @details Итерирует до достижения относительной погрешности менее 1e-9 или абсолютной менее 1e-11.
+                 *          Максимальное число итераций — 50.
+                 * @param tau Шаг интегрирования по времени (должен быть > 0).
+                 */
                 void advance(const RealType tau)
                 {
                     assert(tau > 0.0);
@@ -206,6 +287,12 @@ namespace GPN
                     cur_time += tau;
                 }
 
+                /**
+                 * @brief Собирает разреженную матрицу СЛАУ с учётом нелинейных коэффициентов.
+                 * @details Использует текущие значения ёмкости и проницаемости (и их производных по давлению)
+                 *          для формирования диагональных и внедиагональных элементов матрицы.
+                 *          Непроницаемые слои (is_permeable == 0) заменяются единичными строками.
+                 */
                 void assemble_matrix()
                 {
                     const auto &is_permeable{time_factor.factor.is_permeable()};
@@ -308,6 +395,11 @@ namespace GPN
                     A.setFromTriplets(tripletList.begin(), tripletList.end());
                 }
 
+                /**
+                 * @brief Собирает вектор правой части СЛАУ.
+                 * @details Вычисляет вклад ёмкостного члена (разность ёмкости на текущей и начальной итерации)
+                 *          и лапласова члена (потоки между контрольными объёмами) при текущем приближении давления.
+                 */
                 void assemble_RHS()
                 {
                     rhs.fill(0.0);
@@ -357,8 +449,16 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Результат численного интегрирования: массив временных моментов и соответствующих состояний.
+                 */
                 struct Solution
                 {
+                    /**
+                     * @brief Конструктор результата.
+                     * @param times Ссылка на вектор сохранённых временных моментов.
+                     * @param states Ссылка на вектор сохранённых состояний поля давления.
+                     */
                     Solution(
                         const std::vector<RealType> &times,
                         const std::vector<State::State2D> &states)
@@ -366,28 +466,39 @@ namespace GPN
                     {
                     }
 
+                    /**
+                     * @brief Возвращает последний сохранённый момент времени и соответствующее состояние.
+                     * @return Пара (время, State2D) последнего сохранённого шага.
+                     */
                     auto back() const
                     {
                         return std::pair{times.back(), states.back()};
                     }
 
+                    /** @brief Ссылка на вектор сохранённых временных моментов. */
                     const std::vector<RealType> &times;
+                    /** @brief Ссылка на вектор сохранённых состояний поля давления. */
                     const std::vector<State::State2D> &states;
                 };
 
+                /**
+                 * @brief Возвращает объект Solution с историей всех сохранённых состояний.
+                 * @return Solution, ссылающийся на внутренние векторы time_moments и states.
+                 */
                 Solution solution() const
                 {
                     return {time_moments, states};
                 }
 
             protected:
+                /** @brief Объект граничных условий, возможно содержащий дополнительные неизвестные. */
                 BC_t bc;
-                // updated on every guess
+                /** @brief Нелинейный ёмкостной член, обновляемый на каждой итерации. */
                 NonlinearTemporalTerm<Capacity_t> time_factor;
+                /** @brief Нелинейный лапласов член (проницаемость), обновляемый на каждой итерации. */
                 NonlinearLaplaceTerm<Laplace_t> laplace_factor;
-                // required to keep grid in memory ////
-                const cptr<Grid2D_t> grid; //////////////
-                ///////////////////////////////////////
+                /** @brief Указатель на расчётную сетку (удерживает объект в памяти). */
+                const cptr<Grid2D_t> grid;
             };
         } // SplittingMethod
     } // EqSolver

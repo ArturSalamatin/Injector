@@ -1,3 +1,11 @@
+/**
+ * @file SplitY.hpp
+ * @brief Сборка 1D лапласовых матриц вдоль первой координаты (расщепление по Y).
+ * @details Содержит SplitY — класс, заполняющий набор трёхдиагональных разреженных матриц
+ *          для 1D задач вдоль первой координаты (глубина), по одной матрице на каждый столбец
+ *          второй координаты (радиус). Используется в методе расщепления по направлениям.
+ */
+
 #pragma once
 
 #include <vector>
@@ -20,11 +28,22 @@ namespace GPN
     {
         namespace SplittingMethod
         {
-            /// @brief The split is along second direction (y),
-            /// the 1D problems are solved along the first direction (x)
+            /**
+             * @brief Расщепление по второй координате: 1D задачи решаются вдоль первой координаты.
+             * @details Для каждого столбца m_id (фиксированная вторая координата) строится
+             *          трёхдиагональная матрица лапласова оператора вдоль первой координаты.
+             *          Значения коэффициента на гранях контрольных объёмов берутся из face_vals_axes1.
+             */
             struct SplitY
                 : public BaseSplit
             {
+                /**
+                 * @brief Конструктор: инициализирует базовый класс и заполняет лапласовы матрицы.
+                 * @tparam Grid_t Тип двумерной расчётной сетки.
+                 * @tparam LaplaceFactor_t Тип лапласова коэффициента с полем face_vals_axes1.
+                 * @param laplace_factor Лапласов коэффициент с значениями на гранях вдоль первой координаты.
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 */
                 template <typename Grid_t, typename LaplaceFactor_t>
                 SplitY(
                     const LaplaceFactor_t &laplace_factor,
@@ -40,6 +59,13 @@ namespace GPN
                 }
 
             protected:
+                /**
+                 * @brief Заполняет трёхдиагональные лапласовы матрицы для всех столбцов (параллельно OpenMP).
+                 * @details Для каждого столбца m_id вычисляет коэффициенты матрицы лапласова оператора
+                 *          вдоль первой координаты с учётом площадей граней контрольных объёмов.
+                 * @tparam Grid_t Тип двумерной расчётной сетки.
+                 * @param grid Двумерная расчётная сетка.
+                 */
                 template <typename Grid_t>
                 void FillLaplaceTerm(const Grid_t &grid)
                 {

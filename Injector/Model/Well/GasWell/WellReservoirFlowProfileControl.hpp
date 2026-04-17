@@ -1,3 +1,8 @@
+/** @file WellReservoirFlowProfileControl.hpp
+ * @brief Газовая скважина с управлением по объёмному профилю притока из пласта.
+ * @details Реализует ньютоновское граничное условие второго рода на призабойной поверхности:
+ * поток = vol_rfp_w(z) * rate * rho(T,P). Профиль давления вычисляется по закону Адамова.
+ */
 #pragma once
 
 #include <cassert>
@@ -21,19 +26,27 @@ namespace GPN
         namespace ResFlowProfileControl
         {
 #pragma region BOUNDARY-CONDITION
-            /// @brief Functor that calculates and sets boundary conditions according to the well control type
-            /// @tparam History_t History class
-            /// @tparam Grid2D_t Map of grid that only takes into account collector cells outside the well
-            /// @tparam Fluid_t Fluid class, i.e., a gas implementation
+            /** @brief Функтор граничных условий для управления по объёмному профилю притока (газ).
+             * @details На западной границе задаётся ньютоновское граничное условие второго рода:
+             * поток = vol_rfp_w(z) * rate * rho(T,P); производная drho/dP добавляется в якобиан.
+             * @tparam Well_t тип скважины (для метода volumetric_RFP)
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             */
             template <typename Well_t, typename History_t, typename Fluid_t, typename Grid2D_t>
             struct RFPControlFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
-                /// @brief
-                /// @param history
-                /// @param ext_pressure
-                /// @param rfp log_vals of Logs::RFP_weights container
-                /// @param grid_ptr Grid in collector, outside the sandface
-                /// @param collector_pressure reference to a guess pressure, outside sandface, in the solver
+                /** @brief Конструктор функтора граничных условий (RFP-управление, газ).
+                 * @param history указатель на историю режимов работы
+                 * @param ext_pressure давление на внешнем контуре
+                 * @param is_permeable индикатор проницаемых слоёв
+                 * @param grid_ptr сетка коллектора снаружи призабойной поверхности
+                 * @param collector_pressure начальное приближение давления в коллекторе (в решателе)
+                 * @param fluid газовый флюид
+                 * @param collector_temperature поле температуры в коллекторе
+                 * @param well скважинный объект для вычисления vol_rfp_w(z)
+                 */
                 RFPControlFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
@@ -103,18 +116,34 @@ namespace GPN
                 }
 
             protected:
+                /** @brief Давление на внешнем контуре коллектора. */
                 const Logs::ExternalPressure &ext_pressure;
+                /** @brief Отображение поля давления на сетку коллектора. */
                 const cMapGridNodeValues2D pressure;
+                /** @brief Отображение поля температуры на сетку коллектора. */
                 const cMapGridNodeValues2D temperature;
+                /** @brief Указатель на двумерную сетку коллектора. */
                 const ptr<const Grid2D_t> grid_ptr;
+                /** @brief Указатель на историю режимов работы. */
                 const ptr<const History_t> history;
+                /** @brief Газовый флюид. */
                 const Fluid_t &fluid;
+                /** @brief Ссылка на скважину для вычисления объёмного профиля притока. */
                 const Well_t &well;
             };
 
+            /** @brief Объект граничных условий для RFP-управления (газовая скважина).
+             * @details Не добавляет дополнительных неизвестных.
+             */
             struct RFPControlBC : public BoundaryConditions::GeneralBC
             {
+                /** @brief Псевдоним контейнера триплетов. */
                 using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
+                /** @brief Конструктор объекта граничных условий.
+                 * @tparam Grid2D_t тип двумерной сетки
+                 * @param grid указатель на двумерную сетку
+                 * @param functor функтор граничных условий
+                 */
                 template <typename Grid2D_t>
                 RFPControlBC(const cptr<Grid2D_t> &grid,
                              const ptr<const BCFunctorBase> functor)
@@ -149,10 +178,20 @@ namespace GPN
                 typename Fluid_t,
                 typename Grid2D_t,
                 typename CrossFlow_t>
+            /** @brief Газовая скважина с управлением по объёмному профилю притока из пласта.
+             * @details Объёмный расход на поверхности задан историей.
+             * Давление вдоль скважины вычисляется по закону Адамова после сходимости Ньютона.
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             * @tparam CrossFlow_t базовый тип поперечного перетока
+             */
             struct WellReservoirFlowProfileControl
                 : public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
             {
+                /** @brief Псевдоним данного класса. */
                 using This = WellReservoirFlowProfileControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
+                /** @brief Псевдоним базового класса SomeWell. */
                 using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
                 using Base::grid2D_rocks;
 
@@ -170,6 +209,15 @@ namespace GPN
                     EqSolver::IterativeSolvers::SimpleIterationSolver<
                         Grid2D_t, Capacity_t, Laplace_t, BC_t>;
 
+                /** @brief Конструктор газовой скважины с RFP-управлением.
+                 * @param core_logs данные кернового анализа
+                 * @param well_base объект поперечного перетока с volume_rfp_w
+                 * @param history указатель на историю режимов работы
+                 * @param fluid газовый флюид
+                 * @param grid2D_rocks двумерная сетка коллектора
+                 * @param overall_temperature полное поле температуры, К
+                 * @param overall_pressure полное поле давления, Па
+                 */
                 WellReservoirFlowProfileControl(
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     const CrossFlow_t &well_base,
@@ -213,6 +261,11 @@ namespace GPN
                     return (collector_pressure.col(0ll) + record.rate * resistivity * mu).eval();
                 }
 
+                /** @brief Вычислить объёмный приток из пласта для слоя z_id.
+                 * @param rate суммарный объёмный расход на поверхности, м³/с
+                 * @param z_id индекс слоя
+                 * @return объёмный приток в слое z_id, м³/с
+                 */
                 const RealType volumetric_RFP(const RealType rate, const ptrdiff_t z_id) const
                 {
                     return rate * volume_rfp_w(z_id);
@@ -256,10 +309,21 @@ namespace GPN
                     Base::check_physical_consistency();
                 }
 
+                /** @brief Фабрика профиля давления по закону Адамова. */
                 const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     well_pressure_factory;
 
             private:
+                /** @brief Делегирующий конструктор с явным volume_rfp_w.
+                 * @param volume_rfp_w объёмный весовой профиль притока (нормированный)
+                 * @param core_logs данные кернового анализа
+                 * @param well_base объект поперечного перетока
+                 * @param history указатель на историю
+                 * @param fluid газовый флюид
+                 * @param grid2D_rocks двумерная сетка
+                 * @param overall_temperature поле температуры, К
+                 * @param overall_pressure поле давления, Па
+                 */
                 WellReservoirFlowProfileControl(
                     const Logs::RFP_weights &volume_rfp_w,
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
@@ -294,6 +358,12 @@ namespace GPN
                 }
 
             private:
+                /** @brief Вычислить сопротивление пласта: resistivity = vol_rfp_w / PI.
+                 * @param rfp_w объёмный весовой профиль притока
+                 * @param core_logs данные кернового анализа
+                 * @param grid2D_rocks двумерная сетка коллектора
+                 * @return вектор сопротивлений по слоям (нуль для непроницаемых слоёв)
+                 */
                 static auto set_resistivity(
                     const Logs::RFP_weights &rfp_w,
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
@@ -321,7 +391,9 @@ namespace GPN
                     return out;
                 }
 
+                /** @brief Сопротивление пласта по слоям (Па·с/кг для газа). */
                 const StepPropertyContainer resistivity;
+                /** @brief Объёмный весовой профиль притока из пласта (нормированный). */
                 const StepPropertyContainer volume_rfp_w;
                 
             protected:

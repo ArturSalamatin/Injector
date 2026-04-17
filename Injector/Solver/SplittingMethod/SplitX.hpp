@@ -1,3 +1,11 @@
+/**
+ * @file SplitX.hpp
+ * @brief Сборка 1D лапласовых матриц вдоль второй координаты (расщепление по X).
+ * @details Содержит SplitX — класс, заполняющий набор трёхдиагональных разреженных матриц
+ *          для 1D задач вдоль второй координаты (радиус), по одной матрице на каждую строку
+ *          первой координаты (глубина). Используется в методе расщепления по направлениям.
+ */
+
 #pragma once
 
 #include <vector>
@@ -21,11 +29,22 @@ namespace GPN
     {
         namespace SplittingMethod
         {
-            /// @brief The split is along the first direction (x),
-            /// the 1D problems are solved along the second direction (y)
+            /**
+             * @brief Расщепление по первой координате: 1D задачи решаются вдоль второй координаты.
+             * @details Для каждой строки m_id (фиксированная первая координата) строится
+             *          трёхдиагональная матрица лапласова оператора вдоль второй координаты.
+             *          Значения коэффициента на гранях контрольных объёмов берутся из face_vals_axes2.
+             */
             struct SplitX
                 : public BaseSplit
             {
+                /**
+                 * @brief Конструктор: инициализирует базовый класс и заполняет лапласовы матрицы.
+                 * @tparam Grid_t Тип двумерной расчётной сетки.
+                 * @tparam LaplaceFactor_t Тип лапласова коэффициента с полем face_vals_axes2.
+                 * @param laplace_factor Лапласов коэффициент с значениями на гранях вдоль второй координаты.
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 */
                 template <typename Grid_t, typename LaplaceFactor_t>
                 SplitX(
                     const LaplaceFactor_t &laplace_factor,
@@ -41,6 +60,13 @@ namespace GPN
                 }
 
             protected:
+                /**
+                 * @brief Заполняет трёхдиагональные лапласовы матрицы для всех строк (параллельно OpenMP).
+                 * @details Для каждой строки m_id вычисляет коэффициенты матрицы лапласова оператора
+                 *          вдоль второй координаты с учётом площадей граней контрольных объёмов.
+                 * @tparam Grid_t Тип двумерной расчётной сетки.
+                 * @param grid Двумерная расчётная сетка.
+                 */
                 template <typename Grid_t>
                 void FillLaplaceTerm(const Grid_t &grid)
                 {
@@ -103,8 +129,16 @@ namespace GPN
                 }
             };
 
+            /**
+             * @brief Заглушка для конвективного члена вдоль второй координаты (не реализован).
+             */
             struct ConvectionX
             {
+                /**
+                 * @brief Конструктор заглушки.
+                 * @tparam Grid_t Тип двумерной расчётной сетки.
+                 * @param grid Указатель на расчётную сетку (не используется).
+                 */
                 template<typename Grid_t>
                 ConvectionX(
                     const cptr<Grid_t> &grid)
