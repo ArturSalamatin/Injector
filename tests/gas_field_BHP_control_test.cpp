@@ -2060,6 +2060,27 @@ TEST_CASE("GasFlow_test")
                         }
                     }
 #pragma endregion
+#pragma region PHYSICAL-CONSISTENCY
+                    {
+                        const auto p_wf_log{well->well_pressure_factory.create(history->pressure(), well->Q_mass()).log_vals};
+                        const auto last_col{collector_pressure.cols() - 1ll};
+                        for (auto row{0ll}; row < grid_rocks_z.mesh_size(); ++row)
+                        {
+                            if (is_permeable(row) != 1.0) continue;
+                            const RealType q_z{mass_rfp(row)};
+                            if (std::abs(q_z) < 1e-12 * std::abs(mass_Q) || std::abs(q_z) < 1e-10) continue;
+                            const RealType p_wf{p_wf_log(row)};
+                            const RealType p_sf{collector_pressure(row, 0ll)};
+                            const RealType p_ext{collector_pressure(row, last_col)};
+                            INFO("PHYSICAL-CONSISTENCY row=" << row << " p_wf=" << p_wf << " p_sf=" << p_sf << " p_ext=" << p_ext << " q_z=" << q_z);
+                            const bool monotone{
+                                (q_z > 0.0 && p_wf > p_sf && p_sf > p_ext) ||
+                                (q_z < 0.0 && p_wf < p_sf && p_sf < p_ext)};
+                            CHECK(monotone);
+                            CHECK(well->bottom_pressure >= 1e5);
+                        }
+                    }
+#pragma endregion
                 }
 #pragma endregion
 

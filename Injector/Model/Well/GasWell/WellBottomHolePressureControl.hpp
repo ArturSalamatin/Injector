@@ -238,6 +238,8 @@ namespace GPN
                         Base::history->pressure(),
                         Q_mass_,
                         well_pres_prof);
+
+                    Base::check_physical_consistency();
                 }
 
                 RealType Q_mass() const { return Q_mass_; }
