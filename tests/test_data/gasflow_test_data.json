@@ -1,7 +1,7 @@
 {
    "well": {
       "tube_diameter": 0.1,
-      "friction_factor": 0.015
+      "friction_factor": 0.015,
     "rho_m": 1.0,
     "p_m": 100
    },
