@@ -39,8 +39,8 @@ auto make_cross_flow(
     const std::string control_type{data["history"].value<std::string>("control_type", "RFP")};
     const RealType d{data["well"]["tube_diameter"]};
     const RealType f{data["well"]["friction_factor"]};
-    const RealType rho_m{data["well"]["rho_m"]};
-    const RealType p_m{data["well"]["p_m"] * 1e5};
+    const RealType rho_m{data["well"].value("rho_m", 0.0)};
+    const RealType p_m{data["well"].value("p_m", 0.0) * 1e5};
     if ((control_type == "RFP"))
     {
         const auto RFP_weights_stencils{
