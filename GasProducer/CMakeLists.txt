@@ -110,5 +110,11 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         ${PROJECT_SOURCE_DIR}/tests/test_data/adiabatic_factor.csv
         $<TARGET_FILE_DIR:GasProducer>/input/adiabatic_factor.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/joule_thomson.csv
+        ${PROJECT_BINARY_DIR}/bin/GasProducer/input/joule_thomson.csv
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/tests/test_data/adiabatic_factor.csv
+        ${PROJECT_BINARY_DIR}/bin/GasProducer/input/adiabatic_factor.csv
     COMMENT "Copying tables to output directory of GasProducer.\n"
 )
