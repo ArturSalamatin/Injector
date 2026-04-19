@@ -60,3 +60,21 @@ add_subdirectory(tests)
 # install(FILES ${PROJECT_BINARY_DIR}/dll_src/Debug/TestDLL.lib
 #     # copy *.lib file
 #     DESTINATION ${PROJECT_BINARY_DIR}/bin)
+
+find_package(Doxygen)
+
+if(DOXYGEN_FOUND)
+    add_custom_command(
+        OUTPUT ${CMAKE_SOURCE_DIR}/docs/latex/refman.tex
+        COMMAND doxygen ${CMAKE_SOURCE_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Running Doxygen to generate LaTeX sources..."
+    )
+
+    add_custom_target(docs
+        COMMAND make.bat
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/docs/latex
+        DEPENDS ${CMAKE_SOURCE_DIR}/docs/latex/refman.tex
+        COMMENT "Compiling LaTeX to PDF..."
+    )
+endif()
