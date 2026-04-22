@@ -1,3 +1,9 @@
+/**
+ * @file cross_flow_test.cpp
+ * @brief Тесты перетока флюида между перфорированными интервалами скважины
+ *        (CrossFlow): направление и величина вертикального потока между
+ *        интервалами «from» и «to» для каждого обработчика перетока.
+ */
 #include <fstream>
 #include <iostream>
 
@@ -32,6 +38,8 @@ using namespace GPN::Phases;
 using namespace GPN::Logs;
 using namespace GPN::CrossFlow;
 
+/** @brief Проверка направления и суммарной величины вертикального перетока
+ *         между интервалами «from» и «to» в каждом контрольном объёме сетки. */
 TEST_CASE("cross_flow_test")
 {
     ifstream f("heatflow_test_data.json");

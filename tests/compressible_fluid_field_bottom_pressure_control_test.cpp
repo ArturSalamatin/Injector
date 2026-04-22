@@ -1,3 +1,11 @@
+/**
+ * @file compressible_fluid_field_bottom_pressure_control_test.cpp
+ * @brief Тесты гидродинамического поля сжимаемой жидкости при управлении
+ *        скважиной по забойному давлению (BHP): индекс продуктивности PI,
+ *        матрица и правая часть системы уравнений давления, давление и расходы
+ *        (горизонтальные и вертикальные) в каждом контрольном объёме,
+ *        эффект Джоуля–Томсона.
+ */
 
 #include <fstream>
 #include <numbers>
@@ -38,6 +46,8 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
+/** @brief Верификация индекса продуктивности, матрицы, давления и расходов
+ *         сжимаемого флюида при управлении по забойному давлению (BHP). */
 TEST_CASE("compressible_fluid_field_bottom_pressure_control_test")
 {
     ifstream f("heatflow_test_data.json");

@@ -1,3 +1,9 @@
+/**
+ * @file gas_field_SurfaceRate_control_test.cpp
+ * @brief Тесты гидродинамического и теплового полей газовой скважины при
+ *        управлении по устьевому дебиту (BHR/THP): давление и расходы
+ *        в каждом контрольном объёме, тепловые потоки для режима PointGas.
+ */
 #include <fstream>
 #include <numbers>
 #include <cmath>
@@ -38,6 +44,8 @@ const RealType exact_tol{1e-12};
 const RealType tol{1e-8};
 const RealType pi{std::numbers::pi};
 
+/** @brief Верификация полей давления, расходов и тепловых потоков газовой скважины
+ *         при управлении по устьевому дебиту (SurfaceRate). */
 TEST_CASE("GasFlow_SurfaceRate_test")
 {
     ifstream f("gasflow_test_data.json");

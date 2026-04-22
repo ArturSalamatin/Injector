@@ -1,12 +1,6 @@
 /**
- * @file make_pressure_field_manager.hpp
- * @brief The file describes the well object creation from a json data
- *
- * 1. By default, an RFP pressure control is assumed. So, it is expected that the
- * nodes "collector->explicit->weights" and "history->rate" exist in the json file.
- *
- * 2. Bottomhole pressure control is introduced. So, instead of these two nodes one may expect
- * "history->control_type = bottomhole_pressure" and "history->dynamic->bottomhole_pressure".
+ * @file make_temperature_field_manager.hpp
+ * @brief Фабричная функция для создания менеджера поля температуры (TemperatureField).
  *
  * @author Arthur Salamatin
  * @date 2026-01-21
@@ -25,6 +19,22 @@
 #include <Injector/Model/Heat/CompressibleGasTempSolverFactory.hpp>
 #include <Injector/Model/Heat/TemperatureField.hpp>
 
+/**
+ * @brief Создаёт менеджер поля температуры (TemperatureField) и оборачивает его в shared_ptr.
+ * @tparam FlowFactory_t       Тип фабрики расходов (поставляет тепловые потоки на гранях).
+ * @tparam Gas_t               Тип флюидной фазы.
+ * @tparam CollectorGrid2D_t   Тип двумерной сетки коллектора (по умолчанию — основная сетка).
+ * @tparam SolverGrid2D_t      Тип двумерной сетки решателя (по умолчанию — основная сетка).
+ * @param start_time                  Начальный момент времени [с].
+ * @param collector_heat_data_factory Фабрика тепловых коллекторных данных.
+ * @param mass_flux_factory           Указатель на фабрику расходов (тепловые потоки).
+ * @param bc                          Граничные условия для уравнения теплопередачи.
+ * @param history                     Указатель на историю работы скважины.
+ * @param grid2D_ptr                  Указатель на двумерную сетку решателя.
+ * @param overall_temperature         Поле температуры в узлах сетки (изменяемое).
+ * @param overall_pressure            Поле давления в узлах сетки (константное).
+ * @return shared_ptr на объект TemperatureField.
+ */
 template <
     typename FlowFactory_t,
     typename Gas_t,

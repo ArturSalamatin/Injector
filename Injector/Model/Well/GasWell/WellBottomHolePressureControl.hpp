@@ -1,3 +1,8 @@
+/** @file WellBottomHolePressureControl.hpp
+ * @brief Модель газовой скважины с управлением по забойному давлению.
+ * @details Реализует ньютоновское граничное условие второго рода на призабойной поверхности
+ * с учётом подвижности газа. Профиль давления вычисляется по формуле Адамова.
+ */
 #pragma once
 
 #include <cassert>
@@ -20,15 +25,34 @@ namespace GPN
         namespace BHPControl
         {
 #pragma region BOUNDARY-CONDITION
-            /// @brief Functor that calculates and sets boundary conditions for bottomhole pressure control.
-            /// West BC: Newton-linearized flux PI*K*(p_wf - p_collector), with d(PI*K)/dP in Jacobian.
-            /// p_wf(z) is computed by AdamovPressureFactory using the current Q_mass.
+            /** @brief Функтор граничных условий для управления по забойному давлению (газовая скважина).
+             * @details На западной границе (призабойная поверхность) задаётся ньютоновское
+             * граничное условие второго рода: поток = PI*K*(p_wf - p_coll), где K = rho/mu.
+             * Производная d(PI*K)/dP добавляется в главную диагональ якобиана.
+             * Профиль давления p_wf(z) вычисляется фабрикой AdamovPressureFactory по Q_mass.
+             * @tparam Well_t тип скважины (для связи с Q_mass)
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             */
             template <typename Well_t, typename History_t, typename Fluid_t, typename Grid2D_t>
             struct BHPFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
+                /** @brief Псевдоним фабрики давления по закону Адамова. */
                 using AdamovPressureFactory_t =
                     Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
 
+                /** @brief Конструктор функтора граничных условий (BHP-управление, газ).
+                 * @param history указатель на историю режимов работы
+                 * @param ext_pressure давление на внешнем контуре
+                 * @param well_pressure_factory фабрика профиля давления по закону Адамова
+                 * @param Q_mass текущий суммарный массовый дебит, кг/с
+                 * @param PI индекс продуктивности по слоям
+                 * @param grid_ptr указатель на двумерную сетку
+                 * @param collector_pressure отображение поля давления на сетку коллектора
+                 * @param fluid газовый флюид
+                 * @param collector_temperature отображение поля температуры на сетку коллектора
+                 */
                 BHPFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
@@ -96,21 +120,39 @@ namespace GPN
                 }
 
             protected:
+                /** @brief Указатель на историю режимов работы. */
                 const ptr<const History_t> history;
+                /** @brief Давление на внешнем контуре. */
                 const Logs::ExternalPressure &ext_pressure;
+                /** @brief Фабрика давления по закону Адамова. */
                 const AdamovPressureFactory_t &well_pressure_factory;
+                /** @brief Текущий суммарный массовый дебит (ссылка на изменяемое поле), кг/с. */
                 const RealType &Q_mass;
+                /** @brief Индекс продуктивности по слоям. */
                 const StepPropertyContainer &PI;
+                /** @brief Указатель на двумерную сетку коллектора. */
                 const ptr<const Grid2D_t> grid_ptr;
+                /** @brief Отображение поля давления на сетку коллектора. */
                 const cMapGridNodeValues2D pressure;
+                /** @brief Газовый флюид. */
                 const Fluid_t &fluid;
+                /** @brief Отображение поля температуры на сетку коллектора. */
                 const cMapGridNodeValues2D temperature;
             };
 
+            /** @brief Объект граничных условий для BHP-управления (газовая скважина).
+             * @details Не добавляет дополнительных неизвестных к системе уравнений.
+             */
             struct BHPControlBC : public BoundaryConditions::GeneralBC
             {
+                /** @brief Псевдоним контейнера триплетов для сборки матрицы. */
                 using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
 
+                /** @brief Конструктор объекта граничных условий.
+                 * @tparam Grid2D_t тип двумерной сетки
+                 * @param grid указатель на двумерную сетку
+                 * @param functor функтор граничных условий
+                 */
                 template <typename Grid2D_t>
                 BHPControlBC(const cptr<Grid2D_t> &grid,
                              const ptr<const BCFunctorBase> functor)
@@ -147,10 +189,20 @@ namespace GPN
                 typename Fluid_t,
                 typename Grid2D_t,
                 typename CrossFlow_t>
+            /** @brief Газовая скважина с управлением по забойному давлению.
+             * @details Профиль давления вычисляется по закону Адамова. Q_mass обновляется
+             * после сходимости Ньютона как сумма профиля RFP.
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             * @tparam CrossFlow_t базовый тип поперечного перетока
+             */
             struct WellBHPControl
                 : public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
             {
+                /** @brief Псевдоним данного класса. */
                 using This = WellBHPControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
+                /** @brief Псевдоним базового класса SomeWell. */
                 using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
 
                 using functor_type = BHPFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
@@ -167,6 +219,15 @@ namespace GPN
                     EqSolver::IterativeSolvers::SimpleIterationSolver<
                         Grid2D_t_, Capacity_t, Laplace_t, BC_t>;
 
+                /** @brief Конструктор газовой скважины с BHP-управлением.
+                 * @param core_logs данные кернового анализа
+                 * @param well_base объект поперечного перетока
+                 * @param history указатель на историю режимов работы
+                 * @param fluid газовый флюид
+                 * @param grid2D_rocks двумерная сетка коллектора
+                 * @param overall_temperature полное поле температуры, К
+                 * @param overall_pressure полное поле давления, Па
+                 */
                 WellBHPControl(
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     const CrossFlow_t &well_base,
@@ -242,12 +303,17 @@ namespace GPN
                     Base::check_physical_consistency();
                 }
 
+                /** @brief Получить текущий суммарный массовый дебит.
+                 * @return Q_mass после последней итерации Ньютона, кг/с
+                 */
                 RealType Q_mass() const { return Q_mass_; }
 
+                /** @brief Фабрика профиля давления по закону Адамова. */
                 const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     well_pressure_factory;
 
             private:
+                /** @brief Текущий суммарный массовый дебит (обновляется после сходимости), кг/с. */
                 mutable RealType Q_mass_;
             };
         } // BHPControl

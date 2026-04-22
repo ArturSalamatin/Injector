@@ -62,7 +62,6 @@
 
 ## Требования
 
-
 | Инструмент | Назначение |
 |---|---|
 | Git | клонирование репозитория |
@@ -99,7 +98,6 @@ git submodule update --init
 cmake -S . -B build -G "Visual Studio 17 2022"
 cmake --build build
 ```
-Исполняемые файлы и конфигурационные JSON/CSV копируются в `build/bin/`.
 
 ### 3. Запуск тестов
 
@@ -289,4 +287,3 @@ Injector/
 ├── plots/                     # Визуализация результатов (Python)
 └── deps/eigen/                # Eigen3
 ```
-

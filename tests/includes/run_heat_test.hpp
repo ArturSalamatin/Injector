@@ -1,3 +1,8 @@
+/**
+ * @file run_heat_test.hpp
+ * @brief Вспомогательные функции для запуска тепловых тестов с жидким флюидом.
+ */
+
 #pragma once
 
 #include <memory>
@@ -20,11 +25,30 @@
 #include "make_cross_flow.hpp"
 #include "make_well.hpp"
 
+/**
+ * @brief Считывает стандартную плотность флюида из JSON.
+ * @param data JSON-объект с разделом "fluid.density".
+ * @return Стандартная плотность флюида [кг/м³].
+ */
 const GPN::RealType make_standard_fluid_density(const nlohmann::json &data)
 {
     return data["fluid"]["density"];
 }
 
+/**
+ * @brief Запускает тепловой тест: строит поля давления, расходов, температуры и выполняет расчёт.
+ * @details Создаёт поле давления, фабрику расходов CompressibleRatesFactory, граничные условия
+ *          HeatBC через FunctorBC, поле температуры и запускает SolverManagerGas.
+ * @tparam PressureField_t        Шаблон класса поля давления (5 параметров).
+ * @tparam CollectorDataFactory_t Шаблон фабрики коллекторных данных (2 параметра).
+ * @tparam Well_t                 Тип модели скважины.
+ * @param ctx           Контекст теплового теста.
+ * @param well          Указатель на объект скважины.
+ * @param history       Указатель на историю работы скважины.
+ * @param start_time    Начальный момент времени [с].
+ * @param t_minor_step  Малый шаг по времени [с].
+ * @return Пара (ptr_rates_factory, ptr_temperature_field) после завершения расчёта.
+ */
 template <
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
     template <typename, typename> typename CollectorDataFactory_t,
@@ -70,6 +94,15 @@ auto run_heat_test(
     return std::make_pair(ptr_rates_factory, ptr_temperature_field);
 }
 
+/**
+ * @brief Создаёт скважину, поле давления и фабрику расходов для теплового теста (без запуска расчёта).
+ * @tparam Well_t                 Шаблон класса скважины (4 параметра).
+ * @tparam PressureField_t        Шаблон класса поля давления (5 параметров).
+ * @tparam CollectorDataFactory_t Шаблон фабрики коллекторных данных (2 параметра).
+ * @param ctx  Контекст теплового теста.
+ * @param data JSON-объект с параметрами расчёта.
+ * @return Кортеж (well, ptr_pressure_field, ptr_rates_factory, history).
+ */
 template <
     template <typename, typename, typename, typename> typename Well_t,
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,
@@ -98,6 +131,16 @@ auto make_well_pressure_and_rates(
     return std::make_tuple(well, ptr_pressure_field, ptr_rates_factory, history);
 }
 
+/**
+ * @brief Создаёт скважину, собирает все компоненты и выполняет полный тепловой расчёт.
+ * @details Объединяет make_well_pressure_and_rates и run_heat_test в одном вызове.
+ * @tparam Well_t                 Шаблон класса скважины (4 параметра).
+ * @tparam PressureField_t        Шаблон класса поля давления (5 параметров).
+ * @tparam CollectorDataFactory_t Шаблон фабрики коллекторных данных (2 параметра).
+ * @param ctx  Контекст теплового теста.
+ * @param data JSON-объект с параметрами расчёта.
+ * @return Кортеж (ptr_rates_factory, ptr_temperature_field, history).
+ */
 template <
     template <typename, typename, typename, typename> typename Well_t,
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,

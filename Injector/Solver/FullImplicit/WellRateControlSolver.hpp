@@ -1,10 +1,10 @@
 /**
- * @file AppendSolver.hpp
- * @brief Solves the reservoir flow problem with the rate control at bottomhole
- *
- * Originally it is a copy-paste of Solver/FullImplicit/Solver.hpp.
- * In the nearest future they must be combined into a unified solver-library
- * with specialization between various types of problems
+ * @file WellRateControlSolver.hpp
+ * @brief Полностью неявный решатель задачи фильтрации с управлением по расходу на забое скважины.
+ * @details Расширяет логику Solver/FullImplicit/Solver.hpp введением дополнительного неизвестного —
+ *          забойного давления P_bot. Управление осуществляется по заданному расходу через
+ *          индекс продуктивности скважины (PI). Исходно является копией Solver.hpp
+ *          с добавлением блока уравнения для P_bot.
  *
  * @author Arthur Salamatin
  * @date 2026-01-28
@@ -39,6 +39,17 @@ namespace GPN
     {
         namespace FullImplicit
         {
+            /**
+             * @brief Полностью неявный решатель задачи фильтрации с управлением по расходу скважины.
+             * @details Матрица СЛАУ расширена на одну строку и один столбец для неизвестного
+             *          забойного давления P_bot. Уравнение баланса притока задаётся через
+             *          индекс продуктивности скважины.
+             * @tparam Grid2D_t Тип двумерной расчётной сетки.
+             * @tparam Capacity_t Тип ёмкостного коэффициента с методом values().
+             * @tparam ConvectionTermFactory_t Тип фабрики конвективного поля (не используется, передаётся для совместимости).
+             * @tparam BC_t Тип объекта граничных условий.
+             * @tparam Well_t Тип объекта скважины с полями PI, fluid, history.
+             */
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
@@ -47,9 +58,24 @@ namespace GPN
                 typename Well_t>
             struct WellRateControlSolver
             {
+                /** @brief Тип неизменяемого вектора правой части. */
                 using cRHS_t = const Eigen::VectorX<RealType>;
+                /** @brief Тип вектора правой части СЛАУ. */
                 using RHS_t = Eigen::VectorX<RealType>;
 
+                /**
+                 * @brief Конструктор решателя с управлением по расходу.
+                 * @tparam LaplaceFactor_t Тип лапласова коэффициента.
+                 * @param laplace_factor Лапласов коэффициент на гранях контрольных объёмов.
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 * @param time_factor Ёмкостной коэффициент уравнения.
+                 * @param convection_factory Указатель на фабрику конвективного поля (не используется).
+                 * @param initial_state Начальное состояние поля давления.
+                 * @param bc Объект граничных условий.
+                 * @param well Объект скважины с индексом продуктивности и историей расходов.
+                 * @param initial_moment Начальный момент времени.
+                 * @param P_bot_init Начальное значение забойного давления.
+                 */
                 template <
                     typename LaplaceFactor_t>
                 WellRateControlSolver(
@@ -83,6 +109,9 @@ namespace GPN
                     save_state();
                 }
 
+                /**
+                 * @brief Сохраняет текущее состояние поля давления, момент времени и забойное давление в историю.
+                 */
                 void save_state()
                 {
                     time_moments.push_back(cur_time);
@@ -90,6 +119,14 @@ namespace GPN
                     P_bots.emplace_back(P_bot_memory);
                 }
 
+                /**
+                 * @brief Формирует список триплетов для построения расширенной матрицы СЛАУ.
+                 * @details Включает ёмкостной и лапласов члены для узлов пласта,
+                 *          а также уравнение баланса притока скважины через PI.
+                 * @param A_size Полный размер СЛАУ (число узлов пласта + 1 для P_bot).
+                 * @param tau Шаг по времени.
+                 * @return Список триплетов для построения разреженной матрицы.
+                 */
                 TripletContainer set_triplets(const ptrdiff_t A_size, const RealType tau)
                 {
                     TripletContainer tripletList;
@@ -139,6 +176,13 @@ namespace GPN
                     return tripletList;
                 }
 
+                /**
+                 * @brief Выполняет один шаг интегрирования по времени с управлением по расходу скважины.
+                 * @details Собирает расширенную матрицу СЛАУ (пласт + уравнение для P_bot),
+                 *          применяет граничные условия и решает систему SparseLU.
+                 *          Обновляет поле давления в пласте и значение забойного давления P_bot.
+                 * @param tau Шаг интегрирования по времени.
+                 */
                 void advance(const RealType tau)
                 {
                     ptrdiff_t A_size{first_coord_size * second_coord_size + 1ll};
@@ -193,9 +237,20 @@ namespace GPN
                     cur_time += tau;
                 }
 
+                /** @brief Разреженная матрица СЛАУ размера (nz*nr+1) x (nz*nr+1). */
                 Eigen::SparseMatrix<RealType> A;
+                /** @brief Вектор правой части СЛАУ. */
                 RHS_t rhs;
 
+                /**
+                 * @brief Собирает правую часть СЛАУ без конвективного вклада.
+                 * @details Первые A_size-1 элементов — ёмкостной вклад пласта.
+                 *          Последний элемент — правая часть уравнения баланса расхода скважины.
+                 * @param state Текущее состояние поля давления.
+                 * @param tau_factor Поле ёмкостного коэффициента, делённого на tau.
+                 * @param A_size Полный размер СЛАУ (пласт + 1 для P_bot).
+                 * @return Вектор правой части размера A_size.
+                 */
                 RHS_t assemble_RHS_noconvection(
                     const auto state,
                     const auto tau_factor,
@@ -213,8 +268,17 @@ namespace GPN
                     return rhs;
                 }
 
+                /**
+                 * @brief Результат численного интегрирования: история временных моментов, состояний и забойных давлений.
+                 */
                 struct Solution
                 {
+                    /**
+                     * @brief Конструктор результата.
+                     * @param times Ссылка на вектор сохранённых временных моментов.
+                     * @param states Ссылка на вектор сохранённых состояний поля давления.
+                     * @param P_bot Ссылка на вектор сохранённых значений забойного давления.
+                     */
                     Solution(
                         const std::vector<RealType> &times,
                         const std::vector<State::State2D> &states,
@@ -223,32 +287,56 @@ namespace GPN
                     {
                     }
 
+                    /**
+                     * @brief Возвращает последний сохранённый момент времени и состояние поля давления.
+                     * @return Пара (время, State2D) последнего сохранённого шага.
+                     */
                     auto back() const
                     {
                         return std::pair{times.back(), states.back()};
                     }
 
+                    /** @brief Ссылка на вектор сохранённых временных моментов. */
                     const std::vector<RealType> &times;
+                    /** @brief Ссылка на вектор сохранённых значений забойного давления. */
                     const std::vector<RealType> &P_bot;
+                    /** @brief Ссылка на вектор сохранённых состояний поля давления в пласте. */
                     const std::vector<State::State2D> &states;
                 };
 
+                /**
+                 * @brief Возвращает объект Solution с историей всех сохранённых состояний и забойных давлений.
+                 * @return Solution, ссылающийся на внутренние векторы.
+                 */
                 Solution solution() const
                 {
                     return {time_moments, states, P_bot};
                 }
 
+                /**
+                 * @brief Возвращает текущее состояние поля давления в пласте.
+                 * @return Константная ссылка на State2D.
+                 */
                 const State::State2D &get_state() const
                 {
                     return state;
                 }
 
+                /**
+                 * @brief Возвращает текущее значение забойного давления.
+                 * @return Текущее забойное давление P_bot.
+                 */
                 const RealType P_bot() const
                 {
                     return P_bot_memory;
                 }
 
             protected:
+                /**
+                 * @brief Добавляет вклад лапласова члена вдоль второй координаты
+                 *        (без конвективного члена) для каждой строки первой координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_x_noconvection(auto &tripletList)
                 {
                     //  Take every line for a fixed x node.
@@ -288,6 +376,11 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Добавляет вклад лапласова члена вдоль первой координаты
+                 *        (без конвективного члена) для каждого столбца второй координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_y_noconvection(auto &tripletList)
                 {
                     // take every line for a fixed y-node.
@@ -326,27 +419,44 @@ namespace GPN
                     }
                 }
 
+                /** @brief Вспомогательный объект для сборки лапласова члена вдоль второй координаты. */
                 const SplittingMethod::SplitX splitX;
+                /** @brief Вспомогательный объект для сборки лапласова члена вдоль первой координаты. */
                 const SplittingMethod::SplitY splitY;
+                /** @brief Объект граничных условий. */
                 BC_t bc;
+                /** @brief Константная ссылка на объект скважины (PI, fluid, history). */
                 const Well_t &well;
+                /** @brief Ёмкостной член, умноженный на объёмы контрольных объёмов. */
                 const TemporalTerm time_factor;
+                /** @brief Текущий момент времени интегрирования. */
                 double cur_time;
-                // by reference!
-                // ptr<ConvectionTermFactory_t> convection_factory;
-                // required to keep grid in memory ////
-                const cptr<Grid2D_t> grid; //////////////
-                ///////////////////////////////////////
+                /** @brief Указатель на расчётную сетку (удерживает объект в памяти). */
+                const cptr<Grid2D_t> grid;
+                /** @brief Число узлов по первой (вертикальной) координате сетки. */
                 const std::ptrdiff_t first_coord_size;
+                /** @brief Число узлов по второй (радиальной) координате сетки. */
                 const std::ptrdiff_t second_coord_size;
+                /** @brief Текущее состояние поля давления в пласте. */
                 State::State2D state;
+                /** @brief Текущее значение забойного давления скважины. */
                 RealType P_bot_memory;
+                /** @brief История сохранённых состояний поля давления. */
                 std::vector<State::State2D> states;
+                /** @brief Временные моменты и соответствующие значения забойного давления. */
                 std::vector<RealType> time_moments, P_bots;
 
             protected:
+                /** @brief Объект SparseLU для решения линейной СЛАУ. */
                 Eigen::SparseLU<SpMatrix> lu;
 
+                /**
+                 * @brief Решает линейную СЛАУ Ax = b методом SparseLU.
+                 * @param A Разреженная матрица системы.
+                 * @param b Вектор правой части.
+                 * @return Вектор решения x.
+                 * @throws std::runtime_error если LU-разложение завершилось ошибкой.
+                 */
                 Eigen::VectorXd solve_linear_problem(
                     const SpMatrix &A,
                     const Eigen::VectorX<RealType> &b)

@@ -1,3 +1,8 @@
+/**
+ * @file hydrostatic_pressure_test.cpp
+ * @brief Тесты гидростатического и адамовского распределения давления вдоль скважины:
+ *        проверка граничных условий, монотонности и соответствия аналитическому решению.
+ */
 #include <iostream>
 #include <numbers>
 #include <cmath>
@@ -44,6 +49,8 @@ const RealType P_bot{Gravity::value() * fluid.density * z_ref + 1};
 
 const RealType slope{Gravity::value() * fluid.density};
 
+/** @brief Тест гидростатического давления: проверяет линейный профиль давления
+ *         и константный вариант (create_const) относительно аналитического значения. */
 TEST_CASE("hydrostatic_pressure_test")
 {
     {
@@ -72,6 +79,9 @@ TEST_CASE("hydrostatic_pressure_test")
     }
 }
 
+/** @brief Тест давления по модели Адамова: проверяет граничное условие в точке
+ *         привязки, монотонность профиля, соответствие аналитическому решению выше
+ *         и ниже z_ref, а также поведение при нулевом расходе. */
 TEST_CASE("adamov_pressure_test")
 {
 #pragma region INPUT-DATA

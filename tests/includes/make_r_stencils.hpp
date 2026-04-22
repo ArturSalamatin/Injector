@@ -1,3 +1,8 @@
+/**
+ * @file make_r_stencils.hpp
+ * @brief Фабрика радиального рефайнера сетки для тестов.
+ */
+
 #pragma once
 
 #include <vector>
@@ -11,6 +16,14 @@
 using json = nlohmann::json;
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Создаёт радиальный рефайнер сетки по типу, заданному в JSON.
+ * @details Поддерживаемые типы ("r_grid_type"):
+ *          - "uniform": равномерное разбиение (RefinerRadial_UniformWellHoles);
+ *          - "log": логарифмическое разбиение (RefinerRadial_LogWellHoles).
+ * @param data JSON-объект с разделом "grid".
+ * @return Указатель на AbstractRefinerRadial (ответственность за удаление на вызывающей стороне).
+ */
 const GPN::Grids::AbstractRefinerRadial *make_r_refiner(
     const json &data)
 {

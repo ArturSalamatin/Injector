@@ -1,3 +1,9 @@
+/**
+ * @file run_gas_test.hpp
+ * @brief Вспомогательные функции для запуска газовых тестов: сборка скважины,
+ *        полей давления и расходов из контекста GasTestContext.
+ */
+
 #pragma once
 
 #include <memory>
@@ -19,6 +25,15 @@
 #include "make_temperature_field_manager.hpp"
 #include "IC_BC.hpp"
 
+/**
+ * @brief Вычисляет стандартную плотность газа при нормальных условиях.
+ * @details Считывает стандартную температуру и давление из JSON и вызывает
+ *          ctx.gas.density для получения плотности газа при этих условиях.
+ * @tparam Gas_t Тип газовой фазы (выводится из ctx).
+ * @param data JSON-объект с разделом "fluid" (standard_temperature, standard_pressure).
+ * @param ctx  Контекст газового теста (предоставляет объект газа).
+ * @return Стандартная плотность газа [кг/м³].
+ */
 const GPN::RealType make_standard_gas_density(
     const nlohmann::json &data, const auto &ctx)
 {
@@ -30,7 +45,18 @@ const GPN::RealType make_standard_gas_density(
     return ctx.gas.density(PointTD::T{T_std}, PointTD::P{P_std});
 }
 
-// Primary overload: uses grid/logs/T/P from ctx (same data source as ctx)
+/**
+ * @brief Создаёт скважину, поле давления и фабрику расходов для газового теста.
+ * @details Основная перегрузка: использует сетку, каротажи и начальные поля из ctx.
+ *          Собирает историю, межпластовые перетоки, скважину, поле давления и
+ *          фабрику расходов CompressibleGasRatesFactory.
+ * @tparam Well_t          Шаблон класса скважины (4 параметра).
+ * @tparam PressureField_t Шаблон класса поля давления (5 параметров).
+ * @tparam Gas_t           Тип газовой фазы.
+ * @param ctx  Контекст газового теста (изменяемый — поля T и P обновляются решателем).
+ * @param data JSON-объект с параметрами расчёта.
+ * @return Кортеж (well, ptr_pressure_field, ptr_rates_factory, history).
+ */
 template <
     template <typename, typename, typename, typename> typename Well_t,
     template <template <typename, typename> typename, typename, typename, typename, typename> typename PressureField_t,

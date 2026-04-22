@@ -1,3 +1,8 @@
+/**
+ * @file accumulate_steps.hpp
+ * @brief Утилиты для преобразования массива шагов в массив узловых координат (стенсилов).
+ */
+
 #pragma once
 
 #include <vector>
@@ -9,6 +14,13 @@
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Вычисляет кумулятивные координаты узлов из массива шагов.
+ * @details Первый элемент результата равен 0.0, каждый следующий —
+ *          сумма всех предыдущих шагов. Проверяет корректность накопления через assert.
+ * @param depth_intervals Вектор шагов (размеры интервалов между узлами).
+ * @return Вектор координат узлов длиной `depth_intervals.size() + 1`.
+ */
 VR accumulate_steps(const VR &depth_intervals)
 {
   VR depth_stencils(depth_intervals.size() + 1ull, 0.0);
@@ -24,6 +36,12 @@ VR accumulate_steps(const VR &depth_intervals)
   return depth_stencils;
 }
 
+/**
+ * @brief Перегрузка для Eigen-массива шагов.
+ * @details Конвертирует Eigen::ArrayX в std::vector и вызывает основную перегрузку.
+ * @param depth_intervals Eigen-массив шагов.
+ * @return Вектор координат узлов длиной `depth_intervals.size() + 1`.
+ */
 VR accumulate_steps(const Eigen::ArrayX<GPN::RealType> &depth_intervals)
 {
   return accumulate_steps(transfer_to_vector(depth_intervals));

@@ -1,3 +1,9 @@
+/**
+ * @file well_test.cpp
+ * @brief Тесты профилей притока скважины (RFP/WFP) для моделей Well_KH
+ *        и Well_Explicit: проверка нормировки, монотонности и совпадения
+ *        результатов при заданном дебите и заданном давлении.
+ */
 #include <iostream>
 #include <numbers>
 
@@ -42,6 +48,9 @@ const RealType tube_radius{0.1};     // m
 
 const RealType tol{1e-12};
 
+/** @brief Тест профилей притока скважины: проверяет Well_KH при фиксированном
+ *         дебите и давлении (RFP, WFP), сравнивает оба режима между собой,
+ *         а также сравнивает Well_KH с Well_Explicit на одинаковых весах kh. */
 TEST_CASE("well_test")
 {
     is_perforated_stencils[0ll] = 0.0;
