@@ -62,24 +62,73 @@
 
 ## Требования
 
-| Компонент   | Версия       |
-|-------------|--------------|
-| Компилятор  | MSVC с поддержкой C++20 |
-| CMake       | ≥ 3.14       |
-| Eigen       | 3.x (включён в `deps/`) |
-| nlohmann/json | 3.12.0 (FetchContent) |
-| OpenMP      | опционально  |
+
+| Инструмент | Назначение |
+|---|---|
+| Git | клонирование репозитория |
+| CMake ≥ 3.14 | система сборки |
+| Visual Studio 2022 с компонентом C++ | компилятор MSVC |
+| Eigen 3.x | линейная алгебра (включён в `deps/`) |
+| nlohmann/json 3.12.0 | JSON (загружается через FetchContent) |
+| OpenMP | опционально, параллелизм |
+| [Doxygen](https://www.doxygen.nl/download.html) | генерация документации |
+| [MiKTeX](https://miktex.org/download) | компиляция PDF (LuaLaTeX) |
+
+> **Важно:** при установке Doxygen и MiKTeX добавьте их в `PATH`.
+> Скрипты сборки документации ищут инструменты через `PATH`;
+> если не найдут — используют пути установки по умолчанию на машине разработчика.
 
 ---
 
-## Сборка
+## Начало работы
+
+### 1. Клонирование
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
+git clone <url-репозитория> InjectorGPN
+cd InjectorGPN
+git submodule update --init
 ```
 
+Команда `git submodule update --init` скачивает CSS-тему Doxygen Awesome,
+используемую для HTML-документации.
+
+### 2. Конфигурация и сборка
+
+```bash
+cmake -S . -B build -G "Visual Studio 17 2022"
+cmake --build build
+```
 Исполняемые файлы и конфигурационные JSON/CSV копируются в `build/bin/`.
+
+### 3. Запуск тестов
+
+```bash
+ctest --test-dir build
+```
+
+---
+
+## Документация
+
+Перед генерацией документации необходимо выполнить конфигурацию CMake (шаг 2) —
+она создаёт файлы конфигурации Doxygen в папке `build/.doxygen/`.
+
+### HTML
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .doxygen/build_docs_html.ps1
+```
+
+Открыть в браузере: `docs/index.html`
+
+### PDF
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .doxygen/build_docs.ps1
+```
+
+Открыть: `docs/InjectorGPN_docs.pdf`
 
 ---
 
@@ -240,16 +289,4 @@ Injector/
 ├── plots/                     # Визуализация результатов (Python)
 └── deps/eigen/                # Eigen3
 ```
-
----
-
-## Тесты
-
-```bash
-cmake --build build --target RUN_TESTS
-# или напрямую через CTest:
-ctest --test-dir build -C Release --output-on-failure
-```
-
-Тесты охватывают сетки, флюиды, граничные условия, численную схему, теплоперенос, управление скважиной.
 
