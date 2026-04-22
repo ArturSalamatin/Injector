@@ -29,6 +29,14 @@
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Создаёт двумерную осесимметричную цилиндрическую сетку из JSON-конфигурации.
+ * @details Строит вертикальный рефайнер по z_minor_step и признаку проницаемости,
+ *          вычисляет радиальные стенсилы через WellHoles, применяет радиальный рефайнер
+ *          (равномерный или логарифмический) и создаёт сетку через CylinderGridFactory.
+ * @param data JSON-объект с параметрами сетки ("grid"), коллектора и скважины.
+ * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+ */
 auto make_cylinder_grid2D(const json &data)
 {
     using namespace GPN;
@@ -65,6 +73,11 @@ auto make_cylinder_grid2D(const json &data)
         r_nodes);
 }
 
+/**
+ * @brief Создаёт сетку пород (CylinderGridRock) как отображение двумерной сетки на коллектор.
+ * @param grid2D Указатель на двумерную цилиндрическую осесимметричную сетку.
+ * @return shared_ptr на CylinderGridRock.
+ */
 auto make_cylinder_grid2D_rocks(const auto grid2D)
 {
     using namespace GPN;

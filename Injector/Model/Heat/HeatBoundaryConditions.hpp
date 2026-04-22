@@ -1,3 +1,10 @@
+/**
+ * @file HeatBoundaryConditions.hpp
+ * @brief Граничные условия уравнения теплопереноса в пласте и скважине.
+ * @details Определяет структуру HeatBC, которая динамически выбирает тип граничных условий
+ *          на внешней границе (восточная граница) в зависимости от направления потока:
+ *          условие второго рода при закачке или геотермический профиль (первый род) при добыче.
+ */
 #pragma once
 
 #include <memory>
@@ -11,12 +18,25 @@ namespace GPN
 {
     namespace Heat
     {
-        /// @brief Boundary condition for temperature equation.
-        /// Depends on the flow hydrodynamic model Fieldfactory_t in reservoir.
-        /// @tparam Fieldfactory_t FaceProperties::CompressibleRatesFactory or FaceProperties::IncompressibleRatesFactory
+        /**
+         * @brief Граничные условия уравнения теплопереноса.
+         * @details Наследует GeneralBC и динамически устанавливает тип граничного условия
+         *          на восточной границе области (внешний контур пласта) по знаку градиента
+         *          давления: при закачке — условие второго рода (задан поток * T_вход),
+         *          при оттоке — условие первого рода (геотерма).
+         * @tparam Fieldfactory_t Тип фабрики полей скорости/давления:
+         *         FaceProperties::CompressibleRatesFactory или FaceProperties::IncompressibleRatesFactory.
+         */
         template <typename Fieldfactory_t>
         struct HeatBC : public BoundaryConditions::GeneralBC
         {
+            /**
+             * @brief Конструктор граничных условий теплопереноса.
+             * @tparam Grid2D_t Тип двумерной сетки.
+             * @param grid Двумерная сетка расчётной области.
+             * @param functor Функтор граничных условий (задаёт значения на границе).
+             * @param field_factory Фабрика полей давления и скоростей флюида.
+             */
             template <typename Grid2D_t>
             HeatBC(const cptr<Grid2D_t> &grid,
                    cptr<const BCFunctorBase> functor,
@@ -27,12 +47,16 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Устанавливает типы граничных условий на момент времени @p t.
+             * @details Для каждого ряда ячеек на восточной границе анализирует градиент давления:
+             *          если давление во внутренней ячейке выше, чем во внешней (закачка),
+             *          то ставится условие второго рода; иначе — условие первого рода (геотерма).
+             * @param t Момент времени, для которого определяются граничные условия.
+             */
             void set_bc_type(const RealType t)
             {
                 this->t = t;
-                //    bc_types[south_id] = BoundaryCondition::BCType::second; // top boundary
-                //    bc_types[north_id] = BoundaryCondition::BCType::second; // bottom boundary
-                //    bc_types[west_id] = BoundaryCondition::BCType::second;  // well axis of symmetry
                 // external contour
                 const auto ext_collector_pressure{field_factory->get_pressure_field().rightCols(2ll)};
                 for (auto row{0ll}; row < field_factory->grid2D->first_coord().mesh_size(); ++row)
@@ -49,13 +73,21 @@ namespace GPN
                 }
             }
 
+            /**
+             * @brief Устанавливает типы граничных условий для шага интегрирования.
+             * @details Делегирует вызов в set_bc_type(cur_time + step).
+             * @param cur_time Текущий момент времени.
+             * @param step Размер временного шага.
+             */
             void set_bc_type(const RealType cur_time, const RealType step)
             {
                 set_bc_type(cur_time + step);
             }
 
         protected:
+            /** @brief Фабрика полей давления и скоростей флюида в пласте. */
             const cptr<Fieldfactory_t> field_factory;
+            /** @brief История временных шагов моделирования. */
             const cptr<History> history;
         };
     } // Heat

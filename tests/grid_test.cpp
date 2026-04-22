@@ -1,3 +1,10 @@
+/**
+ * @file grid_test.cpp
+ * @brief Тесты одно- и двумерных расчётных сеток: декартовая сетка (X, Y),
+ *        цилиндрическая сетка (Z, R), объёмы контрольных объёмов, шаги
+ *        по узлам и двойным узлам, а также вертикальное уплотнение сетки
+ *        (RefinerVerticle).
+ */
 #include <iostream>
 #include <numbers>
 
@@ -26,7 +33,9 @@ LogValuesContainer transfer_to_eigen(const VR &data)
     return out;
 }
 
-// Tests Cylinder grid, (r; z)
+/** @brief Проверка геометрии цилиндрической и декартовой 2D-сеток:
+ *         двойные узлы, узлы сетки, шаги, объёмы контрольных объёмов
+ *         и уплотнение RefinerVerticle. */
 TEST_CASE("grid_test")
 {
     const RealType tol = 1e-11;

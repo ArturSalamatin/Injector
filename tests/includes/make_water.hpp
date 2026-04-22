@@ -1,3 +1,8 @@
+/**
+ * @file make_water.hpp
+ * @brief Фабричная функция для создания объекта воды с поправкой Джоуля–Томсона.
+ */
+
 #pragma once
 
 #include <nlohmann/json.hpp>
@@ -8,6 +13,13 @@
 
 using json = nlohmann::json;
 
+/**
+ * @brief Создаёт объект PhasePropertiesJT (вода) из JSON-конфигурации.
+ * @details Считывает вязкость, плотность, теплоёмкость, теплопроводность,
+ *          коэффициент Джоуля–Томсона и адиабатический вес флюида.
+ * @param data JSON-объект с разделом "fluid".
+ * @return Объект PhasePropertiesJT, описывающий воду с поправкой Джоуля–Томсона.
+ */
 GPN::PhasePropertiesJT make_water(const json &data)
 {
   using namespace GPN;

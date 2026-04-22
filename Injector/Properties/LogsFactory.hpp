@@ -1,3 +1,12 @@
+/**
+ * @file LogsFactory.hpp
+ * @brief Фабрики создания каротажных кривых (логов) физических свойств пласта и скважины.
+ * @details Содержит набор фабричных структур для построения типизированных каротажных объектов
+ *          (IsPermeable, IsPerforated, IsDamaged, Permeability, Porosity, Geotherma,
+ *          HydrostaticPressure, AdamovPressure, SkinFactor, ExternalPressure,
+ *          HeatConductivity, SolidDensity и др.) из сырых данных и сеток.
+ *          Используется совместно с Logs.hpp и Factory.hpp.
+ */
 #pragma once
 
 #include <cassert>
@@ -15,8 +24,18 @@ namespace GPN
 {
     namespace Logs
     {
+        /**
+         * @brief Фабрика для создания каротажного индикатора проницаемых слоёв IsPermeable.
+         * @details Генерирует IsPermeable из сырого массива индикаторных значений или
+         *          автоматически из сопряжённых стенсилей сетки через RawDataFactory.
+         */
         struct IsPermeableFactory
         {
+            /**
+             * @brief Конструктор: генерирует IndIsPermeable автоматически из сопряжённых стенсилей сетки.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param grid Одномерная сетка; сопряжённые стенсили используются для генерации индикатора.
+             */
             template <typename Grid_t>
             IsPermeableFactory(const Grid_t &grid)
                 : IsPermeableFactory{
@@ -26,6 +45,13 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Конструктор из явного контейнера индикаторных значений и сетки.
+             * @tparam Container_t Тип контейнера со значениями индикатора (0.0 / 1.0).
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             */
             template <typename Container_t, typename Grid_t>
             IsPermeableFactory(const Container_t &is_permeable, const Grid_t &grid)
                 : is_permeable{
@@ -33,6 +59,14 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Создаёт IsPermeable из контейнера значений и сетки.
+             * @tparam Container_t Тип контейнера со значениями индикатора.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param is_permeable Контейнер значений индикатора проницаемости (0.0 / 1.0).
+             * @param grid Одномерная сетка.
+             * @return Типизированный индикатор проницаемых слоёв IsPermeable.
+             */
             template <typename Container_t, typename Grid_t>
             static IsPermeable create(const Container_t &is_permeable, const Grid_t &grid)
             {
@@ -43,16 +77,32 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Возвращает значения индикатора проницаемости на узлах сетки.
+             * @return Константная ссылка на вектор log_vals объекта is_permeable.
+             */
             const auto &is_permeable_stencils() const
             {
                 return is_permeable.log_vals;
             }
 
+            /** @brief Хранимый индикатор проницаемых слоёв. */
             IsPermeable is_permeable;
         };
 
+        /**
+         * @brief Фабрика для создания индикатора «призрачного» (ghost) слоя IsGhostLayer.
+         * @details Призрачный слой — это проницаемый, но не перфорированный контрольный объём.
+         *          IsGhostLayer вычисляется как разность IsPermeable и IsPerforated.
+         */
         struct IsGhostLayerFactory
         {
+            /**
+             * @brief Создаёт IsGhostLayer как разность индикаторов проницаемости и перфорации.
+             * @param is_permeable Индикатор проницаемых слоёв.
+             * @param is_perforated Индикатор перфорированных слоёв.
+             * @return Индикатор призрачных слоёв IsGhostLayer.
+             */
             static IsGhostLayer create(
                 const Logs::IsPermeable &is_permeable,
                 const Logs::IsPerforated &is_perforated)
@@ -88,8 +138,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания индикатора перфорированных слоёв IsPerforated.
+         * @details Проверяет, что перфорированными могут быть только проницаемые контрольные объёмы
+         *          и что хотя бы один слой перфорирован.
+         */
         struct IsPerforatedFactory
         {
+            /**
+             * @brief Создаёт IsPerforated с валидацией согласованности с IsPermeable.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param is_perforated Контейнер значений индикатора перфорации (0.0 / 1.0).
+             * @param is_permeable Контейнер значений индикатора проницаемости (0.0 / 1.0).
+             * @param grid Одномерная сетка.
+             * @return Типизированный индикатор перфорированных слоёв IsPerforated.
+             */
             template <typename Grid_t>
             static IsPerforated create(
                 const auto &is_perforated,
@@ -129,16 +192,35 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Возвращает значения индикатора проницаемости на узлах сетки.
+             * @return Константная ссылка на вектор log_vals хранимого индикатора.
+             */
             const auto &is_permeable_stencils() const
             {
                 return is_permeable.log_vals;
             }
 
+            /** @brief Хранимый индикатор перфорированных слоёв (поле названо is_permeable по историческим причинам). */
             IsPerforated is_permeable;
         };
 
+        /**
+         * @brief Фабрика для создания индикатора повреждённых слоёв IsDamaged.
+         * @details Повреждённый контрольный объём — это непроницаемый объём, указанный
+         *          как источник межпластового перетока в cross_flows. Перфорированные
+         *          контрольные объёмы не могут быть повреждены.
+         */
         struct IsDamagedFactory
         {
+            /**
+             * @brief Создаёт IsDamaged на основе данных о межпластовых перетоках и индикатора перфорации.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param cross_flows Объект с данными о межпластовых перетоках (поле cross_flow_data с from_id).
+             * @param is_perforated Контейнер значений индикатора перфорации (0.0 / 1.0).
+             * @param grid Одномерная сетка.
+             * @return Типизированный индикатор повреждённых слоёв IsDamaged.
+             */
             template <typename Grid_t>
             static IsDamaged create(
                 const auto &cross_flows,
@@ -182,16 +264,33 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Возвращает значения индикатора проницаемости на узлах сетки.
+             * @return Константная ссылка на вектор log_vals хранимого индикатора.
+             */
             const auto &is_permeable_stencils() const
             {
                 return is_permeable.log_vals;
             }
 
+            /** @brief Хранимый индикатор перфорированных слоёв (поле названо is_permeable по историческим причинам). */
             IsPerforated is_permeable;
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой сжимаемости среды MediumCompressibility.
+         * @details Создаёт MediumCompressibility с привязкой к индикатору проницаемости.
+         */
         struct MediumCompressibilityFactory
         {
+            /**
+             * @brief Создаёт MediumCompressibility из контейнера значений сжимаемости.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param medium_compressibility Контейнер значений сжимаемости среды [Па⁻¹].
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая сжимаемости среды MediumCompressibility.
+             */
             template <typename Grid_t>
             static MediumCompressibility create(
                 const auto &medium_compressibility,
@@ -207,8 +306,20 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой абсолютной проницаемости Permeability.
+         * @details Создаёт Permeability с привязкой к индикатору проницаемости.
+         */
         struct PermeabilityFactory
         {
+            /**
+             * @brief Создаёт Permeability из контейнера значений проницаемости.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param permeability Контейнер значений проницаемости [мД или м²].
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая проницаемости Permeability.
+             */
             template <typename Grid_t>
             static Permeability create(
                 const auto &permeability,
@@ -224,8 +335,19 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой пористости Porosity.
+         * @details Создаёт Porosity с привязкой к индикатору проницаемости.
+         */
         struct PorosityFactory
         {
+            /**
+             * @brief Создаёт Porosity из контейнера значений пористости.
+             * @param porosity Контейнер значений пористости (0; 1].
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая пористости Porosity.
+             */
             static Porosity create(
                 const auto &porosity,
                 const auto &is_permeable,
@@ -240,14 +362,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой геотермической температуры Geotherma.
+         * @details Поддерживает построение геотермы через интерполяцию табличных данных
+         *          или задание постоянного значения по всей сетке.
+         */
         struct GeothermaFactory
         {
-            /// @brief Create geotherma based on values table interpolation
-            /// @param nodes Reference z-nodes for geotherma table
-            /// @param vals Reference t-values for geotherma
-            /// @param z_top Coordinate of the top
-            /// @param q_grid Mesh nodes for temperature calculation
-            /// @return
+            /**
+             * @brief Создаёт Geotherma путём интерполяции табличных значений температуры на узлы сетки.
+             * @param nodes Опорные координаты Z для таблицы геотермы.
+             * @param vals Опорные значения температуры [К] в узлах nodes.
+             * @param z_top Координата кровли скважины [м]; прибавляется к узлам сетки при интерполяции.
+             * @param q_grid Одномерная сетка, на узлах которой вычисляется геотерма.
+             * @return Типизированная кривая геотермы Geotherma.
+             */
             static Geotherma create(
                 const auto &nodes,
                 const auto &vals,
@@ -262,10 +391,12 @@ namespace GPN
                         q_grid}};
             }
 
-            /// @brief Create const-value geotherms
-            /// @param val Const temperature value
-            /// @param q_grid Mesh nodes for temperature calculation
-            /// @return
+            /**
+             * @brief Создаёт Geotherma с постоянной температурой по всей сетке.
+             * @param val Постоянное значение температуры [К].
+             * @param q_grid Одномерная сетка.
+             * @return Типизированная кривая геотермы Geotherma с константным значением.
+             */
             static Geotherma create(
                 const RealType val,
                 const auto &q_grid)
@@ -277,6 +408,14 @@ namespace GPN
             }
 
         private:
+            /**
+             * @brief Интерполирует значение геотермы в одном узле методом линейной интерполяции.
+             * @param nodes Вектор опорных координат (возрастающий).
+             * @param vals Вектор опорных значений температуры.
+             * @param q_node Координата узла, в котором вычисляется значение.
+             * @param left Индекс левого опорного узла (обновляется при выходе).
+             * @return Интерполированное значение температуры в точке q_node.
+             */
             static RealType interpolate_node(
                 const auto &nodes, const auto &vals, RealType q_node, ptrdiff_t &left)
             {
@@ -289,6 +428,14 @@ namespace GPN
 
                 return (vals[right] - vals[left]) / (nodes[right] - nodes[left]) * (q_node - nodes[left]) + vals[left];
             }
+            /**
+             * @brief Интерполирует геотерму на все узлы сетки q_nodes.
+             * @param nodes Вектор опорных координат геотермы.
+             * @param vals Вектор опорных значений температуры.
+             * @param z_top Координата кровли; прибавляется к q_nodes перед интерполяцией.
+             * @param q_nodes Узлы сетки, на которых вычисляется геотерма.
+             * @return Контейнер StepPropertyContainer со значениями геотермы в узлах q_nodes.
+             */
             static auto interpolate(
                 const auto &nodes, const auto &vals, const RealType z_top, const auto &q_nodes)
             {
@@ -309,9 +456,24 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой гидростатического давления HydrostaticPressure.
+         * @details Вычисляет профиль давления по уравнению гидростатики:
+         *          P(z) = P_bot + ρ·g·(z − z_ref), где ρ определяется из свойств флюида.
+         * @tparam Fluid_t Тип флюида; должен предоставлять поле density (скаляр или функтор (T, P) → ρ).
+         * @tparam Grid_t Тип одномерной сетки по оси Z.
+         */
         template <typename Fluid_t, typename Grid_t>
         struct HydrostaticPressureFactory
         {
+            /**
+             * @brief Конструктор фабрики гидростатического давления.
+             * @param z_ref Опорная глубина (забойная точка) [м].
+             * @param fluid Свойства флюида (плотность).
+             * @param grid_z Одномерная сетка по оси Z.
+             * @param overall_temperature Двумерное поле температуры для вычисления плотности флюида.
+             * @param overall_pressure Двумерное поле давления для вычисления плотности флюида.
+             */
             HydrostaticPressureFactory(
                 const RealType z_ref,
                 const Fluid_t &fluid,
@@ -328,14 +490,22 @@ namespace GPN
                 assert(z_ref_id >= 0ll);
             }
 
+            /** @brief Свойства флюида. */
             const Fluid_t &fluid;
+            /** @brief Одномерная сетка по оси Z. */
             const Grid_t &grid_z;
+            /** @brief Опорная глубина [м]. */
             const RealType z_ref;
+            /** @brief Индекс узла сетки, соответствующего опорной глубине z_ref. */
             const ptrdiff_t z_ref_id;
 
-            /// @brief Create log of hydrostatic pressure based on Gravity and z-grid
-            /// @param P_bot Bottomhole pressure
-            /// @return
+            /**
+             * @brief Создаёт каротажную кривую гидростатического давления.
+             * @details Применяет формулу P(z) = P_bot + ρ_ref·g·(z − z_ref),
+             *          где ρ_ref вычисляется по опорным значениям T и P.
+             * @param P_bot Давление на забое (в точке z_ref) [Па].
+             * @return Типизированная кривая гидростатического давления HydrostaticPressure.
+             */
             HydrostaticPressure create(
                 const RealType P_bot) const
             {
@@ -347,9 +517,11 @@ namespace GPN
                         grid_z}};
             }
 
-            /// @brief Create const-value pressure log
-            /// @param P_bot Const pressure value
-            /// @return
+            /**
+             * @brief Создаёт кривую давления с постоянным значением по всей сетке.
+             * @param P_bot Постоянное значение давления [Па].
+             * @return Типизированная кривая давления HydrostaticPressure с константным значением.
+             */
             HydrostaticPressure create_const(
                 const RealType P_bot) const
             {
@@ -360,9 +532,17 @@ namespace GPN
             }
 
         private:
+            /** @brief Двумерное поле температуры для вычисления плотности флюида. */
             const GridNodeValues2D &overall_temperature;
+            /** @brief Двумерное поле давления для вычисления плотности флюида. */
             const GridNodeValues2D &overall_pressure;
 
+            /**
+             * @brief Определяет индекс узла сетки, ближайшего снизу к опорной глубине z_ref.
+             * @param z_ref Опорная глубина [м].
+             * @param grid_z Одномерная сетка по оси Z.
+             * @return Индекс левого узла сетки относительно z_ref.
+             */
             static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
             {
                 const auto &grid{grid_z.dual_nodes};
@@ -372,6 +552,13 @@ namespace GPN
                 return std::distance(grid.begin(), it) - 1ll;
             }
 
+            /**
+             * @brief Вычисляет опорную плотность флюида в точке z_ref.
+             * @details Если density — скаляр, возвращает его напрямую;
+             *          иначе вычисляет через функтор с аргументами T(z_ref) и P_bot.
+             * @param P_bot Давление на забое [Па].
+             * @return Опорная плотность флюида [кг/м³].
+             */
             RealType get_density_ref(const RealType P_bot) const
             {
                 if constexpr (std::is_arithmetic_v<std::decay_t<decltype(fluid.density)>>)
@@ -381,9 +568,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Специализация HydrostaticPressureFactory для флюида типа PhasePropertiesJT.
+         * @details PhasePropertiesJT предоставляет скалярную плотность, поэтому поля
+         *          overall_temperature и overall_pressure не требуются.
+         * @tparam Grid_t Тип одномерной сетки по оси Z.
+         */
         template <typename Grid_t>
         struct HydrostaticPressureFactory<PhasePropertiesJT, Grid_t>
         {
+            /**
+             * @brief Конструктор специализированной фабрики для PhasePropertiesJT.
+             * @param z_ref Опорная глубина [м].
+             * @param fluid Свойства флюида типа PhasePropertiesJT.
+             * @param grid_z Одномерная сетка по оси Z.
+             */
             HydrostaticPressureFactory(
                 const RealType z_ref,
                 const PhasePropertiesJT &fluid,
@@ -396,11 +595,20 @@ namespace GPN
                 assert(z_ref_id >= 0ll);
             }
 
+            /** @brief Свойства флюида типа PhasePropertiesJT. */
             const PhasePropertiesJT &fluid;
+            /** @brief Одномерная сетка по оси Z. */
             const Grid_t &grid_z;
+            /** @brief Опорная глубина [м]. */
             const RealType z_ref;
+            /** @brief Индекс узла сетки, соответствующего опорной глубине z_ref. */
             const ptrdiff_t z_ref_id;
 
+            /**
+             * @brief Создаёт кривую гидростатического давления для PhasePropertiesJT.
+             * @param P_bot Давление на забое [Па].
+             * @return Типизированная кривая гидростатического давления HydrostaticPressure.
+             */
             HydrostaticPressure create(
                 const RealType P_bot) const
             {
@@ -411,6 +619,11 @@ namespace GPN
                         grid_z}};
             }
 
+            /**
+             * @brief Создаёт кривую давления с постоянным значением для PhasePropertiesJT.
+             * @param P_bot Постоянное значение давления [Па].
+             * @return Типизированная кривая давления HydrostaticPressure с константным значением.
+             */
             HydrostaticPressure create_const(
                 const RealType P_bot) const
             {
@@ -421,6 +634,12 @@ namespace GPN
             }
 
         private:
+            /**
+             * @brief Определяет индекс узла сетки, ближайшего снизу к опорной глубине z_ref.
+             * @param z_ref Опорная глубина [м].
+             * @param grid_z Одномерная сетка по оси Z.
+             * @return Индекс левого узла сетки.
+             */
             static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
             {
                 const auto &grid{grid_z.dual_nodes};
@@ -430,9 +649,31 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания профиля давления по формуле Адамова AdamovPressure.
+         * @details Выше опорной глубины z_ref применяется формула Адамова для газовых скважин;
+         *          ниже — гидростатический закон. Учитывает трение через коэффициент f
+         *          и диаметр скважины d.
+         * @tparam Fluid_t Тип флюида (плотность как скаляр или функтор).
+         * @tparam Grid_t Тип одномерной сетки по оси Z.
+         */
         template <typename Fluid_t, typename Grid_t>
         struct AdamovPressureFactory
         {
+            /**
+             * @brief Конструктор фабрики давления по Адамову.
+             * @tparam CrossFlow_t Тип объекта с данными о перетоках (поле rho_s).
+             * @param z_ref Опорная глубина (точка отсчёта давления) [м].
+             * @param fluid Свойства флюида.
+             * @param grid_z Одномерная сетка по оси Z.
+             * @param overall_temperature Двумерное поле температуры.
+             * @param overall_pressure Двумерное поле давления.
+             * @param cross_flow Данные о перетоках (поле rho_s — стандартная плотность флюида [кг/м³]).
+             * @param rho_m Средняя плотность флюида в скважине [кг/м³].
+             * @param p_m Среднее давление в скважине [Па].
+             * @param d Диаметр скважины [м].
+             * @param f Коэффициент гидравлического трения.
+             */
             template <typename CrossFlow_t>
             AdamovPressureFactory(
                 const RealType z_ref,
@@ -463,19 +704,28 @@ namespace GPN
                 assert(!std::isinf(p_m) && !std::isnan(p_m));
             }
 
+            /** @brief Свойства флюида. */
             const Fluid_t &fluid;
+            /** @brief Одномерная сетка по оси Z. */
             const Grid_t &grid_z;
+            /** @brief Опорная глубина [м]. */
             const RealType z_ref;
+            /** @brief Индекс узла сетки, соответствующего опорной глубине z_ref. */
             const ptrdiff_t z_ref_id;
+            /** @brief Стандартная плотность флюида (при стандартных условиях) [кг/м³]. */
             const RealType rho_s;
+            /** @brief Параметр α = ρ_m·g / p_m формулы Адамова [м⁻¹]. */
             const RealType alpha;
+            /** @brief Параметр β, учитывающий трение в формуле Адамова [Па·с²/(кг²·м)]. */
             const RealType beta;
 
-            /// @brief Create log of pressure using Adamov formula above z_ref
-            ///        and hydrostatic law below z_ref
-            /// @param P_bot Bottomhole pressure at z_ref
-            /// @param Q_bot Mass flow rate along the well at z_ref [kg/s]
-            /// @return
+            /**
+             * @brief Создаёт каротажную кривую давления по формуле Адамова выше z_ref
+             *        и гидростатике ниже z_ref.
+             * @param P_bot Давление на забое в точке z_ref [Па].
+             * @param Q_bot Массовый расход флюида в скважине в точке z_ref [кг/с].
+             * @return Типизированная кривая давления AdamovPressure.
+             */
             AdamovPressure create(
                 const RealType P_bot,
                 const RealType Q_bot) const
@@ -509,9 +759,17 @@ namespace GPN
             }
 
         private:
+            /** @brief Двумерное поле температуры для вычисления опорной плотности. */
             const GridNodeValues2D &overall_temperature;
+            /** @brief Двумерное поле давления для вычисления опорной плотности. */
             const GridNodeValues2D &overall_pressure;
 
+            /**
+             * @brief Определяет индекс узла сетки, ближайшего снизу к опорной глубине z_ref.
+             * @param z_ref Опорная глубина [м].
+             * @param grid_z Одномерная сетка по оси Z.
+             * @return Индекс левого узла сетки.
+             */
             static ptrdiff_t set_z_ref_id(const RealType z_ref, const Grid_t &grid_z)
             {
                 const auto &grid{grid_z.dual_nodes};
@@ -520,6 +778,11 @@ namespace GPN
                 return std::distance(grid.begin(), it) - 1ll;
             }
 
+            /**
+             * @brief Вычисляет опорную плотность флюида в точке z_ref.
+             * @param P_bot Давление на забое [Па].
+             * @return Опорная плотность флюида [кг/м³].
+             */
             RealType get_density_ref(const RealType P_bot) const
             {
                 if constexpr (std::is_arithmetic_v<std::decay_t<decltype(fluid.density)>>)
@@ -531,8 +794,19 @@ namespace GPN
 
         namespace InternalUse
         {
+            /**
+             * @brief Фабрика для создания нормированных весовых коэффициентов распределения дебита RateWeights.
+             * @details Используется внутри библиотеки для нормировки весов RFP и WFP.
+             */
             struct RateWeightsFactory
             {
+                /**
+                 * @brief Создаёт RateWeights из контейнера ненормированных весов и индикатора проницаемости.
+                 * @param weights Контейнер ненормированных весов по контрольным объёмам.
+                 * @param is_permeable Индикатор проницаемых слоёв.
+                 * @param grid Одномерная сетка.
+                 * @return Нормированные весовые коэффициенты InternalUse::RateWeights.
+                 */
                 static InternalUse::RateWeights create(
                     const auto &weights,
                     const IsPermeable &is_permeable,
@@ -548,8 +822,19 @@ namespace GPN
             };
         } // InternalUse
 
+        /**
+         * @brief Фабрика для создания каротажной кривой скин-фактора SkinFactor.
+         * @details Создаёт SkinFactor с привязкой к индикатору проницаемости.
+         */
         struct SkinFactory
         {
+            /**
+             * @brief Создаёт SkinFactor из контейнера значений скин-фактора.
+             * @param skin Контейнер значений скин-фактора по контрольным объёмам.
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая скин-фактора SkinFactor.
+             */
             static SkinFactor create(
                 const auto &skin,
                 const auto &is_permeable,
@@ -564,8 +849,19 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой пластового давления ExternalPressure.
+         * @details Создаёт ExternalPressure с привязкой к индикатору проницаемости.
+         */
         struct ExtPressureFactory
         {
+            /**
+             * @brief Создаёт ExternalPressure из контейнера значений давления.
+             * @param pressure Контейнер значений пластового давления [Па].
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая пластового давления ExternalPressure.
+             */
             static ExternalPressure create(
                 const auto &pressure,
                 const auto &is_permeable,
@@ -580,8 +876,19 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажных кривых теплопроводности HeatConductivity и MediumHeatConductivity.
+         * @details Поддерживает создание как из явного контейнера значений теплопроводности,
+         *          так и вычисление эффективной теплопроводности среды по смесевому правилу.
+         */
         struct HeatConductivityFactory
         {
+            /**
+             * @brief Создаёт HeatConductivity из контейнера значений теплопроводности.
+             * @param heat_conductivity Контейнер значений теплопроводности [Вт/(м·К)].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая теплопроводности HeatConductivity.
+             */
             static HeatConductivity create(
                 const auto &heat_conductivity,
                 const auto &grid)
@@ -593,6 +900,14 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Создаёт MediumHeatConductivity по смесевому правилу φ·λ_f + (1-φ)·λ_s.
+             * @param porosity Контейнер значений пористости (0; 1].
+             * @param solid_heat_conductivity Теплопроводность твёрдой фазы [Вт/(м·К)].
+             * @param fluid Свойства флюида; должен содержать поле heat_conductivity.
+             * @param grid Одномерная сетка.
+             * @return Эффективная теплопроводность пористой среды MediumHeatConductivity.
+             */
             static MediumHeatConductivity create(
                 const auto &porosity,
                 const auto &solid_heat_conductivity,
@@ -604,8 +919,17 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой плотности твёрдой фазы SolidDensity.
+         */
         struct SolidDensityFactory
         {
+            /**
+             * @brief Создаёт SolidDensity из контейнера значений плотности.
+             * @param solid_density Контейнер значений плотности твёрдой фазы [кг/м³].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая плотности твёрдой фазы SolidDensity.
+             */
             static SolidDensity create(
                 const auto &solid_density,
                 const auto &grid)
@@ -618,8 +942,19 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой температуропроводности ThermalDiffusivity.
+         * @details Температуропроводность вычисляется как λ / (ρ·c).
+         */
         struct ThermalDiffusivityFactory
         {
+            /**
+             * @brief Создаёт ThermalDiffusivity из объёмной теплоёмкости и теплопроводности.
+             * @param capacity Контейнер значений объёмной теплоёмкости [Дж/(м³·К)].
+             * @param conductivity Контейнер значений теплопроводности [Вт/(м·К)].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая температуропроводности ThermalDiffusivity.
+             */
             static ThermalDiffusivity create(
                 const auto &capacity,
                 const auto &conductivity,
@@ -631,8 +966,17 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой удельной теплоёмкости твёрдой фазы SolidSpecificHeatCapacity.
+         */
         struct SolidSpecificHeatCapacityFactory
         {
+            /**
+             * @brief Создаёт SolidSpecificHeatCapacity из контейнера значений удельной теплоёмкости.
+             * @param solid_specific_heatcapacity Контейнер значений удельной теплоёмкости [Дж/(кг·К)].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая удельной теплоёмкости твёрдой фазы SolidSpecificHeatCapacity.
+             */
             static SolidSpecificHeatCapacity create(
                 const auto &solid_specific_heatcapacity,
                 const auto &grid)
@@ -646,8 +990,18 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой объёмной теплоёмкости твёрдой фазы SolidVolumetricHeatCapacity.
+         * @details Поддерживает создание напрямую из объёмной теплоёмкости или произведения плотности на удельную теплоёмкость.
+         */
         struct SolidVolumetricHeatCapacityFactory
         {
+            /**
+             * @brief Создаёт SolidVolumetricHeatCapacity из контейнера значений объёмной теплоёмкости.
+             * @param solid_volumetric_heatcapacity Контейнер значений объёмной теплоёмкости [Дж/(м³·К)].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая объёмной теплоёмкости твёрдой фазы SolidVolumetricHeatCapacity.
+             */
             static SolidVolumetricHeatCapacity create(
                 const auto &solid_volumetric_heatcapacity,
                 const auto &grid)
@@ -659,6 +1013,14 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Создаёт SolidVolumetricHeatCapacity из плотности и удельной теплоёмкости.
+             * @details Вычисляет произведение ρ·c и передаёт в базовый конструктор.
+             * @param density Контейнер значений плотности твёрдой фазы [кг/м³].
+             * @param heat_capacity Контейнер значений удельной теплоёмкости твёрдой фазы [Дж/(кг·К)].
+             * @param grid Одномерная сетка.
+             * @return Типизированная кривая объёмной теплоёмкости твёрдой фазы SolidVolumetricHeatCapacity.
+             */
             static SolidVolumetricHeatCapacity create(
                 const auto &density,
                 const auto &heat_capacity,
@@ -670,8 +1032,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания каротажной кривой объёмной теплоёмкости среды MediumHeatVolumetricCapacity.
+         * @details Поддерживает два варианта: из готовой объёмной теплоёмкости твёрдой фазы
+         *          или из плотности и удельной теплоёмкости твёрдой фазы.
+         */
         struct MediumHeatVolumetricCapacityFactory
         {
+            /**
+             * @brief Создаёт MediumHeatVolumetricCapacity по смесевому правилу φ·(ρc)_f + (1-φ)·(ρc)_s.
+             * @param porosity Контейнер значений пористости (0; 1].
+             * @param solid_vol_heatcapacity Объёмная теплоёмкость твёрдой фазы [Дж/(м³·К)].
+             * @param fluid Свойства флюида; должен содержать поле volumetric_heat_capacity.
+             * @param grid Одномерная сетка.
+             * @return Объёмная теплоёмкость пористой среды MediumHeatVolumetricCapacity.
+             */
             static MediumHeatVolumetricCapacity create(
                 const auto &porosity,
                 const auto &solid_vol_heatcapacity,
@@ -686,6 +1061,16 @@ namespace GPN
                         grid}};
             }
 
+            /**
+             * @brief Создаёт MediumHeatVolumetricCapacity из плотности и удельной теплоёмкости твёрдой фазы.
+             * @details Вычисляет ρ_s·c_s внутри и делегирует в основной вариант create.
+             * @param porosity Контейнер значений пористости (0; 1].
+             * @param solid_density Контейнер значений плотности твёрдой фазы [кг/м³].
+             * @param solid_heat_capacity Контейнер значений удельной теплоёмкости твёрдой фазы [Дж/(кг·К)].
+             * @param fluid Свойства флюида; должен содержать поле volumetric_heat_capacity.
+             * @param grid Одномерная сетка.
+             * @return Объёмная теплоёмкость пористой среды MediumHeatVolumetricCapacity.
+             */
             static MediumHeatVolumetricCapacity create(
                 const auto &porosity,
                 const auto &solid_density,
@@ -697,8 +1082,20 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания профиля притока флюида из пласта RFP из контейнера.
+         * @details Принимает обобщённый тип T, производный от RFP, и создаёт его из сырого контейнера.
+         */
         struct RFPFactory
         {
+            /**
+             * @brief Создаёт объект типа T (производного от RFP) из контейнера сырых данных.
+             * @tparam T Целевой тип, конструируемый из StepPropertyGrid и IsPermeable.
+             * @tparam Container_t Тип контейнера значений профиля притока.
+             * @param rfp Контейнер значений профиля притока из пласта.
+             * @param is_permeable Индикатор проницаемых слоёв.
+             * @return Объект типа T с привязкой к индикатору проницаемости.
+             */
             template <typename T, typename Container_t>
             static auto create_from_container(
                 const Container_t &rfp,
@@ -710,8 +1107,20 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания профиля притока флюида из скважины WFP из контейнера.
+         * @details Принимает обобщённый тип T, производный от WFP, и создаёт его из сырого контейнера.
+         */
         struct WFPFactory
         {
+            /**
+             * @brief Создаёт объект типа T (производного от WFP) из контейнера сырых данных.
+             * @tparam T Целевой тип, конструируемый из StepPropertyGrid и IsPerforated.
+             * @tparam Container_t Тип контейнера значений профиля притока из скважины.
+             * @param wfp Контейнер значений профиля притока из скважины.
+             * @param is_perforated Индикатор перфорированных слоёв.
+             * @return Объект типа T с привязкой к индикатору перфорации.
+             */
             template <typename T, typename Container_t>
             static auto create_from_container(
                 const Container_t &wfp,
@@ -723,14 +1132,32 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Составная фабрика гидродинамических каротажных кривых скважины.
+         * @details Наследует IsPermeableFactory и агрегирует типизированные кривые
+         *          проницаемости, пористости, пластового давления и скин-фактора.
+         *          Предназначена для удобного создания набора гидродинамических логов
+         *          из одного вызова конструктора.
+         */
         struct HydrodynamicLogsFactory : public IsPermeableFactory
         {
+            /**
+             * @brief Конструктор: генерирует все логи автоматически из сопряжённых стенсилей сетки.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param grid Одномерная сетка; индикатор и все логи генерируются через RawDataFactory.
+             */
             template <typename Grid_t>
             HydrodynamicLogsFactory(const Grid_t &grid)
                 : HydrodynamicLogsFactory{IsPermeableFactory{grid}, grid}
             {
             }
 
+            /**
+             * @brief Конструктор: генерирует логи из готовой IsPermeableFactory через RawDataFactory.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param is_permeable_factory Готовая фабрика индикатора проницаемости.
+             * @param grid Одномерная сетка.
+             */
             template <typename Grid_t>
             HydrodynamicLogsFactory(
                 const IsPermeableFactory &is_permeable_factory,
@@ -753,6 +1180,15 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Конструктор из готовой IsPermeableFactory и явных контейнеров каждого свойства.
+             * @param is_permeable_factory Готовая фабрика индикатора проницаемости.
+             * @param porosity Контейнер пористости.
+             * @param permeability Контейнер проницаемости.
+             * @param ext_pressure Контейнер пластового давления.
+             * @param skin Контейнер скин-фактора.
+             * @param grid Одномерная сетка.
+             */
             HydrodynamicLogsFactory(
                 const IsPermeableFactory &is_permeable_factory,
                 const auto &porosity,
@@ -784,6 +1220,17 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Конструктор из явных контейнеров индикатора и всех гидродинамических свойств.
+             * @tparam Container_t Тип контейнеров (Eigen-вектор или STL-вектор).
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param is_permeable Контейнер значений индикатора проницаемости.
+             * @param porosity Контейнер значений пористости.
+             * @param permeability Контейнер значений проницаемости.
+             * @param ext_pressure Контейнер значений пластового давления.
+             * @param skin Контейнер значений скин-фактора.
+             * @param grid Одномерная сетка.
+             */
             template <typename Container_t, typename Grid_t>
             HydrodynamicLogsFactory(
                 const Container_t &is_permeable,
@@ -799,14 +1246,29 @@ namespace GPN
             {
             }
 
+            /** @brief Каротажная кривая абсолютной проницаемости пласта. */
             const Permeability permeability;
+            /** @brief Каротажная кривая пористости пласта. */
             const Porosity porosity;
+            /** @brief Каротажная кривая пластового давления на внешней границе. */
             const ExternalPressure ext_pressure;
+            /** @brief Каротажная кривая скин-фактора скважины. */
             const SkinFactor skin;
         };
 
+        /**
+         * @brief Составная фабрика тепловых каротажных кривых скважины.
+         * @details Агрегирует типизированную кривую теплопроводности HeatConductivity.
+         */
         struct HeatLogsFactory
         {
+            /**
+             * @brief Конструктор из контейнера значений теплопроводности и сетки.
+             * @tparam Container_t Тип контейнера значений теплопроводности.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param conductivity Контейнер значений теплопроводности [Вт/(м·К)].
+             * @param grid Одномерная сетка.
+             */
             template <typename Container_t, typename Grid_t>
             HeatLogsFactory(
                 const Container_t &conductivity,
@@ -819,6 +1281,7 @@ namespace GPN
             {
             }
 
+            /** @brief Каротажная кривая теплопроводности среды. */
             const HeatConductivity conductivity;
         };
     } // Logs

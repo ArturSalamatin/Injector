@@ -1,3 +1,10 @@
+/**
+ * @file HeatSolver.hpp
+ * @brief Неявный решатель уравнения теплопереноса. Нелинейные члены сносятся на предыдущий временной слой.
+ * @details Содержит структуры для нелинейных временного, диффузионного и конвективного
+ *          членов, а также шаблонный класс FullImplicitSolver, выполняющий сборку
+ *          матрицы и правой части методом контрольных объёмов с полностью неявной схемой.
+ */
 #pragma once
 
 #include <vector>
@@ -22,17 +29,22 @@ namespace GPN
     {
         namespace Heat
         {
-            /// @brief A factor that multiplies the time derivative numerical approximation.
-            /// It takes into account the capacity factor in the differential equation,
-            /// the capacity member of the class,
-            /// as well as the cell volumes in the finite volume approximation.
-            /// Later the user of the class calls the divide_by_time_step method to
-            /// divide the factor by dt for the particular time step of integration.
+            /**
+             * @brief Нелинейный временной член уравнения теплопереноса.
+             * @details Хранит коэффициент теплоёмкости, умноженный на объёмы
+             *          контрольных объёмов. Перед каждым временным шагом вызывается
+             *          start_divide_by_time_step, делящий коэффициент на dt.
+             * @tparam Capacity_t Тип фабрики теплоёмкости (например, Capacity из CompressibleGasTempSolverFactory).
+             */
             template <typename Capacity_t>
             struct NonlinearTemporalTerm
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
+                /**
+                 * @brief Конструктор.
+                 * @param factor Фабрика теплоёмкости (перемещается внутрь).
+                 */
                 NonlinearTemporalTerm(
                     Capacity_t &&factor)
                     : factor{std::move(factor)},
@@ -40,6 +52,11 @@ namespace GPN
                 {
                 }
 
+                /**
+                 * @brief Инициализирует коэффициент 1/dt * C(T_n, P) для начала шага.
+                 * @details Вычисляет init_capacity по начальному полю T_n и делит на dt.
+                 * @param dt Размер временного шага (должен быть > 0).
+                 */
                 void start_divide_by_time_step(const RealType dt)
                 {
                     assert(dt > 0.0);
@@ -50,66 +67,113 @@ namespace GPN
                         this->factor.init_capacity();
                     const_cast<Field_t &>(init_guess_by_dt) = Divide(dt, init_capacity);
                 }
+
+                /**
+                 * @brief Заглушка для итерационного обновления в нелинейных итерациях.
+                 * @details Коэффициент заморожен на значении T_n: обновление не производится.
+                 */
                 void iterative_divide_by_time_step([[maybe_unused]] const Field_t /*dt*/)
                 {
                 }
 
+                /** @brief Поле C(T_n, P) / dt — коэффициент при диагонали матрицы. */
                 const Field_t init_guess_by_dt;
 
             protected:
+                /** @brief Поле теплоёмкости C(T_n, P_{n+1}), вычисленное в начале шага. */
                 const Field_t init_capacity;
+                /** @brief Фабрика теплоёмкости, замороженная на значении T_n. */
                 const Capacity_t factor;
+
+                /**
+                 * @brief Делит поле @p field на шаг времени @p dt.
+                 * @param dt Шаг времени (> 0).
+                 * @param field Исходное поле.
+                 * @return Поле, разделённое на @p dt.
+                 */
                 auto Divide(const RealType dt, const auto &field) const
                 {
                     assert(dt > 0.0);
                     return (static_cast<RealType>(1.0) / dt) * field;
                 }
 
+                /** @brief Текущий шаг времени, сохранённый для внутреннего использования. */
                 const RealType tau;
             };
 
+            /**
+             * @brief Нелинейный диффузионный (лапласовый) член уравнения теплопереноса.
+             * @details Хранит значения теплопроводности на гранях контрольных объёмов
+             *          по двум направлениям, вычисленные по начальному приближению T_n.
+             * @tparam Laplace_t Тип фабрики лапласового члена (например, Laplace из CompressibleGasTempSolverFactory).
+             */
             template <typename Laplace_t>
             struct NonlinearLaplaceTerm
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
+                /**
+                 * @brief Конструктор.
+                 * @param factor Фабрика лапласового члена (перемещается внутрь).
+                 */
                 NonlinearLaplaceTerm(
                     Laplace_t &&factor)
                     : factor{std::move(factor)}
                 {
                 }
 
+                /**
+                 * @brief Вычисляет коэффициенты теплопроводности на гранях по текущему приближению.
+                 * @details Заполняет cur_guess_axes1 и cur_guess_axes2 в начале временного шага.
+                 * @param guess_T Начальное приближение поля температуры.
+                 */
                 void set_start([[maybe_unused]] const Field_t &guess_T)
                 {
                     const_cast<Field_t &>(cur_guess_axes1) = factor.laplace_axes1(guess_T);
                     const_cast<Field_t &>(cur_guess_axes2) = factor.laplace_axes2(guess_T);
-
-                    // assert(cur_guess_axes1.rows() == sz1);
-                    // assert(cur_guess_axes1.cols() == sz2 + 1ll);
-
-                    // assert(cur_guess_axes2.rows() == sz1);
-                    // assert(cur_guess_axes2.cols() == sz2 + 1ll);
                 }
 
+                /**
+                 * @brief Заглушка итерационного обновления коэффициентов теплопроводности.
+                 * @details Коэффициенты заморожены: обновление не производится.
+                 */
                 void set_cur_guess([[maybe_unused]] const Field_t & /*guess_T*/)
                 {
                 }
 
+                /** @brief Фабрика лапласового члена. */
                 const Laplace_t factor;
+                /** @brief Коэффициенты теплопроводности по первой оси (нормаль вдоль оси 1). */
                 const Field_t cur_guess_axes1;
+                /** @brief Коэффициенты теплопроводности по второй оси (нормаль вдоль оси 2). */
                 const Field_t cur_guess_axes2;
             };
 
+            /**
+             * @brief Нелинейный конвективный член уравнения теплопереноса.
+             * @details Хранит положительные и отрицательные тепловые потоки (схема донорных ячеек)
+             *          на гранях контрольных объёмов по двум направлениям.
+             * @tparam Convection_t Тип фабрики конвективного члена.
+             */
             template <typename Convection_t>
             struct NonlinearConvectionTerm
             {
                 using Field_t = Eigen::ArrayXX<RealType>;
 
+                /**
+                 * @brief Конструктор.
+                 * @param factor Фабрика конвективного члена (перемещается внутрь).
+                 */
                 NonlinearConvectionTerm(
                     Convection_t &&factor)
                     : factor{std::move(factor)}
                 {
                 }
+
+                /**
+                 * @brief Инициализирует тепловые потоки на гранях в начале временного шага.
+                 * @details Заполняет cur_guess_pos/neg_axes1/2 значениями из фабрики.
+                 */
                 void set_start([[maybe_unused]] const auto & /*guess_T*/)
                 {
                     cur_guess_pos_axes1 = factor.convection_axes1.face_heat_flux_pos();
@@ -118,15 +182,32 @@ namespace GPN
                     cur_guess_neg_axes2 = factor.convection_axes2.face_heat_flux_neg();
                 }
 
+                /** @brief Фабрика конвективного члена. */
                 const Convection_t factor;
+                /** @brief Положительная часть теплового потока по первой оси (поток вправо/вниз). */
                 Field_t cur_guess_pos_axes1;
+                /** @brief Положительная часть теплового потока по второй оси. */
                 Field_t cur_guess_pos_axes2;
+                /** @brief Отрицательная часть теплового потока по первой оси (поток влево/вверх). */
                 Field_t cur_guess_neg_axes1;
+                /** @brief Отрицательная часть теплового потока по второй оси. */
                 Field_t cur_guess_neg_axes2;
             };
 
             namespace FullImplicit
             {
+                /**
+                 * @brief Полностью неявный решатель уравнения теплопереноса на двумерной сетке.
+                 * @details Собирает разреженную матрицу и правую часть методом контрольных объёмов
+                 *          с учётом временного, диффузионного, конвективного членов и члена
+                 *          Джоуля–Томсона. Решает линейную систему на каждом временном шаге.
+                 * @tparam Grid2D_t Тип двумерной сетки.
+                 * @tparam Capacity_t Тип нелинейного временного члена (теплоёмкость).
+                 * @tparam Laplace_t Тип нелинейного диффузионного члена (теплопроводность).
+                 * @tparam Convection_t Тип нелинейного конвективного члена (тепловые потоки массы).
+                 * @tparam BC_t Тип граничных условий (HeatBC).
+                 * @tparam JT_t Тип члена Джоуля–Томсона (JT или EmptyJT).
+                 */
                 template <
                     typename Grid2D_t,
                     typename Capacity_t,
@@ -141,14 +222,17 @@ namespace GPN
                     using Base::A;
                     using Base::rhs;
 
-                    /// @brief
-                    /// @param time_factor
-                    /// @param laplace_factor
-                    /// @param convection_factor
-                    /// @param grid
-                    /// @param initial_state temperature field in the entire conputation domain, 0 <= r <= R_ext
-                    /// @param bc boundary conditions fpr the temperature problem
-                    /// @param current_moment time moment at the beginning of the current temporal integration step
+                    /**
+                     * @brief Конструктор полностью неявного решателя.
+                     * @param time_factor Нелинейный временной член (теплоёмкость, перемещается).
+                     * @param laplace_factor Нелинейный диффузионный член (теплопроводность, перемещается).
+                     * @param convection_factor Нелинейный конвективный член (перемещается).
+                     * @param jt_factor Член Джоуля–Томсона (перемещается).
+                     * @param grid Двумерная сетка расчётной области.
+                     * @param initial_state Начальное поле температуры во всей области 0 <= r <= R_ext.
+                     * @param bc Граничные условия задачи теплопереноса.
+                     * @param current_moment Момент времени в начале текущего шага интегрирования.
+                     */
                     FullImplicitSolver(
                         Capacity_t &&time_factor,
                         Laplace_t &&laplace_factor,
@@ -174,6 +258,11 @@ namespace GPN
                         assert(A_size == grid->mesh_size());
                     }
 
+                    /**
+                     * @brief Выполняет одну нелинейную итерацию: сборку матрицы, правой части,
+                     *        применение граничных условий и решение линейной системы.
+                     * @return Обновлённое поле температуры после решения системы.
+                     */
                     auto iterate_once()
                     {
                         time_factor.iterative_divide_by_time_step(Base::guess);
@@ -186,6 +275,12 @@ namespace GPN
                         return solve_linear_problem();
                     }
 
+                    /**
+                     * @brief Продвигает решение на временной шаг @p tau.
+                     * @details Инициализирует нелинейные коэффициенты, устанавливает граничные условия,
+                     *          выполняет одну нелинейную итерацию и сохраняет результат как текущее состояние.
+                     * @param tau Размер временного шага (должен быть > 0).
+                     */
                     void advance(const RealType tau)
                     {
                         assert(tau > 0.0);
@@ -206,6 +301,11 @@ namespace GPN
                         Base::cur_time += tau;
                     }
 
+                    /**
+                     * @brief Собирает разреженную матрицу системы методом контрольных объёмов.
+                     * @details Обходит все контрольные объёмы (включая угловые и граничные),
+                     *          формирует список триплетов и устанавливает матрицу A.
+                     */
                     void assemble_matrix()
                     {
                         // vector for the sparse matrix coefficients
@@ -364,6 +464,10 @@ namespace GPN
                         A.setFromTriplets(tripletList.begin(), tripletList.end());
                     }
 
+                    /**
+                     * @brief Собирает правую часть системы.
+                     * @details Вычисляет вклад временного члена (C/dt * T_n) и члена Джоуля–Томсона.
+                     */
                     void assemble_RHS()
                     {
                         Base::rhs = (time_factor.init_guess_by_dt.array() * Base::guess.array()
@@ -380,8 +484,16 @@ namespace GPN
                             }));
                     }
 
+                    /**
+                     * @brief Доступ к накопленному решению (история времён и состояний).
+                     */
                     struct Solution
                     {
+                        /**
+                         * @brief Конструктор, принимающий ссылки на внешние векторы.
+                         * @param times Вектор моментов времени.
+                         * @param states Вектор двумерных состояний поля температуры.
+                         */
                         Solution(
                             const std::vector<RealType> &times,
                             const std::vector<State::State2D> &states)
@@ -389,30 +501,43 @@ namespace GPN
                         {
                         }
 
+                        /**
+                         * @brief Возвращает последнюю пару (время, состояние).
+                         * @return Пара из последнего момента времени и соответствующего состояния.
+                         */
                         auto back() const
                         {
                             return std::pair{times.back(), states.back()};
                         }
 
+                        /** @brief Ссылка на вектор моментов времени. */
                         const std::vector<RealType> &times;
+                        /** @brief Ссылка на вектор двумерных состояний поля температуры. */
                         const std::vector<State::State2D> &states;
                     };
 
+                    /**
+                     * @brief Возвращает объект Solution с доступом к истории решения.
+                     * @return Объект Solution, содержащий ссылки на time_moments и states.
+                     */
                     Solution solution() const
                     {
                         return {time_moments, states};
                     }
 
                 protected:
+                    /** @brief Граничные условия задачи теплопереноса. */
                     BC_t bc;
-                    // updated on every time step
+                    /** @brief Нелинейный временной член (обновляется на каждом временном шаге). */
                     NonlinearTemporalTerm<Capacity_t> time_factor;
+                    /** @brief Нелинейный диффузионный член (обновляется на каждом временном шаге). */
                     NonlinearLaplaceTerm<Laplace_t> laplace_factor;
+                    /** @brief Нелинейный конвективный член (обновляется на каждом временном шаге). */
                     NonlinearConvectionTerm<Convection_t> convection_factor;
+                    /** @brief Член Джоуля–Томсона (EmptyJT для PointGas). */
                     JT_t jt_factor;
-                    // required to keep grid in memory ////
-                    const cptr<Grid2D_t> grid; //////////////
-                    ///////////////////////////////////////
+                    /** @brief Двумерная сетка расчётной области (владелец памяти сетки). */
+                    const cptr<Grid2D_t> grid;
                 };
             } // FullImplicitSolver
         } // Heat

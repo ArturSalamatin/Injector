@@ -1,3 +1,8 @@
+/**
+ * @file json_test.cpp
+ * @brief Тест чтения конфигурационного JSON-файла: проверка корректности
+ *        считанных параметров флюида, коллектора, сетки и истории закачки.
+ */
 #include <fstream>
 #include <iostream>
 #include <vector>
@@ -8,7 +13,8 @@
 
 using json = nlohmann::json;
 using namespace std;
-// Tests Cylinder grid, (r; z)
+/** @brief Тест разбора JSON: проверяет значения всех ключевых полей файла
+ *         json_test_data.json — массив, параметры флюида, коллектора, сетки и истории. */
 TEST_CASE("json_test")
 {
     ifstream f("json_test_data.json");

@@ -1,3 +1,8 @@
+/**
+ * @file hydrodynamicsolver_test.cpp
+ * @brief Тест сборки гидродинамических свойств коллектора (подвижность,
+ *        пористость, проницаемость) на цилиндрической сетке для несжимаемой жидкости.
+ */
 #include <Injector/Grids/GridsFactory.hpp>
 #include <Injector/Model/Collector/LiquidCollector.hpp>
 #include <Injector/Model/Phases/FluidFactory.hpp>
@@ -38,6 +43,8 @@ const auto solid_specific_heatcapacity_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(z_stencils)};
 
+/** @brief Тест построения полей гидродинамических свойств коллектора
+ *         (RocksProps) на основе данных каротажа и свойств жидкости из JSON. */
 TEST_CASE("hydrodynamicsolver_test")
 {
     auto it = std::ranges::find_if(

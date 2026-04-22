@@ -1,3 +1,9 @@
+/**
+ * @file HeatFlow_test.cpp
+ * @brief Тесты сквозного расчёта теплового и гидродинамического полей
+ *        (CompressibleFluidField) для трёх режимов управления скважиной:
+ *        RFP, BHP и BHR.
+ */
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -34,12 +40,14 @@ using namespace GPN::Wells::BotHoleRateControl;
 using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::FullImplicit;
 
+/** @brief Проверка полного цикла расчёта при трёх режимах управления скважиной. */
 TEST_CASE("HeatFlow_test")
 {
     ifstream f("heatflow_test_data.json");
     REQUIRE(f.is_open());
     json data = json::parse(f);
 
+    /** @brief Режим управления по профилю притока из пласта (RFP). */
     SECTION("WellReservoirFlowProfileControl")
     {
         data["history"]["control_type"] = "RFP";
@@ -52,6 +60,7 @@ TEST_CASE("HeatFlow_test")
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
         const auto &[times, states] = ptr_temperature_field->solution;
     }
+    /** @brief Режим управления по забойному давлению (BHP). */
     SECTION("WellBottomHolePressureControl")
     {
         data["history"]["control_type"] = "BHP";
@@ -64,6 +73,7 @@ TEST_CASE("HeatFlow_test")
         const auto &[p_times, p_states] = ptr_rates_factory->solution;
         const auto &[times, states] = ptr_temperature_field->solution;
     }
+    /** @brief Режим управления по забойному дебиту (BHR). */
     SECTION("WellBottomHoleRateControl")
     {
         data["history"]["control_type"] = "BHR";

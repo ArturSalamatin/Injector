@@ -1,3 +1,8 @@
+/**
+ * @file boundaryconditions_test.cpp
+ * @brief Тест конструирования объекта граничных условий GeneralBC
+ *        на цилиндрической сетке с пользовательским функтором BCFunctor.
+ */
 #include <memory>
 
 #include <Injector/Grids/Grids2D.hpp>
@@ -13,7 +18,7 @@ using namespace GPN::Grids;
 auto z_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 5)};
 auto r_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 11)};
 
-// Tests Cartesian grid
+/** @brief Проверка инициализации GeneralBC на декартовой цилиндрической сетке. */
 TEST_CASE("boundaryconditions_test")
 {
   const auto grid2D{CylinderGridFactory::create(z_stencils, r_stencils)};

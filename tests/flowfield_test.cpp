@@ -1,3 +1,10 @@
+/**
+ * @file flowfield_test.cpp
+ * @brief Тесты построения поля расходов ReservoirFlowField:
+ *        проверка вертикальных и горизонтальных потоков флюида
+ *        в каждом контрольном объёме расчётной сетки, а также
+ *        выполнения закона сохранения массы (баланс расходов).
+ */
 #include <iostream>
 #include <limits>
 
@@ -47,6 +54,8 @@ struct Record
     const RealType rate, pressure;
 } history_record{well_rate, std::numeric_limits<double>::quiet_NaN()};
 
+/** @brief Проверка вертикальных и горизонтальных компонент поля расходов,
+ *         включая баланс потоков в каждом контрольном объёме сетки. */
 TEST_CASE("flowfield_test")
 {
     is_permeable_stencils[0] = 0.0;

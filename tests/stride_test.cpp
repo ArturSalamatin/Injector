@@ -1,3 +1,8 @@
+/**
+ * @file stride_test.cpp
+ * @brief Тест работы Eigen::Map со страйдами: демонстрация отображения
+ *        одномерного массива в матрицы с различными порядками хранения и шагами.
+ */
 #include <array>
 #include <iostream>
 
@@ -8,7 +13,8 @@
 using namespace std;
 using namespace Eigen;
 
-// Tests Cartesian grid
+/** @brief Тест Eigen::Map со страйдом: проверяет корректность column-major,
+ *         row-major и произвольного шага (InnerStride) при отображении массива. */
 TEST_CASE("stride_test")
 {
     int array[30ull];

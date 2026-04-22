@@ -1,3 +1,11 @@
+/**
+ * @file SomeCollector.hpp
+ * @brief Общие типы контейнеров логов, свойств горной породы и тепловых свойств коллектора.
+ * @details Содержит структуры для хранения и вычисления свойств горной породы и флюида
+ *          на узлах и гранях двумерной сетки: логи, пористость, проницаемость,
+ *          теплоёмкость, теплопроводность. Определяет фабрики CollectorDataFactory
+ *          и CollectorHeatDataFactory для всех поддерживаемых типов флюидов.
+ */
 #pragma once
 #include <cassert>
 #include <iterator>
@@ -18,8 +26,17 @@ namespace GPN
     {
         namespace Rocks
         {
+            /**
+             * @brief Лог признака проницаемости слоя.
+             * @details Хранит бинарный вектор is_permeable: 1.0 — проницаемый слой, 0.0 — нет.
+             */
             struct IsPermeableLog
             {
+                /**
+                 * @brief Конструктор каротажа проницаемости.
+                 * @param is_permeable_stencils Опорные значения признака проницаемости.
+                 * @param grid Одномерная сетка по вертикальной оси.
+                 */
                 IsPermeableLog(
                     const auto &is_permeable_stencils,
                     const auto &grid)
@@ -27,16 +44,29 @@ namespace GPN
                 {
                     assert(is_permeable_stencils.size() == grid.mesh_size());
                 }
+                /** @brief Вектор признаков проницаемости для каждого слоя (0.0 или 1.0). */
                 IsPermeable is_permeable;
             };
 
-            /// @brief Aggregates logs, relative to the solid core sample (керн).
-            /// They are is_permeable, is_perforated, porosity, and permeability.
-            /// External pressure log may also be included in this set.
-            /// @tparam Grid1D_t Grid in the z-direction.
+            /**
+             * @brief Агрегирует логи образца горной породы (керна).
+             * @details Включает признаки проницаемости и перфорации, пористость,
+             *          проницаемость и давление на внешней границе.
+             *          Все поля обнуляются в непроницаемых слоях.
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             */
             template <typename Grid1D_t>
             struct CoreSampleLogs
             {
+                /**
+                 * @brief Конструктор логов керна.
+                 * @param is_permeable_stencils Опорные значения признака проницаемости.
+                 * @param is_perforated_stencils Опорные значения признака перфорации.
+                 * @param porosity_stencils Опорные значения пористости.
+                 * @param permeability_stencils Опорные значения проницаемости.
+                 * @param ext_pressure_stencils Опорные значения внешнего давления.
+                 * @param grid Одномерная сетка по вертикальной оси.
+                 */
                 CoreSampleLogs(
                     const auto &is_permeable_stencils,
                     const auto &is_perforated_stencils,
@@ -69,22 +99,39 @@ namespace GPN
                     }
                 }
 
+                /** @brief Вектор признаков проницаемости слоя (0.0 или 1.0). */
                 const IsPermeable is_permeable;
+                /** @brief Вектор признаков перфорации слоя (0.0 или 1.0). */
                 const IsPerforated is_perforated;
+                /** @brief Проницаемость горной породы по каждому слою (нулевая в непроницаемых). */
                 const Permeability permeability;
+                /** @brief Пористость горной породы по каждому слою (нулевая в непроницаемых). */
                 const Porosity porosity;
+                /** @brief Давление на внешней границе по каждому слою. */
                 const ExternalPressure ext_pressure;
+                /** @brief Исходные стенсильные значения признака проницаемости (сохраняются для дальнейшей обработки). */
                 const LogValuesContainer is_permeable_stencils;
-                // respective grid in z-direction
+                /** @brief Одномерная сетка по вертикальной оси (ссылка). */
                 const Grid1D_t &grid;
             };
 
-            /// @brief Collector logs required for heat balance simulations
-            /// @tparam Grid1D_t grid type in the verticle z-direction
+            /**
+             * @brief Логи твёрдой фазы коллектора для теплового баланса.
+             * @details Хранит плотность, удельную теплоёмкость и теплопроводность скелета породы.
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             */
             template <typename Grid1D_t>
             struct HeatSolidLogs
             {
                 HeatSolidLogs(const HeatSolidLogs &) noexcept = default;
+
+                /**
+                 * @brief Конструктор тепловых логов твёрдой фазы.
+                 * @param solid_density Опорные значения плотности скелета породы.
+                 * @param solid_specific_heatcapacity Опорные значения удельной теплоёмкости скелета.
+                 * @param solid_heat_conductivity Опорные значения теплопроводности скелета.
+                 * @param grid Одномерная сетка по вертикальной оси.
+                 */
                 HeatSolidLogs(
                     const auto &solid_density,
                     const auto &solid_specific_heatcapacity,
@@ -103,20 +150,35 @@ namespace GPN
                     assert(this->solid_vol_heatcapacity.size() == grid.dual_nodes.size() - 1ll);
                 }
 
+                /** @brief Плотность скелета горной породы по каждому слою. */
                 const Logs::SolidDensity solid_density;
+                /** @brief Удельная теплоёмкость скелета горной породы по каждому слою. */
                 const Logs::SolidSpecificHeatCapacity solid_specific_heatcapacity;
+                /** @brief Теплопроводность скелета горной породы по каждому слою. */
                 const Logs::HeatConductivity solid_heat_conductivity;
+                /** @brief Объёмная теплоёмкость скелета горной породы (ρ * cp) по каждому слою. */
                 const Logs::SolidVolumetricHeatCapacity solid_vol_heatcapacity;
-                // respective grid in z-direction
+                /** @brief Одномерная сетка по вертикальной оси (ссылка). */
                 const Grid1D_t &grid;
             };
 
-            /// @brief Collector logs required for heat balance simulations
-            /// @tparam Grid1D_t grid type in the verticle z-direction
+            /**
+             * @brief Логи среды (флюид + скелет) для теплового баланса.
+             * @details Расширяет HeatSolidLogs эффективными тепловыми свойствами смеси
+             *          (теплопроводность и объёмная теплоёмкость насыщенной пористой среды).
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             */
             template <typename Grid1D_t>
             struct HeatMediumLogs : public HeatSolidLogs<Grid1D_t>
             {
                 using Base = HeatSolidLogs<Grid1D_t>;
+
+                /**
+                 * @brief Конструктор тепловых логов насыщенной пористой среды.
+                 * @param core_heat_logs Логи твёрдой фазы скелета.
+                 * @param porosity Пористость по каждому слою.
+                 * @param fluid Флюид (предоставляет volumetric_heat_capacity и heat_conductivity).
+                 */
                 HeatMediumLogs(
                     const HeatSolidLogs<Grid1D_t> &core_heat_logs,
                     const Logs::Porosity &porosity,
@@ -140,24 +202,36 @@ namespace GPN
                     assert(this->medium_heat_conductivity.size() == Base::grid.dual_nodes.size() - 1ll);
                     assert(this->medium_vol_heatcapacity.size() == Base::grid.dual_nodes.size() - 1ll);
                 }
+                /** @brief Эффективная теплопроводность насыщенной пористой среды по каждому слою. */
                 const HeatConductivity medium_heat_conductivity;
+                /** @brief Объёмная теплоёмкость насыщенной пористой среды по каждому слою. */
                 const MediumHeatVolumetricCapacity medium_vol_heatcapacity;
             };
 
+            /**
+             * @brief Псевдоним полного набора тепловых логов коллектора.
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             */
             template <typename Grid1D_t>
             using HeatLogs = HeatMediumLogs<Grid1D_t>;
         } // Rocks
 
         namespace Hydrodynamics
         {
-            /// @brief This class extends the CoreSampleLogs class with the external pressure log.
-            /// @tparam Grid1D_t Grid in the z-direction.
+            /**
+             * @brief Псевдоним базового набора логов для гидродинамики
+             *        (CoreSampleLogs, включает внешнее давление).
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             */
             template <typename Grid1D_t>
             using BaseHydrodynamics = Rocks::CoreSampleLogs<Grid1D_t>;
 
-            /// @brief Extends a set of logs given in Base_t-class with a skin factor log.
-            /// @tparam Grid1D_t Grid in the z-direction.
-            /// @tparam Base_t Base class. Its set of logs is extended with the skin-factor log.
+            /**
+             * @brief Расширяет набор логов Base_t скин-фактором.
+             * @details Скин-фактор используется при вычислении притока флюида из пласта в скважину.
+             * @tparam Grid1D_t Одномерная сетка по вертикальной оси.
+             * @tparam Base_t Базовый класс логов, дополняемый скин-фактором.
+             */
             template <typename Grid1D_t, typename Base_t>
             struct Hydrodynamics
                 : public Base_t /*BaseHydrodynamics<Grid1D_t>*/
@@ -165,6 +239,11 @@ namespace GPN
                 using Base = Base_t /*BaseHydrodynamics<Grid1D_t>*/;
                 using Base::is_permeable_stencils;
 
+                /**
+                 * @brief Конструктор логов с скин-фактором.
+                 * @param base_hydrodynamics Базовый набор логов.
+                 * @param skin_stencils Опорные значения скин-фактора.
+                 */
                 Hydrodynamics(
                     const Base &base_hydrodynamics,
                     const auto &skin_stencils)
@@ -177,8 +256,9 @@ namespace GPN
                     assert(skin.size() == grid.dual_nodes.size() - 1ll);
                 }
 
+                /** @brief Скин-фактор по каждому проницаемому слою. */
                 const SkinFactor skin;
-                // respective grid in z-direction
+                /** @brief Одномерная сетка по вертикальной оси (ссылка). */
                 const Grid1D_t &grid;
             };
         } // Hydrodynamics
@@ -188,15 +268,29 @@ namespace GPN
     {
         namespace Rocks
         {
+            /**
+             * @brief Пористость и проницаемость коллектора на узлах двумерной сетки.
+             * @details Используется как вспомогательный агрегат при конструировании
+             *          более сложных фабрик свойств.
+             * @tparam Grid2D_rocks_t Тип двумерной сетки горной породы.
+             */
             template <typename Grid2D_rocks_t>
             struct CollectorPorosityPermeability
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
 
+                /** @brief Проницаемость горной породы на узлах двумерной сетки. */
                 const Properties::Permeability<Grid2D_rocks_t> permeability;
+                /** @brief Пористость горной породы на узлах двумерной сетки. */
                 const Properties::Porosity<Grid2D_rocks_t> porosity;
+                /** @brief Двумерная сетка горной породы. */
                 const cptr<Grid2D_rocks_t> grid2D;
 
+                /**
+                 * @brief Конструктор из логов.
+                 * @param core_logs Логи горной породы.
+                 * @param grid2D Двумерная сетка горной породы.
+                 */
                 CollectorPorosityPermeability(
                     const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
                     const cptr<Grid2D_rocks_t> grid2D)
@@ -214,20 +308,36 @@ namespace GPN
                 }
             };
 
+            /**
+             * @brief Базовые свойства горной породы на узлах двумерной сетки.
+             * @details Хранит подвижность по первой оси (инициализируется нулями),
+             *          пористость и копию исходного набора логов.
+             * @tparam Grid2D_t Тип двумерной сетки.
+             * @tparam Base_t Тип набора логов.
+             */
             template <typename Grid2D_t, typename Base_t>
             struct CommonBaseRocksProps
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
+                /** @brief Подвижность флюида по первой (вертикальной) оси (инициализируется нулями). */
                 Properties::Mobility<Grid2D_t>
                     mobility_axes1;
 
+                /** @brief Пористость горной породы на узлах двумерной сетки. */
                 Properties::Porosity<Grid2D_t> porosity;
 
+                /** @brief Двумерная сетка расчётной области. */
                 const cptr<Grid2D_t> grid2D;
 
+                /** @brief Копия базового набора логов. */
                 const Base_t base_hydrodynamics;
 
+                /**
+                 * @brief Конструктор базовых свойств горной породы.
+                 * @param base_hydrodynamics Базовый набор логов.
+                 * @param grid2D Двумерная сетка расчётной области.
+                 */
                 CommonBaseRocksProps(
                     const Base_t &base_hydrodynamics,
                     const cptr<Grid2D_t> grid2D)
@@ -250,9 +360,20 @@ namespace GPN
                 }
             };
 
+            /**
+             * @brief Тепловые свойства насыщенной пористой среды на узлах двумерной сетки.
+             * @details Хранит объёмные теплоёмкости (среды и скелета) и теплопроводности
+             *          по двум осям. Поддерживает метод apply_well для задания свойств скважинных колонок.
+             * @tparam Grid2D_t Тип двумерной сетки.
+             */
             template <typename Grid2D_t>
             struct HeatProps
             {
+                /**
+                 * @brief Конструктор из набора логов.
+                 * @param logs Набор тепловых логов (HeatMediumLogs).
+                 * @param grid2D Двумерная сетка.
+                 */
                 HeatProps(
                     const auto &logs,
                     const cptr<Grid2D_t> grid2D)
@@ -264,6 +385,13 @@ namespace GPN
                 {
                 }
 
+                /**
+                 * @brief Конструктор из набора логов.
+                 * @param medium_vol_heatcapacity Лог объёмной теплоёмкости среды.
+                 * @param heat_conductivity Лог теплопроводности.
+                 * @param solid_vol_heatcapacity Лог объёмной теплоёмкости скелета.
+                 * @param grid2D Двумерная сетка.
+                 */
                 HeatProps(
                     const Logs::MediumHeatVolumetricCapacity &medium_vol_heatcapacity,
                     const Logs::HeatConductivity &heat_conductivity,
@@ -277,6 +405,13 @@ namespace GPN
                 {
                 }
 
+                /**
+                 * @brief Основной конструктор из двумерных массивов Properties.
+                 * @param a_medium_vol_heatcapacity Объёмная теплоёмкость среды на узлах сетки.
+                 * @param a_medium_heat_conductivity Теплопроводность среды на узлах сетки.
+                 * @param a_solid_vol_heatcapacity Объёмная теплоёмкость скелета на узлах сетки.
+                 * @param grid2D Двумерная сетка.
+                 */
                 HeatProps(
                     const MediumHeatVolumetricCapacity<Grid2D_t> &a_medium_vol_heatcapacity,
                     const MediumHeatConductivity<Grid2D_t> &a_medium_heat_conductivity,
@@ -290,6 +425,13 @@ namespace GPN
                 {
                 }
 
+                /**
+                 * @brief Устанавливает тепловые свойства скважинных колонок.
+                 * @details Перезаписывает значения для первых трёх столбцов сетки
+                 *          (флюид внутри трубы, обсадная колонна, цементный камень).
+                 * @tparam Completion_t Тип описания скважинной конструкции (Completion).
+                 * @param completion Описание скважинной конструкции.
+                 */
                 template <
                     typename Completion_t>
                 void apply_well(
@@ -347,12 +489,17 @@ namespace GPN
 #pragma endregion
                 }
 
+                /** @brief Объёмная теплоёмкость насыщенной пористой среды на узлах сетки. */
                 Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
+                /** @brief Объёмная теплоёмкость скелета горной породы на узлах сетки. */
                 Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
-                // orthotropic medium
+                /** @brief Теплопроводность ортотропной среды по первой (вертикальной) оси. */
                 Properties::MediumHeatConductivity<Grid2D_t>
-                    medium_heat_conductivity_axes1,
+                    medium_heat_conductivity_axes1;
+                /** @brief Теплопроводность ортотропной среды по второй (радиальной) оси. */
+                Properties::MediumHeatConductivity<Grid2D_t>
                     medium_heat_conductivity_axes2;
+                /** @brief Двумерная сетка расчётной области. */
                 const cptr<Grid2D_t> grid2D;
             };
         } // Rocks
@@ -362,14 +509,27 @@ namespace GPN
     {
         namespace Rocks
         {
+            /**
+             * @brief Проницаемость коллектора, интерполированная на грани контрольных объёмов.
+             * @details Обнуляет проницаемость по первой (вертикальной) оси и использует
+             *          узловую проницаемость по второй (радиальной) оси.
+             * @tparam Grid2D_rocks_t Тип двумерной сетки горной породы.
+             */
             template <typename Grid2D_rocks_t>
             struct CollectorFacePermeability
             {
                 using Grid1D_t = std::decay_t<typename Grid2D_rocks_t::Axes1Coordinate_t>;
 
+                /** @brief Проницаемость на внутренних гранях контрольных объёмов. */
                 const FaceProperties::Permeability<Grid2D_rocks_t> permeability;
+                /** @brief Двумерная сетка горной породы. */
                 const cptr<Grid2D_rocks_t> grid2D;
 
+                /**
+                 * @brief Конструктор из узловой проницаемости.
+                 * @param permeability Проницаемость на узлах сетки (axes1 обнуляется).
+                 * @param grid2D Двумерная сетка горной породы.
+                 */
                 CollectorFacePermeability(
                     const Properties::Permeability<Grid2D_rocks_t> &
                         permeability,
@@ -394,9 +554,20 @@ namespace GPN
                 }
             };
 
+            /**
+             * @brief Теплопроводность пористой среды на внутренних гранях контрольных объёмов.
+             * @details Хранит интерполированную теплопроводность и поддерживает метод apply_well
+             *          для замены значений в первых двух столбцах радиальной оси (скважина).
+             * @tparam Grid2D_t Тип двумерной сетки.
+             */
             template <typename Grid2D_t>
             struct HeatFaceProps
             {
+                /**
+                 * @brief Конструктор из узловых тепловых свойств.
+                 * @param props Узловые тепловые свойства (HeatProps).
+                 * @param grid2D Двумерная сетка расчётной области.
+                 */
                 HeatFaceProps(
                     const Properties::Rocks::HeatProps<Grid2D_t> &props,
                     const cptr<Grid2D_t> grid2D)
@@ -409,6 +580,14 @@ namespace GPN
                 {
                 }
 
+                /**
+                 * @brief Устанавливает теплопроводность в колонках скважины.
+                 * @details Заменяет значения для первых двух граней по второй оси (скважина):
+                 *          col(0) — грань между флюидом и обсадной колонной,
+                 *          col(1) — грань между обсадной колонной и цементом.
+                 * @tparam Completion_t Тип описания скважинной конструкции.
+                 * @param completion Описание скважинной конструкции.
+                 */
                 template <
                     typename Completion_t>
                 void apply_well(
@@ -429,12 +608,19 @@ namespace GPN
 #pragma endregion
                 }
 
+                /** @brief Теплопроводность среды на внутренних гранях контрольных объёмов. */
                 FaceProperties::MediumHeatConductivity<Grid2D_t> medium_heat_conductivity;
+                /** @brief Двумерная сетка расчётной области. */
                 const cptr<Grid2D_t> grid2D;
             };
         } // Rocks
     } // FaceProperties
 
+    /**
+     * @brief Первичный шаблон фабрики гидродинамических данных коллектора (не специализирован).
+     * @tparam Gas_t Тип флюида.
+     * @tparam Grid2D_Rocks_t Тип двумерной сетки горной породы.
+     */
     template <typename Gas_t, typename Grid2D_Rocks_t>
     struct CollectorDataFactory
     {
@@ -450,6 +636,12 @@ namespace GPN
             [[maybe_unused]] const GPN::GridNodeValues2D & /*overall_pressure*/);
     };
 
+    /**
+     * @brief Специализация фабрики для флюида типа PhasePropertiesJT (слабосжимаемый с Джоулем–Томсоном).
+     * @details Вычисляет проницаемость и подвижность на гранях контрольных объёмов
+     *          для несжимаемой жидкости с постоянными свойствами.
+     * @tparam Grid2D_Rocks_t Тип двумерной сетки горной породы.
+     */
     template <typename Grid2D_Rocks_t>
     struct CollectorDataFactory<GPN::PhasePropertiesJT, Grid2D_Rocks_t>
     {
@@ -600,6 +792,12 @@ namespace GPN
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
     };
 
+    /**
+     * @brief Специализация фабрики для газа с постоянными свойствами (PointGas).
+     * @details Вычисляет проницаемость и массовую подвижность на гранях контрольных объёмов
+     *          для газа с постоянными скалярными свойствами.
+     * @tparam Grid2D_Rocks_t Тип двумерной сетки горной породы.
+     */
     template <typename Grid2D_Rocks_t>
     struct CollectorDataFactory<PhasePointProperties::PointGas, Grid2D_Rocks_t>
     {
@@ -742,6 +940,12 @@ namespace GPN
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
     };
 
+    /**
+     * @brief Специализация фабрики для газа с переменными свойствами (FieldGas).
+     * @details Вычисляет лапласовый коэффициент фильтрации k*K(T,P) на гранях
+     *          контрольных объёмов с учётом текущих полей температуры и давления.
+     * @tparam Grid2D_Rocks_t Тип двумерной сетки горной породы.
+     */
     template <typename Grid2D_Rocks_t>
     struct CollectorDataFactory<PhaseFieldProperties::FieldGas, Grid2D_Rocks_t>
     {
@@ -882,11 +1086,26 @@ namespace GPN
         const cptr<Grid2D_Rocks_t> grid2D_rocks;
     };
 
+    /**
+     * @brief Базовая фабрика тепловых данных коллектора.
+     * @details Хранит пористость, объёмную теплоёмкость и теплопроводность скелета породы
+     *          на узлах двумерной сетки. Инициализирует значения для скважинных колонок
+     *          (флюид, обсадная труба, цементный камень).
+     * @tparam Grid2D_t Тип двумерной сетки.
+     */
     template <typename Grid2D_t>
     struct BaseCollectorHeatDataFactory
     {
         using Grid1D_t = std::decay_t<typename Grid2D_t::Axes1Coordinate_t>;
 
+        /**
+         * @brief Конструктор базовой фабрики тепловых данных.
+         * @tparam Completion_t Тип описания скважинной конструкции.
+         * @param core_logs Логи горной породы.
+         * @param core_heat_logs Тепловые каротажные данные скелета породы.
+         * @param completion Описание скважинной конструкции.
+         * @param grid2D Двумерная сетка расчётной области.
+         */
         template <typename Completion_t>
         BaseCollectorHeatDataFactory(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
@@ -904,25 +1123,45 @@ namespace GPN
         {
         }
 
-        
+        /** @brief Ссылка на каротажные данные горной породы. */
         const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
+        /** @brief Ссылка на тепловые каротажные данные скелета породы. */
         const Logs::Rocks::HeatSolidLogs<Grid1D_t> &core_heat_logs;
+        /** @brief Пористость горной породы на узлах двумерной сетки. */
         const Properties::Porosity<Grid2D_t> porosity;
+        /** @brief Объёмная теплоёмкость скелета породы на узлах сетки. */
         const Properties::SolidHeatVolumetricCapacity<Grid2D_t> solid_vol_heatcapacity;
-
+        /** @brief Теплопроводность скелета породы по первой (вертикальной) оси. */
         const Properties::SolidHeatConductivity<Grid2D_t>
-            solid_heat_conductivity_axes1, solid_heat_conductivity_axes2;
-
+            solid_heat_conductivity_axes1;
+        /** @brief Теплопроводность скелета породы по второй (радиальной) оси. */
+        const Properties::SolidHeatConductivity<Grid2D_t>
+            solid_heat_conductivity_axes2;
+        /** @brief Двумерная сетка расчётной области. */
         const cptr<Grid2D_t> grid2D;
 
+        /**
+         * @brief Возвращает поле пористости на узлах сетки.
+         * @return Константная ссылка на Properties::Porosity.
+         */
         const auto &porosity_field() const
         {
             return porosity;
         }
+
+        /**
+         * @brief Возвращает объёмы контрольных объёмов.
+         * @return Константная ссылка на двумерный массив объёмов.
+         */
         const auto &volume_field() const
         {
             return grid2D->volumes();
         }
+
+        /**
+         * @brief Возвращает поле объёмной теплоёмкости скелета.
+         * @return Константная ссылка на Properties::SolidHeatVolumetricCapacity.
+         */
         const auto &solid_vol_heatcapacity_field() const
         {
             return solid_vol_heatcapacity;
@@ -1016,8 +1255,12 @@ namespace GPN
 #pragma endregion
     };
 
-    /// @brief Approximate values of serached-for field at cell faces
-    /// with axes2 as face normal
+    /**
+     * @brief Вычисляет приближённые значения поля на гранях контрольных объёмов
+     *        с нормалью, направленной вдоль второй координатной оси.
+     * @details Используется как базовый класс для SomeLaplace и SomeConvection;
+     *          реализует линейную интерполяцию (среднее соседних узлов).
+     */
     struct FaceValueAxes2
     {
         FaceValueAxes2() noexcept = default;
@@ -1025,11 +1268,23 @@ namespace GPN
         FaceValueAxes2(FaceValueAxes2 &&) noexcept = default;
 
     protected:
+        /**
+         * @brief Интерполирует поле на грани по второй оси (среднее левых и правых столбцов).
+         * @param field Двумерное поле на узлах сетки.
+         * @return Интерполированные значения на (cols-1) внутренних гранях по второй оси.
+         */
         static auto face_value(const auto &field)
         {
             const ptrdiff_t size{field.cols() - 1ll};
             return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
         }
+
+        /**
+         * @brief Умножает поле теплопроводности на грани на площади граней по второй оси.
+         * @param face_heat_conductivity Теплопроводность на гранях.
+         * @param face_area Площади граней.
+         * @return Поэлементное произведение.
+         */
         static auto multiplier(
             const auto &face_heat_conductivity,
             const auto &face_area)
@@ -1038,8 +1293,12 @@ namespace GPN
         }
     };
 
-    /// @brief Approximate values of serached-for field at cell faces
-    /// with axes1 as face normal
+    /**
+     * @brief Вычисляет приближённые значения поля на гранях контрольных объёмов
+     *        с нормалью, направленной вдоль первой координатной оси.
+     * @details Используется как базовый класс для SomeLaplace и SomeConvection;
+     *          реализует линейную интерполяцию (среднее соседних узлов).
+     */
     struct FaceValueAxes1
     {
         FaceValueAxes1() noexcept = default;
@@ -1047,12 +1306,23 @@ namespace GPN
         FaceValueAxes1(FaceValueAxes1 &&) noexcept = default;
 
     protected:
+        /**
+         * @brief Интерполирует поле на грани по первой оси (среднее верхних и нижних строк).
+         * @param field Двумерное поле на узлах сетки.
+         * @return Интерполированные значения на (rows-1) внутренних гранях по первой оси.
+         */
         static auto face_value(const auto &field)
         {
             const ptrdiff_t size{field.rows() - 1ll};
             return ((field.topRows(size) + field.bottomRows(size)) / 2.0).eval();
         }
 
+        /**
+         * @brief Умножает поле теплопроводности на гранях на площади граней по первой оси.
+         * @param face_heat_conductivity Теплопроводность на гранях.
+         * @param face_area Площади граней.
+         * @return Поэлементное произведение.
+         */
         static auto multiplier(
             const auto &face_heat_conductivity,
             const auto &face_area)
@@ -1061,6 +1331,14 @@ namespace GPN
         }
     };
 
+    /**
+     * @brief Фабрика тепловых данных коллектора для произвольного газообразного флюида Gas_t.
+     * @details Вычисляет теплопроводность и теплоёмкость насыщенной пористой среды,
+     *          включая скважинные колонки. Специализирована для PointGas, PhasePropertiesJT
+     *          и переменных флюидов.
+     * @tparam Gas_t Тип флюида.
+     * @tparam Grid2D_t Тип двумерной сетки.
+     */
     template <typename Gas_t, typename Grid2D_t>
     struct CollectorHeatDataFactory
         : public BaseCollectorHeatDataFactory<Grid2D_t>
@@ -1114,11 +1392,20 @@ namespace GPN
                 grid2D);
         }
 
+        /**
+         * @brief Возвращает теплопроводность * площадь грани по обоим направлениям.
+         * @return Константная ссылка на FaceProperties::HeatConductivity.
+         */
         const auto &laplace_factor() const
         {
             return heat_conductivity_area_face;
         }
 
+        /**
+         * @brief Возвращает теплопроводность * площадь грани в заданном направлении.
+         * @tparam Direction_t Направление: FaceValueAxes1 или FaceValueAxes2.
+         * @return Массив значений на внутренних гранях в направлении Direction_t.
+         */
         template <typename Direction_t>
         const auto directed_laplace_factor() const
         {
@@ -1128,11 +1415,21 @@ namespace GPN
                 return laplace_factor_axes_2();
         }
 
+        /**
+         * @brief Возвращает ссылку на флюид.
+         * @return Константная ссылка на объект флюида типа fluid_type.
+         */
         const auto &fluid() const
         {
             return gas;
         }
 
+        /**
+         * @brief Вычисляет поле теплоёмкости среды C * V = (m*cp_gas + (1-m)*cp_solid) * V.
+         * @param T Поле температуры на узлах сетки.
+         * @param P Поле давления на узлах сетки.
+         * @return Двумерный массив теплоёмкости на контрольных объёмах.
+         */
         const GridNodeValues2D heatcapacity_field(const auto &T, const auto &P) const
         {
             return (this->porosity_field().values() * make_fluid_heat_capacity(FieldTD::T{T}, FieldTD::P{P})
@@ -1141,12 +1438,21 @@ namespace GPN
         }
 
     protected:
+        /**
+         * @brief Возвращает теплопроводность * площадь по первой (вертикальной) оси.
+         * @return Константная ссылка на значения на внутренних гранях.
+         */
         const auto &laplace_factor_axes_1() const
         {
             assert(heat_conductivity_area_face.face_vals_axes1.rows() == Base::grid2D->first_coord().mesh_size() - 1ll);
             assert(heat_conductivity_area_face.face_vals_axes1.cols() == Base::grid2D->second_coord().mesh_size());
             return heat_conductivity_area_face.face_vals_axes1;
         }
+
+        /**
+         * @brief Возвращает теплопроводность * площадь по второй (радиальной) оси.
+         * @return Константная ссылка на значения на внутренних гранях.
+         */
         const auto &laplace_factor_axes_2() const
         {
             assert(heat_conductivity_area_face.face_vals_axes2.rows() == Base::grid2D->first_coord().mesh_size());
@@ -1154,11 +1460,22 @@ namespace GPN
             return heat_conductivity_area_face.face_vals_axes2;
         }
 
-        const ptrdiff_t first_coord_size, second_coord_size;
+        /** @brief Число ячеек по первой (вертикальной) оси. */
+        const ptrdiff_t first_coord_size;
+        /** @brief Число ячеек по второй (радиальной) оси. */
+        const ptrdiff_t second_coord_size;
+        /** @brief Теплопроводность * площадь грани на внутренних гранях контрольных объёмов. */
         FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
+        /** @brief Ссылка на флюид. */
         const fluid_type &gas;
 
 #pragma region MAKE-METHODS
+        /**
+         * @brief Вычисляет объёмную теплоёмкость флюида с поправкой на площадь трубы.
+         * @param T Поле температуры.
+         * @param P Поле давления.
+         * @return Двумерный массив объёмной теплоёмкости флюида.
+         */
         const GridNodeValues2D make_fluid_heat_capacity(
             const FieldTD::T &T, const FieldTD::P &P) const
         {
@@ -1205,6 +1522,11 @@ namespace GPN
 #pragma endregion
     };
 
+    /**
+     * @brief Специализация фабрики тепловых данных для газа PointGas (постоянные свойства).
+     * @details Вычисляет замороженные (не зависящие от T и P) теплоёмкость и теплопроводность среды.
+     * @tparam Grid2D_t Тип двумерной сетки.
+     */
     template <typename Grid2D_t>
     struct CollectorHeatDataFactory<PhasePointProperties::PointGas, Grid2D_t>
         : public BaseCollectorHeatDataFactory<Grid2D_t>
@@ -1234,16 +1556,6 @@ namespace GPN
                       this->porosity_field().values(),
                       this->solid_vol_heatcapacity_field().values(), grid2D),
                   grid2D},
-              //   fluid_heat_conductivity_axes1{make_fluid_heat_conductivity_axes1(gas, completion, grid2D), grid2D},
-              //   fluid_heat_conductivity_axes2{make_fluid_heat_conductivity_axes2(gas, completion, grid2D), grid2D},
-              //   medium_heat_conductivity_axes1{
-              //       Base::porosity() * Base::solid_heat_conductivity_axes_1() +
-              //           (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes1(gas, completion, grid2D),
-              //       grid2D},
-              //   medium_heat_conductivity_axes2{
-              //       Base::porosity() * Base::solid_heat_conductivity_axes_2() +
-              //           (1.0 - Base::porosity()) * make_fluid_heat_conductivity_axes2(gas, completion, grid2D),
-              //       grid2D},
               heat_conductivity_area_face{
                   make_medium_heat_conductivity_area_face(
                       (1.0 - this->porosity_field().values()) * this->solid_heat_conductivity_axes1.values() +
@@ -1336,10 +1648,6 @@ namespace GPN
         const ptrdiff_t first_coord_size, second_coord_size;
         const Properties::FluidHeatVolumetricCapacity<Grid2D_t> fluid_vol_heatcapacity;
         const Properties::MediumHeatVolumetricCapacity<Grid2D_t> medium_vol_heatcapacity;
-        // const Properties::FluidHeatConductivity<Grid2D_t>
-        //     fluid_heat_conductivity_axes1, fluid_heat_conductivity_axes2;
-        // const Properties::MediumHeatConductivity<Grid2D_t>
-        //     medium_heat_conductivity_axes1, medium_heat_conductivity_axes2;
 
         FaceProperties::HeatConductivity<Grid2D_t> heat_conductivity_area_face;
         const fluid_type &gas;
@@ -1425,6 +1733,12 @@ namespace GPN
 #pragma endregion
     };
 
+    /**
+     * @brief Специализация фабрики тепловых данных для флюида PhasePropertiesJT.
+     * @details Аналогична специализации для PointGas: теплоёмкость и теплопроводность
+     *          заморожены и не зависят от текущих полей T и P.
+     * @tparam Grid2D_t Тип двумерной сетки.
+     */
     template <typename Grid2D_t>
     struct CollectorHeatDataFactory<PhasePropertiesJT, Grid2D_t>
         : public BaseCollectorHeatDataFactory<Grid2D_t>

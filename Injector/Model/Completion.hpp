@@ -1,3 +1,13 @@
+/**
+ * @file Completion.hpp
+ * @brief Структуры, описывающие конструкцию скважины (обсадная колонна, цемент, труба и т.д.)
+ *        и вспомогательные классы для экструзии кольцевых слоёв по оси z.
+ * @details Определяет иерархию: Ring/VarRing → ExtrudedRing → ExtrudedCasing.
+ *          Поддерживает скалярные (Ring) и переменные (VarRing) геометрические параметры.
+ *          ExtrudedCasing агрегирует все слои скважины (поток, труба, затрубное
+ *          пространство, колонна, цемент) и предоставляет тепловые характеристики
+ *          в виде массивов по оси z.
+ */
 #pragma once
 
 #include <numbers>
@@ -19,76 +29,133 @@ namespace GPN
 {
     namespace Completion
     {
+        /**
+         * @brief Перечисление типов материальных слоёв обсадной колонны.
+         * @details Слои упорядочены от оси скважины наружу:
+         *          Flow (поток), Tube (труба), Annulus (затрубное пространство),
+         *          Column (обсадная колонна), Cement (цемент).
+         */
         struct MaterialType
         {
+            /**
+             * @brief Числовые идентификаторы материальных слоёв.
+             */
             enum material_type
             {
-                Front = 0,
-                Flow = Front,
-                Tube = 1,
-                Annulus = 2,
-                Column = 3,
-                Cement = 4,
-                Back = Cement,
-                Size = 5
+                Front = 0,    /**< Первый (ближний к оси) слой. */
+                Flow = Front, /**< Слой потока флюида. */
+                Tube = 1,     /**< Слой трубы. */
+                Annulus = 2,  /**< Слой затрубного пространства. */
+                Column = 3,   /**< Слой обсадной колонны. */
+                Cement = 4,   /**< Слой цемента. */
+                Back = Cement,/**< Последний (дальний от оси) слой. */
+                Size = 5      /**< Полное число слоёв. */
             };
         };
+        /**
+         * @brief Скалярная толщина кольцевого слоя [м].
+         */
         struct Thickness : public SomeProperty
         {
         };
+        /**
+         * @brief Скалярный внутренний радиус кольцевого слоя [м].
+         */
         struct InnerRadius : public SomeProperty
         {
         };
+        /**
+         * @brief Скалярный внешний радиус кольцевого слоя [м].
+         */
         struct OuterRadius : public SomeProperty
         {
         };
+        /**
+         * @brief Скалярная глубина погружения кольцевого слоя [м].
+         */
         struct Depth : public SomeProperty
         {
         };
 
+        /**
+         * @brief Переменное (кусочно-постоянное) скалярное свойство, хранимое как StepProperty.
+         * @details Используется для задания геометрических и теплофизических параметров
+         *          слоёв скважины, изменяющихся по глубине.
+         */
         struct SomePropertyVar
         {
+            /** @brief Неявное преобразование к Eigen::ArrayX<RealType>. 
+             * @return Массив значений. 
+             */
             operator Eigen::ArrayX<RealType>() const { return value.data; }
+            /** @brief Хранилище кусочно-постоянного свойства. */
             Logs::StepProperty value;
         };
 
+        /** @brief Поэлементное произведение двух StepProperty. 
+         * @return Результирующий StepProperty. 
+         */
         auto operator*(const Logs::StepProperty &lhs, const Logs::StepProperty &rhs)
         {
             return Logs::StepProperty{StepPropertyContainer{lhs.data * rhs.data}};
         }
+        /** @brief Поэлементное вычитание двух StepProperty. 
+         * @return Результирующий StepProperty. 
+         */
         auto operator-(const Logs::StepProperty &lhs, const Logs::StepProperty &rhs)
         {
             return Logs::StepProperty{StepPropertyContainer{lhs.data - rhs.data}};
         }
+        /** @brief Поэлементное сложение двух StepProperty. @return Результирующий StepProperty. */
         auto operator+(const Logs::StepProperty &lhs, const Logs::StepProperty &rhs)
         {
             return Logs::StepProperty{StepPropertyContainer{lhs.data + rhs.data}};
         }
+        /** @brief Умножение скаляра на StepProperty. @return Результирующий StepProperty. */
         auto operator*(RealType v, const Logs::StepProperty &rhs)
         {
             return Logs::StepProperty{StepPropertyContainer{v * rhs.data}};
         }
+        /** @brief Умножение StepProperty на скаляр. @return Результирующий StepProperty. */
         auto operator*(const Logs::StepProperty &lhs, RealType v)
         {
             return v * lhs;
         }
 
+        /**
+         * @brief Переменная (кусочно-постоянная по глубине) плотность материала слоя [кг/м³].
+         */
         struct Density : public SomePropertyVar
         {
         };
+        /**
+         * @brief Переменная удельная теплоёмкость материала слоя [Дж/(кг·К)].
+         */
         struct SpecificHeatCapacity : public SomePropertyVar
         {
         };
+        /**
+         * @brief Переменная объёмная теплоёмкость материала слоя [Дж/(м³·К)].
+         */
         struct VolumetricHeatCapacity : public SomePropertyVar
         {
         };
+        /**
+         * @brief Переменная теплопроводность материала слоя [Вт/(м·К)].
+         */
         struct HeatConductivity : public SomePropertyVar
         {
         };
 
+        /**
+         * @brief Переменная (кусочно-постоянная по глубине) толщина кольцевого слоя [м].
+         */
         struct VarThickness : public SomePropertyVar
         {
         };
+        /**
+         * @brief Переменный внутренний радиус кольцевого слоя [м].
+         */
         struct VarInnerRadius : public SomePropertyVar
         {
         };
@@ -98,11 +165,23 @@ namespace GPN
         {
         };
 
+        /**
+         * @brief Теплофизические свойства неподвижного материала с переменными (по глубине) параметрами.
+         * @details Хранит плотность, удельную и объёмную теплоёмкость, теплопроводность
+         *          в виде Eigen::ArrayX<RealType> — по одному значению на каждый узел по глубине.
+         */
         struct VariableStationaryPhaseProperties
         {
+            /** @brief Конструктор копирования. */
             VariableStationaryPhaseProperties(
                 const VariableStationaryPhaseProperties &) = default;
 
+            /**
+             * @brief Конструктор из переменных (кусочно-постоянных) физических свойств.
+             * @param density Переменная плотность по глубине.
+             * @param specific_heat_capacity Переменная удельная теплоёмкость по глубине.
+             * @param heat_conductivity Переменная теплопроводность по глубине.
+             */
             VariableStationaryPhaseProperties(
                 const Density &density,
                 const SpecificHeatCapacity &specific_heat_capacity,
@@ -132,67 +211,116 @@ namespace GPN
             {
             }
 
+            /** @brief Массив плотностей по глубине [кг/м³]. */
             const Eigen::ArrayX<RealType> density;
+            /** @brief Массив удельных теплоёмкостей по глубине [Дж/(кг·К)]. */
             const Eigen::ArrayX<RealType> specific_heat_capacity;
+            /** @brief Массив коэффициентов теплопроводности по глубине [Вт/(м·К)]. */
             const Eigen::ArrayX<RealType> heat_conductivity;
+            /** @brief Массив объёмных теплоёмкостей по глубине [Дж/(м³·К)]; вычисляется как density × specific_heat_capacity. */
             const Eigen::ArrayX<RealType> volumetric_heat_capacity;
         };
 
+        /**
+         * @brief Теплофизические свойства зоны потока флюида (скалярные, постоянные по глубине).
+         */
         struct Flow : public StationaryPhaseProperties
         {
             using StationaryPhaseProperties::StationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства трубы (скалярные, постоянные по глубине).
+         */
         struct Tube : public StationaryPhaseProperties
         {
             using StationaryPhaseProperties::StationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства затрубного пространства (скалярные, постоянные по глубине).
+         */
         struct Annulus : public StationaryPhaseProperties
         {
             using StationaryPhaseProperties::StationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства обсадной колонны (скалярные, постоянные по глубине).
+         */
         struct Column : public StationaryPhaseProperties
         {
             using StationaryPhaseProperties::StationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства цемента (скалярные, постоянные по глубине).
+         */
         struct Cement : public StationaryPhaseProperties
         {
             using StationaryPhaseProperties::StationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства цемента с переменными (по глубине) параметрами.
+         */
         struct VarCement : public VariableStationaryPhaseProperties
         {
             using VariableStationaryPhaseProperties::VariableStationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства обсадной колонны с переменными (по глубине) параметрами.
+         */
         struct VarColumn : public VariableStationaryPhaseProperties
         {
             using VariableStationaryPhaseProperties::VariableStationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства затрубного пространства с переменными (по глубине) параметрами.
+         */
         struct VarAnnulus : public VariableStationaryPhaseProperties
         {
             using VariableStationaryPhaseProperties::VariableStationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства трубы с переменными (по глубине) параметрами.
+         */
         struct VarTube : public VariableStationaryPhaseProperties
         {
             using VariableStationaryPhaseProperties::VariableStationaryPhaseProperties;
         };
 
+        /**
+         * @brief Теплофизические свойства зоны потока с переменными (по глубине) параметрами.
+         */
         struct VarFlow : public VariableStationaryPhaseProperties
         {
             using VariableStationaryPhaseProperties::VariableStationaryPhaseProperties;
         };
 
+        /**
+         * @brief Кольцевой слой скважины с постоянными по глубине параметрами без гидродинамики.
+         * @details Хранит геометрию (толщину, внутренний/внешний радиус, глубину)
+         *          и предвычисленные тепловые характеристики: линейную теплоёмкость,
+         *          радиальную теплопроводность и интегральную вертикальную теплопроводность.
+         */
         struct Ring
             : public StationaryPhaseProperties
         {
+            /** @brief Тип геометрического значения (скаляр). */
             using value_type = RealType;
 
+            /**
+             * @brief Конструктор кольцевого слоя из теплофизических свойств и геометрии.
+             * @tparam PhaseProperties_t Тип теплофизических свойств (должен иметь volumetric_heat_capacity, heat_conductivity).
+             * @param props Теплофизические свойства материала слоя.
+             * @param thickness Толщина слоя [м].
+             * @param inner_radius Внутренний радиус слоя [м].
+             * @param depth Глубина слоя [м].
+             */
             template <typename PhaseProperties_t>
             Ring(const PhaseProperties_t &props,
                  Thickness thickness,
@@ -217,15 +345,28 @@ namespace GPN
                 assert(std::abs(outer_radius - inner_radius - thickness) < 1e-12);
             }
 
-            const RealType thickness, depth, max_depth;
-            const RealType inner_radius, outer_radius;
+            /** @brief Толщина слоя [м]. */
+            const RealType thickness;
+            /** @brief Глубина слоя [м]. */
+            const RealType depth;
+            /** @brief Максимальная глубина слоя [м]. */
+            const RealType max_depth;
+            /** @brief Внутренний радиус слоя [м]. */
+            const RealType inner_radius;
+            /** @brief Внешний радиус слоя [м]; вычисляется как inner_radius + thickness. */
+            const RealType outer_radius;
 
-            // c
+            /** @brief Линейная теплоёмкость слоя [Дж/(м·К)]. */
             const RealType linear_heat_capacity;
-            // lambda/log(r_o/r_i)
+            /** @brief Радиальная теплопроводность слоя [Вт/К]: λ / ln(r_o/r_i). */
             const RealType radial_heat_conductivity;
+            /** @brief Интегральная вертикальная теплопроводность слоя [Вт·м/К]. */
             const RealType integral_vertical_heat_conductivity;
 
+            /**
+             * @brief Площадь поперечного сечения кольцевого слоя [м²].
+             * @return π × (r_o - r_i) × (r_o + r_i).
+             */
             const RealType area() const
             {
                 return std::numbers::pi *
@@ -234,6 +375,14 @@ namespace GPN
             }
 
         private:
+            /**
+             * @brief Вычисляет линейную теплоёмкость слоя.
+             * @tparam PhaseProperties_t Тип теплофизических свойств.
+             * @param inner_radius Внутренний радиус слоя.
+             * @param thickness Толщина слоя.
+             * @param props Теплофизические свойства (используется volumetric_heat_capacity).
+             * @return Линейная теплоёмкость [Дж/(м·К)].
+             */
             template <typename PhaseProperties_t>
             static RealType
             linear_heat_capacity_calc(
@@ -246,6 +395,15 @@ namespace GPN
                        props.volumetric_heat_capacity;
             }
 
+            /**
+             * @brief Вычисляет радиальную теплопроводность слоя.
+             * @details Если толщина равна нулю, возвращает +∞ (бесконечная проводимость).
+             * @tparam PhaseProperties_t Тип теплофизических свойств.
+             * @param inner_radius Внутренний радиус слоя.
+             * @param thickness Толщина слоя.
+             * @param props Теплофизические свойства (используется heat_conductivity).
+             * @return λ / ln(r_o/r_i) [Вт/К].
+             */
             template <typename PhaseProperties_t>
             static RealType
             radial_heat_conductivity_calc(
@@ -265,10 +423,23 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Упрощённый переменный кольцевой слой без явного радиуса.
+         * @details Хранит переменные теплофизические свойства, толщину и
+         *          опорные узлы глубины. Используется
+         *          как базовый класс для VarRing.
+         */
         struct VarRingSimple
         {
+            /** @brief Тип геометрического массива (1D Eigen-массив). */
             using value_type = Eigen::ArrayX<RealType>;
 
+            /**
+             * @brief Конструктор из теплофизических свойств, переменной толщины и интервалов глубины.
+             * @param props Теплофизические свойства материала (переменные по глубине).
+             * @param thickness Переменная толщина слоя по глубине.
+             * @param depth_intervals Интервалы глубины, определяющие смену свойств.
+             */
             VarRingSimple(const VariableStationaryPhaseProperties &props,
                           const VarThickness &thickness,
                           const VarDepth &depth_intervals)
@@ -279,28 +450,35 @@ namespace GPN
             {
             }
 
+            /** @brief Доступ к массиву плотности по глубине [кг/м³]. @return Константная ссылка. */
             const auto &density() const
             {
                 return props.density;
             }
+            /** @brief Доступ к массиву удельной теплоёмкости по глубине [Дж/(кг·К)]. @return Константная ссылка. */
             const auto &specific_heat_capacity() const
             {
                 return props.specific_heat_capacity;
             }
+            /** @brief Доступ к массиву объёмной теплоёмкости по глубине [Дж/(м³·К)]. @return Константная ссылка. */
             const auto &volumetric_heat_capacity() const
             {
                 return props.volumetric_heat_capacity;
             }
+            /** @brief Доступ к массиву теплопроводности по глубине [Вт/(м·К)]. @return Константная ссылка. */
             const auto &heat_conductivity() const
             {
                 return props.heat_conductivity;
             }
 
+            /** @brief Теплофизические свойства материала слоя (переменные по глубине). */
             const VariableStationaryPhaseProperties props;
 
+            /** @brief Массив толщин слоя по глубине [м] и накопленные стенсилы глубины [м]. */
             const value_type
                 thickness,
                 depth_stencils;
+            /** @brief Суммарная максимальная глубина слоя [м]. */
             const RealType max_depth;
 
         private:
@@ -316,10 +494,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Переменный кольцевой слой скважины с радиусами, изменяющимися по глубине.
+         * @details Расширяет VarRingSimple массивами внутреннего/внешнего радиусов и
+         *          предвычисленными тепловыми характеристиками по оси z.
+         */
         struct VarRing : public VarRingSimple
         {
+            /** @brief Тип геометрического массива (1D Eigen-массив). */
             using value_type = Eigen::ArrayX<RealType>;
 
+            /**
+             * @brief Конструктор из VarRingSimple и переменного внутреннего радиуса.
+             * @param props Упрощённое описание слоя (без радиуса).
+             * @param inner_radius Переменный внутренний радиус по глубине [м].
+             */
             VarRing(const VarRingSimple &props,
                     const VarInnerRadius &inner_radius)
                 : VarRingSimple{props},
@@ -350,35 +539,25 @@ namespace GPN
             {
             }
 
-            // static value_type populate_array(const value_type &property, const auto &depth_stencils, const auto &grid_z)
-            // {
-            //     value_type out(grid_z.mesh_size());
-            //     auto id{0ll};
-            //     for (auto depth_id{0ll}; id < grid_z.mesh_size(); ++id)
-            //     {
-            //         if (depth_stencils(depth_id) < grid_z.mesh_nodes(id))
-            //             ++depth_id;
-            //         if (depth_stencils(depth_id) < grid_z.mesh_nodes(id))
-            //             throw std::logic_error(
-            //                 "Z-grid is too coarce! "
-            //                 "The casing properties vary multile times within a single z-step.");
-            //         out(id) = property(depth_id);
-            //     }
-            //     return out;
-            // }
+            /** @brief Массив внутренних радиусов слоя по глубине [м]. */
+            const value_type inner_radius;
+            /** @brief Массив внешних радиусов слоя по глубине [м]; вычисляется как inner_radius + thickness. */
+            const value_type outer_radius;
 
-            const value_type
-                inner_radius,
-                outer_radius;
-
+            /** @brief Реальная глубина слоя (по первому нулевому thickness или концу стенсилов) [м]. */
             const RealType real_depth;
 
-            // c
+            /** @brief Массив линейных теплоёмкостей слоя по глубине [Дж/(м·К)]. */
             const value_type linear_heat_capacity;
-            // lambda/log(r_o/r_i)
+            /** @brief Массив радиальных теплопроводностей слоя по глубине [Вт/К]: λ/ln(r_o/r_i). */
             const value_type radial_heat_conductivity;
+            /** @brief Массив интегральных вертикальных теплопроводностей по глубине [Вт·м/К]. */
             const value_type integral_vertical_heat_conductivity;
 
+            /**
+             * @brief Массив площадей поперечных сечений слоя по глубине [м²].
+             * @return Eigen::ArrayX<RealType> с π × (r_o - r_i) × (r_o + r_i).
+             */
             const value_type area() const
             {
                 return std::numbers::pi *
@@ -457,8 +636,19 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Фабрика для создания объектов VarRing с интерполяцией по узлам z-сетки.
+         * @details Проецирует покусочно-постоянные свойства слоёв (колонна, труба,
+         *          затрубное пространство, цемент, поток) на узлы заданной z-сетки.
+         */
         struct FactoryVarRing
         {
+            /**
+             * @brief Создаёт VarRing для обсадной колонны, спроецированный на z-сетку.
+             * @param column Исходный VarRing обсадной колонны.
+             * @param grid_z Одномерная z-сетка скважины.
+             * @return VarRing с массивами свойств по узлам z-сетки.
+             */
             static VarRing create_column(
                 const VarRing &column,
                 const auto &grid_z)
@@ -518,6 +708,15 @@ namespace GPN
                     Completion::VarInnerRadius{inner_radius}};
             }
 
+            /**
+             * @brief Создаёт VarRing для трубы, спроецированный на z-сетку.
+             * @details Ниже глубины трубы свойства экстраполируются последним набором значений;
+             *          внутренний и внешний радиусы ниже трубы совпадают с inner_radius колонны.
+             * @param tube Исходный VarRing трубы.
+             * @param column VarRing обсадной колонны (для задания радиуса ниже трубы).
+             * @param grid_z Одномерная z-сетка скважины.
+             * @return VarRing с массивами свойств по узлам z-сетки.
+             */
             static VarRing create_tube(
                 const VarRing &tube,
                 const VarRing &column,
@@ -616,6 +815,14 @@ namespace GPN
                     Completion::VarInnerRadius{inner_radius}};
             }
 
+            /**
+             * @brief Создаёт VarRing для зоны потока (от оси до внутреннего радиуса трубы).
+             * @param flow_ring_props Скалярные теплофизические свойства зоны потока.
+             * @param tube VarRing трубы (задаёт внешний радиус зоны потока).
+             * @param column VarRing обсадной колонны.
+             * @param grid_z Одномерная z-сетка скважины.
+             * @return VarRing с массивами свойств по узлам z-сетки.
+             */
             static VarRing create_flow(
                 const Flow &flow_ring_props,
                 const VarRing &tube,
@@ -668,6 +875,16 @@ namespace GPN
                     Completion::VarInnerRadius{inner_radius}};
             }
 
+            /**
+             * @brief Создаёт VarRing для затрубного пространства.
+             * @details Внутренний радиус совпадает с outer_radius трубы, внешний — с inner_radius колонны.
+             * @param annulus_ring_props Переменные теплофизические свойства затрубного пространства.
+             * @param depth_intervals Интервалы глубины для затрубного пространства.
+             * @param tube VarRing трубы.
+             * @param column VarRing обсадной колонны.
+             * @param grid_z Одномерная z-сетка скважины.
+             * @return VarRing с массивами свойств по узлам z-сетки.
+             */
             static VarRing create_annulus(
                 const VarAnnulus &annulus_ring_props,
                 const Eigen::ArrayX<RealType> &depth_intervals,
@@ -773,6 +990,14 @@ namespace GPN
                     Completion::VarInnerRadius{inner_radius}};
             }
 
+            /**
+             * @brief Создаёт VarRing для цементного кольца.
+             * @details Внутренний радиус совпадает с outer_radius обсадной колонны.
+             * @param cement Упрощённое описание цементного кольца (без радиуса).
+             * @param column VarRing обсадной колонны.
+             * @param grid_z Одномерная z-сетка скважины.
+             * @return VarRing с массивами свойств по узлам z-сетки.
+             */
             static VarRing create_cement(
                 const VarRingSimple &cement,
                 const VarRing &column,
@@ -834,37 +1059,68 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Тег-обёртка кольцевого слоя, идентифицирующая его как зону потока.
+         * @tparam Ring_t Базовый тип кольцевого слоя (Ring или VarRing).
+         */
         template <typename Ring_t>
         struct FlowRing : public Ring_t
         {
             using Ring_t::Ring_t;
+            /** @brief Конструктор копирования из Ring_t. */
             FlowRing(const Ring_t &r) : Ring_t{r} {}
         };
+        /**
+         * @brief Тег-обёртка кольцевого слоя, идентифицирующая его как трубу.
+         * @tparam Ring_t Базовый тип кольцевого слоя.
+         */
         template <typename Ring_t>
         struct TubeRing : public Ring_t
         {
             using Ring_t::Ring_t;
+            /** @brief Конструктор копирования из Ring_t. */
             TubeRing(const Ring_t &r) : Ring_t{r} {}
         };
+        /**
+         * @brief Тег-обёртка кольцевого слоя, идентифицирующая его как затрубное пространство.
+         * @tparam Ring_t Базовый тип кольцевого слоя.
+         */
         template <typename Ring_t>
         struct AnnulusRing : public Ring_t
         {
             using Ring_t::Ring_t;
+            /** @brief Конструктор копирования из Ring_t. */
             AnnulusRing(const Ring_t &r) : Ring_t{r} {}
         };
+        /**
+         * @brief Тег-обёртка кольцевого слоя, идентифицирующая его как обсадную колонну.
+         * @tparam Ring_t Базовый тип кольцевого слоя.
+         */
         template <typename Ring_t>
         struct ColumnRing : public Ring_t
         {
             using Ring_t::Ring_t;
+            /** @brief Конструктор копирования из Ring_t. */
             ColumnRing(const Ring_t &r) : Ring_t{r} {}
         };
+        /**
+         * @brief Тег-обёртка кольцевого слоя, идентифицирующая его как цементный слой.
+         * @tparam Ring_t Базовый тип кольцевого слоя.
+         */
         template <typename Ring_t>
         struct CementRing : public Ring_t
         {
             using Ring_t::Ring_t;
+            /** @brief Конструктор копирования из Ring_t. */
             CementRing(const Ring_t &r) : Ring_t{r} {}
         };
 
+        /**
+         * @brief Проверяет плотное (без зазора) примыкание двух скалярных радиусов.
+         * @param lhs Внутренний радиус внешнего слоя [м].
+         * @param rhs Внешний радиус внутреннего слоя [м].
+         * @return true, если |lhs - rhs| < 1e-12.
+         */
         bool is_tight_casing(
             const RealType lhs,
             const RealType rhs)
@@ -882,30 +1138,64 @@ namespace GPN
                                { return v < 1e-12; });
         }
 
+        /**
+         * @brief Проверяет, что скалярное значение строго положительно.
+         * @param v Проверяемое значение.
+         * @return true, если v > 0.
+         */
         bool is_positive(const RealType v)
         {
             return v > 0.0;
         }
+        /**
+         * @brief Проверяет, что все элементы массива строго положительны.
+         * @param v Проверяемый массив.
+         * @return true, если все элементы > 0.
+         */
         bool is_positive(const Eigen::ArrayX<RealType> &v)
         {
             return std::all_of(v.cbegin(), v.cend(), [](RealType v)
                                { return v > 0.0; });
         }
 
+        /**
+         * @brief Проверяет, что скалярное значение является NaN.
+         * @param v Проверяемое значение.
+         * @return true, если v == NaN.
+         */
         bool is_nan(const RealType v)
         {
             return std::isnan(v);
         }
+        /**
+         * @brief Проверяет, что хотя бы один элемент массива является NaN.
+         * @param v Проверяемый массив.
+         * @return true, если найден хотя бы один NaN.
+         */
         bool is_nan(const Eigen::ArrayX<RealType> &v)
         {
             return std::any_of(v.cbegin(), v.cend(), [](const RealType v)
                                { return std::isnan(v); });
         }
 
+        /**
+         * @brief Модель обсадной колонны скважины как набора кольцевых слоёв.
+         * @details Хранит кольцевые слои (поток, труба, затрубное пространство,
+         *          колонна, цемент) в виде map по типу материала. Обеспечивает
+         *          доступ к агрегированным тепловым характеристикам: радиальная
+         *          и вертикальная теплопроводность, объёмная теплоёмкость обсадки и цемента.
+         * @tparam Ring_t Тип кольцевого слоя (Ring или VarRing).
+         */
         template <typename Ring_t>
         struct Casing
         {
+            /** @brief Тип геометрического значения, определяемый типом кольца. */
             using value_type = Ring_t::value_type;
+            /**
+             * @brief Конструктор из словаря кольцевых слоёв.
+             * @details Проверяет плотное примыкание соседних слоёв (is_tight_casing).
+             * @param completion Карта: тип материала → кольцевой слой.
+             */
             Casing(const std::map<MaterialType::material_type, Ring_t> &completion)
                 : sandwich{completion},
                   sandface_radius{sandwich.at(MaterialType::Back).outer_radius},
@@ -925,13 +1215,24 @@ namespace GPN
             const auto &back() const { return sandwich.at(MaterialType::Back); }
             const auto &front() const { return sandwich.at(MaterialType::Front); }
 
+            /** @brief Доступ к слою потока (псевдоним front()). @return Константная ссылка на слой. */
             const auto &flow() const { return front(); }
 
+            /**
+             * @brief Доступ к кольцевому слою по типу материала.
+             * @param i Идентификатор материального слоя (MaterialType::material_type).
+             * @return Константная ссылка на кольцевой слой.
+             */
             const auto &operator[](auto i) const
             {
                 return sandwich.at((MaterialType::material_type)i);
             }
 
+            /**
+             * @brief Объёмная теплоёмкость обсадки (труба + затрубное + колонна) [Дж/(м³·К)].
+             * @details Суммирует линейные теплоёмкости слоёв Tube..Column и делит на площадь обсадки.
+             * @return Значение объёмной теплоёмкости.
+             */
             const value_type casing_volumetric_heat_capacity() const
             {
                 // exclude "flow" at "i = 0" from summation!
@@ -946,11 +1247,19 @@ namespace GPN
                 return C;
             }
 
+            /**
+             * @brief Объёмная теплоёмкость цементного кольца [Дж/(м³·К)].
+             * @return Линейная теплоёмкость цемента / площадь цемента.
+             */
             const value_type cement_volumetric_heat_capacity() const
             {
                 return sandwich.at(MaterialType::Cement).linear_heat_capacity / cement_area();
             }
 
+            /**
+             * @brief Интегральная радиальная теплопроводность обсадки (Tube..Column) [Вт/К].
+             * @details Вычисляется как обратная сумма сопротивлений (последовательное соединение).
+             */
             const value_type integral_casing_radial_heat_conductivity() const
             {
                 // exclude "flow" at "i = 0"
@@ -985,17 +1294,29 @@ namespace GPN
                 return L / casing_area();
             }
 
+            /**
+             * @brief Интегральная вертикальная теплопроводность цементного кольца [Вт/К].
+             * @return Интегральная вертикальная теплопроводность цемента / площадь цемента.
+             */
             const value_type integral_vertical_cement_heat_conductivity() const
             {
                 return sandwich.at(MaterialType::Cement).integral_vertical_heat_conductivity / cement_area();
             }
 
+            /**
+             * @brief Суммарная площадь поперечного сечения (обсадка + цемент) [м²].
+             * @return cement_area() + casing_area().
+             */
             const value_type area() const
             {
                 const value_type out{cement_area() + casing_area()};
                 return out;
             }
 
+            /**
+             * @brief Площадь поперечного сечения цементного кольца [м²].
+             * @return π × thickness_цемента × (r_o + r_i)_цемента.
+             */
             const value_type cement_area() const
             {
                 const value_type out{std::numbers::pi *
@@ -1005,6 +1326,10 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Площадь поперечного сечения обсадки (Tube..Column) [м²].
+             * @return π × (r_o_колонны - r_i_трубы) × (r_o_колонны + r_i_трубы).
+             */
             const value_type casing_area() const
             {
                 const value_type out{std::numbers::pi *
@@ -1015,12 +1340,19 @@ namespace GPN
             }
 
         private:
+            /** @brief Возвращает число слоёв в обсадной колонне. @return Количество слоёв. */
             const size_t size() const
             {
                 return sandwich.size();
             }
         };
 
+        /**
+         * @brief Кольцевой слой скважины, экструдированный на равномерную z-сетку.
+         * @details Принимает VarRing и предвычисляет тепловые характеристики
+         *          (линейную теплоёмкость, радиальную и вертикальную теплопроводность)
+         *          в виде Eigen::ArrayX<RealType> по узлам z-сетки.
+         */
         struct ExtrudedRing : public VarRing
         {
             ExtrudedRing(
@@ -1086,10 +1418,21 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Альтернативный экструдированный кольцевой слой без наследования от VarRing.
+         * @details Хранит массивы геометрии и тепловых характеристик по оси z,
+         *          вычисленные из явно переданных массивов (density, specific_heat_capacity,
+         *          heat_conductivity, inner_radius, thickness).
+         */
         struct VarExtrudedRing
         {
+            /** @brief Тип геометрического массива (1D Eigen-массив). */
             using value_type = Eigen::ArrayX<RealType>;
 
+            /**
+             * @brief Конструктор из VarRing.
+             * @param casing Исходный переменный кольцевой слой.
+             */
             VarExtrudedRing(const VarRing &casing)
                 : VarExtrudedRing{
                       casing.density(),
@@ -1100,6 +1443,14 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Конструктор из явных массивов физических свойств и геометрии.
+             * @param density Массив плотностей по глубине [кг/м³].
+             * @param specific_heat_capacity Массив удельных теплоёмкостей по глубине [Дж/(кг·К)].
+             * @param heat_conductivity Массив теплопроводностей по глубине [Вт/(м·К)].
+             * @param inner_radius Массив внутренних радиусов по глубине [м].
+             * @param thickness Массив толщин по глубине [м].
+             */
             VarExtrudedRing(
                 const value_type &density,
                 const value_type &specific_heat_capacity,
@@ -1133,17 +1484,23 @@ namespace GPN
                 assert(thickness.size() == integral_vertical_heat_conductivity.size());
             }
 
+            /** @brief Массивы толщины, внутреннего/внешнего радиусов, удельной теплоёмкости и теплопроводности по глубине. */
             const Eigen::ArrayX<RealType>
                 thickness,
                 inner_radius, outer_radius,
                 specific_heat_capacity, heat_conductivity;
 
-            // c
+            /** @brief Массив линейных теплоёмкостей слоя по глубине [Дж/(м·К)]. */
             const Eigen::ArrayX<RealType> linear_heat_capacity;
-            // lambda/log(r_o/r_i)
+            /** @brief Массив радиальных теплопроводностей по глубине [Вт/К]: λ/ln(r_o/r_i). */
             const Eigen::ArrayX<RealType> radial_heat_conductivity;
+            /** @brief Массив интегральных вертикальных теплопроводностей по глубине [Вт·м/К]. */
             const Eigen::ArrayX<RealType> integral_vertical_heat_conductivity;
 
+            /**
+             * @brief Массив площадей поперечных сечений по глубине [м²].
+             * @return π × (r_o - r_i) × (r_o + r_i).
+             */
             const Eigen::ArrayX<RealType> area() const
             {
                 return std::numbers::pi *
@@ -1152,6 +1509,13 @@ namespace GPN
             }
 
         private:
+            /**
+             * @brief Вычисляет линейную теплоёмкость массива узлов.
+             * @param inner_radius Массив внутренних радиусов.
+             * @param thickness Массив толщин.
+             * @param volumetric_heat_capacity Массив объёмных теплоёмкостей.
+             * @return Массив линейных теплоёмкостей.
+             */
             static value_type
             linear_heat_capacity_calc(
                 const auto &inner_radius,
@@ -1181,8 +1545,18 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Полная конструкция скважины (обсадная колонна), экструдированная на z-сетку.
+         * @details Агрегирует вектор из MaterialType::Size объектов ExtrudedRing (поток, труба,
+         *          затрубное пространство, колонна, цемент). Предоставляет методы для
+         *          вычисления тепловых характеристик всей конструкции в виде массивов по оси z.
+         */
         struct ExtrudedCasing
         {
+            /**
+             * @brief Конструктор из вектора экструдированных кольцевых слоёв.
+             * @param completion Вектор из MaterialType::Size объектов ExtrudedRing (порядок: Flow..Cement).
+             */
             ExtrudedCasing(const std::vector<ExtrudedRing> &completion)
                 : sandwich{completion},
                   sandface_radius{completion.back().outer_radius},
@@ -1191,20 +1565,37 @@ namespace GPN
             {
             }
 
+            /** @brief Вектор кольцевых слоёв (Flow, Tube, Annulus, Column, Cement). */
             const std::vector<ExtrudedRing> sandwich;
-            const Eigen::ArrayX<RealType> sandface_radius, column_outer_radius;
+            /** @brief Внешний радиус цемента по глубине [м]. */
+            const Eigen::ArrayX<RealType> sandface_radius;
+            /** @brief Внешний радиус обсадной колонны по глубине [м]. */
+            const Eigen::ArrayX<RealType> column_outer_radius;
+            /** @brief Внешний радиус зоны потока (внутренний радиус трубы) по глубине [м]. */
             const Eigen::ArrayX<RealType> flow_radius;
 
+            /** @brief Доступ к последнему (дальнему) кольцевому слою. @return Константная ссылка. */
             const auto &back() const { return sandwich.back(); }
+            /** @brief Доступ к первому (ближнему к оси) кольцевому слою. @return Константная ссылка. */
             const auto &front() const { return sandwich.front(); }
 
+            /** @brief Доступ к слою потока (псевдоним front()). @return Константная ссылка. */
             const auto &flow() const { return front(); }
 
+            /**
+             * @brief Доступ к кольцевому слою по индексу материала.
+             * @param i Индекс слоя (MaterialType::material_type).
+             * @return Константная ссылка на ExtrudedRing.
+             */
             const auto &operator[](auto i) const
             {
                 return sandwich[i];
             }
 
+            /**
+             * @brief Площадь поперечного сечения цементного кольца по глубине [м²].
+             * @return Eigen::ArrayX<RealType> с π × thickness_цем × (r_o + r_i)_цем.
+             */
             const Eigen::ArrayX<RealType> cement_area() const
             {
                 const auto out{std::numbers::pi *
@@ -1215,6 +1606,10 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Площадь поперечного сечения обсадки (Tube..Column) по глубине [м²].
+             * @return Eigen::ArrayX<RealType> с π × (r_o_колонны - r_i_трубы) × (r_o_колонны + r_i_трубы).
+             */
             const Eigen::ArrayX<RealType> casing_area() const
             {
                 const auto out{std::numbers::pi *
@@ -1225,6 +1620,10 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Объёмная теплоёмкость обсадки (Tube..Column) по глубине [Дж/(м³·К)].
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> casing_volumetric_heat_capacity() const
             {
                 // exclude "flow" at "i = 0" from summation!
@@ -1238,11 +1637,19 @@ namespace GPN
                 return C;
             }
 
+            /**
+             * @brief Объёмная теплоёмкость цементного кольца по глубине [Дж/(м³·К)].
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> cement_volumetric_heat_capacity() const
             {
                 return sandwich[MaterialType::Cement].linear_heat_capacity / cement_area();
             }
 
+            /**
+             * @brief Интегральная радиальная теплопроводность обсадки (Tube..Column) по глубине [Вт/К].
+             * @details Последовательное соединение тепловых сопротивлений.
+             */
             const Eigen::ArrayX<RealType> integral_casing_radial_heat_conductivity() const
             {
                 // exclude "flow" at "i = 0"
@@ -1259,6 +1666,10 @@ namespace GPN
                 return 1.0 / L;
             }
 
+            /**
+             * @brief Интегральная вертикальная теплопроводность обсадки (Tube..Column) по глубине [Вт/К].
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> integral_vertical_casing_heat_conductivity() const
             {
                 // exclude "flow" at "i = 0"
@@ -1273,6 +1684,10 @@ namespace GPN
                 return L / casing_area();
             }
 
+            /**
+             * @brief Интегральная вертикальная теплопроводность цементного кольца по глубине [Вт/К].
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> integral_vertical_cement_heat_conductivity() const
             {
                 // exclude "flow" at "i = 0"
@@ -1282,6 +1697,10 @@ namespace GPN
                 return L / cement_area();
             }
 
+            /**
+             * @brief Суммарная площадь поперечного сечения (обсадка + цемент) по глубине [м²].
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> area() const
             {
                 const Eigen::ArrayX<RealType> out{cement_area() + casing_area()};
@@ -1289,6 +1708,11 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вспомогательный интеграл по трубе для вычисления радиальной позиции узла.
+             * @details I_tube = r_o² × ln(r_o/r_i) - (r_o² - r_i²)/2.
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> I_tube() const
             {
                 const auto &tube{sandwich[MaterialType::Tube]};
@@ -1299,6 +1723,10 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вспомогательный интеграл по затрубному пространству для вычисления радиальной позиции узла.
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> I_annulus() const
             {
                 const auto &tube{sandwich[MaterialType::Tube]};
@@ -1313,6 +1741,10 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вспомогательный интеграл по обсадной колонне для вычисления радиальной позиции узла.
+             * @return Eigen::ArrayX<RealType>.
+             */
             const Eigen::ArrayX<RealType> I_column() const
             {
                 const auto &tube{sandwich[MaterialType::Tube]};
@@ -1330,6 +1762,12 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Средневзвешенная (по объёмной теплоёмкости) радиальная позиция узла обсадки.
+             * @details Используется для определения эффективного радиального узла при решении
+             *          теплового уравнения для обсадки.
+             * @return Eigen::ArrayX<RealType> с нормированной радиальной позицией.
+             */
             const Eigen::ArrayX<RealType> T_avg() const
             {
                 const auto &tube{sandwich[MaterialType::Tube]};
@@ -1344,6 +1782,12 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вычисляет радиальную позицию эффективного узла обсадки по глубине [м].
+             * @details Определяет радиус, соответствующий средневзвешенной радиальной позиции T_avg(),
+             *          последовательно проверяя принадлежность трубе, затрубному пространству или колонне.
+             * @return Eigen::ArrayX<RealType> с радиальными позициями узлов.
+             */
             const Eigen::ArrayX<RealType> radial_node_position() const
             {
                 const auto &tube{sandwich[MaterialType::Tube]};
@@ -1388,6 +1832,13 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вычисляет тепловое сопротивление ζ₀ от оси (inner_radius трубы) до радиуса r1.
+             * @details Используется для задания граничного условия на границе обсадки и цемента.
+             *          Учитывает послойное сопротивление: труба → затрубное пространство → колонна.
+             * @param r1 Массив радиальных позиций [м].
+             * @return Eigen::ArrayX<RealType> с тепловым сопротивлением [К/(Вт/м)].
+             */
             const Eigen::ArrayX<RealType> zeta_0(const auto r1) const
             {
                 const auto &Tube{sandwich[MaterialType::Tube]};
@@ -1405,6 +1856,11 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Вычисляет тепловое сопротивление ζ₀₂ от оси до внешнего радиуса r2 (внутри цемента).
+             * @param r2 Радиальная позиция внутри цементного кольца [м] (скаляр).
+             * @return Eigen::ArrayX<RealType> с тепловым сопротивлением [К/(Вт/м)].
+             */
             const Eigen::ArrayX<RealType> zeta_02(const RealType r2) const
             {
                 const auto &Column{sandwich[MaterialType::Column]};
@@ -1414,14 +1870,24 @@ namespace GPN
             }
 
         private:
+            /** @brief Возвращает число слоёв. @return Количество слоёв. */
             const size_t size() const
             {
                 return sandwich.size();
             }
         };
 
+        /**
+         * @brief Фабрика ExtrudedCasing из Casing<VarRing>.
+         * @details Проецирует все слои VarRing на равномерную z-сетку, создавая ExtrudedRing.
+         */
         struct VarExtrudedCasingFactory
         {
+            /**
+             * @brief Создаёт ExtrudedCasing из Casing<VarRing>.
+             * @param completion Модель обсадной колонны с переменными параметрами.
+             * @return ExtrudedCasing с экструдированными кольцевыми слоями.
+             */
             static ExtrudedCasing create(
                 const Casing<VarRing> &completion)
             {

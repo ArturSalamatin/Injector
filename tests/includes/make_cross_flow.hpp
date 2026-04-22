@@ -23,6 +23,16 @@
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Создаёт объект CrossFlows (межпластовые перетоки) из JSON-конфигурации.
+ * @details Выбор типа управления скважиной: RFP (по расходу), BHP (по забойному давлению),
+ *          BHR или THP (по устьевому давлению). Для RFP дополнительно считываются веса RFP.
+ * @param data             JSON-объект с параметрами коллектора, скважины и истории.
+ * @param standard_density Стандартная плотность флюида [кг/м³].
+ * @param is_permeable     Маска проницаемых пластов.
+ * @param is_perforated    Маска перфорированных пластов.
+ * @return Объект CrossFlows — набор параметров межпластовых перетоков.
+ */
 auto make_cross_flow(
     const json &data,
     const GPN::RealType standard_density,
@@ -63,6 +73,13 @@ auto make_cross_flow(
         throw std::runtime_error("Incorrect history control type.");
 }
 
+/**
+ * @brief Перегрузка: создаёт CrossFlows из CoreSampleLogs (извлекает is_permeable и is_perforated автоматически).
+ * @param data             JSON-объект с параметрами коллектора, скважины и истории.
+ * @param standard_density Стандартная плотность флюида [кг/м³].
+ * @param core_logs        Каротаж пород (CoreSampleLogs<AxesGrid<Z>>).
+ * @return Объект CrossFlows.
+ */
 auto make_cross_flow(
     const json &data,
     const GPN::RealType standard_density,
