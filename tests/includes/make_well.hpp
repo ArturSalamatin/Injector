@@ -1,13 +1,6 @@
 /**
- * @file make_history.hpp
- * @brief The file describes the well object creation from a json data
- *
- * 1. By default, an RFP pressure control is assumed. So, it is expected that the
- * nodes "collector->explicit->weights" and "history->rate" exist in the json file.
- *
- * 2. Bottomhole pressure control is introduced. So, instead of these two nodes one may expect
- * "history->control_type = bottomhole_pressure" and "history->dynamic->bottomhole_pressure".
- *
+ * @file make_well.hpp
+ * @brief Фабричные функции для создания объекта скважины.
  * @author Arthur Salamatin
  * @date 2026-01-21
  */
@@ -22,6 +15,21 @@
 #include <Injector/History/History.hpp>
 #include <Injector/Model/Collector/LiquidCollector.hpp>
 
+/**
+ * @brief Создаёт объект газовой скважины с начальными полями T и P.
+ * @details Перегрузка для газовых задач: принимает каротаж пород (CoreSampleLogs),
+ *          межпластовые перетоки, историю, газ, сетку пород и начальные поля.
+ * @tparam Well_t  Шаблон класса скважины (4 параметра: History, Gas, Grid, CrossFlows).
+ * @tparam Gas_t   Тип газовой фазы.
+ * @param core_logs           Каротаж пород.
+ * @param cross_flows         Параметры межпластовых перетоков.
+ * @param history             Указатель на историю работы скважины.
+ * @param gas                 Объект газовой фазы.
+ * @param grid2D_rocks_ptr    Указатель на сетку пород.
+ * @param overall_temperature Начальное поле температуры.
+ * @param overall_pressure    Начальное поле давления.
+ * @return shared_ptr на объект скважины Well_t.
+ */
 template <template <typename, typename, typename, typename> typename Well_t,
     typename Gas_t>
 auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::CoordinateTypes::Z>> &core_logs,
@@ -44,6 +52,20 @@ auto make_well(const GPN::Logs::Rocks::CoreSampleLogs<GPN::Grids::AxesGrid<GPN::
         overall_pressure);
 }
 
+/**
+ * @brief Создаёт объект жидкостной скважины без начальных полей T и P.
+ * @details Перегрузка для тепловых задач с жидким флюидом: принимает свойства пород
+ *          на двумерной сетке (RocksProps), межпластовые перетоки, историю и флюид.
+ * @tparam Well_t        Шаблон класса скважины (4 параметра: History, Fluid, Grid, CrossFlows).
+ * @tparam Fluid_t       Тип флюидной фазы.
+ * @tparam Grid2D_Rocks_t Тип двумерной сетки пород.
+ * @param rock_field_props  Свойства пород на двумерной сетке.
+ * @param cross_flows       Параметры межпластовых перетоков.
+ * @param history           Указатель на историю работы скважины.
+ * @param fluid             Объект флюидной фазы.
+ * @param grid2D_rocks_ptr  Указатель на двумерную сетку пород.
+ * @return shared_ptr на объект скважины Well_t.
+ */
 template <template <typename, typename, typename, typename> typename Well_t,
     typename Fluid_t,
     typename Grid2D_Rocks_t>

@@ -1,3 +1,8 @@
+/**
+ * @file interpolator_test.cpp
+ * @brief Тесты интерполяции свойств коллектора (проницаемость) на грани
+ *        контрольных объёмов вдоль осей Z и R цилиндрической сетки.
+ */
 
 #include <Injector/Grids/CoordinateTypes.h>
 #include <Injector/Grids/GridsFactory.hpp>
@@ -40,6 +45,9 @@ const auto solid_specific_heatcapacity_stencils{
 const auto solid_heatconductivity_stencils{
     Logs::RawDataFactory::generate_conductivity(grid_stencils)};
 
+/** @brief Тест интерполяции проницаемости на грани контрольных объёмов:
+ *         проверяет 1D-интерполяцию вдоль Z и R, а также 2D-расширение
+ *         поля на все столбцы сетки. */
 TEST_CASE("interpolator_test")
 {
     // create 2D grid

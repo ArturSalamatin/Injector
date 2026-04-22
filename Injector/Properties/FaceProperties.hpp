@@ -1,3 +1,9 @@
+/**
+ * @file FaceProperties.hpp
+ * @brief Интерполяция физических свойств коллектора на грани контрольных объёмов двумерной сетки.
+ * @details Содержит структуры для интерполяции скалярных полей со значений в узлах сетки на внутренние грани
+ *          вдоль каждой из осей координат. Используется для построения тепло- и гидродинамических потоков.
+ */
 #pragma once
 
 #include <Injector/Grids/Defines.h>
@@ -9,8 +15,20 @@ namespace GPN
 {
     namespace Logs
     {
+        /**
+         * @brief Вспомогательная структура для одномерной интерполяции значений свойств на грани.
+         * @details Используется внутри FaceProperties::FaceInterpolator для построения значений
+         *          на внутренних гранях сопряжённой сетки вдоль осей Z и R.
+         */
         struct FaceInterpolator
         {
+            /**
+             * @brief Интерполирует значения вдоль оси Z (первая координата) на внутренние грани сопряжённой сетки.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param prop Значения свойства в узлах сетки (по количеству контрольных объёмов).
+             * @param grid Одномерная сетка, содержащая узлы и грани.
+             * @return Вектор значений свойства на внутренних гранях сопряжённой сетки.
+             */
             template <typename Grid_t>
             static auto interpolate1D_z(
                 const MeshNodesContainer &prop, const Grid_t &grid)
@@ -30,6 +48,13 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Интерполирует значения вдоль оси R (вторая координата) на внутренние грани сопряжённой сетки.
+             * @tparam Grid_t Тип одномерной сетки.
+             * @param prop Значения свойства в узлах сетки (по количеству контрольных объёмов).
+             * @param grid Одномерная сетка, содержащая узлы и грани.
+             * @return Вектор значений свойства на внутренних гранях сопряжённой сетки.
+             */
             template <typename Grid_t>
             static auto interpolate1D_r(
                 const MeshNodesContainerT &prop, const Grid_t &grid)
@@ -52,8 +77,20 @@ namespace GPN
 
     namespace FaceProperties
     {
+        /**
+         * @brief Структура для двумерной интерполяции значений свойств на грани контрольных объёмов.
+         * @details Делегирует одномерную интерполяцию вдоль каждой оси структуре Logs::FaceInterpolator.
+         *          Результатом является матрица значений на внутренних гранях, нормальных к соответствующей оси.
+         */
         struct FaceInterpolator
         {
+            /**
+             * @brief Интерполирует двумерное поле на грани, нормальные к первой оси (Z).
+             * @tparam Grid2D_t Тип двумерной сетки.
+             * @param prop Значения свойства в узлах двумерной сетки (матрица nz×nr).
+             * @param grid Двумерная сетка.
+             * @return Матрица значений на внутренних гранях, нормальных к оси Z.
+             */
             template <typename Grid2D_t>
             static auto interpolate2D_z(
                 const CellNodesContainer2D &prop, const Grid2D_t &grid)
@@ -73,6 +110,13 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Интерполирует двумерное поле на грани, нормальные к второй оси (R).
+             * @tparam Grid2D_t Тип двумерной сетки.
+             * @param prop Значения свойства в узлах двумерной сетки (матрица nz×nr).
+             * @param grid Двумерная сетка.
+             * @return Матрица значений на внутренних гранях, нормальных к оси R.
+             */
             template <typename Grid2D_t>
             static auto interpolate2D_r(
                 const CellNodesContainer2D &prop, const Grid2D_t &grid)
@@ -95,9 +139,20 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Хранит проинтерполированные значения физического поля на гранях контрольных объёмов двумерной сетки.
+         * @details Содержит два контейнера: значения на гранях, нормальных к первой оси (Axes1),
+         *          и значения на гранях, нормальных к второй оси (Axes2).
+         * @tparam Grid_t Тип двумерной сетки.
+         */
         template <typename Grid_t>
         struct FaceInterpolatedField
         {
+            /**
+             * @brief Конструктор из двух контейнеров значений на гранях.
+             * @param face_vals_axes1 Значения на гранях, нормальных к первой оси.
+             * @param face_vals_axes2 Значения на гранях, нормальных к второй оси.
+             */
             FaceInterpolatedField(
                 const FaceValuesContainer &face_vals_axes1,
                 const FaceValuesContainer &face_vals_axes2)
@@ -108,14 +163,26 @@ namespace GPN
                 assert(face_vals_axes1.cols() > 0ll);
             }
 
-            // interpolated values at faces normal to Axes1
+            /** @brief Проинтерполированные значения на гранях, нормальных к первой оси (Axes1). */
             FaceValuesContainer face_vals_axes1;
-            // interpolated values at faces normal to Axes2
+            /** @brief Проинтерполированные значения на гранях, нормальных к второй оси (Axes2). */
             FaceValuesContainer face_vals_axes2;
         };
 
+        /**
+         * @brief Фабрика для создания FaceInterpolatedField из двумерного поля свойств.
+         * @details Поддерживает изотропные и анизотропные среды. В изотропном случае одно и то же
+         *          поле используется для интерполяции вдоль обеих осей.
+         */
         struct FaceInterpolatedFieldFactory
         {
+            /**
+             * @brief Создаёт FaceInterpolatedField для изотропной среды из GridNodeValues2D.
+             * @tparam Grid_t Тип двумерной сетки.
+             * @param property Двумерное поле значений свойства в узлах сетки.
+             * @param grid Указатель на двумерную сетку.
+             * @return Проинтерполированное поле на гранях.
+             */
             // isotropic medium
             template <typename Grid_t>
             static auto create(
@@ -128,6 +195,13 @@ namespace GPN
                     grid);
             }
 
+            /**
+             * @brief Создаёт FaceInterpolatedField для изотропной среды из Properties::Field.
+             * @tparam Grid_t Тип двумерной сетки.
+             * @param property Поле значений свойства.
+             * @param grid Указатель на двумерную сетку.
+             * @return Проинтерполированное поле на гранях.
+             */
             // isotropic medium
             template <typename Grid_t>
             static auto create(
@@ -137,6 +211,14 @@ namespace GPN
                 return create(property, property, grid);
             }
 
+            /**
+             * @brief Создаёт FaceInterpolatedField для анизотропной среды.
+             * @tparam Grid_t Тип двумерной сетки.
+             * @param property_axes1 Поле значений свойства вдоль первой оси.
+             * @param property_axes2 Поле значений свойства вдоль второй оси.
+             * @param grid Указатель на двумерную сетку.
+             * @return Проинтерполированное поле на гранях с различными значениями по осям.
+             */
             // anisotropic medium
             template <typename Grid_t>
             static auto create(
@@ -156,30 +238,20 @@ namespace GPN
             }
         };
 
+        /** @brief Псевдоним для поля теплопроводности, проинтерполированного на грани контрольных объёмов. */
         template <typename Grid_t>
         using HeatConductivity = FaceInterpolatedField<Grid_t>;
 
+        /** @brief Псевдоним для поля теплопроводности среды, проинтерполированного на грани контрольных объёмов. */
         template <typename Grid_t>
         using MediumHeatConductivity = FaceInterpolatedField<Grid_t>;
 
+        /** @brief Псевдоним для поля подвижности флюида, проинтерполированного на грани контрольных объёмов. */
         template <typename Grid_t>
         using Mobility = FaceInterpolatedField<Grid_t>;
-        
+
+        /** @brief Псевдоним для поля проницаемости, проинтерполированного на грани контрольных объёмов. */
         template <typename Grid_t>
         using Permeability = FaceInterpolatedField<Grid_t>;
-
-        // struct ThermalDiffusivity
-        //     : public Properties::Field<
-        //           Grids::StructuredCylinderGrid2DAxisymmetric>
-        // {
-        //     ThermalDiffusivity(const Properties::MediumHeatVolumetricCapacity &capacity,
-        //                        const Properties::HeatConductivity &conductivity)
-        //         : Field{
-        //               conductivity / capacity}
-        //     {
-        //     }
-        // };
-
     } // FaceProperties
-
 } // GPN

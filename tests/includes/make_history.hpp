@@ -27,6 +27,12 @@
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Считывает коэффициент перевода единиц времени в секунды.
+ * @details Поддерживаемые единицы: "d" (сутки), "h" (часы), "m" (минуты), "s" (секунды).
+ * @param data JSON-объект с разделом "history.t_unit".
+ * @return Коэффициент масштабирования (например, 86400 для суток).
+ */
 auto read_units_factor(const json &data)
 {
     using namespace GPN;
@@ -46,6 +52,12 @@ auto read_units_factor(const json &data)
     return factor;
 }
 
+/**
+ * @brief Считывает референсную глубину для гидростатики.
+ * @details Если узел "collector.hydrostat.z_ref" отсутствует, возвращает 100.0 м.
+ * @param data JSON-объект с параметрами коллектора.
+ * @return Значение референсной глубины [м].
+ */
 auto read_z_ref(const json &data)
 {
     using namespace GPN;
@@ -59,6 +71,16 @@ auto read_z_ref(const json &data)
     }
 }
 
+/**
+ * @brief Создаёт объект History из JSON-конфигурации.
+ * @details Поддерживает два типа истории:
+ *          - "dynamic": произвольный набор временных интервалов и параметров;
+ *          - "static": постоянный режим работы на заданном интервале времени.
+ *          Для каждого типа поддерживаются режимы управления: RFP/BHR (по расходу),
+ *          BHP (по забойному давлению), THP (по устьевому давлению).
+ * @param data JSON-объект с разделом "history".
+ * @return Объект History с расписанием работы скважины.
+ */
 auto make_history(const json &data)
 {
     using namespace GPN;
@@ -143,17 +165,32 @@ auto make_history(const json &data)
 #pragma endregion
 }
 
+/**
+ * @brief Создаёт объект History и оборачивает его в shared_ptr.
+ * @param data JSON-объект с параметрами истории скважины.
+ * @return shared_ptr на объект History.
+ */
 std::shared_ptr<GPN::History> make_history_ptr(const json &data)
 {
     return std::make_shared<GPN::History>(make_history(data));
 }
 
+/**
+ * @brief Считывает малый шаг по времени (minor step) из JSON, переводя в секунды.
+ * @param data JSON-объект с разделом "history".
+ * @return Малый шаг по времени [с].
+ */
 auto read_minor_step(const json &data)
 {
     using namespace GPN;
     return data["history"]["t_minor_step"].get<RealType>() * read_units_factor(data);
 }
 
+/**
+ * @brief Считывает начальный момент времени из JSON, переводя в секунды.
+ * @param data JSON-объект с разделом "history".
+ * @return Начальный момент времени [с].
+ */
 auto read_start_time(const json &data)
 {
     using namespace GPN;

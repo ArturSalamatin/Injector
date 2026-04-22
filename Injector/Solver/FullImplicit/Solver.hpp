@@ -1,3 +1,11 @@
+/**
+ * @file Solver.hpp
+ * @brief Полностью неявный решатель задачи теплопереноса (или фильтрации) на 2D сетке.
+ * @details Реализует полностью неявную схему методом конечных объёмов для уравнения
+ *          с ёмкостным, лапласовым и (опционально) конвективным членами.
+ *          Граничные условия применяются через GeneralBC.
+ */
+
 #pragma once
 
 #include <vector>
@@ -25,6 +33,16 @@ namespace GPN
     {
         namespace FullImplicit
         {
+            /**
+             * @brief Полностью неявный решатель для 2D задачи теплопереноса или фильтрации.
+             * @details На каждом шаге по времени собирает разреженную матрицу СЛАУ,
+             *          включающую ёмкостной, лапласов и (опционально) конвективный члены,
+             *          применяет граничные условия и решает систему методом SparseLU.
+             * @tparam Grid2D_t Тип двумерной расчётной сетки.
+             * @tparam Capacity_t Тип ёмкостного коэффициента с методом values().
+             * @tparam ConvectionTermFactory_t Тип фабрики конвективного поля или EmptyConvectionField.
+             * @tparam BC_t Тип объекта граничных условий.
+             */
             template <
                 typename Grid2D_t,
                 typename Capacity_t,
@@ -32,9 +50,22 @@ namespace GPN
                 typename BC_t>
             struct Solver
             {
+                /** @brief Тип неизменяемого вектора правой части. */
                 using cRHS_t = const Eigen::VectorX<RealType>;
+                /** @brief Тип вектора правой части СЛАУ. */
                 using RHS_t = Eigen::VectorX<RealType>;
 
+                /**
+                 * @brief Конструктор полностью неявного решателя.
+                 * @tparam LaplaceFactor_t Тип лапласова коэффициента (теплопроводность, проницаемость).
+                 * @param laplace_factor Лапласов коэффициент на гранях контрольных объёмов.
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 * @param time_factor Ёмкостной коэффициент уравнения.
+                 * @param convection_factory Указатель на фабрику конвективного поля (или EmptyConvectionField).
+                 * @param initial_state Начальное состояние поля (температура или давление).
+                 * @param bc Объект граничных условий.
+                 * @param initial_moment Начальный момент времени.
+                 */
                 template <
                     typename LaplaceFactor_t>
                 Solver(
@@ -65,12 +96,22 @@ namespace GPN
                 //        Solver(const Solver &) = default;
                 //        Solver(Solver &&) noexcept = default;
 
+                /**
+                 * @brief Сохраняет текущее состояние поля и момент времени в историю.
+                 */
                 void save_state()
                 {
                     time_moments.push_back(cur_time);
                     states.emplace_back(state);
                 }
 
+                /**
+                 * @brief Выполняет один шаг интегрирования по времени полностью неявной схемой.
+                 * @details Собирает матрицу СЛАУ (лапласов член + ёмкостной член на диагонали),
+                 *          правую часть, применяет граничные условия и решает систему SparseLU.
+                 *          Конвективный член добавляется только при наличии конвективного поля.
+                 * @param tau Шаг интегрирования по времени.
+                 */
                 void advance(const RealType tau)
                 {
                     if constexpr (std::is_same_v<ConvectionTermFactory_t, EmptyConvectionField> == false)
@@ -162,9 +203,19 @@ namespace GPN
                     cur_time += tau;
                 }
 
+                /** @brief Разреженная матрица СЛАУ размера (nz*nr) x (nz*nr). */
                 Eigen::SparseMatrix<RealType> A;
+                /** @brief Вектор правой части СЛАУ. */
                 RHS_t rhs;
 
+                /**
+                 * @brief Собирает правую часть СЛАУ с учётом конвективного вклада эффекта Джоуля–Томсона.
+                 * @param state Текущее состояние поля (температура предыдущего шага).
+                 * @param tau_factor Поле ёмкостного коэффициента, делённого на tau.
+                 * @param A_size Размер СЛАУ (число неизвестных).
+                 * @param tau Шаг по времени.
+                 * @return Вектор правой части с вкладами ёмкостного и JT-членов.
+                 */
                 RHS_t assemble_RHS(
                     const auto state,
                     const auto tau_factor,
@@ -178,6 +229,13 @@ namespace GPN
                         .matrix();
                 }
 
+                /**
+                 * @brief Собирает правую часть СЛАУ без конвективного вклада.
+                 * @param state Текущее состояние поля (температура предыдущего шага).
+                 * @param tau_factor Поле ёмкостного коэффициента, делённого на tau.
+                 * @param A_size Размер СЛАУ (число неизвестных).
+                 * @return Вектор правой части с вкладом только ёмкостного члена.
+                 */
                 RHS_t assemble_RHS_noconvection(
                     const auto state,
                     const auto tau_factor,
@@ -188,8 +246,16 @@ namespace GPN
                         .matrix();
                 }
 
+                /**
+                 * @brief Результат численного интегрирования: история временных моментов и состояний поля.
+                 */
                 struct Solution
                 {
+                    /**
+                     * @brief Конструктор результата.
+                     * @param times Ссылка на вектор сохранённых временных моментов.
+                     * @param states Ссылка на вектор сохранённых состояний поля.
+                     */
                     Solution(
                         const std::vector<RealType> &times,
                         const std::vector<State::State2D> &states)
@@ -197,26 +263,45 @@ namespace GPN
                     {
                     }
 
+                    /**
+                     * @brief Возвращает последний сохранённый момент времени и состояние поля.
+                     * @return Пара (время, State2D) последнего сохранённого шага.
+                     */
                     auto back() const
                     {
                         return std::pair{times.back(), states.back()};
                     }
 
+                    /** @brief Ссылка на вектор сохранённых временных моментов. */
                     const std::vector<RealType> &times;
+                    /** @brief Ссылка на вектор сохранённых состояний поля. */
                     const std::vector<State::State2D> &states;
                 };
 
+                /**
+                 * @brief Возвращает объект Solution с историей всех сохранённых состояний.
+                 * @return Solution, ссылающийся на внутренние векторы time_moments и states.
+                 */
                 Solution solution() const
                 {
                     return {time_moments, states};
                 }
 
+                /**
+                 * @brief Возвращает текущее состояние поля неизвестных.
+                 * @return Константная ссылка на State2D.
+                 */
                 const State::State2D &get_state() const
                 {
                     return state;
                 }
 
             protected:
+                /**
+                 * @brief Добавляет в список триплетов вклад лапласова члена вдоль второй координаты
+                 *        (без конвективного члена) для каждой строки первой координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_x_noconvection(auto &tripletList)
                 {
                     //  Take every line for a fixed x node.
@@ -256,6 +341,11 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Добавляет вклад лапласова и конвективного членов вдоль второй координаты
+                 *        (схема «upwind») для каждой строки первой координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_x(auto &tripletList)
                 {
                     const auto &split_flow_field_pos{
@@ -308,6 +398,11 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Добавляет вклад лапласова члена вдоль первой координаты
+                 *        (без конвективного члена) для каждого столбца второй координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_y_noconvection(auto &tripletList)
                 {
                     // take every line for a fixed y-node.
@@ -346,6 +441,11 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Добавляет вклад лапласова и конвективного членов вдоль первой координаты
+                 *        (схема «upwind») для каждого столбца второй координаты.
+                 * @param tripletList Список триплетов для построения разреженной матрицы.
+                 */
                 void assemble_y(auto &tripletList)
                 {
                     const auto &split_flow_field_pos{
@@ -396,25 +496,42 @@ namespace GPN
                     }
                 }
 
+                /** @brief Вспомогательный объект для сборки лапласова члена вдоль второй координаты (фиксированная первая). */
                 const SplittingMethod::SplitX splitX;
+                /** @brief Вспомогательный объект для сборки лапласова члена вдоль первой координаты (фиксированная вторая). */
                 const SplittingMethod::SplitY splitY;
+                /** @brief Объект граничных условий. */
                 BC_t bc;
+                /** @brief Ёмкостной член, умноженный на объёмы контрольных объёмов. */
                 const TemporalTerm time_factor;
+                /** @brief Текущий момент времени интегрирования. */
                 double cur_time;
-                // by reference!
+                /** @brief Указатель на фабрику конвективного поля (обновляется на каждом шаге). */
                 ptr<ConvectionTermFactory_t> convection_factory;
-                // required to keep grid in memory ////
-                const cptr<Grid2D_t> grid; //////////////
-                ///////////////////////////////////////
+                /** @brief Указатель на расчётную сетку (удерживает объект в памяти). */
+                const cptr<Grid2D_t> grid;
+                /** @brief Число узлов по первой (вертикальной) координате сетки. */
                 const std::ptrdiff_t first_coord_size;
+                /** @brief Число узлов по второй (радиальной) координате сетки. */
                 const std::ptrdiff_t second_coord_size;
+                /** @brief Текущее состояние поля неизвестных. */
                 State::State2D state;
+                /** @brief История сохранённых состояний поля. */
                 std::vector<State::State2D> states;
+                /** @brief Временные моменты, соответствующие сохранённым состояниям. */
                 std::vector<RealType> time_moments;
 
             protected:
+                /** @brief Объект SparseLU для решения линейной СЛАУ. */
                 Eigen::SparseLU<SpMatrix> lu;
 
+                /**
+                 * @brief Решает линейную СЛАУ Ax = b методом SparseLU.
+                 * @param A Разреженная матрица системы.
+                 * @param b Вектор правой части.
+                 * @return Вектор решения x.
+                 * @throws std::runtime_error если LU-разложение завершилось ошибкой.
+                 */
                 Eigen::VectorXd solve_linear_problem(
                     const SpMatrix &A,
                     const Eigen::VectorX<RealType> &b)

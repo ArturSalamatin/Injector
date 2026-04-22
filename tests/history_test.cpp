@@ -1,3 +1,8 @@
+/**
+ * @file history_test.cpp
+ * @brief Тесты истории закачки: построение временной сетки, профилей дебита,
+ *        температуры и давления через HistoryFactory.
+ */
 #include <Injector/History/TemporalGrid.hpp>
 #include <Injector/History/History.hpp>
 #include <Injector/Grids/GridsFactory.hpp>
@@ -10,7 +15,8 @@ using namespace GPN;
 using namespace GPN::Grids;
 using namespace GPN::Logs;
 
-// Tests Cylinder grid, (r; z)
+/** @brief Тест построения истории закачки на равномерной временной сетке за 12 месяцев;
+ *         проверяется совпадение dual_nodes и dual_stencils узлов временной сетки. */
 TEST_CASE("history_test", "[history]")
 {
     const auto z_ref{100.0};

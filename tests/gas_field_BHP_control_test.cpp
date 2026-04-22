@@ -1,3 +1,10 @@
+/**
+ * @file gas_field_BHP_control_test.cpp
+ * @brief Тесты гидродинамического и теплового полей газовой скважины при
+ *        управлении по забойному давлению (BHP): матрица и правая часть
+ *        системы давления, поля давления и расходов (горизонтальных и
+ *        вертикальных) в каждом контрольном объёме, тепловые потоки.
+ */
 #include <fstream>
 #include <numbers>
 #include <cmath>
@@ -42,8 +49,10 @@ const RealType heat_flux_tol{1e-12}; // relaxed: Eigen vectorized vs scalar loop
 const RealType tol{1e-10};
 const RealType pi{std::numbers::pi};
 
+/** @brief Верификация полей давления, расходов и тепловых потоков газовой скважины
+ *         при управлении по забойному давлению (BHP) для FieldGas и PointGas. */
 TEST_CASE("GasFlow_test")
-{ 
+{
 #pragma region FIELD-GAS
     {
         ifstream f_fg("gasflow_test_data.json");

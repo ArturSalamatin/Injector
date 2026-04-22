@@ -1,3 +1,8 @@
+/**
+ * @file make_geotherma.hpp
+ * @brief Фабричные функции для создания геотермы и начальных полей температуры/давления.
+ */
+
 #pragma once
 
 #include <vector>
@@ -16,6 +21,14 @@
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Создаёт объект геотермы из JSON-конфигурации.
+ * @details Поддерживает два типа: "const" (постоянная температура) и
+ *          "interpolate" (линейная интерполяция по заданным узлам).
+ * @param data   JSON-объект с разделом "collector.geotherma".
+ * @param grid_z Одномерная вертикальная сетка (ось z).
+ * @return Объект Logs::Geotherma с распределением пластовой температуры.
+ */
 const GPN::Logs::Geotherma make_geotherma(const json &data, const auto grid_z)
 {
     using namespace GPN;
@@ -43,12 +56,25 @@ const GPN::Logs::Geotherma make_geotherma(const json &data, const auto grid_z)
         throw std::runtime_error("Incorrect radial grid descriptors.");
 }
 
+/**
+ * @brief Создаёт геотерму и оборачивает её в unique_ptr.
+ * @param data   JSON-объект с параметрами коллектора.
+ * @param grid_z Одномерная вертикальная сетка (ось z).
+ * @return unique_ptr на константный объект Logs::Geotherma.
+ */
 std::unique_ptr<const GPN::Logs::Geotherma> make_geotherma_uptr(const json &data, const auto grid_z)
 {
     using namespace GPN;
     return std::make_unique<GPN::Logs::Geotherma>(make_geotherma(data, grid_z));
 }
 
+/**
+ * @brief Создаёт начальное поле температуры, инициализированное геотермой.
+ * @param data     JSON-объект (используется для считывания start_time).
+ * @param geotherma unique_ptr на объект геотермы.
+ * @param grid2D   Указатель на двумерную цилиндрическую сетку.
+ * @return shared_ptr на State2D с начальным полем температуры.
+ */
 std::shared_ptr<GPN::EqSolver::State::State2D> make_temperature_field_ptr(
     const json &data,
     const std::unique_ptr<const GPN::Logs::Geotherma> &geotherma,
@@ -60,6 +86,13 @@ std::shared_ptr<GPN::EqSolver::State::State2D> make_temperature_field_ptr(
         GPN::ICFactory(start_time, grid2D, *geotherma));
 }
 
+/**
+ * @brief Создаёт начальное поле давления, инициализированное внешним давлением пласта.
+ * @param data         JSON-объект (используется для считывания start_time).
+ * @param ext_pressure Распределение внешнего давления по пластам (каротаж).
+ * @param grid2D       Указатель на двумерную цилиндрическую сетку.
+ * @return shared_ptr на State2D с начальным полем давления.
+ */
 std::shared_ptr<GPN::EqSolver::State::State2D> make_pressure_field_ptr(
     const json &data,
     const GPN::Logs::ExternalPressure &ext_pressure,

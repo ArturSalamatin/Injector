@@ -1,3 +1,8 @@
+/** @file Well.hpp
+ * @brief Дескрипторы материала скважины и базовые структуры распределения потока по пластам.
+ * @details Содержит структуры WellMaterial, IWellDesign, Well_Explicit и Well_KH,
+ * реализующие геометрию скважины и логику вычисления RFP/WFP.
+ */
 #pragma once
 
 #include <vector>
@@ -19,48 +24,21 @@
 
 namespace GPN
 {
-    struct Friction
-    {
-    public:
-        RealType friction_factor(RealType rate) const noexcept
-        {
-            return (RealType)0.03;
-        }
-
-        RealType f_factor;
-    };
-
-    /// @brief Descriptor of materials that fill the
-    /// rings that form the well up to sandface.
-    /// There is a variation along the verticle direction.
-    /// Tube ends at the depth tube_depth.
-    struct WellMaterial
-    {
-        WellMaterial(
-            const WellHoles &well_holes,
-            const RealType tube_depth,
-            const RealType tube_lambda,
-            const StationaryPhaseProperties &annulus,
-            const StationaryPhaseProperties &cement)
-            : well_holes{well_holes},
-              tube_lambda{tube_lambda},
-              tube_depth{tube_depth},
-              annulus{annulus},
-              cement{cement}
-        {
-        }
-
-        /// @brief Depth of the tube
-        const RealType tube_depth;
-        /// @brief well concentric geometry
-        const WellHoles well_holes;
-        const RealType tube_lambda;
-
-        const StationaryPhaseProperties annulus, cement;
-    };
-
+    /** @brief Дескриптор материалов кольцевых зон скважины до призабойной поверхности.
+     * @details Задаёт материалы (теплопроводность, свойства) кольцевого пространства и цемента.
+     * Свойства могут варьироваться вдоль вертикали. Труба заканчивается на глубине tube_depth.
+     */
+    /** @brief Базовый интерфейс конструкции скважины.
+     * @details Хранит индикаторы проницаемых и перфорированных слоёв,
+     * весовые профили RFP и WFP и сумму весов для нормировки.
+     */
     struct IWellDesign
     {
+        /** @brief Конструктор базового дескриптора конструкции скважины.
+         * @param is_permeable индикатор проницаемых слоёв
+         * @param is_perforated индикатор перфорированных слоёв
+         * @param RFP_weights весовой профиль потока на призабойной поверхности
+         */
         IWellDesign(
             const Logs::IsPermeable &is_permeable,
             const Logs::IsPerforated &is_perforated,
@@ -81,19 +59,33 @@ namespace GPN
         LogValuesContainer get_WFP(const auto &history_record) const = delete;
         LogValuesContainer get_verticle_cement_flow(const auto &history_record) const = delete;
 
+        /** @brief Индикатор проницаемых слоёв пласта. */
         const Logs::IsPermeable is_permeable;
+        /** @brief Индикатор перфорированных слоёв колонны. */
         const Logs::IsPerforated is_perforated;
 
+        /** @brief Весовой профиль потока на призабойной поверхности (RFP). */
         const StepPropertyContainer RFP_weights;
+        /** @brief Весовой профиль потока на внутренней стенке трубы (WFP). */
         const StepPropertyContainer WFP_weights;
+        /** @brief Сумма весов RFP для нормировки. */
         const RealType weights_sum;
 
+        /** @brief Получить индекс верхнего контрольного объёма коллектора (откуда уходит переток).
+         * @return индекс верхнего перфорированного контрольного объёма
+         */
         ptrdiff_t top_collector_cell_id() const
         {
             return its_top_collector_cell_id;
         }
 
     private:
+        /** @brief Вычислить весовой профиль WFP с перераспределением потока через фиктивный слой с течением ЗКЦ.
+         * @param is_ghost индикатор фиктивных слоёв
+         * @param RFP_weights входной весовой профиль RFP
+         * @param top_collector_cell_id индекс верхнего коллекторного контрольного объёма
+         * @return есовой профиль WFP
+         */
         static StepPropertyContainer wfp_weights(
             const Logs::IsGhostLayer &is_ghost,
             const StepPropertyContainer &RFP_weights,
@@ -106,18 +98,31 @@ namespace GPN
             return WFP_weights;
         }
 
+        /** @brief Найти индекс первого перфорированного контрольного объёма.
+         * @param indicator логический индикатор (перфорация)
+         * @return индекс первого контрольного объёма, для которого indicator == 1.0
+         */
         static ptrdiff_t layer_id(const auto &indicator)
         {
             const auto perforated_it = std::ranges::find(indicator.log_vals, 1.0);
             return std::distance(indicator.log_vals.cbegin(), perforated_it);
         }
-        // cell id where the cross-flow leaves the column
+        /** @brief Индекс контрольного объёма, откуда переток покидает колонну (верхний перфорированный слой). */
         const ptrdiff_t its_top_collector_cell_id{-1ll};
     };
 
+    /** @brief Конструкция скважины с явно заданными весовыми профилями RFP и WFP.
+     * @details Реализует вычисление RFP, WFP и вертикального потока в цементе при заданном дебите
+     * или при заданном давлении (только дебит поддерживается в данной реализации).
+     */
     struct Well_Explicit
         : public IWellDesign
     {
+        /** @brief Конструктор скважины с явными весами.
+         * @param is_permeable индикатор проницаемых слоёв
+         * @param is_perforated индикатор перфорированных слоёв
+         * @param weights весовой профиль RFP
+         */
         Well_Explicit(
             const Logs::IsPermeable &is_permeable,
             const Logs::IsPerforated &is_perforated,
@@ -211,144 +216,21 @@ namespace GPN
         }
     };
 
-    // struct Well_CrossFlow
-    // {
-    //     Well_CrossFlow(
-    //         const Logs::RFP &RFP_w,
-    //         const Logs::WFP &WFP_w,
-    //         const CrossFlow::CrossFlows &cross_flows)
-    //         : RFP_weights{RFP_w.log_vals},
-    //           weights_sum{RFP_w.log_vals.sum()},
-    //           WFP_weights{WFP_w.log_vals},
-    //           cross_flows{cross_flows}
-    //     {
-    //         assert(RFP_weights.log_vals.sum() == WFP_weights.log_vals.sum());
-    //     }
-
-    //     Well_CrossFlow(
-    //         const Logs::RFP &RFP_w,
-    //         const Logs::WFP &WFP_w,
-    //         const std::vector<RealType> &from_coords,
-    //         const std::vector<ptrdiff_t> &to_layers)
-    //         : Well_CrossFlow{
-    //               RFP_w, WFP_w,
-    //               CrossFlow::CrossFlows{from_coords, to_layers, RFP_w}}
-    //     {
-    //     }
-
-    //     template <typename HistoryRecord_t>
-    //     auto get_RFP(const HistoryRecord_t &history_record) const
-    //     {
-    //         return get_RFP(history_record.rate, history_record.pressure);
-    //     }
-    //     template <typename HistoryRecord_t>
-    //     auto get_WFP(const HistoryRecord_t &history_record) const
-    //     {
-    //         return get_WFP(history_record.rate, history_record.pressure);
-    //     }
-    //     template <typename HistoryRecord_t>
-    //     auto get_verticle_cement_flow(const HistoryRecord_t &history_record) const
-    //     {
-    //         return get_verticle_cement_flow(history_record.rate, history_record.pressure);
-    //     }
-    //     template <typename HistoryRecord_t>
-    //     auto get_verticle_well_flow(const HistoryRecord_t &history_record) const
-    //     {
-    //         return get_verticle_well_flow(history_record.rate, history_record.pressure);
-    //     }
-
-    //     const StepPropertyContainer &RFP_weights;
-    //     const StepPropertyContainer &WFP_weights;
-
-    // protected:
-    //     StepPropertyContainer get_RFP(
-    //         const RealType rate,
-    //         const RealType pressure) const
-    //     {
-    //         if (std::isnan(rate))
-    //         { // define rate from pressure
-    //             throw std::invalid_argument("RFP: Rate must be set");
-    //         }
-    //         else if (std::isnan(pressure))
-    //         { // define pressure from rate
-    //             assert(!std::isnan(rate));
-    //             //                assert(rate >= 0.0);
-    //             return ((rate / weights_sum) * RFP_weights).eval();
-    //         }
-    //         else
-    //             throw std::invalid_argument("RFP: Either rate or pressure must be set, but not both.");
-    //     }
-
-    //     StepPropertyContainer get_WFP(
-    //         const RealType rate,
-    //         const RealType pressure) const
-    //     {
-    //         if (std::isnan(rate))
-    //         { // define rate from pressure
-    //             throw std::invalid_argument("WFP: Rate must be set");
-    //         }
-    //         else if (std::isnan(pressure))
-    //         { // define pressure from rate
-    //             assert(!std::isnan(rate));
-    //             //    assert(rate >= 0.0);
-    //             return ((rate / weights_sum) * WFP_weights).eval();
-    //         }
-    //         else
-    //             throw std::invalid_argument("WFP: Either rate or pressure must be set, but not both.");
-    //     }
-
-    //     StepPropertyContainer get_verticle_cement_flow(
-    //         const RealType rate,
-    //         const RealType pressure) const
-    //     {
-    //         if (std::isnan(rate))
-    //         { // define rate from pressure
-    //             throw std::invalid_argument("RFP: Rate must be set");
-    //         }
-    //         else if (std::isnan(pressure))
-    //         { // define pressure from rate
-    //             assert(!std::isnan(rate));
-    //             //                assert(rate >= 0.0);
-    //             return ((rate / weights_sum) * cross_flows.verticle_flux_in_cement).eval();
-    //         }
-    //         else
-    //             throw std::invalid_argument("RFP: Either rate or pressure must be set, but not both.");
-    //     }
-
-    //     StepPropertyContainer get_verticle_well_flow(
-    //         const RealType rate,
-    //         const RealType pressure) const
-    //     {
-    //         if (std::isnan(rate))
-    //         { // define rate from pressure
-    //             throw std::invalid_argument("RFP: Rate must be set");
-    //         }
-    //         else if (std::isnan(pressure))
-    //         { // define pressure from rate
-    //             assert(!std::isnan(rate));
-
-    //             const auto wfp{get_WFP(rate, pressure)};
-    //             StepPropertyContainer out(StepPropertyContainer::Zero(wfp.rows() + 1ll));
-    //             std::partial_sum(wfp.cbegin(), wfp.cend(), out.begin() + 1ll, std::plus<RealType>{});
-    //             out = rate - out;
-
-    //             return out;
-    //         }
-    //         else
-    //             throw std::invalid_argument("verticle well flow: Either rate or pressure must be set, but not both.");
-    //     }
-
-    //     const RealType weights_sum;
-
-    //     const CrossFlow::CrossFlows cross_flows;
-    // };
-
-    /**
-     * @brief Incompressible fluid is assumed in reservoir
+    /** @brief Конструкция скважины с явный заданием деления ебита по пластам (закон Дюпюи).
+     * @details Предполагается несжимаемый флюид в пласте.
+     * Дебит и давление связаны через формулу Дюпюи: Q = 2*pi*k*h/(mu*ln(Rext/r_w)) * p.
      */
     struct Well_KH
         : public Well_Explicit
     {
+        /** @brief Конструктор скважины.
+         * @param fluid свойства флюида (вязкость)
+         * @param is_permeable индикатор проницаемых слоёв
+         * @param is_perforated индикатор перфорированных слоёв
+         * @param permeability проницаемость по слоям, м²
+         * @param holes геометрия скважины (радиусы)
+         * @param Rext радиус внешнего контура дренирования, м
+         */
         Well_KH(
             const PhaseProperties &fluid,
             const Logs::IsPermeable &is_permeable,
@@ -421,7 +303,9 @@ namespace GPN
         }
 
     private:
+        /** @brief Логарифм отношения внешнего контура к радиусу призабойной поверхности: ln(Rext/r_w). */
         const RealType log_dist;
+        /** @brief Свойства флюида (вязкость). */
         const PhaseProperties fluid;
     };
 } // GPN

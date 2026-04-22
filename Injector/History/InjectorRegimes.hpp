@@ -1,14 +1,28 @@
+/**
+ * @file InjectorRegimes.hpp
+ * @brief Перечисление режимов работы нагнетательной скважины.
+ */
+
 #pragma once
 
 namespace GPN
 {
+    /**
+     * @brief Режимы работы нагнетательной скважины.
+     *
+     * @details Определяет, какая физическая величина задана как граничное условие
+     * на текущем временном шаге: расход или давление (устьевое или забойное).
+     */
     struct InjectorRegimes
     {
+        /**
+         * @brief Тип режима нагнетания.
+         */
         enum Type
         {
-            FixedRate,
-            FixedBottomHolePressure,
-            FixedSurfacePressure
+            FixedRate,                ///< Задан фиксированный расход закачки.
+            FixedBottomHolePressure,  ///< Задано фиксированное забойное давление.
+            FixedSurfacePressure      ///< Задано фиксированное устьевое давление.
         };
     };
 } // GPN
