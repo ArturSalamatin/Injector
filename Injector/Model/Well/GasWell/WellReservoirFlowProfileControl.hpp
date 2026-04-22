@@ -306,7 +306,7 @@ namespace GPN
                         Q_mass,
                         well_p);
 
-                    Base::check_physical_consistency();
+                    check_physical_consistency();
                 }
 
                 /** @brief Фабрика профиля давления по закону Адамова. */

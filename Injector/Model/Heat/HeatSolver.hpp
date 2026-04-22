@@ -272,7 +272,6 @@ namespace GPN
                         assemble_matrix();
                         assemble_RHS();
                         Base::applyBC(bc, grid);
-
                         return solve_linear_problem();
                     }
 
@@ -334,6 +333,12 @@ namespace GPN
                         main_diag_coeffs.bottomRows(sz1) += pos_axes1;
                         main_diag_coeffs.leftCols(sz2) += neg_axes2;
                         main_diag_coeffs.rightCols(sz2) += pos_axes2;
+                        // boundary convection: south/north boundary fluxes
+                        main_diag_coeffs.topRows(1) += convection_factor.cur_guess_pos_axes1.topRows(1);
+                        main_diag_coeffs.bottomRows(1) -= convection_factor.cur_guess_neg_axes1.bottomRows(1);
+                        // boundary convection: west/east boundary fluxes
+                        main_diag_coeffs.leftCols(1) += convection_factor.cur_guess_pos_axes2.leftCols(1);
+                        main_diag_coeffs.rightCols(1) -= convection_factor.cur_guess_neg_axes2.rightCols(1);
 
                         {
                             const auto row{0ll};
