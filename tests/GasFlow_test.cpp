@@ -9,6 +9,7 @@
 #include <cmath>
 #include <iostream>
 
+#include <Injector/Grids/Defines.h>
 #include <Injector/Grids/Grids2D.hpp>
 #include <Injector/Model/Well/GasWell/WellReservoirFlowProfileControl.hpp>
 #include <Injector/Model/Collector/GasCollector.hpp>

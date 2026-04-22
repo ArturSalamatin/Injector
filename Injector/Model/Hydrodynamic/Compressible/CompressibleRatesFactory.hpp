@@ -42,16 +42,17 @@ namespace GPN
             typename History_t,
             typename Fluid_t,
             typename Hydrodynamics_t>
-        struct CompressibleRatesFactory : public SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
+        struct CompressibleRatesFactory
+            : public SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>
         {
             /** @brief Псевдоним базового класса. */
             using Base = SomeRatesFactory<Grid2D_t, Well_t, History_t, Fluid_t, Hydrodynamics_t>;
             using Base::first_size;
-            using Base::second_size;
             using Base::fluid;
             using Base::get_history_record;
             using Base::get_pressure_field;
             using Base::history;
+            using Base::second_size;
             using Base::solution;
 
             /**
@@ -70,13 +71,15 @@ namespace GPN
                 const cptr<Grid2D_t> grid2D_rocks,
                 const ptr<Well_t> well,
                 const ptr<History_t> history,
-                const Fluid_t &fluid)
+                const Fluid_t &fluid,
+                const GridNodeValues2D &overall_temperature)
                 : Base{pressure_field, grid2D_rocks, well, history, fluid},
                   //  face_mobility{pressure_field->face_mobility},
                   mobility_factor{
                       set_mobility_factor(
                           pressure_field->face_mobility.face_vals_axes2,
-                          grid2D_rocks->first_coord().control_volumes)}
+                          grid2D_rocks->first_coord().control_volumes)},
+                  overall_temperature{overall_temperature}
             {
                 const auto &face_mobility{pressure_field->face_mobility};
                 assert(face_mobility.face_vals_axes1.rows() == first_size - 1ll);
@@ -121,12 +124,10 @@ namespace GPN
                     },
                     // heat_capacity calculator
                     FaceProperties::HeatCapacityMultiplier /*<T1,T2>*/ {
-                        [&fluid_]()
-                        { // multiier for verticle rates
+                        [&fluid_]() { // multiier for verticle rates
                             return fluid_.volumetric_heat_capacity;
                         },
-                        [&fluid_]()
-                        { // multiier for horizontal rates
+                        [&fluid_]() { // multiier for horizontal rates
                             return fluid_.volumetric_heat_capacity;
                         }});
             }
@@ -138,6 +139,7 @@ namespace GPN
              * @details Размер: (first_size) × (second_size - l_margin - 1).
              */
             const FaceValuesContainer mobility_factor;
+            const GridNodeValues2D &overall_temperature;
 
         private:
             /**

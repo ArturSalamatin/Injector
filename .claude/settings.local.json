@@ -38,7 +38,8 @@
       "Read(//c/Program Files/Microsoft Visual Studio//**)",
       "Read(//c/Program Files \\(x86\\)/Microsoft Visual Studio//**)",
       "Bash(mkdir -p build)",
-      "Bash(cmake .. -G \"Visual Studio 17 2022\" -A x64)"
+      "Bash(cmake .. -G \"Visual Studio 17 2022\" -A x64)",
+      "Read(//c/Users/Artur/AppData/Local/Temp/claude/d--Lessons-Grants-2025-GPN-Injector/02ed2e8c-3bfe-4aa4-8752-1f097c9ffd30/tasks/**)"
     ]
   }
 }

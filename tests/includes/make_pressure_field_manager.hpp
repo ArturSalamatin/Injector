@@ -66,40 +66,6 @@ auto make_pressure_field_manager(
 }
 
 /**
- * @brief Создаёт менеджер фабрики расходов (RatesFactory) без поля температуры.
- * @tparam RatesFactory_t    Шаблон класса фабрики расходов (5 параметров).
- * @tparam Well_t            Тип модели скважины.
- * @tparam Gas_t             Тип газовой фазы.
- * @tparam PressureField_t   Тип поля давления.
- * @param ptr_pressure_field Указатель на поле давления.
- * @param grid2D_rocks_ptr   Указатель на сетку пород.
- * @param well               Указатель на объект скважины.
- * @param history            Указатель на историю работы скважины.
- * @param gas                Объект газовой фазы.
- * @return shared_ptr на объект RatesFactory.
- */
-template <template <typename, typename, typename, typename, typename> typename RatesFactory_t,
-          typename Well_t,
-          typename Gas_t,
-          typename PressureField_t>
-auto make_rates_field_manager(
-    const GPN::cptr<PressureField_t> ptr_pressure_field,
-    const GPN::cptr<GPN::Grids::CylinderGridRock> grid2D_rocks_ptr,
-    const GPN::cptr<Well_t> &well,
-    const GPN::cptr<GPN::History> history,
-    const Gas_t &gas)
-{
-    using namespace GPN;
-
-    return std::make_shared<RatesFactory_t<
-        GPN::Grids::CylinderGridRock, Well_t,
-        GPN::History, Gas_t, PressureField_t>>(
-        ptr_pressure_field,
-        grid2D_rocks_ptr, well,
-        history, gas);
-}
-
-/**
  * @brief Создаёт менеджер фабрики расходов (RatesFactory) с учётом поля температуры.
  * @tparam RatesFactory_t    Шаблон класса фабрики расходов (5 параметров).
  * @tparam Well_t            Тип модели скважины.
