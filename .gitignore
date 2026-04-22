@@ -6,3 +6,7 @@ build-vscode
 .venv
 CLAUDE.md
 docs/latex
+.doxygen/Doxyfile
+.doxygen/Doxyfile-html
+docs/html/
+docs/

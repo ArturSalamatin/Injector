@@ -61,20 +61,32 @@ add_subdirectory(tests)
 #     # copy *.lib file
 #     DESTINATION ${PROJECT_BINARY_DIR}/bin)
 
-find_package(Doxygen)
+find_package(Doxygen OPTIONAL_COMPONENTS dot)
 
 if(DOXYGEN_FOUND)
-    add_custom_command(
-        OUTPUT ${CMAKE_SOURCE_DIR}/docs/latex/refman.tex
-        COMMAND doxygen ${CMAKE_SOURCE_DIR}/Doxyfile
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        COMMENT "Running Doxygen to generate LaTeX sources..."
+    configure_file(
+        ${CMAKE_SOURCE_DIR}/.doxygen/Doxyfile.in
+        ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
+        @ONLY
+    )
+
+    configure_file(
+        ${CMAKE_SOURCE_DIR}/.doxygen/Doxyfile-html.in
+        ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        @ONLY
     )
 
     add_custom_target(docs
-        COMMAND make.bat
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/docs/latex
-        DEPENDS ${CMAKE_SOURCE_DIR}/docs/latex/refman.tex
-        COMMENT "Compiling LaTeX to PDF..."
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating PDF documentation with Doxygen"
+        VERBATIM
+    )
+
+    add_custom_target(docs-html
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating HTML documentation with Doxygen Awesome"
+        VERBATIM
     )
 endif()
