@@ -66,6 +66,12 @@
 
   % NLS support packages
   $languagesupport
+  \iftutex
+    \usepackage{polyglossia}
+    \setdefaultlanguage{russian}
+    \setotherlanguage{english}
+    \newfontfamily\cyrillicfonttt{Consolas}
+  \fi
 
   % Define default fonts
   % Font selection
