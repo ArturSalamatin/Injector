@@ -1,3 +1,9 @@
+/**
+ * @file GasFlow_test.cpp
+ * @brief Интеграционные тесты газовой скважины с управлением по профилю притока
+ *        (RFP): проверка давления, расходов, тепловых потоков и профиля
+ *        температуры для режимов PointGas и FieldGas на каждом шаге по времени.
+ */
 #include <fstream>
 #include <numbers>
 #include <cmath>
@@ -43,6 +49,8 @@ const RealType heat_flux_tol{1e-10}; // relaxed: Eigen vectorized vs scalar loop
 const RealType tol{1e-8};
 const RealType pi{std::numbers::pi};
 
+/** @brief Верификация полей давления, расходов и температуры газовой скважины
+ *         при управлении по профилю притока (RFP) для PointGas и FieldGas. */
 TEST_CASE("GasFlow_test")
 {
 

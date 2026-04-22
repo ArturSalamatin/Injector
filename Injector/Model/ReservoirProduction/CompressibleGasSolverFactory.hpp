@@ -1,3 +1,14 @@
+/**
+ * @file CompressibleGasSolverFactory.hpp
+ * @brief Фабрика солверов давления и вспомогательных операторов для сжимаемого газа.
+ * @details Определяет:
+ *          - @ref CompressibleGasSolverFactory::Capacity — ёмкостный оператор
+ *            (произведение порового объёма на плотность газа);
+ *          - @ref CompressibleGasSolverFactory::Laplace — диффузионный оператор
+ *            (произведение проницаемости на K = ρ/μ на гранях контрольных объёмов и умноженная на площадь грани);
+ *          - @ref CompressibleGasSolverFactory::create_solver_ptr — фабричный метод
+ *            создания солвера с передачей этих операторов.
+ */
 #pragma once
 
 #include <memory>
@@ -7,19 +18,37 @@
 
 namespace GPN
 {
+    /**
+     * @brief Фабрика солверов давления для сжимаемого газа.
+     * @details Содержит вложенные шаблонные структуры @ref Capacity и @ref Laplace,
+     *          реализующие нелинейные операторы уравнения фильтрации газа,
+     *          а также статический фабричный метод @ref create_solver_ptr.
+     */
     struct CompressibleGasSolverFactory
     {
     public:
+        /**
+         * @brief Ёмкостный оператор для уравнения фильтрации газа.
+         * @details Вычисляет произведение порового объёма контрольного объёма
+         *          на плотность газа: @f$ V_{pore} \cdot \rho(T, P) @f$.
+         *          В непроницаемых слоях (is_permeable = 0) добавляется 1,
+         *          чтобы СЛАУ оставалась невырожденной.
+         *          Также предоставляет производную по давлению для
+         *          линеаризации нелинейного уравнения.
+         * @tparam Gas_t Тип газа (должен предоставлять density и density.D_DP).
+         */
         template <typename Gas_t>
         struct Capacity
         {
-            /// @brief
-            /// @param porosity porosity of every cell, 2D ArrayXX
-            /// @param gas concrete fluid that flows in layers and well
-            /// @param temperature temperature of every grid cell, 2D ArrayXX, outside the sandface
-            /// @param init_P pressure of every grid cell, 2D ArrayXX, outside the sandface
-            /// @param is_permeable log-vector indicator of permeable layers
-            /// @param volumes volumes of grid cells, 2D ArrayXX
+            /**
+             * @brief Конструктор ёмкостного оператора.
+             * @param porosity Пористость по слоям (одномерный вектор).
+             * @param gas Константная ссылка на объект газа.
+             * @param temperature Поле температуры в области коллектора (отображение).
+             * @param init_P Поле давления на начало шага интегрирования (отображение).
+             * @param is_permeable Лог-индикатор проницаемых слоёв (0 — непроницаемый).
+             * @param volumes Объёмы контрольных объёмов (двумерный массив).
+             */
             Capacity(
                 const auto &porosity,
                 const Gas_t &gas,
@@ -54,10 +83,13 @@ namespace GPN
             Capacity(Capacity &&) noexcept = default;
             Capacity(const Capacity &) = delete;
 
-            /// @brief generates the product volume*porosity*rho
-            /// for the given fields of T and P
-            /// @param P current (guess) pressure field
-            /// @return returns unity is the cell is imperemable, i.e., porosity == 0.0
+            /**
+             * @brief Вычисляет ёмкостный член: @f$ V_{pore} \cdot \rho(T, P) @f$.
+             * @details В непроницаемых узлах возвращает 1 (заглушка для невырожденности СЛАУ).
+             * @param P Текущее (пробное) поле давления в области коллектора.
+             * @return Двумерный массив ёмкостных коэффициентов для каждого
+             *         контрольного объёма.
+             */
             const GridNodeValues2D operator()(const auto &P) const
             {
                 assert(T.rows() == P.rows());
@@ -65,15 +97,23 @@ namespace GPN
                 return (pore_volume * gas.density(T, P)).colwise() + (1.0 - is_permeable());
             }
 
-            /// @brief generates the product volume*porosity*rho
-            /// for the given fields of T and P
+            /**
+             * @brief Вычисляет ёмкостный член для начального поля давления.
+             * @return Двумерный массив @f$ V_{pore} \cdot \rho(T, P^0) @f$.
+             */
             const GridNodeValues2D init_capacity() const
             {
                 return operator()(init_P);
             }
 
-            /// @brief generates the product pore_volume*D_rho/D_P
-            /// for the given fields of T and P
+            /**
+             * @brief Вычисляет производную ёмкостного члена по давлению:
+             *        @f$ V_{pore} \cdot \partial\rho/\partial P @f$.
+             * @details Используется при линеаризации нелинейного уравнения
+             *          фильтрации (метод Ньютона или Пикара).
+             * @param P Текущее поле давления.
+             * @return Двумерный массив производных ёмкостного коэффициента.
+             */
             const GridNodeValues2D D_DP(const auto &P) const
             {
                 assert(T.rows() == P.rows());
@@ -81,27 +121,57 @@ namespace GPN
                 return pore_volume * gas.density.D_DP(T, P);
             }
 
+            /**
+             * @brief Возвращает лог-индикатор проницаемых слоёв.
+             * @return Константная ссылка на вектор индикаторов.
+             */
             const auto &is_permeable() const
             {
                 return is_permeable_log;
             }
 
         protected:
-            // calculated in ctor,
-            // takes volumes into account
+            /**
+             * @brief Поровый объём каждого контрольного объёма:
+             *        произведение объёма ячейки на пористость.
+             */
             const GridNodeValues2D pore_volume;
-            // the stationary temperature field,
-            // initial temperature - to the start of integration step
+            /**
+             * @brief Поле температуры в области коллектора (стационарное,
+             *        отображение без копирования данных).
+             */
             const cMapGridNodeValues2D T;
-            // pressure field to the start of integration step
+            /**
+             * @brief Поле давления на начало шага интегрирования
+             *        (отображение без копирования данных).
+             */
             const cMapGridNodeValues2D init_P;
+            /** @brief Ссылка на лог-индикатор проницаемых слоёв. */
             const LogValuesContainer &is_permeable_log;
+            /** @brief Константная ссылка на объект газа. */
             const Gas_t &gas;
         };
 
+        /**
+         * @brief Диффузионный оператор (Лапласов оператор) для уравнения фильтрации газа.
+         * @details Вычисляет коэффициенты потока на гранях контрольных объёмов:
+         *          @f$ kh_{ij} \cdot K(T_{ij}, P_{ij}) @f$,
+         *          где @f$ K = \rho/\mu @f$, @f$ T_{ij} @f$ и @f$ P_{ij} @f$ —
+         *          значения на грани (среднеарифметические из соседних узлов).
+         * @tparam Gas_t Тип газа (должен предоставлять K и K.D_DP).
+         */
         template <typename Gas_t>
         struct Laplace
         {
+            /**
+             * @brief Конструктор диффузионного оператора.
+             * @param face_permeability Проницаемость на гранях контрольных объёмов,
+             *        нормальных ко второй оси (умноженная на площадь грани).
+             * @param gas Константная ссылка на объект газа.
+             * @param temperature Поле температуры в коллекторе (отображение).
+             * @param init_P Поле давления на начало шага интегрирования (отображение).
+             * @param is_permeable Лог-индикатор проницаемых слоёв.
+             */
             Laplace(
                 const auto &face_permeability,
                 const Gas_t &gas,
@@ -133,22 +203,33 @@ namespace GPN
             Laplace(Laplace &&) noexcept = default;
             Laplace(const Laplace &) = delete;
 
-            /// @brief generates the product volume*porosity*rho
-            /// for the given fields of T and P
+            /**
+             * @brief Вычисляет коэффициенты диффузии для текущего поля давления:
+             *        @f$ kh_{ij} \cdot K(T_{ij}, P_{ij}) @f$.
+             * @param P Текущее поле давления в области коллектора.
+             * @return Контейнер коэффициентов диффузии на гранях контрольных объёмов.
+             */
             const FaceValuesContainer operator()(const auto &P) const
             {
                 return init_diffusion_impl(face_value(P));
             }
 
-            /// @brief generates the product volume*porosity*rho
-            /// for the given fields of T and P
+            /**
+             * @brief Вычисляет коэффициенты диффузии для начального поля давления.
+             * @return Контейнер @f$ kh_{ij} \cdot K(T_{ij}, P^0_{ij}) @f$.
+             */
             const FaceValuesContainer init_diffusion() const
             {
                 return init_diffusion_impl(face_init_P);
             }
 
-            /// @brief generates the product volume*porosity*D_rho/D_P
-            /// for the given fields of T and P
+            /**
+             * @brief Вычисляет производную коэффициента диффузии по давлению:
+             *        @f$ kh_{ij} \cdot \partial K/\partial P @f$.
+             * @details Используется при линеаризации нелинейного уравнения.
+             * @param P Текущее поле давления в области коллектора.
+             * @return Контейнер производных коэффициента диффузии.
+             */
             const FaceValuesContainer D_DP(const auto &P) const
             {
                 const FieldTD::P face_P{face_value(P)};
@@ -157,23 +238,42 @@ namespace GPN
                 return (face_permeability.array() * gas.K.D_DP(face_T, face_P)).eval();
             }
 
-            // calculated in ctor,
-            // takes volumes into account
+            /**
+             * @brief Проницаемость на гранях контрольных объёмов (умноженная на
+             *        площадь грани): @f$ kh_{ij} @f$.
+             */
             const FaceValuesContainer face_permeability;
-            // the stationary temperature field,
-            // initial temperature - at the beginning of integration step
+            /**
+             * @brief Поле температуры на гранях контрольных объёмов (среднеарифметическое
+             *        из соседних узлов), стационарное.
+             */
             const FieldTD::T /*FaceValuesContainer*/ face_T;
-            // pressure field at the beginning of integration step
+            /**
+             * @brief Поле давления на гранях контрольных объёмов на начало шага
+             *        (среднеарифметическое из соседних узлов).
+             */
             const FieldTD::P /*FaceValuesContainer*/ face_init_P;
+            /** @brief Константная ссылка на объект газа. */
             const Gas_t &gas;
 
         private:
+            /**
+             * @brief Вычисляет среднеарифметическое значение поля на гранях
+             *        контрольных объёмов, нормальных ко второй оси.
+             * @param field Поле в узлах (размер nz × nr).
+             * @return Значения на гранях (размер nz × (nr-1)).
+             */
             static auto face_value(const auto &field)
             {
                 const ptrdiff_t size{field.cols() - 1ll};
                 return ((field.leftCols(size) + field.rightCols(size)) / 2.0).eval();
             }
 
+            /**
+             * @brief Вычисляет коэффициенты диффузии по заданному полю давления на гранях.
+             * @param face_P Поле давления на гранях контрольных объёмов.
+             * @return Произведение @f$ kh_{ij} \cdot K(T_{ij}, P_{ij}) @f$.
+             */
             const auto init_diffusion_impl(const auto &face_P) const
             {
                 assert(face_T.rows() == face_P.rows());
@@ -182,6 +282,20 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Создаёт гидродинамический солвер для газа с нелинейными операторами.
+         * @details Собирает объекты @ref Capacity и @ref Laplace из текущих полей
+         *          температуры и давления коллектора, затем создаёт солвер
+         *          через разделяемый указатель.
+         * @tparam Well_t Тип скважины.
+         * @tparam FluidField_t Тип поля флюида (предоставляет face_permeability_axes2).
+         * @param well Объект скважины.
+         * @param fluid_field Поле флюида — источник проницаемости на гранях.
+         * @param collector_temperature Поле температуры в коллекторе (отображение).
+         * @param collector_pressure Поле давления в коллекторе на начало шага (отображение).
+         * @param cur_time Текущий момент времени (для инициализации солвера).
+         * @return Разделяемый указатель на созданный солвер.
+         */
         template <
             typename Well_t,
             typename FluidField_t>

@@ -1,3 +1,14 @@
+/**
+ * @file Grids2D.hpp
+ * @brief Двумерные структурированные сетки и фабрики для их создания.
+ *
+ * Содержит:
+ * - StructuredGrid2D — шаблонная двумерная структурированная сетка;
+ * - StructuredCylinderGrid2DAxisymmetric — цилиндрическая осесимметричная сетка (Z×R);
+ * - StructuredXYGrid2D — декартова двумерная сетка (X×Y);
+ * - CylinderGridFactory — фабрика цилиндрических сеток.
+ */
+
 #pragma once
 
 #include <vector>
@@ -17,9 +28,17 @@ namespace GPN
 {
     namespace Grids
     {
-        /// @brief Two-dimensional grid
-        /// @tparam Axes1 Type for grid in first [r] direction
-        /// @tparam Axes2 Type for grid in second [z] direction
+        /**
+         * @brief Двумерная структурированная сетка.
+         *
+         * @details Хранит две одномерные осевые сетки (по первой и второй координатам)
+         * и матрицу объёмов двумерных ячеек (произведение объёмов по каждой оси с учетом третьей симметрии по третьей координате).
+         * Предоставляет методы для линейной и двухиндексной адресации узлов,
+         * доступа к координатам и объёмам.
+         *
+         * @tparam CoordinateSystem_t Тип двумерной системы координат, удовлетворяющий
+         *         концепту IStructuredGrid2D (должен предоставлять Axes1, Axes2, Dim()).
+         */
         template <typename CoordinateSystem_t>
             requires IStructuredGrid2D<CoordinateSystem_t>
         struct StructuredGrid2D : public CoordinateSystem_t
@@ -34,18 +53,36 @@ namespace GPN
             using CoordinateSystem = CoordinateSystem_t;
 
         public:
+            /** @brief Тип контейнера площадей граней, нормальных к первой оси (столбец). */
             using FaceAreaAxes1 = Eigen::ArrayX<RealType>;
+
+            /** @brief Тип контейнера площадей граней, нормальных к второй оси (строка). */
             using FaceAreaAxes2 = Eigen::Array<RealType, 1, -1>;
+
+            /**
+             * @brief Двумерная точка в пространстве первой и второй координат.
+             */
             struct Point
             {
-                RealType x, y;
+                RealType x; ///< Координата по первой оси.
+                RealType y; ///< Координата по второй оси.
             };
 
+            /**
+             * @brief Возвращает общее количество контрольных объёмов сетки.
+             * @return Произведение числа контрольных объёмов по первой и второй осям.
+             */
             auto mesh_size() const
             {
                 return first_coord().mesh_size() * second_coord().mesh_size();
             }
 
+            /**
+             * @brief Возвращает константную ссылку на осевую сетку по заданному типу оси.
+             *
+             * @tparam Axes_t Тип координатной оси (Axes1 или Axes2).
+             * @return Константная ссылка на соответствующую осевую сетку.
+             */
             template <typename Axes_t>
             const auto &coordinate() const
             {
@@ -56,10 +93,16 @@ namespace GPN
                     return second_coord();
             }
 
-            /// @brief Rowmajor linear enumeration of mesh nodes
-            /// @param first Node index along the first coordinate
-            /// @param second Node index along the second coordinate
-            /// @return Linear index, continuos numbering of all 2D nodes
+            /**
+             * @brief Вычисляет линейный (column-major) индекс узла по двум координатным индексам.
+             *
+             * @details Нумерация: first — быстрый индекс (строки), second — медленный (столбцы).
+             * Линейный индекс = first + second * mesh_size_first.
+             *
+             * @param first  Индекс узла по первой координате (0 ≤ first < mesh_size_first).
+             * @param second Индекс узла по второй координате (0 ≤ second < mesh_size_second).
+             * @return Линейный индекс узла в двумерной сетке.
+             */
             auto to_linear(const ptrdiff_t first, const ptrdiff_t second) const
             {
                 assert(first >= 0ll);
@@ -69,9 +112,14 @@ namespace GPN
                 return first + second * first_coord().mesh_size();
             }
 
-            /// @brief Get 2-indexed structured numbering of 2D mesh nodes
-            /// @param linear Linear index of 2D mesh node
-            /// @return A pair of indiceis: id along the first and second coordinate
+            /**
+             * @brief Вычисляет пару координатных индексов из линейного индекса узла.
+             *
+             * @details Обратная операция к to_linear. Возвращает пару {id_first, id_second}.
+             *
+             * @param linear Линейный индекс узла (0 ≤ linear < mesh_size()).
+             * @return Пара индексов: {индекс по первой оси, индекс по второй оси}.
+             */
             auto to_twin(const ptrdiff_t linear) const
             {
                 assert(linear >= 0ll);
@@ -79,6 +127,15 @@ namespace GPN
                 return {linear % first_coord().mesh_size(), linear / first_coord().mesh_size()};
             }
 
+            /**
+             * @brief Конструктор двумерной структурированной сетки.
+             *
+             * @details Объёмы контрольного объёма вычисляются как внешнее произведение векторов объёмов
+             * по первой и второй осям.
+             *
+             * @param first_coord  Одномерная осевая сетка по первой оси.
+             * @param second_coord Одномерная осевая сетка по второй оси.
+             */
             StructuredGrid2D(
                 const AxesGrid<Axes1> &first_coord,
                 const AxesGrid<Axes2> &second_coord)
@@ -90,60 +147,95 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Возвращает координаты центра контрольного объёма по двум индексам.
+             * @param id1 Индекс по первой оси.
+             * @param id2 Индекс по второй оси.
+             * @return Точка с координатами центра контрольного объёма.
+             */
             auto coordinates(auto id1, auto id2) const
             {
                 return Point{first_coord().mesh_nodes(id1), second_coord().mesh_nodes(id2)};
             }
 
-            // // steps in two directions,
-            // // between nodes id1 and id1+1 in first direction
-            // // and between nodes id2 and id2+1 in second direction
-            // auto steps(const auto id1, const auto id2) const
-            // {
-            //     return {first_coord.mesh_steps(id1), second_coord.mesh_steps(id2)};
-            // }
-
-            /// @brief cell volume at node ids {id1, id2}
+            /**
+             * @brief Возвращает объём контрольного объёма по двум индексам.
+             * @param id1 Индекс по первой оси.
+             * @param id2 Индекс по второй оси.
+             * @return Объём контрольного объёма.
+             */
             auto volume(const auto id1, const auto id2) const
             {
                 return volumes()(id1, id2);
             }
 
+            /**
+             * @brief Возвращает константную ссылку на матрицу объёмов контрольных объёмов.
+             * @return Двумерный массив объёмов (размер: mesh_size_first × mesh_size_second).
+             */
             const auto &volumes() const
             {
                 return its_volumes;
             }
 
+            /**
+             * @brief Возвращает константную ссылку на осевую сетку по первой координате.
+             * @return Осевая сетка AxesGrid<Axes1>.
+             */
             const auto &first_coord() const
             {
                 return its_first_coord;
             }
+
+            /**
+             * @brief Возвращает константную ссылку на осевую сетку по второй координате.
+             * @return Осевая сетка AxesGrid<Axes2>.
+             */
             const auto &second_coord() const
             {
                 return its_second_coord;
             }
-            
+
         protected:
-            const AxesGrid<Axes1> its_first_coord;
-            const AxesGrid<Axes2> its_second_coord;
-            CellVolumeContainer2D its_volumes;
+            const AxesGrid<Axes1> its_first_coord; ///< Осевая сетка по первой координате.
+            const AxesGrid<Axes2> its_second_coord; ///< Осевая сетка по второй координате.
+            CellVolumeContainer2D its_volumes;      ///< Матрица объёмов контрольного объёма (nz × nr).
+
         public:
-            using Axes1Coordinate_t = decltype(its_first_coord);
-            using Axes2Coordinate_t = decltype(its_second_coord);
+            using Axes1Coordinate_t = decltype(its_first_coord); ///< Тип осевой сетки по первой оси.
+            using Axes2Coordinate_t = decltype(its_second_coord); ///< Тип осевой сетки по второй оси.
         };
 
-        // take the third -- phi -- axes into account and multiply
-        // all face areas by 2PI
+        /**
+         * @brief Двумерная цилиндрическая осесимметричная сетка (Z × R).
+         *
+         * @details Расширяет StructuredGrid2D<CylinderCoordinates>, добавляя:
+         * - площади граней, нормальных к первой оси (face_area_axes1, по оси Z);
+         * - площади граней, нормальных к второй оси (face_area_axes2, по оси R);
+         * - умножение объёмов контрольного объёма на 2π для учёта осевой симметрии.
+         *
+         * Объёмы хранятся в виде V = V_zr * 2π, что соответствует полному объёму
+         * тороидального кольца при интегрировании по углу φ от 0 до 2π.
+         */
         struct StructuredCylinderGrid2DAxisymmetric
             : public StructuredGrid2D<CylinderCoordinates>
         {
             using StructuredGrid2D<CylinderCoordinates>::coordinate;
 
+            /**
+             * @brief Конструктор цилиндрической осесимметричной сетки.
+             *
+             * @details Вычисляет площади граней по обеим осям и умножает
+             * объёмы контрольного объёма на 2π для учёта интегрирования по углу φ.
+             *
+             * @param first_coord  Осевая сетка по оси Z.
+             * @param second_coord Осевая сетка по оси R.
+             */
             StructuredCylinderGrid2DAxisymmetric(
                 const AxesGrid<Axes1> &first_coord,
                 const AxesGrid<Axes2> &second_coord)
                 : StructuredGrid2D<CylinderCoordinates>{
-                    first_coord, 
+                    first_coord,
                     second_coord},
                   face_area_axes1{set_axes1_area(second_coord)},
                   face_area_axes2{set_axes2_area(first_coord)}
@@ -153,45 +245,102 @@ namespace GPN
                 its_volumes = its_volumes * TwoPI();
             }
 
-            // axes1 as face normal
-            const FaceAreaAxes1 face_area_axes1;
-            // axes2 as face normal
-            const FaceAreaAxes2 face_area_axes2;
+            const FaceAreaAxes1 face_area_axes1; ///< Площади граней, нормальных к оси Z (по оси R), умноженные на 2π.
+            const FaceAreaAxes2 face_area_axes2; ///< Площади граней, нормальных к оси R (по оси Z), умноженные на 2π.
 
         private:
+            /**
+             * @brief Вычисляет площади граней, нормальных к первой оси (Z).
+             *
+             * @details Площадь грани = объём кольцевого контрольного объёма по R, умноженный на 2π.
+             *
+             * @param second_coord Осевая сетка по оси R.
+             * @return Вектор площадей граней по оси Z.
+             */
             static FaceAreaAxes1 set_axes1_area(const auto &second_coord)
             {
                 return FaceAreaAxes1{second_coord.volumes() * TwoPI()};
             }
+
+            /**
+             * @brief Вычисляет площади граней, нормальных к второй оси (R).
+             *
+             * @details Площадь грани = объём контрольного объёма по Z, умноженный на 2π.
+             *
+             * @param first_coord Осевая сетка по оси Z.
+             * @return Вектор площадей граней по оси R.
+             */
             static FaceAreaAxes2 set_axes2_area(const auto &first_coord)
             {
                 return FaceAreaAxes1{first_coord.volumes() * TwoPI()};
             }
+
+            /**
+             * @brief Возвращает значение 2π.
+             * @return 2π как RealType.
+             */
             constexpr static RealType TwoPI()
             {
                 return static_cast<RealType>(2.0 * std::numbers::pi);
             }
         };
 
+        /**
+         * @brief Двумерная декартова сетка (X × Y).
+         *
+         * @details Специализация StructuredGrid2D для декартовых координат.
+         * Наследует конструктор базового класса.
+         */
         struct StructuredXYGrid2D : public StructuredGrid2D<Cartesian2DCoordinates>
         {
             using StructuredGrid2D<Cartesian2DCoordinates>::StructuredGrid2D;
         };
 
+        /**
+         * @brief Фабрика цилиндрических двумерных сеток.
+         *
+         * @details Предоставляет статические методы для создания объектов
+         * StructuredCylinderGrid2DAxisymmetric по заданным опорным узлам или прямоугольной области.
+         * Поддерживает создание сеток с измельчением по оси Z.
+         */
         struct CylinderGridFactory
         {
+            /**
+             * @brief Создаёт цилиндрическую сетку по прямоугольной области и числу узлов.
+             *
+             * @param box Прямоугольная область (axes1 — по Z, axes2 — по R).
+             * @param n1  Количество узлов по первой оси (Z).
+             * @param n2  Количество узлов по второй оси (R).
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             static auto create(const Box &box, ptrdiff_t n1, ptrdiff_t n2)
             {
                 return create(GPN::Grids::Factory::generate_dual_grid_stencils_uniform(box.axes1, n1),
                               GPN::Grids::Factory::generate_dual_grid_stencils_uniform(box.axes2, n2));
             }
 
+            /**
+             * @brief Создаёт цилиндрическую сетку по заданным опорным узлам.
+             *
+             * @param z_stencils Опорные узлы по оси Z.
+             * @param r_stencils Опорные узлы по оси R.
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             static auto create(const auto &z_stencils, const auto &r_stencils)
             {
                 return create_cylinder_grid_2D_ptr(
                     z_stencils, r_stencils);
             }
 
+            /**
+             * @brief Создаёт цилиндрическую сетку с измельчением по оси Z.
+             *
+             * @tparam Refiner_t Тип политики измельчения.
+             * @param refiner    Объект политики измельчения (применяется к z-опорным узлам).
+             * @param z_stencils Опорные узлы по оси Z.
+             * @param r_stencils Опорные узлы по оси R.
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             template <typename Refiner_t>
             static auto create(Refiner_t &&refiner, const auto &z_stencils, const auto &r_stencils)
             {
@@ -201,6 +350,11 @@ namespace GPN
             }
 
         protected:
+            /**
+             * @brief Создаёт декартову квадратную сетку n×n на единичном квадрате.
+             * @param n Количество узлов по каждой оси.
+             * @return shared_ptr на StructuredXYGrid2D.
+             */
             static auto create_cartesian_grid_2D_ptr(ptrdiff_t n)
             {
                 auto stencils{Factory::generate_dual_grid_stencils_uniform(0, 1, n)};
@@ -216,6 +370,13 @@ namespace GPN
                 return std::make_shared<StructuredXYGrid2D>(x_grid, y_grid);
             }
 
+            /**
+             * @brief Внутренний метод: создаёт цилиндрическую сетку по Box и числу узлов.
+             * @param box Прямоугольная область.
+             * @param n1  Количество узлов по Z.
+             * @param n2  Количество узлов по R.
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             static auto create_cylinder_grid_2D_ptr(const Box &box, ptrdiff_t n1, ptrdiff_t n2)
             {
                 auto z_stencils{Factory::generate_dual_grid_stencils_uniform(box.axes1, n1)};
@@ -223,6 +384,12 @@ namespace GPN
                 return create_cylinder_grid_2D_ptr(z_stencils, r_stencils);
             }
 
+            /**
+             * @brief Внутренний метод: создаёт цилиндрическую сетку по опорным узлам.
+             * @param z_stencils Опорные узлы по Z.
+             * @param r_stencils Опорные узлы по R.
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             static auto create_cylinder_grid_2D_ptr(const auto &z_stencils, const auto &r_stencils)
             {
                 auto z_grid{Factory::create_axes<CoordinateTypes::Z>(z_stencils)};
@@ -231,6 +398,15 @@ namespace GPN
                 return std::make_shared<StructuredCylinderGrid2DAxisymmetric>(z_grid, r_grid);
             }
 
+            /**
+             * @brief Внутренний метод: создаёт цилиндрическую сетку с измельчением по Z.
+             *
+             * @tparam Refiner_t Тип политики измельчения.
+             * @param refiner    Объект политики измельчения.
+             * @param z_stencils Опорные узлы по Z.
+             * @param r_stencils Опорные узлы по R.
+             * @return shared_ptr на StructuredCylinderGrid2DAxisymmetric.
+             */
             template <typename Refiner_t>
             static auto create_cylinder_grid_2D_ptr(
                 Refiner_t &&refiner,

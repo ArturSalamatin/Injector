@@ -1,3 +1,10 @@
+/**
+ * @file casing_test.cpp
+ * @brief Тесты корректности построения конструктивных элементов скважины
+ *        (обсадная колонна, НКТ, кольцевое пространство, поток флюида, цемент)
+ *        из JSON-конфигурации: геометрия, теплофизические свойства, интерполяция
+ *        по глубине для каждого контрольного объёма.
+ */
 #include <fstream>
 #include <limits>
 #include <iostream>
@@ -32,6 +39,8 @@ using VR = vector<RealType>;
 
 const RealType tol{1e-12};
 
+/** @brief Проверка геометрии и теплофизических свойств всех слоёв скважинного
+ *         оборудования (Column, Tube, Flow, Annulus, Cement) по глубинным интервалам. */
 TEST_CASE("casing_test")
 {
     ifstream f("heatflow_test_data.json");

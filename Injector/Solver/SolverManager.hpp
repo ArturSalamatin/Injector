@@ -1,3 +1,10 @@
+/**
+ * @file SolverManager.hpp
+ * @brief Менеджеры запуска численного интегрирования по временной истории.
+ * @details Содержит SolverManager — универсальный менеджер для одного решателя,
+ *          и SolverManagerGas — менеджер для связанной задачи расходов и температуры газовой скважины.
+ */
+
 #pragma once
 
 #include <limits>
@@ -6,11 +13,24 @@ namespace GPN
 {
     namespace EqSolver
     {
+        /**
+         * @brief Менеджер запуска решателя по записям временной истории.
+         * @details Итерирует по записям истории (History_t), вычисляет точный внутренний шаг
+         *          времени и вызывает solver->advance(step) на каждом внутреннем шаге.
+         *          После завершения каждой записи истории вызывает solver->save_state().
+         * @tparam History_t Тип объекта истории, содержащего time_steps и методы advance()/record_id().
+         * @tparam Solver_t Тип решателя с методами advance(tau) и save_state().
+         */
         template <
             typename History_t,
             typename Solver_t>
         struct SolverManager
         {
+            /**
+             * @brief Конструктор менеджера.
+             * @param history Указатель на объект временной истории.
+             * @param solver Указатель на численный решатель.
+             */
             SolverManager(
                 const ptr<History_t> history,
                 const ptr<Solver_t> solver)
@@ -19,6 +39,12 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Запускает численное интегрирование по всем записям истории.
+             * @details Для каждой записи истории вычисляет нечётное число внутренних шагов,
+             *          обеспечивая, что суммарный шаг не превышает numerical_step.
+             * @param numerical_step Максимальный допустимый шаг численной схемы по времени.
+             */
             void run(const RealType numerical_step = std::numeric_limits<RealType>::max())
             {
                 const ptrdiff_t size{history->size()};
@@ -45,16 +71,33 @@ namespace GPN
                 assert(history->record_id() == history->size() - 1ll);
             }
 
+            /** @brief Указатель на объект временной истории. */
             const ptr<History_t> history;
+            /** @brief Указатель на численный решатель. */
             const ptr<Solver_t> solver;
         };
 
+        /**
+         * @brief Менеджер запуска связанной задачи расходов и температуры газовой скважины.
+         * @details На каждом внутреннем шаге сначала обновляет поле потоков (rates_solver),
+         *          затем решает задачу температуры (temperature_solver). После завершения
+         *          записи истории вызывает temperature_solver->save_state().
+         * @tparam History_t Тип объекта истории с методами advance(), get_current_record(), size(), time_steps.
+         * @tparam RatesSolver_t Тип решателя задачи фильтрации с методом set_flow_field(cur_time, step).
+         * @tparam TempSolver_t Тип решателя задачи теплопереноса с методами set_temperature_field(step, record) и save_state().
+         */
         template <
             typename History_t,
             typename RatesSolver_t,
             typename TempSolver_t>
         struct SolverManagerGas
         {
+            /**
+             * @brief Конструктор менеджера для газовой скважины.
+             * @param history Указатель на объект временной истории.
+             * @param rates_solver Указатель на решатель задачи фильтрации (расходы/давление).
+             * @param temperature_solver Указатель на решатель задачи теплопереноса.
+             */
             SolverManagerGas(
                 const ptr<History_t> history,
                 const ptr<RatesSolver_t> rates_solver,
@@ -65,6 +108,12 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Запускает связанное интегрирование по всем записям истории.
+             * @details Для каждой записи истории вычисляет нечётное число внутренних шагов
+             *          и на каждом шаге последовательно вызывает rates_solver и temperature_solver.
+             * @param numerical_step Максимальный допустимый шаг численной схемы по времени.
+             */
             void run(const RealType numerical_step = std::numeric_limits<RealType>::max())
             {
                 RealType cur_time{history->start_time};
@@ -97,8 +146,11 @@ namespace GPN
                 assert(history->record_id() == history->size() - 1ll);
             }
 
+            /** @brief Указатель на объект временной истории. */
             const ptr<History_t> history;
+            /** @brief Указатель на решатель задачи фильтрации (расходы/давление). */
             const ptr<RatesSolver_t> rates_solver;
+            /** @brief Указатель на решатель задачи теплопереноса. */
             const ptr<TempSolver_t> temperature_solver;
         };
 
@@ -106,6 +158,7 @@ namespace GPN
 
     namespace EqSolver
     {
+        /** @brief Руководство по выводу типа для SolverManager. */
         template <typename History_t, typename Solver_t>
         SolverManager(ptr<History_t>, ptr<Solver_t>) -> SolverManager<History_t, Solver_t>;
     }

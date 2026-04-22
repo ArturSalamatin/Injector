@@ -1,3 +1,9 @@
+/**
+ * @file thermodynamic_parameters_test.cpp
+ * @brief Тесты термодинамических свойств фаз (PointGas и FieldGas):
+ *        константные и табличные свойства, интерполяция по T и P,
+ *        производные, а также поля теплоёмкости в коллекторе.
+ */
 #include <fstream>
 #include <iostream>
 
@@ -29,6 +35,9 @@ using json = nlohmann::json;
 
 const double exact_tol{1e-12};
 
+/** @brief Тест термодинамических параметров фаз: проверяет TDProperty,
+ *         типы T и P, PointGas с константными свойствами и производными,
+ *         а также FieldGas с линейной интерполяцией по таблицам. */
 TEST_CASE("thermodynamic_parameters_test")
 {
     {
@@ -181,6 +190,9 @@ TEST_CASE("thermodynamic_parameters_test")
     }
 }
 
+/** @brief Тест сравнения полей теплоёмкости PointGas и FieldGas:
+ *         при совпадающих константных значениях свойств результаты должны
+ *         совпадать для всех контрольных объёмов коллектора (столбцы 1+). */
 TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
 {
     using namespace GPN;
@@ -267,6 +279,9 @@ TEST_CASE("heatcapacity_field_PointGas_vs_FieldGas")
     }
 }
 
+/** @brief Тест поля теплоёмкости FieldGas при линейной зависимости свойств от P:
+ *         заполняет таблицы значениями base + slope * P и проверяет корректность
+ *         сборки газовой фазы для переменного поля давления. */
 TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
 {
     using namespace GPN;
@@ -335,6 +350,9 @@ TEST_CASE("heatcapacity_field_FieldGas_linear_in_P")
     }
 }
 
+/** @brief Тест поля теплоёмкости FieldGas при линейной зависимости свойств от T:
+ *         заполняет таблицы значениями base + slope * T и проверяет корректность
+ *         сборки газовой фазы для переменного поля температуры. */
 TEST_CASE("heatcapacity_field_FieldGas_linear_in_T")
 {
     using namespace GPN;

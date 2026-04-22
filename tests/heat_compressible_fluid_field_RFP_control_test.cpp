@@ -1,3 +1,11 @@
+/**
+ * @file heat_compressible_fluid_field_RFP_control_test.cpp
+ * @brief Тесты совместного теплового и гидродинамического расчёта
+ *        сжимаемой жидкости при управлении по профилю притока (RFP):
+ *        матрица температурной задачи, коэффициенты теплопроводности,
+ *        граничные условия, поля давления и температуры в каждом
+ *        контрольном объёме расчётной сетки.
+ */
 
 #include <vector>
 #include <fstream>
@@ -64,6 +72,9 @@ const RealType pi{std::numbers::pi};
 const RealType tol{1e-8};
 const RealType exact_tol{1e-10};
 
+/** @brief Верификация матрицы температурной задачи, граничных условий и полей
+ *         давления/температуры при управлении сжимаемой жидкостью по профилю
+ *         притока (RFP) на каждом шаге по времени. */
 TEST_CASE("heat_compressible_fluid_field_RFP_control_test")
 {
     ifstream f("heatflow_test_data.json");

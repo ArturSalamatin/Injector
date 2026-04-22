@@ -1,3 +1,8 @@
+/**
+ * @file get_completion.hpp
+ * @brief Фабричные функции для создания обсадной колонны скважины из JSON-конфигурации.
+ */
+
 #pragma once
 
 #include <vector>
@@ -17,6 +22,13 @@ using json = nlohmann::json;
 
 using VR = std::vector<GPN::RealType>;
 
+/**
+ * @brief Создаёт обсадную колонну по JSON-конфигурации и одномерной вертикальной сетке.
+ * @details Строит все элементы конструкции: колонну, трубу, текущий флюид, кольцевое пространство и цемент.
+ * @param data   JSON-объект с параметрами скважины и флюида.
+ * @param grid_z Одномерная вертикальная сетка (ось z).
+ * @return Карта MaterialType → VarRing, описывающая обсадную колонну.
+ */
 const auto get_completion(const json &data, const auto &grid_z)
 {
     using namespace std;
@@ -114,6 +126,12 @@ const auto get_completion(const json &data, const auto &grid_z)
 }
 
 
+/**
+ * @brief Создаёт обсадную колонну из JSON-конфигурации с автоматической генерацией сетки.
+ * @details Сетка по z строится по параметрам z_minor_step и толщинам пластов из data.
+ * @param data JSON-объект с параметрами сетки, коллектора и скважины.
+ * @return Карта MaterialType → VarRing, описывающая обсадную колонну.
+ */
 const auto get_completion(const json &data)
 {
     using namespace GPN;
@@ -133,6 +151,12 @@ const auto get_completion(const json &data)
             return get_completion(data, temp_grid_z);
 }
 
+/**
+ * @brief Создаёт экструдированную обсадную колонну из JSON-конфигурации.
+ * @details Вызывает get_completion(data) и передаёт результат в VarExtrudedCasingFactory::create.
+ * @param data JSON-объект с параметрами скважины.
+ * @return Объект ExtrudedCasing — обсадная колонна, экструдированная вдоль оси z.
+ */
 const auto get_extr_completion(const json &data)
 {
         return GPN::Completion::VarExtrudedCasingFactory::create(get_completion(data));

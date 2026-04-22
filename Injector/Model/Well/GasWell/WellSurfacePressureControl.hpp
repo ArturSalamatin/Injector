@@ -1,3 +1,8 @@
+/** @file WellSurfacePressureControl.hpp
+ * @brief Газовая скважина с управлением по поверхностному давлению.
+ * @details Реализует два дополнительных неизвестных: p_ref (давление в опорной точке скважины)
+ * и Q_s (объёмный расход на поверхности). Граничное условие — ньютоновский поток Дюпюи с Адамовым профилем.
+ */
 #pragma once
 
 #include <cassert>
@@ -21,16 +26,35 @@ namespace GPN
         namespace SurfacePressureControl
         {
 #pragma region BOUNDARY-CONDITION
-            /// @brief Functor for surface-pressure-control BC.
-            /// West BC: Newton-linearized Dupuit flux PI*K*(p_wf - p_coll).
-            /// p_wf(z) is computed by AdamovPressureFactory.
-            /// Additional unknowns: [p_ref, Q_s] (index 0 and 1).
+            /** @brief Функтор граничных условий для управления по поверхностному давлению.
+             * @details На западной границе (призабойная поверхность) задаётся ньютоновское
+             * граничное условие второго рода: поток = PI*K*(p_wf - p_coll).
+             * Профиль p_wf(z) вычисляется по закону Адамова через дополнительные неизвестные
+             * p_ref (индекс 0) и Q_s (индекс 1).
+             * @tparam Well_t тип скважины
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             */
             template <typename Well_t, typename History_t, typename Fluid_t, typename Grid2D_t>
             struct SurfacePressureFunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
             {
+                /** @brief Псевдоним фабрики давления по закону Адамова. */
                 using PressureFactory_t =
                     Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
 
+                /** @brief Конструктор функтора (поверхностное давление, газ).
+                 * @param history указатель на историю режимов работы
+                 * @param ext_pressure давление на внешнем контуре
+                 * @param well_pressure_factory фабрика давления по закону Адамова
+                 * @param PI индекс продуктивности по слоям
+                 * @param grid_ptr указатель на двумерную сетку
+                 * @param collector_pressure отображение давления коллектора
+                 * @param fluid газовый флюид
+                 * @param collector_temperature отображение температуры коллектора
+                 * @param is_permeable индикатор проницаемых слоёв
+                 * @param unknowns_map отображение вектора дополнительных неизвестных [p_ref, Q_s]
+                 */
                 SurfacePressureFunctorBC(
                     const ptr<const History_t> history,
                     const Logs::ExternalPressure &ext_pressure,
@@ -94,26 +118,59 @@ namespace GPN
                     return BC_descriptor::BC_II(0.0);
                 }
 
+                /** @brief Указатель на историю режимов работы. */
                 const ptr<const History_t> history;
+                /** @brief Давление на внешнем контуре. */
                 const Logs::ExternalPressure &ext_pressure;
+                /** @brief Фабрика давления по закону Адамова. */
                 const PressureFactory_t &well_pressure_factory;
+                /** @brief Индекс продуктивности по слоям. */
                 const StepPropertyContainer &PI;
+                /** @brief Указатель на двумерную сетку. */
                 const ptr<const Grid2D_t> grid_ptr;
+                /** @brief Отображение поля давления на сетку коллектора. */
                 const cMapGridNodeValues2D pressure;
+                /** @brief Газовый флюид. */
                 const Fluid_t &fluid;
+                /** @brief Отображение поля температуры на сетку коллектора. */
                 const cMapGridNodeValues2D temperature;
+                /** @brief Индикатор проницаемых слоёв. */
                 const Logs::IsPermeable &is_permeable;
+                /** @brief Отображение вектора дополнительных неизвестных [p_ref, Q_s]. */
                 const Eigen::Map<const Eigen::VectorX<RealType>> unknowns_map;
             };
 
+            /** @brief Объект граничных условий для управления по поверхностному давлению (газ).
+             * @details Добавляет два дополнительных неизвестных: p_ref и Q_s.
+             * Реализует сборку якобиана и правой части для двух замыкающих уравнений.
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             */
             template <typename History_t, typename Fluid_t, typename Grid2D_t>
             struct SurfacePressureControlBC : public BoundaryConditions::GeneralBC
             {
+                /** @brief Псевдоним фабрики давления по закону Адамова. */
                 using PressureFactory_t =
                     Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>;
 
+                /** @brief Псевдоним контейнера триплетов. */
                 using TripletContainer = std::vector<Eigen::Triplet<RealType, ptrdiff_t>>;
 
+                /** @brief Конструктор объекта граничных условий для поверхностного давления.
+                 * @param grid указатель на двумерную сетку
+                 * @param functor функтор граничных условий
+                 * @param well_pressure_factory фабрика давления Адамова
+                 * @param unknowns_map отображение дополнительных неизвестных [p_ref, Q_s]
+                 * @param field_size размер основного поля (число контрольных объёмов)
+                 * @param PI индекс продуктивности по слоям
+                 * @param is_permeable индикатор проницаемых слоёв
+                 * @param pressure отображение давления коллектора
+                 * @param temperature отображение температуры коллектора
+                 * @param fluid газовый флюид
+                 * @param history указатель на историю
+                 * @param grid_ptr указатель на двумерную сетку
+                 */
                 SurfacePressureControlBC(
                     const cptr<Grid2D_t> &grid,
                     const ptr<const BCFunctorBase> functor,
@@ -144,8 +201,13 @@ namespace GPN
                         grid->first_coord().mesh_size(), bc_types[east_id]);
                 }
 
+                /** @brief Фабрика давления по закону Адамова. */
                 const PressureFactory_t &well_pressure_factory;
 
+                /** @brief Обновить время и состояние функтора перед новым шагом.
+                 * @param cur_time текущее время, с
+                 * @param step размер шага, с
+                 */
                 void set_bc_type(const RealType cur_time, const RealType step)
                 {
                     this->t = cur_time + step;
@@ -265,14 +327,23 @@ namespace GPN
                     rhs_tail(1) = sum_flux - well_pressure_factory.rho_s * Q_s;
                 }
 
+                /** @brief Изменяемое отображение вектора дополнительных неизвестных [p_ref, Q_s]. */
                 Eigen::Map<Eigen::VectorX<RealType>> unknowns_map;
+                /** @brief Размер основного поля (число контрольных объёмов). */
                 const ptrdiff_t field_size;
+                /** @brief Индекс продуктивности по слоям. */
                 const StepPropertyContainer &PI;
+                /** @brief Индикатор проницаемых слоёв. */
                 const Logs::IsPermeable &is_permeable;
+                /** @brief Отображение поля давления на сетку коллектора. */
                 const cMapGridNodeValues2D pressure;
+                /** @brief Отображение поля температуры на сетку коллектора. */
                 const cMapGridNodeValues2D temperature;
+                /** @brief Газовый флюид. */
                 const Fluid_t &fluid;
+                /** @brief Указатель на историю режимов работы. */
                 const ptr<const History_t> history;
+                /** @brief Указатель на двумерную сетку коллектора. */
                 const cptr<Grid2D_t> grid_ptr;
             };
 #pragma endregion
@@ -282,10 +353,19 @@ namespace GPN
                 typename Fluid_t,
                 typename Grid2D_t,
                 typename CrossFlow_t>
+            /** @brief Газовая скважина с управлением по поверхностному давлению.
+             * @details Дополнительные неизвестные: p_ref (давление в опорной точке) и Q_s (расход).
+             * @tparam History_t тип истории режимов работы
+             * @tparam Fluid_t тип газового флюида
+             * @tparam Grid2D_t тип двумерной сетки коллектора
+             * @tparam CrossFlow_t базовый тип поперечного перетока
+             */
             struct WellSurfacePressureControl
                 : public GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>
             {
+                /** @brief Псевдоним данного класса. */
                 using This = WellSurfacePressureControl<History_t, Fluid_t, Grid2D_t, CrossFlow_t>;
+                /** @brief Псевдоним базового класса SomeWell. */
                 using Base = GasWells::SomeWell<Fluid_t, History_t, Grid2D_t, CrossFlow_t>;
 
                 using functor_type = SurfacePressureFunctorBC<This, History_t, Fluid_t, Grid2D_t>;
@@ -295,6 +375,15 @@ namespace GPN
                 template <typename G, typename C, typename L, typename B>
                 using solver_type = EqSolver::IterativeSolvers::SimpleIterationSolver<G, C, L, B>;
 
+                /** @brief Конструктор газовой скважины с управлением по поверхностному давлению.
+                 * @param core_logs данные кернового анализа
+                 * @param well_base объект поперечного перетока
+                 * @param history указатель на историю режимов работы
+                 * @param fluid газовый флюид
+                 * @param grid2D_rocks двумерная сетка коллектора
+                 * @param overall_temperature полное поле температуры, К
+                 * @param overall_pressure полное поле давления, Па
+                 */
                 WellSurfacePressureControl(
                     const Logs::Rocks::CoreSampleLogs<typename Base::Grid1D_t> &core_logs,
                     const CrossFlow_t &well_base,
@@ -346,7 +435,10 @@ namespace GPN
                         Base::grid2D_rocks);
                 }
 
-                /// @brief Initial guess: p_ref from Adamov Q=0 limit; Q_s from previous rfp.
+                /** @brief Начальное приближение дополнительных неизвестных [p_ref, Q_s].
+                 * @details p_ref вычисляется из предела Адамова при Q=0; Q_s — из суммы rfp.
+                 * @return вектор из двух элементов: начальные p_ref (Па) и Q_s (м³/с)
+                 */
                 Eigen::VectorX<RealType> initial_added_unknowns() const
                 {
                     const auto p_surface{Base::history->pressure()};
@@ -362,7 +454,13 @@ namespace GPN
                     return v;
                 }
 
+                /** @brief Получить давление в опорной точке скважины.
+                 * @return p_ref — давление в опорной точке, Па
+                 */
                 RealType p_bot() const { return unknowns_map_(0); }
+                /** @brief Получить объёмный расход на поверхности.
+                 * @return Q_s — расход на поверхности, м³/с
+                 */
                 RealType Q_s()   const { return unknowns_map_(1); }
 
                 template <typename HistoryRecord_t>
@@ -399,12 +497,19 @@ namespace GPN
                     Base::check_physical_consistency();
                 }
 
+                /** @brief Фабрика профиля давления по закону Адамова. */
                 const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
                     well_pressure_factory;
 
             private:
+                /** @brief Изменяемое отображение вектора [p_ref, Q_s] (обновляется решателем). */
                 mutable Eigen::Map<Eigen::VectorX<RealType>> unknowns_map_;
 
+                /** @brief Вычислить начальное значение p_ref как среднее давление у проницаемых слоёв.
+                 * @param pressure отображение начального поля давления
+                 * @param is_perm индикатор проницаемых слоёв
+                 * @return начальное p_ref, Па
+                 */
                 static RealType init_p_ref(
                     const cMapGridNodeValues2D pressure,
                     const Logs::IsPermeable &is_perm)

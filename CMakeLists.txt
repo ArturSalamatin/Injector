@@ -60,4 +60,51 @@ add_subdirectory(GasProducer)
 # enable_testing()
 # process tests/CMakeLists.txt
 # add_subdirectory(tests)
+
+
+# install section
+# to copy generated binaries
+# install(TARGETS dll_user
+#     # copy *.exe file
+#     DESTINATION ${PROJECT_BINARY_DIR}/bin
+#     )
     
+# install(TARGETS TestDLL
+#     # copy *.dll file
+#     RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin
+#     # copy public header(s)
+#     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
+#     )
+# install(FILES ${PROJECT_BINARY_DIR}/dll_src/Debug/TestDLL.lib
+#     # copy *.lib file
+#     DESTINATION ${PROJECT_BINARY_DIR}/bin)
+
+find_package(Doxygen OPTIONAL_COMPONENTS dot)
+
+if(DOXYGEN_FOUND)
+    configure_file(
+        ${CMAKE_SOURCE_DIR}/.doxygen/Doxyfile.in
+        ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
+        @ONLY
+    )
+
+    configure_file(
+        ${CMAKE_SOURCE_DIR}/.doxygen/Doxyfile-html.in
+        ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        @ONLY
+    )
+
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating PDF documentation with Doxygen"
+        VERBATIM
+    )
+
+    add_custom_target(docs-html
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating HTML documentation with Doxygen Awesome"
+        VERBATIM
+    )
+endif()

@@ -1,3 +1,9 @@
+/**
+ * @file horizontalflow_test.cpp
+ * @brief Тест горизонтальной фильтрации несжимаемой жидкости в цилиндрическом
+ *        коллекторе: проверка монотонности температурного поля и знаков потоков
+ *        на гранях контрольных объёмов.
+ */
 #include <memory>
 #include <fstream>
 #include <string>
@@ -30,7 +36,7 @@ using namespace GPN::Phases;
 using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::SplittingMethod;
 
-/// @brief Initial temperature is assumed to be constant
+/** @brief Функтор начального условия: начальная температура постоянна по всей области. */
 struct FunctorIC : public InitialConditions::ICFunctorBase
 {
   FunctorIC(const RealType val)
@@ -46,12 +52,15 @@ protected:
   const RealType val;
 };
 
+/** @brief Фабрика начального состояния: заполняет поле температуры константным значением val. */
 template <typename Grid_t_ptr>
 auto ICFactory(RealType t0, const Grid_t_ptr grid, const RealType val)
 {
   return State::State2D{State::State2D::FillWithFunctor(*grid, FunctorIC{val}, t0)};
 }
 
+/** @brief Функтор граничного условия второго рода: задаёт тепловой поток
+ *         через западную и восточную грани контрольного объёма скважины. */
 struct FunctorBC : public BoundaryConditions::GeneralBC::BCFunctorBase
 {
   using Grid2D_t = Grids::StructuredCylinderGrid2DAxisymmetric;
@@ -139,6 +148,9 @@ const RealType initial_temperature{0.0};
 const RealType inlet_temperature{1.0};
 /*END*/
 
+/** @brief Тест горизонтальной фильтрации: после нескольких шагов по времени
+ *         температура монотонно убывает от скважины к контуру питания,
+ *         вертикальные потоки равны нулю, горизонтальные — неотрицательны. */
 TEST_CASE("horizontalflow_test")
 {
   // make grid2D

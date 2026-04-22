@@ -1,3 +1,11 @@
+/**
+ * @file IncompressibleFluid.hpp
+ * @brief Поле давления для несжимаемого флюида в коллекторе.
+ * @details Реализует аналитическое вычисление поля давления для несжимаемой
+ *          жидкости на основе логарифмической зависимости давления от радиуса
+ *          (закон Дарси в стационарной постановке). Давление в каждом узле
+ *          коллектора вычисляется напрямую без решения СЛАУ.
+ */
 #pragma once
 
 #include <numbers>
@@ -11,6 +19,22 @@ namespace GPN
 {
     namespace Hydrodynamic
     {
+        /**
+         * @brief Поле давления несжимаемого флюида с аналитическим решением.
+         * @details Давление в каждом узле радиальной сетки вычисляется по формуле:
+         *          @f[ P(r) = P_{ext} + \frac{-\mu \ln(r/r_{max})}{2\pi h k} \cdot Q @f]
+         *          где @f$ Q @f$ — текущий расход из скважины (RFP),
+         *          @f$ h @f$ — мощность слоя, @f$ k @f$ — проницаемость,
+         *          @f$ \mu @f$ — вязкость флюида.
+         *          Вспомогательный член @ref auxillary_term вычисляется один раз
+         *          в конструкторе.
+         * @tparam CollectorDataFactory_t Двухпараметровая шаблонная фабрика данных
+         *         коллектора.
+         * @tparam Grid2D_Rocks_t Тип двумерной сетки с параметрами горных пород.
+         * @tparam Fluid_t Тип несжимаемого флюида.
+         * @tparam Well_t Тип скважины.
+         * @tparam History_t Тип истории режима работы скважины.
+         */
         template <
             template <typename, typename> typename CollectorDataFactory_t,
             typename Grid2D_Rocks_t, typename Fluid_t,
@@ -20,7 +44,9 @@ namespace GPN
                   CollectorDataFactory_t,
                   Grid2D_Rocks_t, Fluid_t, Well_t, History_t>
         {
+            /** @brief Тип исходной двумерной сетки (без разреза). */
             using OriginalGrid = typename Grid2D_Rocks_t::OriginalGrid;
+            /** @brief Псевдоним базового класса. */
             using Base = Hydrodynamic::SomeFluidField<
                 CollectorDataFactory_t, Grid2D_Rocks_t, Fluid_t, Well_t, History_t>;
             using Base::grid2D;
@@ -28,6 +54,19 @@ namespace GPN
             using Base::P_prev;
             using Base::well;
 
+            /**
+             * @brief Конструктор поля давления несжимаемого флюида.
+             * @details Вычисляет вспомогательный член @ref auxillary_term
+             *          через статический метод @ref set_auxillary_term.
+             *          Для слоёв с нулевой проницаемостью член обнуляется.
+             * @param start_time Начальный момент времени.
+             * @param collector_data_factory Фабрика данных коллектора.
+             * @param well Объект скважины.
+             * @param history Разделяемый указатель на историю режима.
+             * @param grid2D_rocks Разделяемый указатель на сетку с породами.
+             * @param overall_temperature Поле температуры по всей области.
+             * @param overall_pressure Поле давления по всей области (изменяемое).
+             */
             IncompressibleFluidField(
                 const RealType start_time,
                 const auto /*CollectorDataFactory<Fluid_t, Grid2D_Rocks_t>*/ &
@@ -53,6 +92,19 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Вычисляет поле давления аналитически и обновляет давление
+             *        в коллекторе и на забое.
+             * @details Давление:
+             *          @f[ P = \mathtt{auxillary\_term} \cdot \mathrm{RFP} + P_{ext} @f]
+             *          для каждого узла коллектора. Давление на забое вычисляется
+             *          через функтор @p sandface_pressure.
+             * @tparam HistoryRecord_t Тип записи истории режима.
+             * @tparam Functor2_t Тип функтора для давления на забое.
+             * @param time_step Шаг по времени.
+             * @param history_record Запись текущего интервала истории.
+             * @param sandface_pressure Функтор, вычисляющий давление на забое.
+             */
             template <
                 typename HistoryRecord_t,
                 typename Functor2_t>
@@ -73,17 +125,37 @@ namespace GPN
 
                 Base::set_time(time_step, history_record);
             }
-            
+
+            /**
+             * @brief Возвращает текущее поле давления в области коллектора.
+             * @return Двумерный массив давлений коллектора (по значению).
+             */
             const auto get_rock_pressure() const
             {
                 return GridNodeValues2D{Base::grid2D_rocks->map(P)};
             }
 
         private:
+            /** @brief Ссылка на лог внешнего давления (пластовое давление на границе). */
             const Logs::ExternalPressure &ext_pressure;
+            /**
+             * @brief Вспомогательный член для аналитического вычисления давления:
+             *        @f$ \frac{-\mu \ln(r/r_{max})}{2\pi h k} @f$ для каждого узла сетки.
+             */
             const CellNodesContainer2D auxillary_term;
+            /** @brief Число ячеек сетки по первой оси (вертикальной). */
             const ptrdiff_t first_size, second_size;
 
+            /**
+             * @brief Вычисляет вспомогательный член @ref auxillary_term.
+             * @details Для каждой ячейки коллектора:
+             *          @f[ \mathtt{aux}(i, j) = \frac{-\mu \ln(r_j/r_{max})}{2\pi h_i k_i} @f]
+             *          Для слоёв с нулевой проницаемостью (k = 0) член обнуляется.
+             * @param fluid Объект несжимаемого флюида (для вязкости).
+             * @param permeability Лог проницаемости по слоям.
+             * @param grid2D_rocks Разделяемый указатель на сетку с породами.
+             * @return Двумерный массив вспомогательных коэффициентов.
+             */
             static GridNodeValues2D set_auxillary_term(
                 const auto &fluid,
                 const auto &permeability,

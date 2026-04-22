@@ -1,3 +1,14 @@
+/**
+ * @file CompressibleFluidSolverFactory.hpp
+ * @brief Фабрика солверов давления для сжимаемого флюида (жидкость).
+ * @details Предоставляет статические методы @ref create_solver_ptr для трёх
+ *          типов управления скважиной:
+ *          - @ref Wells::BotHoleRateControl — контроль по дебиту на забое;
+ *          - @ref Wells::BotHolePresControl — контроль по давлению на забое;
+ *          - @ref Wells::ResFlowProfileControl — контроль по профилю притока.
+ *          Для каждого режима подбирается соответствующий тип солвера
+ *          (WellRateControlSolver или Solver).
+ */
 #pragma once
 
 #include <memory>
@@ -19,9 +30,25 @@
 
 namespace GPN
 {
+    /**
+     * @brief Фабрика солверов давления для сжимаемого флюида.
+     * @details Содержит защищённые вспомогательные методы для построения
+     *          скорректированной сжимаемости среды и начального состояния,
+     *          а также публичные перегрузки @ref create_solver_ptr для
+     *          каждого типа управления скважиной.
+     */
     struct CompressibleFluidSolverFactory
     {
     protected:
+        /**
+         * @brief Вычисляет скорректированную сжимаемость среды.
+         * @details К значениям сжимаемости в непроницаемых слоях прибавляется 1,
+         *          чтобы солвер корректно обрабатывал узлы в непроницаемых пластах
+         *          (давление в них остаётся фиксированным).
+         * @tparam Well_t Тип скважины (содержит grid_type, rock_field_props).
+         * @param well Объект скважины.
+         * @return Объект @ref Properties::MediumCompressibility со скорректированными значениями.
+         */
         template <typename Well_t>
         const static auto make_corrected_compressibility(const Well_t &well)
         {
@@ -33,6 +60,14 @@ namespace GPN
                     compressibility.colwise() + (1.0 - is_permeable),
                     well.grid2D_rocks}};
         }
+        /**
+         * @brief Формирует начальное условие для солвера давления.
+         * @details Использует начальный момент времени истории и внешнее давление
+         *          из параметров коллектора.
+         * @tparam Well_t Тип скважины.
+         * @param well Объект скважины.
+         * @return Объект начального условия для инициализации солвера.
+         */
         template <typename Well_t>
         const static auto make_initial_state(const Well_t &well)
         {
@@ -43,6 +78,19 @@ namespace GPN
         }
 
     public:
+        /**
+         * @brief Создаёт солвер давления для скважины с управлением по дебиту на забое.
+         * @details Использует @ref EqSolver::FullImplicit::WellRateControlSolver,
+         *          который обеспечивает граничное условие II рода на западной границе.
+         * @tparam History_t Тип истории режима.
+         * @tparam Fluid_t Тип флюида.
+         * @tparam Grid2D_t Тип двумерной сетки.
+         * @tparam CrossFlow_t Тип поперечного тока.
+         * @tparam FluidField_t Тип поля флюида (предоставляет face_mobility).
+         * @param well Объект скважины с управлением по дебиту на забое.
+         * @param fluid_field Поле флюида (источник подвижности на гранях).
+         * @return Разделяемый указатель на созданный солвер.
+         */
         template <
             typename History_t,
             typename Fluid_t,
@@ -74,15 +122,21 @@ namespace GPN
                 bc, well, well.history->start_time)};
 
             return solver_ptr;
-
-            // return Solver_t{
-            //     fluid_field.face_mobility,
-            //     well.grid2D_rocks,
-            //     corrected_compressibility,
-            //     ptr_rates_factory, initial_state,
-            //     bc, well, well.history->start_time};
         }
 
+        /**
+         * @brief Создаёт солвер давления для скважины с управлением по давлению на забое.
+         * @details Использует стандартный @ref EqSolver::FullImplicit::Solver
+         *          с граничным условием I рода на западной границе.
+         * @tparam History_t Тип истории режима.
+         * @tparam Fluid_t Тип флюида.
+         * @tparam Grid2D_t Тип двумерной сетки.
+         * @tparam CrossFlow_t Тип поперечного тока.
+         * @tparam FluidField_t Тип поля флюида.
+         * @param well Объект скважины с управлением по давлению на забое.
+         * @param fluid_field Поле флюида (источник подвижности на гранях).
+         * @return Разделяемый указатель на созданный солвер.
+         */
         template <
             typename History_t,
             typename Fluid_t,
@@ -106,7 +160,6 @@ namespace GPN
             const auto ptr_rates_factory{std::make_shared<EqSolver::EmptyConvectionField>()};
             const Properties::MediumCompressibility corrected_compressibility{make_corrected_compressibility(well)};
 
-            
             auto solver_ptr{std::make_shared<Solver_t>(
                 fluid_field.face_mobility,
                 well.grid2D_rocks,
@@ -115,15 +168,22 @@ namespace GPN
                 bc, well.history->start_time)};
 
             return solver_ptr;
-
-            // return Solver_t{
-            //     fluid_field.face_mobility,
-            //     well.grid2D_rocks,
-            //     corrected_compressibility,
-            //     ptr_rates_factory, initial_state,
-            //     bc, well.history->start_time};
         }
 
+        /**
+         * @brief Создаёт солвер давления для скважины с управлением по профилю
+         *        притока в коллекторе.
+         * @details Использует стандартный @ref EqSolver::FullImplicit::Solver
+         *          с граничным условием I рода на западной границе.
+         * @tparam History_t Тип истории режима.
+         * @tparam Fluid_t Тип флюида.
+         * @tparam Grid2D_t Тип двумерной сетки.
+         * @tparam CrossFlow_t Тип поперечного тока.
+         * @tparam FluidField_t Тип поля флюида.
+         * @param well Объект скважины с управлением по профилю притока.
+         * @param fluid_field Поле флюида (источник подвижности на гранях).
+         * @return Разделяемый указатель на созданный солвер.
+         */
         template <
             typename History_t,
             typename Fluid_t,
@@ -155,13 +215,6 @@ namespace GPN
                 bc, well.history->start_time)};
 
             return solver_ptr;
-
-            // return Solver_t{
-            //     fluid_field.face_mobility,
-            //     well.grid2D_rocks,
-            //     corrected_compressibility,
-            //     ptr_rates_factory, initial_state,
-            //     bc, well.history->start_time};
         }
     };
 } // GPN

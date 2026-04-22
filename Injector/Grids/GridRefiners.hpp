@@ -1,3 +1,16 @@
+/**
+ * @file GridRefiners.hpp
+ * @brief Политики измельчения одномерных сеток.
+ *
+ * Содержит:
+ * - EmptyRefiner — заглушка без измельчения;
+ * - RefinerVerticle — измельчение вертикальной сетки в непроницаемых слоях;
+ * - RefinerVerticle_CrossFlow — то же, с дополнительным сгущением в точках перетока;
+ * - AbstractRefinerRadial — базовый класс радиальных измельчителей;
+ * - RefinerRadial_UniformWellHoles — равномерная радиальная сетка в зоне скважины;
+ * - RefinerRadial_LogWellHoles — геометрически прогрессирующая радиальная сетка.
+ */
+
 #pragma once
 
 #include <vector>
@@ -11,19 +24,41 @@ namespace GPN
 {
     namespace Grids
     {
+        /**
+         * @brief Заглушка политики измельчения — возвращает узлы без изменений.
+         *
+         * @details Используется когда измельчение сетки не требуется.
+         * Соответствует интерфейсу политики измельчения для GridDual.
+         */
         struct EmptyRefiner
         {
+            /**
+             * @brief Возвращает опорные узлы сопряжённой сетки без изменений.
+             * @param dual_nodes_stencils Координаты опорных узлов сопряжённой сетки.
+             * @return Копия узлов трафарета.
+             */
             DualNodesContainer refine(
                 const GridDualStencils &dual_nodes_stencils) noexcept
             {
                 return refine(dual_nodes_stencils.dual_nodes);
             }
+
+            /**
+             * @brief Возвращает узлы сопряжённой сетки без изменений.
+             * @param dual_nodes Узлы сопряжённой сетки.
+             * @return Копия узлов.
+             */
             DualNodesContainer refine(
                 const DualNodesContainer &dual_nodes) noexcept
             {
                 return dual_nodes;
             }
 
+            /**
+             * @brief Возвращает узлы из std::vector без изменений.
+             * @param buf Вектор координат узлов.
+             * @return DualNodesContainer с теми же значениями.
+             */
             DualNodesContainer refine(
                 const std::vector<RealType> &buf) noexcept
             {
@@ -33,8 +68,22 @@ namespace GPN
             }
         };
 
+        /**
+         * @brief Измельчение вертикальной сетки в непроницаемых слоях.
+         *
+         * @details Для каждого слоя проверяет признак проницаемости (is_permeable):
+         * - проницаемый слой (1.0) — добавляет только границу слоя, без дополнительных узлов;
+         * - непроницаемый слой (0.0) — равномерно измельчает слой с шагом не более step.
+         *
+         * Размер is_permeable должен быть равен числу слоёв (nodes.size() - 1).
+         */
         struct RefinerVerticle
         {
+            /**
+             * @brief Конструктор с перемещением массива проницаемости.
+             * @param step          Максимальный шаг сетки в непроницаемых слоях.
+             * @param is_permeable  Массив признаков проницаемости слоёв (0.0 или 1.0).
+             */
             RefinerVerticle(
                 const RealType step,
                 LogValuesContainer &&is_permeable)
@@ -42,6 +91,12 @@ namespace GPN
                   step{step}
             {
             }
+
+            /**
+             * @brief Конструктор с копированием массива проницаемости.
+             * @param step          Максимальный шаг сетки в непроницаемых слоях.
+             * @param is_permeable  Массив признаков проницаемости слоёв (0.0 или 1.0).
+             */
             RefinerVerticle(
                 const RealType step,
                 const LogValuesContainer &is_permeable)
@@ -50,20 +105,39 @@ namespace GPN
             {
             }
 
+            /**
+             * @brief Измельчает сетку по опорным узлам.
+             * @param dual_nodes_stencils Опорные узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const GridDualStencils &dual_nodes_stencils) noexcept
             {
                 return refine(dual_nodes_stencils.dual_nodes);
             }
+
+            /**
+             * @brief Измельчает сетку по узлам сопряжённой сетки.
+             * @param dual_nodes Узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const DualNodesContainer &dual_nodes) noexcept
             {
                 std::vector<RealType> buf(dual_nodes.size());
                 std::copy(dual_nodes.cbegin(), dual_nodes.cend(), buf.begin());
-
                 return refine(buf);
             }
 
+            /**
+             * @brief Измельчает сетку по вектору узлов.
+             *
+             * @details Проходит по всем слоям. Непроницаемые слои делятся на равные
+             * подслои с шагом не более step. Проницаемые слои не измельчаются.
+             *
+             * @param nodes Вектор координат границ слоёв (размер = is_permeable.size() + 1).
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const std::vector<RealType> &nodes) noexcept
             {
@@ -114,12 +188,30 @@ namespace GPN
             }
 
         protected:
-            const LogValuesContainer is_permeable;
-            const RealType step;
+            const LogValuesContainer is_permeable; ///< Признаки проницаемости слоёв (0.0 — порода, 1.0 — перфорация).
+            const RealType step;                   ///< Максимальный шаг сетки в непроницаемых слоях.
         };
 
+        /**
+         * @brief Измельчение вертикальной сетки в непроницаемых слоях с учётом точек перетока.
+         *
+         * @details Расширяет RefinerVerticle: в непроницаемых слоях, вблизи координат перетока
+         * (from_coord), добавляется тонкий подслой шириной min_spacing для точного разрешения
+         * условий перетока. Остальные участки непроницаемых слоёв измельчаются
+         * с шагом regular_step.
+         *
+         * Координаты перетока from_coord должны быть разделены не менее чем на min_spacing.
+         */
         struct RefinerVerticle_CrossFlow
         {
+            /**
+             * @brief Конструктор измельчителя с учётом перетока.
+             *
+             * @param regular_step   Максимальный шаг сетки в непроницаемых слоях.
+             * @param is_permeable   Признаки проницаемости слоёв (0.0 — порода, 1.0 — проницаемый слой).
+             * @param from_coord     Координаты точек перетока (будут отсортированы).
+             * @param crossflow_step Шаг сетки в подслое перетока (зарезервировано).
+             */
             RefinerVerticle_CrossFlow(
                 const RealType regular_step,
                 const LogValuesContainer &is_permeable,
@@ -137,20 +229,42 @@ namespace GPN
                     assert(this_coord[i] >= this_coord[i - 1ull] + min_spacing);
             }
 
+            /**
+             * @brief Измельчает сетку по опорным узлам сопряжённой сетки.
+             * @param dual_nodes_stencils Опорные узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const GridDualStencils &dual_nodes_stencils) noexcept
             {
                 return refine(dual_nodes_stencils.dual_nodes);
             }
+
+            /**
+             * @brief Измельчает сетку по узлам сопряжённой сетки.
+             * @param dual_nodes Узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const DualNodesContainer &dual_nodes) noexcept
             {
                 std::vector<RealType> buf(dual_nodes.size());
                 std::copy(dual_nodes.cbegin(), dual_nodes.cend(), buf.begin());
-
                 return refine(buf);
             }
 
+            /**
+             * @brief Измельчает сетку по вектору узлов с учётом точек перетока.
+             *
+             * @details Алгоритм:
+             * 1. Проницаемые слои — добавляется только нижняя граница.
+             * 2. Непроницаемые слои — внутри слоя проверяются точки перетока:
+             *    - вблизи каждой точки перетока вставляется подслой шириной min_spacing;
+             *    - участки породы между подслоями измельчаются с шагом regular_step.
+             *
+             * @param dual_nodes Вектор координат узлов (размер = is_permeable.size() + 1).
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const std::vector<RealType> &dual_nodes) noexcept
             {
@@ -226,51 +340,86 @@ namespace GPN
             }
 
         protected:
-            const LogValuesContainer is_permeable;
-            const RealType regular_step;
-            std::vector<RealType> from_coord;
-            const RealType crossflow_step;
-
-            // minimum distance between two
-            // cross_flow coordinates
-            const RealType min_spacing{1.0};
+            const LogValuesContainer is_permeable; ///< Признаки проницаемости слоёв (0.0 — порода, 1.0 — проницаемый слой).
+            const RealType regular_step;           ///< Максимальный шаг в непроницаемых слоях.
+            std::vector<RealType> from_coord;      ///< Отсортированные координаты точек перетока.
+            const RealType crossflow_step;         ///< Шаг в подслое с перетоком (зарезервировано).
+            const RealType min_spacing{1.0};       ///< Минимальное расстояние между соседними точками перетока.
 
         private:
+            /**
+             * @brief Вставляет равномерно измельчённые узлы породы в интервале [top, bot].
+             *
+             * @param buf Результирующий буфер узлов (добавляет в конец).
+             * @param top Начало интервала (должен совпадать с buf.back()).
+             * @param bot Конец интервала.
+             */
             void insert_rock_sublayers(std::vector<RealType> &buf, const RealType top, const RealType bot)
             {
-                // insert rock sublayers between [top < bot]
                 const RealType thickness{bot - top};
                 assert(thickness > 0.0);
-                // nmbr of segments to insert
                 const ptrdiff_t segm_nmbr{static_cast<ptrdiff_t>(std::ceil(thickness / regular_step))};
                 const RealType local_step{thickness / segm_nmbr};
                 for (auto j{0ll}; j < segm_nmbr - 1ll; ++j)
                     buf.push_back(buf.back() + local_step);
-                // push cf top as bottom of Rock sublayer
                 buf.push_back(bot);
             }
         };
 
+        /**
+         * @brief Абстрактный базовый класс радиальных измельчителей сетки.
+         *
+         * @details Предоставляет перегрузки refine() для GridDualStencils и DualNodesContainer,
+         * делегируя реализацию виртуальному методу refine(std::vector<RealType>).
+         * Также содержит вспомогательные методы для инициализации сетки скважины
+         * и генерации равномерной радиальной сетки.
+         */
         struct AbstractRefinerRadial
         {
+            /**
+             * @brief Измельчает сетку по опорным узлам сопряжённой сетки.
+             * @param dual_nodes_stencils Опорные узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const GridDualStencils &dual_nodes_stencils) const noexcept
             {
                 return refine(dual_nodes_stencils.dual_nodes);
             }
+
+            /**
+             * @brief Измельчает сетку по узлам сопряжённой сетки.
+             * @param dual_nodes Узлы сопряжённой сетки.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const DualNodesContainer &dual_nodes) const noexcept
             {
                 std::vector<RealType> buf(dual_nodes.size());
                 std::copy(dual_nodes.cbegin(), dual_nodes.cend(), buf.begin());
-
                 return refine(buf);
             }
 
+            /**
+             * @brief Виртуальный метод измельчения радиальной сетки по опорным узлам.
+             *
+             * @param r_stencils Опорные радиусы (r=0, радиусы слоёв скважины, r_max).
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             virtual DualNodesContainer refine(
                 const std::vector<RealType> &r_stencils) const noexcept = 0;
 
         protected:
+            /**
+             * @brief Инициализирует буфер выходных узлов из опорных точек, исключая r_max.
+             *
+             * @details Копирует все опорные узлы, кроме последнего (r_max),
+             * так как дальнейшие узлы добавляются алгоритмом измельчения.
+             *
+             * @param r_stencils Опорные радиусы.
+             * @param r_nodes    Ожидаемое число узлов (используется для резервирования памяти).
+             * @return Вектор узлов без r_max.
+             */
             std::vector<RealType> init_grid(
                 const std::vector<RealType> &r_stencils,
                 const std::ptrdiff_t r_nodes) const
@@ -284,6 +433,16 @@ namespace GPN
                 return out;
             }
 
+            /**
+             * @brief Генерирует равномерную радиальную сетку в зоне пласта [sandface_radius, r_max].
+             *
+             * @details Узлы скважины берутся из опорных узлов. В зоне пласта добавляются
+             * r_nodes равноотстоящих узлов от sandface_radius до r_max.
+             *
+             * @param r_stencils Опорные радиусы (r_min=0, ..., sandface_radius, r_max).
+             * @param r_nodes    Количество узлов в зоне пласта (включая sandface_radius).
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer generate_uniform_radial_grid(
                 const std::vector<RealType> &r_stencils,
                 const ptrdiff_t r_nodes) const
@@ -298,9 +457,7 @@ namespace GPN
                 assert(r_max > sandface_radius);
                 assert(r_nodes > 1ll);
 
-                // forget r_max in the origianl stencils container
                 std::vector<RealType> out{init_grid(r_stencils, r_nodes)};
-                // step of uniform mesh
                 const RealType step{(r_max - sandface_radius) / (r_nodes - 1ll)};
                 for (auto i{2ll}; i < r_nodes; ++i)
                     out.push_back(out.back() + step);
@@ -313,23 +470,36 @@ namespace GPN
 
                 DualNodesContainer buf(out.size());
                 std::copy(out.cbegin(), out.cend(), buf.begin());
-
                 return buf;
             }
         };
 
+        /**
+         * @brief Равномерная радиальная сетка в зоне скважины.
+         *
+         * @details Трафарет должен содержать ровно 5 радиусов:
+         * r=0, внутренний радиус трубы, внешний радиус колонны, внешний радиус цемента, радиус контура питания.
+         * В зоне пласта генерируется равномерная сетка из r_nodes_nmbr узлов.
+         */
         struct RefinerRadial_UniformWellHoles
             : public AbstractRefinerRadial
         {
+            /**
+             * @brief Конструктор с заданным числом радиальных узлов в зоне пласта.
+             * @param r_nodes_nmbr Количество узлов в зоне пласта [sandface_radius, r_max].
+             */
             RefinerRadial_UniformWellHoles(
                 const std::ptrdiff_t r_nodes_nmbr)
                 : r_nodes_nmbr{r_nodes_nmbr}
             {
             }
 
-            /// @brief
-            /// @param r_stencils Includes r = 0, radii of sandwich materials, and r_max
-            /// @return
+            /**
+             * @brief Генерирует равномерную радиальную сетку по 5 опорным радиусам.
+             *
+             * @param r_stencils 5 опорных радиусов: r=0, r_tube_in, r_col_out, r_sandface, r_max.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const std::vector<RealType> &r_stencils) const noexcept override
             {
@@ -347,18 +517,30 @@ namespace GPN
                 assert(column_outer_radius < sandface_radius);
                 assert(sandface_radius < r_max);
 
-                // uniform grid
-                return generate_uniform_radial_grid(
-                    r_stencils, r_nodes_nmbr);
+                return generate_uniform_radial_grid(r_stencils, r_nodes_nmbr);
             }
 
         protected:
-            const std::ptrdiff_t r_nodes_nmbr;
+            const std::ptrdiff_t r_nodes_nmbr; ///< Количество узлов в зоне пласта.
         };
 
+        /**
+         * @brief Геометрически прогрессирующая радиальная сетка в зоне скважины.
+         *
+         * @details Опорные узлы должны содержать ровно 5 радиусов (как у RefinerRadial_UniformWellHoles).
+         * В зоне пласта [sandface_radius, r_max] шаги возрастают с коэффициентом q:
+         * - q = 1.0 — вырождается в равномерную сетку;
+         * - q > 1.0 — геометрическая прогрессия шагов, ограниченная max_step.
+         */
         struct RefinerRadial_LogWellHoles
             : public AbstractRefinerRadial
         {
+            /**
+             * @brief Конструктор измельчителя с геометрической прогрессией шагов.
+             *
+             * @param q        Знаменатель геометрической прогрессии шагов (q ≥ 1.0). Равен отношению сосдних отрезков.
+             * @param max_step Максимально допустимый шаг сетки в зоне пласта.
+             */
             RefinerRadial_LogWellHoles(
                 const RealType q,
                 const RealType max_step)
@@ -368,9 +550,16 @@ namespace GPN
                 assert(q >= 1.0);
             }
 
-            /// @brief
-            /// @param r_stencils Includes r = 0, radii of sandwich materials, and r_max
-            /// @return
+            /**
+             * @brief Генерирует радиальную сетку с геометрически возрастающими шагами.
+             *
+             * @details При q=1.0 генерирует равномерную сетку.
+             * При q>1.0 шаги в зоне пласта возрастают как hx * q^i,
+             * но не превышают max_step (дальние узлы добиваются равномерно).
+             *
+             * @param r_stencils 5 опорных радиусов: r=0, r_tube_in, r_col_out, r_sandface, r_max.
+             * @return Измельчённые узлы сопряжённой сетки.
+             */
             DualNodesContainer refine(
                 const std::vector<RealType> &r_stencils) const noexcept override
             {
@@ -410,8 +599,7 @@ namespace GPN
 
                     std::vector<RealType> out{init_grid(r_stencils, nx)};
 
-                    // recalculate the base step
-                    const RealType hx{base_step}; //{(r_max - sandface_radius) * (q - 1.0) / (std::pow(q, nx) - 1.0)};
+                    const RealType hx{base_step};
                     assert(hx <= base_step);
                     assert(hx > 0.0);
 
@@ -441,8 +629,8 @@ namespace GPN
             }
 
         protected:
-            const RealType q;
-            const RealType max_step;
+            const RealType q;        ///< Знаменатель геометрической прогрессии шагов.
+            const RealType max_step; ///< Максимально допустимый шаг сетки.
         };
     } // Grids
 } // GPN

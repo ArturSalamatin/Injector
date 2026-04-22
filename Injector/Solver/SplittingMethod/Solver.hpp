@@ -1,3 +1,11 @@
+/**
+ * @file Solver.hpp
+ * @brief Решатель задачи теплопереноса методом покомпонентного расщепления (метод расщепления по направлениям).
+ * @details Реализует симметричную схему Янга–Писмена: на каждом шаге по времени последовательно решаются
+ *          четыре набора 1D задач (Y, X, X, Y) с шагом tau/2 каждая. Используется для задач с конвективным
+ *          переносом тепла в скважине (слабосжимаемая жидкость).
+ */
+
 #pragma once
 
 #include <vector>
@@ -24,38 +32,65 @@ namespace GPN
     {
         namespace SplittingMethod
         {
+            /**
+             * @brief Решатель задачи теплопереноса методом покомпонентного расщепления.
+             * @details Применяет симметричную схему Янга–Писмена (Y→X→X→Y) для 2D уравнения
+             *          теплопереноса с ёмкостным, диффузионным и конвективным членами.
+             *          Каждый набор 1D задач решается независимо (параллельно через OpenMP).
+             * @tparam Grid_t Тип двумерной расчётной сетки.
+             * @tparam Capacity_t Тип ёмкостного коэффициента с методом values().
+             * @tparam ConvectionTermFactory_t Тип фабрики конвективного теплового потока.
+             */
             template <
                 typename Grid_t,
                 typename Capacity_t,
                 typename ConvectionTermFactory_t>
             struct Solver
             {
+                /** @brief Тип объекта граничных условий. */
                 using BC_t = BoundaryConditions::GeneralBC;
 
 
+                /** @brief Изменяемое одномерное отображение Eigen поверх произвольного буфера. */
                 using Map1D =
                     Eigen::Map<
                         Eigen::ArrayX<RealType>>;
+                /** @brief Неизменяемое одномерное отображение Eigen. */
                 using cMap1D =
                     Eigen::Map<
                         const Eigen::ArrayX<RealType>>;
 
+                /** @brief Тип шага для отображения с нестандартным шагом (stride). */
                 using Stride_t = Eigen::InnerStride<Eigen::Dynamic>;
 
+                /** @brief Неизменяемое одномерное отображение Eigen с произвольным шагом в памяти. */
                 using cMap1D_Stride =
                     Eigen::Map<
                         const Eigen::VectorX<RealType>,
                         Eigen::Unaligned,
                         Stride_t>;
 
+                /** @brief Изменяемое одномерное отображение Eigen с произвольным шагом в памяти. */
                 using Map1D_Stride =
                     Eigen::Map<
                         Eigen::VectorX<RealType>,
                         Eigen::Unaligned,
                         Stride_t>;
 
+                /** @brief Тип вектора правой части 1D задачи. */
                 using RHS_t = Eigen::VectorX<RealType>;
 
+                /**
+                 * @brief Конструктор решателя методом расщепления по направлениям.
+                 * @tparam LaplaceFactor_t Тип лапласова коэффициента (теплопроводность).
+                 * @param laplace_factor Лапласов коэффициент на гранях контрольных объёмов.
+                 * @param grid Указатель на двумерную расчётную сетку.
+                 * @param time_factor Ёмкостной коэффициент уравнения.
+                 * @param convection_factory Фабрика конвективного теплового потока (по ссылке).
+                 * @param initial_state Начальное состояние температурного поля.
+                 * @param bc Объект граничных условий.
+                 * @param initial_moment Начальный момент времени.
+                 */
                 template <
                     typename LaplaceFactor_t>
                 Solver(
@@ -84,15 +119,26 @@ namespace GPN
                     save_state();
                 }
 
+                /**
+                 * @brief Сохраняет текущее состояние температурного поля и момент времени в историю.
+                 */
                 void save_state()
                 {
                     time_moments.push_back(cur_time);
                     states.emplace_back(state);
                 }
 
+                /** @brief Конструктор копирования. */
                 Solver(const Solver &) = default;
+                /** @brief Конструктор перемещения (не генерирует исключений). */
                 Solver(Solver &&) noexcept = default;
 
+                /**
+                 * @brief Создаёт решатель из объекта фабрики.
+                 * @tparam Factory_t Тип фабрики, предоставляющей grid, capacity, laplace_factor, initial_state, bc, initial_moment.
+                 * @param factory Фабрика с параметрами решателя.
+                 * @return Новый объект Solver, инициализированный из фабрики.
+                 */
                 template <typename Factory_t>
                 static auto set_from_factory(const Factory_t &factory)
                 {
@@ -145,6 +191,13 @@ namespace GPN
                 //     }
                 // };
 
+                /**
+                 * @brief Выполняет один шаг интегрирования по времени методом расщепления.
+                 * @details Применяет симметричную схему Янга–Писмена: решает 1D задачи
+                 *          последовательно в порядке Y→X→X→Y с половинным шагом tau/2.
+                 *          Конвективный поток обновляется перед каждым шагом.
+                 * @param tau Полный шаг по времени.
+                 */
                 void advance(RealType tau)
                 {
                     convection_factory.set_flow_field(cur_time, tau);
@@ -177,8 +230,16 @@ namespace GPN
                     cur_time += tau;
                 }
 
+                /**
+                 * @brief Результат численного интегрирования: история временных моментов и температурных полей.
+                 */
                 struct Solution
                 {
+                    /**
+                     * @brief Конструктор результата.
+                     * @param times Ссылка на вектор сохранённых временных моментов.
+                     * @param states Ссылка на вектор сохранённых температурных состояний.
+                     */
                     Solution(
                         const std::vector<RealType> &times,
                         const std::vector<State::State2D> &states)
@@ -186,21 +247,37 @@ namespace GPN
                     {
                     }
 
+                    /**
+                     * @brief Возвращает последний момент времени и соответствующее температурное поле.
+                     * @return Пара (время, State2D) последнего сохранённого шага.
+                     */
                     auto back() const
                     {
                         return std::pair{times.back(), states.back()};
                     }
 
+                    /** @brief Ссылка на вектор сохранённых временных моментов. */
                     const std::vector<RealType> &times;
+                    /** @brief Ссылка на вектор сохранённых температурных состояний. */
                     const std::vector<State::State2D> &states;
                 };
 
+                /**
+                 * @brief Возвращает объект Solution с историей всех сохранённых состояний.
+                 * @return Solution, ссылающийся на внутренние векторы time_moments и states.
+                 */
                 Solution solution() const
                 {
                     return {time_moments, states};
                 }
 
             protected:
+                /**
+                 * @brief Решает набор 1D задач вдоль второй координаты (для каждой строки первой координаты).
+                 * @details Параллельно (OpenMP) для каждой строки i формирует 1D матрицу, применяет
+                 *          конвективный член схемой «upwind» и граничные условия, затем решает SparseLU.
+                 * @param tau_factor Указатель на данные поля ёмкостного коэффициента, делённого на tau/2.
+                 */
                 void solve_split_x(const RealType *const tau_factor)
                 {
                     // nmbr of nodes in the 1D problem
@@ -275,6 +352,12 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Решает набор 1D задач вдоль первой координаты (для каждого столбца второй координаты).
+                 * @details Параллельно (OpenMP) для каждого столбца j формирует 1D матрицу, применяет
+                 *          конвективный член схемой «upwind» и граничные условия, затем решает SparseLU.
+                 * @param tau_factor Указатель на данные поля ёмкостного коэффициента, делённого на tau/2.
+                 */
                 void solve_split_y(const RealType *const tau_factor)
                 {
                     const auto &split_flow_field{
@@ -343,25 +426,41 @@ namespace GPN
                     }
                 }
 
+                /** @brief Объект для сборки лапласова члена вдоль второй координаты. */
                 const SplitX splitX;
+                /** @brief Объект для сборки лапласова члена вдоль первой координаты. */
                 const SplitY splitY;
+                /** @brief Объект граничных условий. */
                 BC_t bc;
+                /** @brief Ёмкостной член, умноженный на объёмы контрольных объёмов. */
                 const TemporalTerm time_factor;
+                /** @brief Текущий момент времени интегрирования. */
                 double cur_time;
-                // by reference!
+                /** @brief Ссылка на фабрику конвективного теплового потока (обновляется на каждом шаге). */
                 ConvectionTermFactory_t &convection_factory;
-                // required to keep grid in memory ////
-                const cptr<Grid_t> grid; //////////////
-                ///////////////////////////////////////
+                /** @brief Указатель на расчётную сетку (удерживает объект в памяти). */
+                const cptr<Grid_t> grid;
+                /** @brief Число узлов по первой (вертикальной) координате сетки. */
                 const std::ptrdiff_t first_coord_size;
+                /** @brief Число узлов по второй (радиальной) координате сетки. */
                 const std::ptrdiff_t second_coord_size;
+                /** @brief Текущее состояние температурного поля. */
                 State::State2D state;
+                /** @brief История сохранённых температурных состояний. */
                 std::vector<State::State2D> states;
+                /** @brief Временные моменты, соответствующие сохранённым состояниям. */
                 std::vector<RealType> time_moments;
 
             protected:
+                /** @brief Объект SparseLU для решения 1D СЛАУ. */
                 Eigen::SparseLU<SpMatrix> lu;
 
+                /**
+                 * @brief Решает 1D линейную СЛАУ Ax = b методом SparseLU.
+                 * @param A Разреженная 1D матрица системы.
+                 * @param b Вектор правой части.
+                 * @return Вектор решения x.
+                 */
                 Eigen::VectorXd solve_linear_problem(
                     const SpMatrix &A,
                     const Eigen::VectorX<RealType> &b)
@@ -373,6 +472,12 @@ namespace GPN
                     return lu.solve(b);
                 }
 
+                /**
+                 * @brief Применяет граничные условия к 1D задаче вдоль второй координаты (западная и восточная грани).
+                 * @param A 1D разреженная матрица для конкретной строки i.
+                 * @param b Вектор правой части 1D задачи.
+                 * @param i Индекс строки (первая координата), для которой применяются условия.
+                 */
                 void applyBC_split_x(SpMatrix &A, RHS_t &b, ptrdiff_t i)
                 {
                     {
@@ -388,6 +493,12 @@ namespace GPN
                     }
                 }
 
+                /**
+                 * @brief Применяет граничные условия к 1D задаче вдоль первой координаты (южная и северная грани).
+                 * @param A 1D разреженная матрица для конкретного столбца j.
+                 * @param b Вектор правой части 1D задачи.
+                 * @param j Индекс столбца (вторая координата), для которого применяются условия.
+                 */
                 void applyBC_split_y(SpMatrix &A, RHS_t &b, ptrdiff_t j)
                 {
                     {

@@ -1,3 +1,8 @@
+/**
+ * @file initialstate_test.cpp
+ * @brief Тест создания начального состояния на двумерной цилиндрической сетке
+ *        с заполнением константным значением.
+ */
 
 #include <Injector/Solver/InitialCondition.hpp>
 #include <Injector/Grids/Grids2D.hpp>
@@ -12,7 +17,8 @@ using namespace GPN::EqSolver;
 using namespace GPN::EqSolver::Problem;
 using namespace GPN::EqSolver::State;
 
-// Tests Cartesian grid
+/** @brief Тест инициализации State2D::FillWithConst на цилиндрической сетке:
+ *         проверяет корректность создания объекта InitialCondition без ошибок. */
 TEST_CASE("initialstate_test")
 {
     auto z_grid_stencils{Grids::Factory::generate_dual_grid_stencils_uniform(0, 1, 5)};
