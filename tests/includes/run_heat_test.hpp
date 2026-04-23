@@ -70,7 +70,7 @@ auto run_heat_test(
     auto ptr_rates_factory{
         make_rates_field_manager<GPN::FaceProperties::CompressibleRatesFactory>(
             ptr_pressure_field,
-            ctx.grid2D_rocks, well, history, ctx.water)};
+            ctx.grid2D_rocks, well, history, ctx.water, ctx.overall_temperature())};
     using RatesFactory_t = std::decay_t<decltype(*ptr_rates_factory)>;
 
     const GPN::Heat::HeatBC bc{
@@ -126,7 +126,7 @@ auto make_well_pressure_and_rates(
     auto ptr_rates_factory{
         make_rates_field_manager<GPN::FaceProperties::CompressibleRatesFactory>(
             ptr_pressure_field,
-            ctx.grid2D_rocks, well, history, ctx.water)};
+            ctx.grid2D_rocks, well, history, ctx.water, ctx.overall_temperature())};
 
     return std::make_tuple(well, ptr_pressure_field, ptr_rates_factory, history);
 }

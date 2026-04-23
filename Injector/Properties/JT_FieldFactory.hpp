@@ -39,8 +39,9 @@ namespace GPN
              *        - указатели на двумерные сетки расчётной области и пород.
              * @return Пространственная компонента эффекта Джоуля–Томсона в виде JT_SpatialComponent.
              */
+            template<typename RatesFactory_t>
             static auto create_spatial(
-                const auto &rates_factory)
+                const RatesFactory_t &rates_factory)
             {
                 const auto &overall_temperature{rates_factory.pressure_field->current_temperature()};
                 const auto &overall_pressure{rates_factory.pressure_field->current_pressure()};
@@ -94,7 +95,7 @@ namespace GPN
                     for (auto col{0ll}; col < values.cols(); ++col)
                         assert(!std::isnan(values(row, col)) && !std::isinf(values(row, col)));
 
-                return JT_SpatialComponent{std::move(values), grid2D_ptr};
+                return Field{std::move(values), grid2D_ptr};
             }
 
             /**
@@ -111,8 +112,9 @@ namespace GPN
              *        - указатели на двумерные сетки расчётной области и пород.
              * @return Временна́я компонента эффекта Джоуля–Томсона в виде JT_SpatialComponent.
              */
+            template<typename RatesFactory_t>
             static auto create_temporal(
-                const auto &rates_factory)
+                const RatesFactory_t &rates_factory)
             {
                 const auto &overall_temperature{rates_factory.pressure_field->current_temperature()};
                 const auto &overall_pressure{rates_factory.pressure_field->current_pressure()};
@@ -137,7 +139,7 @@ namespace GPN
                     for (auto col{0ll}; col < values.cols(); ++col)
                         assert(!std::isnan(values(row, col)) && !std::isinf(values(row, col)));
 
-                return JT_SpatialComponent{std::move(values), grid2D_ptr};
+                return Field{std::move(values), grid2D_ptr};
             }
         };
     } // Properties
