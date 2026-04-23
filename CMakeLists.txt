@@ -112,6 +112,9 @@ if(DOXYGEN_FOUND)
         "\"</body>\\n\"\n"
         "\"</html>\\n\")\n"
         "message(STATUS \"docs/index.html redirect created\")\n"
+        "file(COPY \"${CMAKE_SOURCE_DIR}/docs/html\" DESTINATION \"${CMAKE_BINARY_DIR}/bin/docs\")\n"
+        "file(COPY \"${CMAKE_SOURCE_DIR}/docs/index.html\" DESTINATION \"${CMAKE_BINARY_DIR}/bin/docs\")\n"
+        "message(STATUS \"HTML docs copied to build/bin/docs/\")\n"
     )
 
     add_custom_target(docs-html
