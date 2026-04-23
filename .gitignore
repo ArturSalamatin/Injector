@@ -10,3 +10,7 @@ docs/latex
 .doxygen/Doxyfile-html
 docs/html/
 docs/
+# LaTeX build artifacts
+.doxygen/*.aux
+.doxygen/*.fdb_latexmk
+.doxygen/*.fls
