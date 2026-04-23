@@ -76,9 +76,17 @@ if(DOXYGEN_FOUND)
         @ONLY
     )
 
+    find_program(PDFLATEX_EXECUTABLE pdflatex)
+
     add_custom_target(docs
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMAND ${PDFLATEX_EXECUTABLE} -interaction=nonstopmode -output-directory ${CMAKE_BINARY_DIR}/docs/latex refman.tex
+        COMMAND ${PDFLATEX_EXECUTABLE} -interaction=nonstopmode -output-directory ${CMAKE_BINARY_DIR}/docs/latex refman.tex
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_BINARY_DIR}/docs/latex/refman.pdf
+            ${CMAKE_BINARY_DIR}/bin/InjectorGPN_docs.pdf
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/docs/latex
         COMMENT "Generating PDF documentation with Doxygen"
         VERBATIM
     )
