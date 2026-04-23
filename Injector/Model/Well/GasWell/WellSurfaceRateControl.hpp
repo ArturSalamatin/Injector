@@ -216,14 +216,11 @@ namespace GPN
 
                 constexpr static ptrdiff_t added_unknowns() { return 1ll; }
 
-                /// @brief Assemble triplet for the closure equation and West-BC column.
-                ///
-                /// Equation (row field_size): rho_s * Q_s - sum_i[PI_i * K_i * (p_wf_i - P_{i,0})] = 0
-                ///
-                /// Derivatives of P_adamov(z) by p_ref (above z_ref):
-                ///   dP/d(p_ref) = A_z * p_ref / P(z)
-                /// Derivatives of P_adamov(z) by p_ref (below z_ref):
-                ///   dP/d(p_ref) = 1
+                /** @brief Собрать триплеты для замыкающего уравнения и столбца западной границы.
+                 * @details Уравнение (строка field_size): rho_s*Q_s - sum_i[PI_i*K_i*(p_wf_i - P_{i,0})] = 0.
+                 * Производные P(z) по p_ref (выше z_ref, по Адамову): dP/d(p_ref) = A_z * p_ref / P(z).
+                 * Производные P(z) по p_ref (ниже z_ref): dP/d(p_ref) = 1.
+                 */
                 void set_triplet(TripletContainer &tripletList)
                 {
                     const auto p_ref{p_ref_map(0)};

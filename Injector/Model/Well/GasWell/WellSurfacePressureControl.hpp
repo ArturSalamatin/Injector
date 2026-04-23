@@ -214,23 +214,17 @@ namespace GPN
                     functor->update_state(cur_time, step);
                 }
 
-                /// Two additional unknowns: p_ref (index 0) and Q_s (index 1).
+                /** @brief Два дополнительных неизвестных: p_ref (индекс 0) и Q_s (индекс 1). */
                 constexpr static ptrdiff_t added_unknowns() { return 2ll; }
 
-                /// @brief Assemble triplets for the two closure equations and West-BC columns.
-                ///
-                /// Equation 0 (row field_size):   P(z_top; p_ref, Q_s*rho_s) - p_surface = 0
-                /// Equation 1 (row field_size+1): rho_s*Q_s - sum_i[rho_i/mu_i * PI_i*(p_wf_i - P_{i,3})] = 0
-                /// typical use case: Q_s < 0, p_wf_i < P_{i,3})
-                ///
-                /// Derivatives of P(z) by p_ref (above z_ref, Adamov):
-                ///   dP/d(p_ref) = A_z * p_ref / P(z)
-                /// Derivatives of P(z) by p_ref (below z_ref, hydrostatic):
-                ///   dP/d(p_ref) = 1
-                /// Derivatives of P(z) by Q_s (above z_ref, Adamov):
-                ///   dP/d(Q_s) = Q_s * theta(z) / P(z),  theta = (beta/alpha)*(A_z-1)
-                /// Derivatives of P(z) by Q_s (below z_ref):
-                ///   dP/d(Q_s) = 0
+                /** @brief Собрать триплеты для двух замыкающих уравнений и столбцов западной границы.
+                 * @details Уравнение 0 (строка field_size): P(z_top; p_ref, Q_s*rho_s) - p_surface = 0.
+                 * Уравнение 1 (строка field_size+1): rho_s*Q_s - sum_i[PI_i*K_i*(p_wf_i - P_{i,3})] = 0.
+                 * Производные P(z) по p_ref (выше z_ref, по Адамову): dP/d(p_ref) = A_z * p_ref / P(z).
+                 * Производные P(z) по p_ref (ниже z_ref, гидростатика): dP/d(p_ref) = 1.
+                 * Производные P(z) по Q_s (выше z_ref): dP/d(Q_s) = Q_s * theta(z) / P(z).
+                 * Производные P(z) по Q_s (ниже z_ref): dP/d(Q_s) = 0.
+                 */
                 void set_triplet(TripletContainer &tripletList)
                 {
                     const auto p_ref{unknowns_map(0)};
@@ -297,9 +291,10 @@ namespace GPN
                         well_pressure_factory.rho_s - sum_d_by_Qs);
                 }
 
-                /// @brief RHS for the two closure equations.
-                /// rhs_tail(0) = p_surface - P(z_top; p_ref, Q_s)
-                /// rhs_tail(1) = rho_s*Q_s - sum_i[rho_i/mu_i * PI_i*K_i*(p_wf_i - P_{i,3})]
+                /** @brief Сформировать правую часть для двух замыкающих уравнений.
+                 * @details rhs_tail(0) = p_surface - P(z_top; p_ref, Q_s).
+                 * rhs_tail(1) = rho_s*Q_s - sum_i[PI_i*K_i*(p_wf_i - P_{i,3})].
+                 */
                 void set_rhs(Eigen::Map<Eigen::VectorX<RealType>> rhs_tail)
                 {
                     const auto p_ref{unknowns_map(0)};

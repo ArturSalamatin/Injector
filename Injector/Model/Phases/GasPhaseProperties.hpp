@@ -64,7 +64,7 @@ namespace GPN
         };
 
         /**
-         * @brief Полный шаблонный класс свойств газа с производными термодинамическимх величин.
+         * @brief Полный шаблонный класс свойств газа с производными термодинамических величин.
          * @details Расширяет BaseGas коэффициентом подвижности K = ρ/μ,
          *          объёмной теплоёмкостью, коэффициентом Джоуля–Томсона и адиабатическим множителем.
          * @tparam Viscosity_t Тип представления вязкости.
@@ -429,12 +429,18 @@ namespace GPN
 
         protected:
             /** @brief Ось температур табличной сетки. */
-            const MeshNodesContainer T, P;
+            const MeshNodesContainer T;
+            /** @brief Ось давлений табличной сетки. */
+            const MeshNodesContainer P;
             /** @brief Таблица значений свойства (nT × nP). */
             const GridNodeValues2D table_values;
 
-            /** @brief Шаг по температуре, давлению и площадь ячейки таблицы. */
-            const RealType t_step, p_step, cell_area;
+            /** @brief Шаг по температуре в табличной сетке. */
+            const RealType t_step;
+            /** @brief Шаг по давлению в табличной сетке. */
+            const RealType p_step;
+            /** @brief Площадь ячейки таблицы (t_step × p_step). */
+            const RealType cell_area;
 
         private:
             /**
@@ -525,7 +531,7 @@ namespace GPN
 
         /**
          * @brief Шаблонный класс частного двух табличных свойств газа.
-         * @details Реализует f = top / bottom с аналитическими производными, 
+         * @details Реализует f = top / bottom с аналитическими производными,
          *          дифференцируя билинейную интерполяцию таблицы.
          * @tparam Top_t Тип числителя.
          * @tparam Bottom_t Тип знаменателя.

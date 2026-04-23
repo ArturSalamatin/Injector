@@ -160,8 +160,10 @@ namespace GPN
         {
         }
 
-        /** @brief Предвычисленный коэффициент Джоуля–Томсона [К/Па] и адиабатический множитель. */
-        const RealType JT_value, adiabatic_factor_value;
+        /** @brief Предвычисленный коэффициент Джоуля–Томсона [К/Па]. */
+        const RealType JT_value;
+        /** @brief Адиабатический множитель для теплового члена уравнения энергии. */
+        const RealType adiabatic_factor_value;
 
         /**
          * @brief Возвращает коэффициент Джоуля–Томсона (независимо от T и P).

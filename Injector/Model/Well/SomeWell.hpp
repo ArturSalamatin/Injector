@@ -54,13 +54,16 @@ namespace GPN
 
                 /** @brief Моменты времени, в которые сохранены профили. */
                 std::vector<RealType> times;
-                /** @brief Одномерные профили RFP, WFP, вертикального потока в цементе,
-                 *         вертикального потока в трубе и давления вдоль скважины. */
-                std::vector<EqSolver::State::State1D>
-                    rfp, wfp,
-                    verticle_cement_flow,
-                    verticle_well_flow,
-                    well_pressure;
+                /** @brief Одномерный профиль RFP на призабойной поверхности. */
+                std::vector<EqSolver::State::State1D> rfp;
+                /** @brief Одномерный профиль WFP на внутренней стенке трубы. */
+                std::vector<EqSolver::State::State1D> wfp;
+                /** @brief Одномерный профиль вертикального потока в цементном зазоре. */
+                std::vector<EqSolver::State::State1D> verticle_cement_flow;
+                /** @brief Одномерный профиль вертикального потока внутри трубы. */
+                std::vector<EqSolver::State::State1D> verticle_well_flow;
+                /** @brief Одномерный профиль давления вдоль скважины. */
+                std::vector<EqSolver::State::State1D> well_pressure;
             };
             /** @brief Контейнер точечных данных решения (забойное давление и дебит) на каждом шаге. */
             struct SolutionPoint
@@ -75,8 +78,12 @@ namespace GPN
                     bottom_pressure.reserve(10 * history->size());
                     bottom_rate.reserve(10 * history->size());
                 }
-                /** @brief Моменты времени, забойное давление (Па) и дебит (м³/с или кг/с) по шагам. */
-                std::vector<RealType> times, bottom_pressure, bottom_rate;
+                /** @brief Моменты времени, в которые сохранены данные. */
+                std::vector<RealType> times;
+                /** @brief Забойное давление (Па) по временным шагам. */
+                std::vector<RealType> bottom_pressure;
+                /** @brief Дебит (м³/с или кг/с) по временным шагам. */
+                std::vector<RealType> bottom_rate;
                 /** @brief Вертикальная координата опорной точки скважины, м. */
                 const RealType z_ref;
 
@@ -224,14 +231,18 @@ namespace GPN
             {
                 return flow_axes1_value.col(0ll);
             }
-            /** @brief Забойное давление (Па) и суммарный дебит на забое. */
-            const RealType bottom_pressure, bottom_rate;
+            /** @brief Забойное давление, Па. */
+            const RealType bottom_pressure;
+            /** @brief Суммарный дебит на забое (м³/с или кг/с). */
+            const RealType bottom_rate;
             /** @brief Профиль давления вдоль скважины. */
             const StepPropertyContainer well_pressure;
 #pragma endregion
 
-            /** @brief Поля потоков по вертикальным (axes1) и радиальным (axes2) граням. */
-            FaceValuesContainer flow_axes1_value, flow_axes2_value;
+            /** @brief Поле потоков по вертикальным граням (axes1). */
+            FaceValuesContainer flow_axes1_value;
+            /** @brief Поле потоков по радиальным граням (axes2). */
+            FaceValuesContainer flow_axes2_value;
             /** @brief Двумерная сетка коллектора. */
             const cptr<Grid2D_t> grid2D_rocks;
             /** @brief Индекс продуктивности по слоям: 2*pi*k*h/ln(r_coll/r_sf). */

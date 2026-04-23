@@ -63,13 +63,16 @@ namespace GPN
 
                 /** @brief Моменты времени сохранённых профилей. */
                 std::vector<RealType> times;
-                /** @brief Одномерные профили RFP, WFP, вертикального потока в цементе,
-                 *         вертикального потока в трубе и давления вдоль скважины. */
-                std::vector<EqSolver::State::State1D>
-                    rfp, wfp,
-                    verticle_cement_flow,
-                    verticle_well_flow,
-                    well_pressure;
+                /** @brief Одномерный профиль RFP на призабойной поверхности. */
+                std::vector<EqSolver::State::State1D> rfp;
+                /** @brief Одномерный профиль WFP на внутренней стенке трубы. */
+                std::vector<EqSolver::State::State1D> wfp;
+                /** @brief Одномерный профиль вертикального потока в цементном зазоре. */
+                std::vector<EqSolver::State::State1D> verticle_cement_flow;
+                /** @brief Одномерный профиль вертикального потока внутри трубы. */
+                std::vector<EqSolver::State::State1D> verticle_well_flow;
+                /** @brief Одномерный профиль давления вдоль скважины. */
+                std::vector<EqSolver::State::State1D> well_pressure;
             };
             /** @brief Контейнер точечных данных (забойное давление, дебит) на каждом шаге. */
             struct SolutionPoint
@@ -84,8 +87,12 @@ namespace GPN
                     bottom_pressure.reserve(10 * history->size());
                     bottom_rate.reserve(10 * history->size());
                 }
-                /** @brief Моменты времени, забойное давление (Па) и массовый дебит (кг/с) по шагам. */
-                std::vector<RealType> times, bottom_pressure, bottom_rate;
+                /** @brief Моменты времени, в которые сохранены данные. */
+                std::vector<RealType> times;
+                /** @brief Забойное давление (Па) по временным шагам. */
+                std::vector<RealType> bottom_pressure;
+                /** @brief Массовый дебит (кг/с) по временным шагам. */
+                std::vector<RealType> bottom_rate;
                 /** @brief Вертикальная координата опорной точки скважины, м. */
                 const RealType z_ref;
 
@@ -249,14 +256,18 @@ namespace GPN
             {
                 return flow_axes1_value.col(0ll);
             }
-            /** @brief Забойное давление (Па) и суммарный массовый дебит (кг/с). */
-            const RealType bottom_pressure, bottom_rate;
+            /** @brief Забойное давление, Па. */
+            const RealType bottom_pressure;
+            /** @brief Суммарный массовый дебит на забое, кг/с. */
+            const RealType bottom_rate;
             /** @brief Профиль давления вдоль скважины, Па. */
             const StepPropertyContainer well_pressure;
 #pragma endregion
 
-            /** @brief Поля потоков по вертикальным (axes1) и радиальным (axes2) граням. */
-            FaceValuesContainer flow_axes1_value, flow_axes2_value;
+            /** @brief Поле потоков по вертикальным граням (axes1). */
+            FaceValuesContainer flow_axes1_value;
+            /** @brief Поле потоков по радиальным граням (axes2). */
+            FaceValuesContainer flow_axes2_value;
             /** @brief Двумерная сетка коллектора. */
             const cptr<Grid2D_t> grid2D_rocks;
             /** @brief Постоянная часть индекса продуктивности по слоям: 2*pi*k*h/ln(r_coll/r_sf). */
@@ -295,15 +306,15 @@ namespace GPN
             }
 
         protected:
-            /// @brief Check physical consistency of the pressure profile after Newton convergence.
-            ///
-            /// For each permeable layer with non-negligible flow q(z) = rfp.log_vals(z):
-            ///   Monotonicity: sign(p_wf(z) - p_sf(z)) and sign(p_sf(z) - p_ext(z))
-            ///   must match sign(q(z)).
-            ///   i.e., production (q<0): p_ext > p_sf > p_wf
-            ///          injection  (q>0): p_ext < p_sf < p_wf
-            /// Layer flow is considered negligible if
-            ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
+            /** @brief Проверить физическую согласованность профиля давления после сходимости итераций Ньютона.
+             * @details Для каждого проницаемого слоя с ненулевым потоком q(z) = rfp.log_vals(z)
+             * проверяется монотонность: знак (p_wf(z) - p_sf(z)) и знак (p_sf(z) - p_ext(z))
+             * должны совпадать со знаком q(z).
+             * Закачка (q > 0): p_ext < p_sf < p_wf.
+             * Добыча (q < 0): p_ext > p_sf > p_wf.
+             * Поток считается пренебрежимо малым, если
+             * |q(z)| < 1e-12 * |Q_mass| или |q(z)| < 1e-10 кг/с.
+             */
             void check_physical_consistency() const
             {
                 const auto last_col{collector_pressure.cols() - 1ll};

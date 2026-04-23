@@ -36,7 +36,7 @@ namespace GPN
             : public StepPropertyGrid
         {
             /**
-             * @brief Конструктор из ременного профиля расхода.
+             * @brief Конструктор из временного профиля расхода.
              * @param rates Профиль расхода по временным шагам.
              */
             InjectorRate(
