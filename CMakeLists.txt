@@ -99,6 +99,19 @@ if(DOXYGEN_FOUND)
         "    OUTPUT_VARIABLE _out ERROR_VARIABLE _err RESULT_VARIABLE _r)\n"
         "message(\"\${_out}\")\n"
         "message(STATUS \"Doxygen HTML finished (exit: \${_r})\")\n"
+        "file(WRITE \"${CMAKE_SOURCE_DIR}/docs/index.html\"\n"
+        "\"<!DOCTYPE html>\\n\"\n"
+        "\"<html>\\n\"\n"
+        "\"<head>\\n\"\n"
+        "\"  <meta charset=\\\"UTF-8\\\"/>\\n\"\n"
+        "\"  <meta http-equiv=\\\"refresh\\\" content=\\\"0; url=html/index.html\\\"/>\\n\"\n"
+        "\"  <title>InjectorGPN Documentation</title>\\n\"\n"
+        "\"</head>\\n\"\n"
+        "\"<body>\\n\"\n"
+        "\"  <p>Redirecting to <a href=\\\"html/index.html\\\">documentation</a>...</p>\\n\"\n"
+        "\"</body>\\n\"\n"
+        "\"</html>\\n\")\n"
+        "message(STATUS \"docs/index.html redirect created\")\n"
     )
 
     add_custom_target(docs-html
