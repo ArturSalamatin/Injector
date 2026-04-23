@@ -336,7 +336,7 @@ namespace GPN
              * @tparam CoordinateType Тип координатной оси.
              * @param nodes        Опорные узлы.
              * @param refined_mesh Узлы сопряжённой сетки (после возможного измельчения).
-             * @param ct           Объект типа координаты (не используется явно — нужен для вывода типа).
+             * @param ct           Объект типа координаты (используется только для вывода типа CoordinateType).
              */
             template <typename CoordinateType>
             GridDual(

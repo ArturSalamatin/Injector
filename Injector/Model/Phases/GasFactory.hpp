@@ -382,8 +382,20 @@ namespace GPN
                 return -c / b;
             }
 
-            /** @brief Коэффициенты линейного свойства и границы области определения по T и P. */
-            const GPN::RealType a, b, c, t_min, t_max, p_min, p_max;
+            /** @brief Характерный масштаб по температуре в знаменателе. */
+            const GPN::RealType a;
+            /** @brief Характерный масштаб по давлению в знаменателе. */
+            const GPN::RealType b;
+            /** @brief Амплитудный коэффициент линейного свойства. */
+            const GPN::RealType c;
+            /** @brief Минимальная температура области определения. */
+            const GPN::RealType t_min;
+            /** @brief Максимальная температура области определения. */
+            const GPN::RealType t_max;
+            /** @brief Минимальное давление области определения. */
+            const GPN::RealType p_min;
+            /** @brief Максимальное давление области определения. */
+            const GPN::RealType p_max;
         };
 
     } // GasPhase

@@ -71,7 +71,7 @@ namespace GPN
                 Logs::Hydrodynamics::Hydrodynamics<Grid1D_t,
                     LiquidLogs::Hydrodynamics::BaseHydrodynamics<Grid1D_t>>;
         } // LiquidHydrodynamics
-    } // Logs
+    } // LiquidLogs
 
     namespace LiquidProperties
     {

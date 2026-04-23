@@ -149,11 +149,11 @@ namespace GPN
 
             /**
              * @brief Заглушка: поле потоков не изменяется со временем.
-             * @param (unnamed) Текущий момент времени (не используется).
-             * @param (unnamed) Шаг по времени (не используется).
+             * @param t     Текущий момент времени (не используется).
+             * @param t_step Шаг по времени (не используется).
              */
             void set_flow_field(
-                double, RealType)
+                double t, RealType t_step)
             {
             }
 

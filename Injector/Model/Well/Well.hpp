@@ -84,7 +84,7 @@ namespace GPN
          * @param is_ghost индикатор фиктивных слоёв
          * @param RFP_weights входной весовой профиль RFP
          * @param top_collector_cell_id индекс верхнего коллекторного контрольного объёма
-         * @return есовой профиль WFP
+         * @return весовой профиль WFP
          */
         static StepPropertyContainer wfp_weights(
             const Logs::IsGhostLayer &is_ghost,
@@ -216,7 +216,7 @@ namespace GPN
         }
     };
 
-    /** @brief Конструкция скважины с явный заданием деления ебита по пластам (закон Дюпюи).
+    /** @brief Конструкция скважины с явным заданием деления дебита по пластам (закон Дюпюи).
      * @details Предполагается несжимаемый флюид в пласте.
      * Дебит и давление связаны через формулу Дюпюи: Q = 2*pi*k*h/(mu*ln(Rext/r_w)) * p.
      */

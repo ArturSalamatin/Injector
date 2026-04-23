@@ -698,36 +698,44 @@ namespace GPN
         {
         }
 
+        /// @brief Возвращает поле пористости коллектора (реплика 1D-каротажа по второй оси).
         const auto porosity_field() const
         {
             return core_logs.porosity.log_vals.replicate(1ll, second_coord_size);
         }
+        /// @brief Возвращает объёмы контрольных объёмов двумерной сетки.
         const auto &volume_field() const
         {
             return grid2D_rocks.volumes();
         }
+        /// @brief Возвращает поле сжимаемости среды (реплика 1D-каротажа по второй оси).
         const auto medium_compressibility_field() const
         {
             return medium_compressibility.log_vals.replicate(1ll, second_coord_size);
         }
+        /// @brief Возвращает поле проницаемости коллектора (реплика 1D-каротажа по второй оси).
         const auto permeability_field() const
         {
             return core_logs.permeability.log_vals.replicate(1ll, second_coord_size);
         }
 
+        /// @brief Возвращает проницаемость * площадь грани по первой оси.
         const auto &permeability_face_area_axes1() const
         {
             return permeability_area_face.face_vals_axes1;
         }
+        /// @brief Возвращает проницаемость * площадь грани по второй оси.
         const auto &permeability_face_area_axes2() const
         {
             return permeability_area_face.face_vals_axes2;
         }
 
+        /// @brief Возвращает подвижность жидкости на гранях контрольных объёмов по обоим направлениям.
         const auto &laplace_factor() const
         {
             return mobility_area_face;
         }
+        /// @brief Возвращает подвижность * площадь грани по первой оси.
         const auto &laplace_factor_axes_1() const
         {
             const auto &out{mobility_area_face.face_vals_axes1};
@@ -743,6 +751,7 @@ namespace GPN
 
             return mobility_area_face.face_vals_axes1;
         }
+        /// @brief Возвращает подвижность * площадь грани по второй оси.
         const auto &laplace_factor_axes_2() const
         {
             const auto &out{mobility_area_face.face_vals_axes2};
@@ -760,23 +769,28 @@ namespace GPN
 
             return mobility_area_face.face_vals_axes2;
         }
+        /// @brief Возвращает ссылку на флюид.
         const auto &fluid() const
         {
             return gas;
         }
 
+        /// @brief Возвращает каротаж проницаемости коллектора.
         const auto &permeability_log() const
         {
             return core_logs.permeability;
         }
+        /// @brief Возвращает каротаж пористости коллектора.
         const auto &porosity_log() const
         {
             return core_logs.porosity;
         }
+        /// @brief Возвращает каротаж признака проницаемости слоёв.
         const auto &is_permeable_log() const
         {
             return core_logs.is_permeable;
         }
+        /// @brief Возвращает каротаж давления на внешней границе коллектора.
         const auto &ext_pressure_log() const
         {
             return core_logs.ext_pressure;
@@ -851,36 +865,44 @@ namespace GPN
         {
         }
 
+        /// @brief Возвращает поле пористости коллектора (реплика 1D-каротажа по второй оси).
         const auto porosity_field() const
         {
             return core_logs.porosity.log_vals.replicate(1ll, second_coord_size);
         }
+        /// @brief Возвращает объёмы контрольных объёмов двумерной сетки.
         const auto &volume_field() const
         {
             return grid2D_rocks.volumes();
         }
+        /// @brief Возвращает скалярное значение dρ/dP для газа с постоянными свойствами.
         const RealType medium_compressibility_field() const
         {
             return gas.density.D_DP(nullptr, nullptr);
         }
+        /// @brief Возвращает поле проницаемости коллектора (реплика 1D-каротажа по второй оси).
         const auto permeability_field() const
         {
             return core_logs.permeability.log_vals.replicate(1ll, second_coord_size);
         }
 
+        /// @brief Возвращает проницаемость * площадь грани по первой оси.
         const auto &permeability_face_area_axes1() const
         {
             return permeability_area_face.face_vals_axes1;
         }
+        /// @brief Возвращает проницаемость * площадь грани по второй оси.
         const auto &permeability_face_area_axes2() const
         {
             return permeability_area_face.face_vals_axes2;
         }
 
+        /// @brief Возвращает массовую подвижность на гранях контрольных объёмов по обоим направлениям.
         const auto &laplace_factor() const
         {
             return mass_mobility_area_face;
         }
+        /// @brief Возвращает массовую подвижность * площадь грани по первой оси.
         const auto &laplace_factor_axes_1() const
         {
             const auto &out{mass_mobility_area_face.face_vals_axes1};
@@ -896,6 +918,7 @@ namespace GPN
 
             return mass_mobility_area_face.face_vals_axes1;
         }
+        /// @brief Возвращает массовую подвижность * площадь грани по второй оси.
         const auto &laplace_factor_axes_2() const
         {
             const auto &out{mass_mobility_area_face.face_vals_axes2};
@@ -913,19 +936,23 @@ namespace GPN
 
             return mass_mobility_area_face.face_vals_axes2;
         }
+        /// @brief Возвращает ссылку на флюид.
         const auto &fluid() const
         {
             return gas;
         }
 
+        /// @brief Возвращает каротаж проницаемости коллектора.
         const auto &permeability_log() const
         {
             return core_logs.permeability;
         }
+        /// @brief Возвращает каротаж пористости коллектора.
         const auto &porosity_log() const
         {
             return core_logs.porosity;
         }
+        /// @brief Возвращает каротаж признака проницаемости слоёв.
         const auto &is_permeable_log() const
         {
             return core_logs.is_permeable;
@@ -986,34 +1013,41 @@ namespace GPN
         {
         }
 
+        /// @brief Возвращает поле пористости коллектора (реплика 1D-каротажа по второй оси).
         const auto porosity_field() const
         {
             return core_logs.porosity.log_vals.replicate(1ll, second_coord_size);
         }
+        /// @brief Возвращает объёмы контрольных объёмов двумерной сетки.
         const auto &volume_field() const
         {
             return grid2D_rocks.volumes();
         }
+        /// @brief Возвращает поле dρ/dP по текущим T и P на узлах коллектора.
         const GridNodeValues2D medium_compressibility_field() const
         {
             return gas.density.D_DP(
                 FieldTD::T{collector_temperature},
                 FieldTD::P{collector_pressure});
         }
+        /// @brief Возвращает поле проницаемости коллектора (реплика 1D-каротажа по второй оси).
         const auto permeability_field() const
         {
             return core_logs.permeability.log_vals.replicate(1ll, second_coord_size);
         }
 
+        /// @brief Возвращает проницаемость * площадь грани по первой оси.
         const auto &permeability_face_area_axes1() const
         {
             return permeability_area_face.face_vals_axes1;
         }
+        /// @brief Возвращает проницаемость * площадь грани по второй оси.
         const auto &permeability_face_area_axes2() const
         {
             return permeability_area_face.face_vals_axes2;
         }
 
+        /// @brief Возвращает лапласовый коэффициент k*K(T,P) на гранях по обоим направлениям.
         const auto laplace_factor() const
         {
             const FieldTD::T T1{(collector_temperature.topRows(first_coord_size - 1ll) +
@@ -1035,6 +1069,7 @@ namespace GPN
                 permeability_face_area_axes2() * gas.K(T2, P2),
                 grid2D_rocks};
         }
+        /// @brief Возвращает лапласовый коэффициент k*K(T,P) * площадь грани по первой оси.
         const auto &laplace_factor_axes_1() const
         {
             const FieldTD::T T1{(collector_temperature.topRows(first_coord_size - 1ll) +
@@ -1045,6 +1080,7 @@ namespace GPN
                                 2.0};
             return permeability_face_area_axes1() * gas.K(T1, P1);
         }
+        /// @brief Возвращает лапласовый коэффициент k*K(T,P) * площадь грани по второй оси.
         const auto &laplace_factor_axes_2() const
         {
             const FieldTD::T T2{(collector_temperature.leftCols(second_coord_size - 1ll) +
@@ -1056,19 +1092,23 @@ namespace GPN
             return permeability_face_area_axes2() * gas.K(T2, P2);
         }
 
+        /// @brief Возвращает ссылку на флюид.
         const auto &fluid() const
         {
             return gas;
         }
 
+        /// @brief Возвращает каротаж проницаемости коллектора.
         const auto &permeability_log() const
         {
             return core_logs.permeability;
         }
+        /// @brief Возвращает каротаж пористости коллектора.
         const auto &porosity_log() const
         {
             return core_logs.porosity;
         }
+        /// @brief Возвращает каротаж признака проницаемости слоёв.
         const auto &is_permeable_log() const
         {
             return core_logs.is_permeable;
@@ -1169,6 +1209,7 @@ namespace GPN
 #pragma region MAKE-METHODS
     protected:
         const GPN::Completion::ExtrudedRing &flow;
+        /** @internal @brief Строит поле пористости с учётом скважинных колонок. */
         const GridNodeValues2D static make_porosity_field(
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs,
             const cptr<Grid2D_t> grid2D)
@@ -1181,6 +1222,7 @@ namespace GPN
             return a_porosity;
         }
 
+        /** @internal @brief Строит поле объёмной теплоёмкости скелета с учётом скважинных колонок. */
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_vol_heatcapacity(
@@ -1204,6 +1246,7 @@ namespace GPN
             return a_solid_vol_heatcapacity;
         }
 
+        /** @internal @brief Строит поле теплопроводности скелета по первой оси с учётом скважинных колонок. */
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_heat_conductivity_axes1(
@@ -1231,6 +1274,7 @@ namespace GPN
             return a_solid_heat_conductivity;
         }
 
+        /** @internal @brief Строит поле теплопроводности скелета по второй оси с учётом скважинных колонок. */
         template <
             typename Completion_t>
         const GridNodeValues2D static make_solid_heat_conductivity_axes2(
@@ -1486,6 +1530,7 @@ namespace GPN
             return a_fluid_heat_capacity;
         }
 
+        /** @internal @brief Строит поле теплопроводности флюида по первой оси с поправкой на площадь трубы. */
         template <typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
             const fluid_type &gas,
@@ -1504,6 +1549,7 @@ namespace GPN
             return a_fluid_heat_conductivity;
         }
 
+        /** @internal @brief Строит поле теплопроводности флюида по второй оси (∞ в трубе). */
         template <typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
             const fluid_type &gas,
@@ -1653,6 +1699,7 @@ namespace GPN
         const fluid_type &gas;
 
 #pragma region MAKE-METHODS
+        /** @internal @brief Строит поле теплопроводности PointGas по первой оси с поправкой на площадь трубы. */
         template <
             typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
@@ -1674,6 +1721,7 @@ namespace GPN
             return a_fluid_heat_conductivity;
         }
 
+        /** @internal @brief Строит поле теплопроводности PointGas по второй оси (∞ в трубе). */
         template <
             typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
@@ -1694,6 +1742,7 @@ namespace GPN
             return a_fluid_heat_conductivity;
         }
 
+        /** @internal @brief Строит поле объёмной теплоёмкости PointGas с поправкой на площадь трубы. */
         template <
             typename Completion_t>
         static const GridNodeValues2D make_fluid_vol_heatcapacity(
@@ -1714,6 +1763,7 @@ namespace GPN
             return a_fluid_vol_heatcapacity;
         }
 
+        /** @internal @brief Вычисляет поле объёмной теплоёмкости насыщенной пористой среды для PointGas. */
         template <
             typename Completion_t>
         static GridNodeValues2D make_medium_vol_heatcapacity(
@@ -1846,6 +1896,7 @@ namespace GPN
         const fluid_type &fluid_ref;
 
 #pragma region MAKE-METHODS
+        /** @internal @brief Строит поле теплопроводности PhasePropertiesJT по первой оси с поправкой на площадь трубы. */
         template <typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes1(
             const fluid_type &fluid,
@@ -1861,6 +1912,7 @@ namespace GPN
             return a;
         }
 
+        /** @internal @brief Строит поле теплопроводности PhasePropertiesJT по второй оси (∞ в трубе). */
         template <typename Completion_t>
         const GridNodeValues2D static make_fluid_heat_conductivity_axes2(
             const fluid_type &fluid,
@@ -1875,6 +1927,7 @@ namespace GPN
             return a;
         }
 
+        /** @internal @brief Строит поле объёмной теплоёмкости PhasePropertiesJT с поправкой на площадь трубы. */
         template <typename Completion_t>
         static const GridNodeValues2D make_fluid_vol_heatcapacity(
             const fluid_type &fluid,
@@ -1889,6 +1942,7 @@ namespace GPN
             return a;
         }
 
+        /** @internal @brief Вычисляет поле объёмной теплоёмкости насыщенной пористой среды для PhasePropertiesJT. */
         template <typename Completion_t>
         static GridNodeValues2D make_medium_vol_heatcapacity(
             const fluid_type &fluid,
