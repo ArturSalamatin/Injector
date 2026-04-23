@@ -92,8 +92,17 @@ if(DOXYGEN_FOUND)
         VERBATIM
     )
 
+    file(WRITE ${CMAKE_BINARY_DIR}/.doxygen/run_doxygen_html.cmake
+        "execute_process(\n"
+        "    COMMAND \"${DOXYGEN_EXECUTABLE}\" \"${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html\"\n"
+        "    WORKING_DIRECTORY \"${CMAKE_SOURCE_DIR}\"\n"
+        "    OUTPUT_VARIABLE _out ERROR_VARIABLE _err RESULT_VARIABLE _r)\n"
+        "message(\"\${_out}\")\n"
+        "message(STATUS \"Doxygen HTML finished (exit: \${_r})\")\n"
+    )
+
     add_custom_target(docs-html
-        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/.doxygen/run_doxygen_html.cmake
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Generating HTML documentation with Doxygen Awesome"
         VERBATIM
