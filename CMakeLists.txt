@@ -78,19 +78,15 @@ if(DOXYGEN_FOUND)
 
     find_program(PDFLATEX_EXECUTABLE pdflatex)
 
-    file(WRITE ${CMAKE_BINARY_DIR}/.doxygen/run_pdflatex.cmake
-        "execute_process(COMMAND \"${PDFLATEX_EXECUTABLE}\" -interaction=nonstopmode refman.tex WORKING_DIRECTORY \"${CMAKE_BINARY_DIR}/docs/latex\")\n"
-        "execute_process(COMMAND \"${PDFLATEX_EXECUTABLE}\" -interaction=nonstopmode refman.tex WORKING_DIRECTORY \"${CMAKE_BINARY_DIR}/docs/latex\")\n"
-        "execute_process(COMMAND \"${PDFLATEX_EXECUTABLE}\" -interaction=nonstopmode refman.tex WORKING_DIRECTORY \"${CMAKE_BINARY_DIR}/docs/latex\")\n"
-    )
+    find_program(PDFLATEX_EXECUTABLE pdflatex)
 
     add_custom_target(docs
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
-        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/.doxygen/run_pdflatex.cmake
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            ${CMAKE_BINARY_DIR}/docs/latex/refman.pdf
-            ${CMAKE_BINARY_DIR}/bin/InjectorGPN_docs.pdf
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File
+            ${CMAKE_SOURCE_DIR}/.doxygen/patch_and_compile.ps1
+            -LatexDir ${CMAKE_BINARY_DIR}/docs/latex
+            -PdfLatex ${PDFLATEX_EXECUTABLE}
+            -BinDir   ${CMAKE_BINARY_DIR}/bin
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/docs/latex
         COMMENT "Generating PDF documentation with Doxygen"
         VERBATIM
