@@ -26,7 +26,7 @@ namespace GPN
          *          где @f$ Q @f$ — текущий расход из скважины (RFP),
          *          @f$ h @f$ — мощность слоя, @f$ k @f$ — проницаемость,
          *          @f$ \mu @f$ — вязкость флюида.
-         *          Вспомогательный член @ref auxillary_term вычисляется один раз
+         *          Вспомогательный член \c auxillary_term вычисляется один раз
          *          в конструкторе.
          * @tparam CollectorDataFactory_t Двухпараметровая шаблонная фабрика данных
          *         коллектора.
@@ -56,8 +56,8 @@ namespace GPN
 
             /**
              * @brief Конструктор поля давления несжимаемого флюида.
-             * @details Вычисляет вспомогательный член @ref auxillary_term
-             *          через статический метод @ref set_auxillary_term.
+             * @details Вычисляет вспомогательный член \c auxillary_term
+             *          через статический метод \c set_auxillary_term.
              *          Для слоёв с нулевой проницаемостью член обнуляется.
              * @param start_time Начальный момент времени.
              * @param collector_data_factory Фабрика данных коллектора.
@@ -147,7 +147,7 @@ namespace GPN
             const ptrdiff_t first_size, second_size;
 
             /**
-             * @brief Вычисляет вспомогательный член @ref auxillary_term.
+             * @brief Вычисляет вспомогательный член \c auxillary_term.
              * @details Для каждой ячейки коллектора:
              *          @f[ \mathtt{aux}(i, j) = \frac{-\mu \ln(r_j/r_{max})}{2\pi h_i k_i} @f]
              *          Для слоёв с нулевой проницаемостью (k = 0) член обнуляется.

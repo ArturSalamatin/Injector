@@ -82,6 +82,7 @@ if(DOXYGEN_FOUND)
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
         COMMAND ${PDFLATEX_EXECUTABLE} -interaction=nonstopmode -output-directory ${CMAKE_BINARY_DIR}/docs/latex refman.tex
         COMMAND ${PDFLATEX_EXECUTABLE} -interaction=nonstopmode -output-directory ${CMAKE_BINARY_DIR}/docs/latex refman.tex
+        COMMAND ${PDFLATEX_EXECUTABLE} -interaction=nonstopmode -output-directory ${CMAKE_BINARY_DIR}/docs/latex refman.tex
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_BINARY_DIR}/docs/latex/refman.pdf
