@@ -87,7 +87,7 @@ if(DOXYGEN_FOUND)
             -LatexDir ${CMAKE_BINARY_DIR}/docs/latex
             -PdfLatex ${PDFLATEX_EXECUTABLE}
             -BinDir   ${CMAKE_BINARY_DIR}/bin/docs
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/docs/latex
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Generating PDF documentation with Doxygen"
         VERBATIM
     )
@@ -123,4 +123,10 @@ if(DOXYGEN_FOUND)
         COMMENT "Generating HTML documentation with Doxygen Awesome"
         VERBATIM
     )
+
+    add_custom_target(all-artifacts
+        COMMENT "Building all artifacts: PDF docs + HTML docs"
+    )
+    add_dependencies(all-artifacts docs-html)
+    add_dependencies(docs-html docs)
 endif()
