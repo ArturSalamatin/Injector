@@ -9,6 +9,8 @@
       "density_path": "input/density.csv",
       "viscosity_path": "input/viscosity.csv",
       "specific_heat_capacity_path": "input/specific_heat_capacity.csv",
+      "joule_thomson_path": "input/joule_thomson.csv",
+      "adiabatic_factor_path": "input/adiabatic_factor.csv",
       "density": 1000.0,
       "viscosity": 0.001,
       "specific_heat_capacity": 4200.0,

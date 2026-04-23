@@ -1287,6 +1287,9 @@ TEST_CASE("GasFlow_test")
                                             diag += D2(row, col) - q2_neg(row, col + 1ll);
                                         if (col > 0ll)
                                             diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                        if (row == 0ll)  diag += q1_pos(0ll, col);
+                                        if (row == sz1)  diag -= q1_neg(sz1 + 1ll, col);
+                                        if (col == 0ll)  diag += q2_pos(row, 0ll);
                                         if (std::abs(diag) < tol)
                                             REQUIRE_THAT(actual, WithinAbs(diag, tol));
                                         else
@@ -2766,6 +2769,9 @@ TEST_CASE("GasFlow_test")
                                 if (row > 0ll) diag += D1(row - 1ll, col) + q1_pos(row, col);
                                 if (col < sz2) diag += D2(row, col) - q2_neg(row, col + 1ll);
                                 if (col > 0ll) diag += D2(row, col - 1ll) + q2_pos(row, col);
+                                if (row == 0ll)  diag += q1_pos(0ll, col);
+                                if (row == sz1)  diag -= q1_neg(sz1 + 1ll, col);
+                                if (col == 0ll)  diag += q2_pos(row, 0ll);
                                 if (std::abs(diag) < tol) REQUIRE_THAT(row_vec(l), WithinAbs(diag, tol));
                                 else REQUIRE_THAT(row_vec(l), WithinRel(diag, exact_tol));
                             }

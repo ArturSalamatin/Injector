@@ -218,10 +218,10 @@ TEST_CASE("heat_compressible_fluid_field_RFP_control_test")
     using RatesFactory_t =
         decltype(FaceProperties::CompressibleRatesFactory{
             ptr_pressure_field,
-            grid2D_rocks, well, history, water});
+            grid2D_rocks, well, history, water, overall_temperature});
     auto ptr_rates_factory{make_shared<RatesFactory_t>(
         ptr_pressure_field,
-        grid2D_rocks, well, history, water)};
+        grid2D_rocks, well, history, water, overall_temperature)};
     RatesFactory_t &rates_factory{*ptr_rates_factory};
 
     const auto initial_state{GPN::ICFactory(start_time, grid2D, *geotherma)};
