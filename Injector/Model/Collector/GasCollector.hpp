@@ -80,7 +80,7 @@ namespace GPN
             };
 
             /**
-             * @brief Псевдоним конкретного типа свойств горной породы для газа.
+             * @brief Псевдоним `GasRocksProps` с конкретными типами для газового коллектора.
              * @tparam Grid2D_t Тип двумерной сетки.
              */
             template <typename Grid2D_t>

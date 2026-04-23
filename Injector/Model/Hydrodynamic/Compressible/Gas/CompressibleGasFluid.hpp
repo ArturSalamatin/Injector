@@ -4,7 +4,7 @@
  * @details Наследует @ref SomeFluidField и реализует нестационарную
  *          фильтрацию газа с плотностью, зависящей от давления и температуры.
  *          Солвер пересоздаётся на каждом шаге по времени, поскольку
- *          коэффициенты уравнения зависят от текущего состояния - температуры.
+ *          коэффициенты уравнения зависят от текущего поля температуры.
  */
 #pragma once
 
@@ -92,7 +92,9 @@ namespace GPN
                       collector_data_factory,
                       well, history, grid2D_rocks,
                       overall_temperature, overall_pressure},
-                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()}, second_size{grid2D_rocks->grid2D->second_coord().mesh_size()}, current_rock_pressure{grid2D_rocks->map(Base::P)}
+                  first_size{grid2D_rocks->grid2D->first_coord().mesh_size()},
+                  second_size{grid2D_rocks->grid2D->second_coord().mesh_size()},
+                  current_rock_pressure{grid2D_rocks->map(Base::P)}
             {
             }
 

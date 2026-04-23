@@ -130,7 +130,7 @@ namespace GPN
             /**
              * @brief Конструктор двумерной структурированной сетки.
              *
-             * @details Объёмы контрольного объёма вычисляются как внешнее произведение векторов объёмов
+             * @details Объёмы контрольных объёмов вычисляются как внешнее произведение векторов объёмов
              * по первой и второй осям.
              *
              * @param first_coord  Одномерная осевая сетка по первой оси.
@@ -199,7 +199,7 @@ namespace GPN
         protected:
             const AxesGrid<Axes1> its_first_coord; ///< Осевая сетка по первой координате.
             const AxesGrid<Axes2> its_second_coord; ///< Осевая сетка по второй координате.
-            CellVolumeContainer2D its_volumes;      ///< Матрица объёмов контрольного объёма (nz × nr).
+            CellVolumeContainer2D its_volumes;      ///< Матрица объёмов контрольных объёмов (nz × nr).
 
         public:
             using Axes1Coordinate_t = decltype(its_first_coord); ///< Тип осевой сетки по первой оси.
@@ -351,6 +351,7 @@ namespace GPN
 
         protected:
             /**
+             * @internal
              * @brief Создаёт декартову квадратную сетку n×n на единичном квадрате.
              * @param n Количество узлов по каждой оси.
              * @return shared_ptr на StructuredXYGrid2D.

@@ -397,15 +397,13 @@ namespace GPN
                 const StepPropertyContainer volume_rfp_w;
                 
             protected:
-                /// @brief Check physical consistency of the pressure profile after Newton convergence.
-                ///
-                /// For each permeable layer with non-negligible flow q(z) = rfp.log_vals(z):
-                ///   Monotonicity: sign(p_wf(z) - p_sf(z)) and sign(p_sf(z) - p_ext(z))
-                ///   must match sign(q(z)).
-                ///   i.e., production (q<0): p_ext > p_sf > p_wf
-                ///          injection  (q>0): p_ext < p_sf < p_wf
-                /// Layer flow is considered negligible if
-                ///   |q(z)| < 1e-12 * |Q_mass|  OR  |q(z)| < 1e-10 kg/s
+                /** @brief Проверить физическую согласованность профиля давления после сходимости Ньютона.
+                 * @details Для каждого проницаемого слоя с ненулевым потоком q(z) проверяется монотонность:
+                 * знак (p_sf(z) - p_ext(z)) должен совпадать со знаком q(z).
+                 * Закачка (q > 0): p_ext < p_sf.
+                 * Добыча (q < 0): p_ext > p_sf.
+                 * Поток считается пренебрежимо малым, если |q(z)| < 1e-12 * |Q_mass| или |q(z)| < 1e-10 кг/с.
+                 */
                 void check_physical_consistency() const
                 {
                     const auto last_col{Base::collector_pressure.cols() - 1ll};

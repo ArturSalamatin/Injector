@@ -440,7 +440,7 @@ namespace GPN
              * r_nodes равноотстоящих узлов от sandface_radius до r_max.
              *
              * @param r_stencils Опорные радиусы (r_min=0, ..., sandface_radius, r_max).
-             * @param r_nodes    Количество узлов в зоне пласта (включая sandface_radius).
+             * @param r_nodes    Количество узлов в зоне пласта (включая граничный узел sandface_radius).
              * @return Измельчённые узлы сопряжённой сетки.
              */
             DualNodesContainer generate_uniform_radial_grid(

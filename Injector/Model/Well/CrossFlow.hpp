@@ -357,9 +357,10 @@ namespace GPN
             /** @brief Коэффициент гидравлического трения. */
             const RealType f;
 
-            /// @brief Set distribution of verticle fluxes in cement, 
-            /// and horizontal fluxes at sandface and tube walls
-            /// @param RFP_w verticle distribution of horizontal mass flux along the sandface surface
+            /** @brief Установить распределение вертикальных потоков в цементе
+             *         и горизонтальных потоков на призабойной поверхности и стенке трубы.
+             * @param RFP профиль массового потока на призабойной поверхности
+             */
             void set_flux(const Logs::RFP &RFP)
             {
                 // save the rfp data
@@ -391,10 +392,14 @@ namespace GPN
 
             /** @brief Обработчик перетоков, хранящий связи отверстие–пласт. */
             const CrossFlowsHandler cross_flow_handler;
-            /** @brief Массовый поток на призабойной поверхности (RFP) и внутренней стенке трубы (WFP). */
-            const StepPropertyContainer rfp, wfp;
-            /** @brief Вертикальный массовый поток в цементном зазоре и внутри трубы скважины. */
-            const StepPropertyContainer verticle_flux_in_cement, verticle_flux_in_well;
+            /** @brief Массовый поток на призабойной поверхности (RFP). */
+            const StepPropertyContainer rfp;
+            /** @brief Массовый поток на внутренней стенке трубы (WFP). */
+            const StepPropertyContainer wfp;
+            /** @brief Вертикальный массовый поток в цементном зазоре. */
+            const StepPropertyContainer verticle_flux_in_cement;
+            /** @brief Вертикальный массовый поток внутри трубы скважины. */
+            const StepPropertyContainer verticle_flux_in_well;
 
 #pragma region PRIVET-METHODS
         private:
@@ -411,9 +416,10 @@ namespace GPN
                 return out;
             }
             
-            /// @brief It should take Adamov equation into account as well
-            /// @param wfp verticle distribution of horizontal mass flux at the tube internal wall surface
-            /// @return Mass flux for GasProducer and volume flux for LowCompressible
+            /** @brief Вычислить вертикальный поток внутри трубы с учётом уравнения Адамова.
+             * @param wfp вертикальное распределение горизонтального массового потока на внутренней стенке трубы
+             * @return массовый поток (для газовой скважины) или объёмный поток (для жидкостной)
+             */
             const StepPropertyContainer get_well_verticle_flux(
                 StepPropertyContainer wfp) const
             {

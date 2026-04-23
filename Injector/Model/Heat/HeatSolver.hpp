@@ -451,7 +451,6 @@ namespace GPN
 
                         // assume that the total nmbr of unknows
                         // is just a scalar value per mesh cell.
-                        // TODO: add unknows for the well BCs
                         Base::A = Eigen::SparseMatrix<RealType>{
                             // ctor for matrix
                             Base::A_size,

@@ -160,7 +160,9 @@ namespace GPN
         {
         };
 
-        /// @brief Intervals of depth of const-value properties
+        /**
+         * @brief Интервалы глубины для кусочно-постоянных свойств материала.
+         */
         struct VarDepth : public SomePropertyVar
         {
         };
@@ -196,10 +198,13 @@ namespace GPN
             {
             }
 
-            /// @brief Generate const-value phase properties from a single set of parameters
-            /// @param density
-            /// @param specific_heat_capacity
-            /// @param heat_conductivity
+            /**
+             * @brief Конструктор из скалярных (постоянных) физических свойств.
+             * @details Создаёт одноэлементные массивы из единственного значения каждого свойства.
+             * @param density Плотность материала [кг/м³].
+             * @param specific_heat_capacity Удельная теплоёмкость [Дж/(кг·К)].
+             * @param heat_conductivity Теплопроводность [Вт/(м·К)].
+             */
             VariableStationaryPhaseProperties(
                 const GPN::Density &density,
                 const GPN::SpecificHeatCapacity &specific_heat_capacity,
@@ -474,10 +479,10 @@ namespace GPN
             /** @brief Теплофизические свойства материала слоя (переменные по глубине). */
             const VariableStationaryPhaseProperties props;
 
-            /** @brief Массив толщин слоя по глубине [м] и накопленные стенсилы глубины [м]. */
-            const value_type
-                thickness,
-                depth_stencils;
+            /** @brief Массив толщин слоя по глубине [м]. */
+            const value_type thickness;
+            /** @brief Накопленные стенсилы глубины (кумулятивные суммы интервалов) [м]. */
+            const value_type depth_stencils;
             /** @brief Суммарная максимальная глубина слоя [м]. */
             const RealType max_depth;
 
@@ -1210,7 +1215,12 @@ namespace GPN
             }
 
             const std::map<MaterialType::material_type, Ring_t> sandwich;
-            const value_type sandface_radius, column_outer_radius, flow_radius;
+            /** @brief Внешний радиус цемента (призабойная поверхность). */
+            const value_type sandface_radius;
+            /** @brief Внешний радиус обсадной колонны. */
+            const value_type column_outer_radius;
+            /** @brief Внешний радиус зоны потока (внутренний радиус трубы). */
+            const value_type flow_radius;
 
             const auto &back() const { return sandwich.at(MaterialType::Back); }
             const auto &front() const { return sandwich.at(MaterialType::Front); }
@@ -1277,6 +1287,10 @@ namespace GPN
                 return 1.0 / L;
             }
 
+            /**
+             * @brief Интегральная вертикальная теплопроводность обсадки (Tube..Column) [Вт/К].
+             * @return Сумма вертикальных теплопроводностей слоёв Tube..Column, нормированная на площадь обсадки.
+             */
             const value_type integral_vertical_casing_heat_conductivity() const
             {
                 // exclude "flow" at "i = 0"
@@ -1484,11 +1498,16 @@ namespace GPN
                 assert(thickness.size() == integral_vertical_heat_conductivity.size());
             }
 
-            /** @brief Массивы толщины, внутреннего/внешнего радиусов, удельной теплоёмкости и теплопроводности по глубине. */
-            const Eigen::ArrayX<RealType>
-                thickness,
-                inner_radius, outer_radius,
-                specific_heat_capacity, heat_conductivity;
+            /** @brief Массив толщин слоя по глубине [м]. */
+            const Eigen::ArrayX<RealType> thickness;
+            /** @brief Массив внутренних радиусов по глубине [м]. */
+            const Eigen::ArrayX<RealType> inner_radius;
+            /** @brief Массив внешних радиусов по глубине [м]. */
+            const Eigen::ArrayX<RealType> outer_radius;
+            /** @brief Массив удельных теплоёмкостей по глубине [Дж/(кг·К)]. */
+            const Eigen::ArrayX<RealType> specific_heat_capacity;
+            /** @brief Массив коэффициентов теплопроводности по глубине [Вт/(м·К)]. */
+            const Eigen::ArrayX<RealType> heat_conductivity;
 
             /** @brief Массив линейных теплоёмкостей слоя по глубине [Дж/(м·К)]. */
             const Eigen::ArrayX<RealType> linear_heat_capacity;
