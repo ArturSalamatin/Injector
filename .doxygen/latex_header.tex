@@ -57,8 +57,6 @@
     \usepackage{unicode-math}
   \else
     \usepackage[utf8]{inputenc}
-    \usepackage[T2A,T1]{fontenc}
-    \usepackage[russian,english]{babel}
   \fi
   \usepackage{makeidx}
   \PassOptionsToPackage{warn}{textcomp}
@@ -73,6 +71,9 @@
     \setdefaultlanguage{russian}
     \setotherlanguage{english}
     \newfontfamily\cyrillicfonttt{Consolas}
+  \else
+    \usepackage[T2A]{fontenc}
+    \usepackage[english,russian]{babel}
   \fi
 
   % Define default fonts
