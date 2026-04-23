@@ -86,7 +86,7 @@ if(DOXYGEN_FOUND)
             ${CMAKE_SOURCE_DIR}/.doxygen/patch_and_compile.ps1
             -LatexDir ${CMAKE_BINARY_DIR}/docs/latex
             -PdfLatex ${PDFLATEX_EXECUTABLE}
-            -BinDir   ${CMAKE_BINARY_DIR}/bin
+            -BinDir   ${CMAKE_BINARY_DIR}/bin/docs
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/docs/latex
         COMMENT "Generating PDF documentation with Doxygen"
         VERBATIM
