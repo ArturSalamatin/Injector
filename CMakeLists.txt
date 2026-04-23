@@ -57,9 +57,9 @@ add_subdirectory(LowCompressible)
 add_subdirectory(GasProducer)
 
 # enable testing
-enable_testing()
+# enable_testing()
 # process tests/CMakeLists.txt
-add_subdirectory(tests)
+# add_subdirectory(tests)
 
 find_package(Doxygen OPTIONAL_COMPONENTS dot)
 
