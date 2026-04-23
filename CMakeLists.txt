@@ -76,17 +76,57 @@ if(DOXYGEN_FOUND)
         @ONLY
     )
 
+    find_program(PDFLATEX_EXECUTABLE pdflatex)
+
+    find_program(PDFLATEX_EXECUTABLE pdflatex)
+
     add_custom_target(docs
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File
+            ${CMAKE_SOURCE_DIR}/.doxygen/patch_and_compile.ps1
+            -LatexDir ${CMAKE_BINARY_DIR}/docs/latex
+            -PdfLatex ${PDFLATEX_EXECUTABLE}
+            -BinDir   ${CMAKE_BINARY_DIR}/bin/docs
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Generating PDF documentation with Doxygen"
         VERBATIM
     )
 
+    file(WRITE ${CMAKE_BINARY_DIR}/.doxygen/run_doxygen_html.cmake
+        "execute_process(\n"
+        "    COMMAND \"${DOXYGEN_EXECUTABLE}\" \"${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html\"\n"
+        "    WORKING_DIRECTORY \"${CMAKE_SOURCE_DIR}\"\n"
+        "    OUTPUT_VARIABLE _out ERROR_VARIABLE _err RESULT_VARIABLE _r)\n"
+        "message(\"\${_out}\")\n"
+        "message(STATUS \"Doxygen HTML finished (exit: \${_r})\")\n"
+        "file(WRITE \"${CMAKE_SOURCE_DIR}/docs/index.html\"\n"
+        "\"<!DOCTYPE html>\\n\"\n"
+        "\"<html>\\n\"\n"
+        "\"<head>\\n\"\n"
+        "\"  <meta charset=\\\"UTF-8\\\"/>\\n\"\n"
+        "\"  <meta http-equiv=\\\"refresh\\\" content=\\\"0; url=html/index.html\\\"/>\\n\"\n"
+        "\"  <title>InjectorGPN Documentation</title>\\n\"\n"
+        "\"</head>\\n\"\n"
+        "\"<body>\\n\"\n"
+        "\"  <p>Redirecting to <a href=\\\"html/index.html\\\">documentation</a>...</p>\\n\"\n"
+        "\"</body>\\n\"\n"
+        "\"</html>\\n\")\n"
+        "message(STATUS \"docs/index.html redirect created\")\n"
+        "file(COPY \"${CMAKE_SOURCE_DIR}/docs/html\" DESTINATION \"${CMAKE_BINARY_DIR}/bin/docs\")\n"
+        "file(COPY \"${CMAKE_SOURCE_DIR}/docs/index.html\" DESTINATION \"${CMAKE_BINARY_DIR}/bin/docs\")\n"
+        "message(STATUS \"HTML docs copied to build/bin/docs/\")\n"
+    )
+
     add_custom_target(docs-html
-        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile-html
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/.doxygen/run_doxygen_html.cmake
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Generating HTML documentation with Doxygen Awesome"
         VERBATIM
     )
+
+    add_custom_target(all-artifacts
+        COMMENT "Building all artifacts: PDF docs + HTML docs"
+    )
+    add_dependencies(all-artifacts docs-html)
+    add_dependencies(docs-html docs)
 endif()

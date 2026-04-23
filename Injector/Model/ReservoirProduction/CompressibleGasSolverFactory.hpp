@@ -2,11 +2,11 @@
  * @file CompressibleGasSolverFactory.hpp
  * @brief Фабрика солверов давления и вспомогательных операторов для сжимаемого газа.
  * @details Определяет:
- *          - @ref CompressibleGasSolverFactory::Capacity — ёмкостный оператор
+ *          - @ref GPN::CompressibleGasSolverFactory::Capacity — ёмкостный оператор
  *            (произведение порового объёма на плотность газа);
- *          - @ref CompressibleGasSolverFactory::Laplace — диффузионный оператор
+ *          - @ref GPN::CompressibleGasSolverFactory::Laplace — диффузионный оператор
  *            (произведение проницаемости на K = ρ/μ, умноженное на площадь грани контрольного объёма);
- *          - @ref CompressibleGasSolverFactory::create_solver_ptr — фабричный метод
+ *          - @ref GPN::CompressibleGasSolverFactory::create_solver_ptr — фабричный метод
  *            создания солвера с передачей этих операторов.
  */
 #pragma once

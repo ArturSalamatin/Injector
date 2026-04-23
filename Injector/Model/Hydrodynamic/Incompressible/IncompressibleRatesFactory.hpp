@@ -2,9 +2,9 @@
  * @file IncompressibleRatesFactory.hpp
  * @brief Фабрики расходов для несжимаемого флюида.
  * @details Содержит две структуры:
- *          - @ref IncompressibleRatesFactory — для радиальной фильтрации,
+ *          - @ref GPN::FaceProperties::IncompressibleRatesFactory — для радиальной фильтрации,
  *            где расход берётся непосредственно из истории (RFP);
- *          - @ref HorizontalRatesFactory — для горизонтального (линейного)
+ *          - @ref GPN::FaceProperties::HorizontalRatesFactory — для горизонтального (линейного)
  *            потока без явного расчёта давления.
  */
 #pragma once

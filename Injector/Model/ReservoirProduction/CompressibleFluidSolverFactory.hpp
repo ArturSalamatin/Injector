@@ -1,11 +1,11 @@
 /**
  * @file CompressibleFluidSolverFactory.hpp
  * @brief Фабрика солверов давления для сжимаемого флюида (жидкость).
- * @details Предоставляет статические методы @ref create_solver_ptr для трёх
+ * @details Предоставляет статические методы \c create_solver_ptr для трёх
  *          типов управления скважиной:
- *          - @ref Wells::BotHoleRateControl — контроль по дебиту на забое;
- *          - @ref Wells::BotHolePresControl — контроль по давлению на забое;
- *          - @ref Wells::ResFlowProfileControl — контроль по профилю притока.
+ *          - \c GPN::Wells::BotHoleRateControl — контроль по дебиту на забое;
+ *          - \c GPN::Wells::BotHolePresControl — контроль по давлению на забое;
+ *          - \c GPN::Wells::ResFlowProfileControl — контроль по профилю притока.
  *          Для каждого режима подбирается соответствующий тип солвера
  *          (WellRateControlSolver или Solver).
  */

@@ -153,8 +153,7 @@ namespace GPN
 
                 /**
                  * @brief Обновляет внутреннее состояние функтора (например, расходы или давления) на новом временном шаге.
-                 * @param cur_time Текущий момент времени.
-                 * @param step Размер временного шага.
+                 * Аргументы: текущий момент времени и размер временного шага.
                  */
                 virtual void update_state(const RealType /*cur_time*/, const RealType /*step*/) const
                 {

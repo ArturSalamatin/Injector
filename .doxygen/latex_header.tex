@@ -71,6 +71,34 @@
     \setdefaultlanguage{russian}
     \setotherlanguage{english}
     \newfontfamily\cyrillicfonttt{Consolas}
+  \else
+    \usepackage[T2A]{fontenc}
+    \usepackage[english,russian]{babel}
+    \usepackage{lmodern}
+    \usepackage{newunicodechar}
+    % Greek letters
+    \newunicodechar{α}{\ensuremath{\alpha}}
+    \newunicodechar{β}{\ensuremath{\beta}}
+    \newunicodechar{γ}{\ensuremath{\gamma}}
+    \newunicodechar{ζ}{\ensuremath{\zeta}}
+    \newunicodechar{λ}{\ensuremath{\lambda}}
+    \newunicodechar{μ}{\ensuremath{\mu}}
+    \newunicodechar{π}{\ensuremath{\pi}}
+    \newunicodechar{ρ}{\ensuremath{\rho}}
+    \newunicodechar{φ}{\ensuremath{\varphi}}
+    \newunicodechar{Δ}{\ensuremath{\Delta}}
+    \newunicodechar{Φ}{\ensuremath{\Phi}}
+    % Math symbols
+    \newunicodechar{∂}{\ensuremath{\partial}}
+    \newunicodechar{∈}{\ensuremath{\in}}
+    \newunicodechar{−}{\ensuremath{-}}
+    \newunicodechar{≤}{\ensuremath{\leq}}
+    \newunicodechar{≥}{\ensuremath{\geq}}
+    \newunicodechar{₀}{\ensuremath{_0}}
+    \newunicodechar{₁}{\ensuremath{_1}}
+    \newunicodechar{₂}{\ensuremath{_2}}
+    % Combining accent (U+0301) — drop silently
+    \newunicodechar{́}{}
   \fi
 
   % Define default fonts

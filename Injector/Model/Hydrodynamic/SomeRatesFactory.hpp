@@ -2,9 +2,9 @@
  * @file SomeRatesFactory.hpp
  * @brief Базовый шаблонный класс фабрики расходов флюида на гранях
  *        контрольных объёмов.
- * @details Содержит вспомогательную структуру @ref HeatCapacityMultiplier
+ * @details Содержит вспомогательную структуру @ref GPN::FaceProperties::HeatCapacityMultiplier
  *          для умножителей теплоёмкости на гранях, а также структуру
- *          @ref SomeRatesFactory, которая вычисляет гидродинамическое поле
+ *          @ref GPN::FaceProperties::SomeRatesFactory, которая вычисляет гидродинамическое поле
  *          потоков и тепловое поле потоков после каждого шага по давлению.
  */
 #pragma once

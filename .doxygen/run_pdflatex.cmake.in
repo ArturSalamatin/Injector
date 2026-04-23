@@ -1,0 +1,87 @@
+set(LATEX_DIR "@CMAKE_BINARY_DIR@/docs/latex")
+set(PDFLATEX   "@PDFLATEX_EXECUTABLE@")
+set(REFMAN     "${LATEX_DIR}/refman.tex")
+
+# Step 1 — patch refman.tex: keep only "Class Documentation" chapter
+file(READ "${REFMAN}" _content)
+string(REPLACE "\r\n" "\n" _content "${_content}")
+string(SPLIT "\n" _lines "${_content}")
+
+set(_result "")
+set(_inside_generated FALSE)
+set(_inside_class     FALSE)
+set(_skip             FALSE)
+
+foreach(_line IN LISTS _lines)
+    if(_line MATCHES "%--- Begin generated contents ---")
+        set(_inside_generated TRUE)
+        list(APPEND _result "${_line}")
+        continue()
+    endif()
+    if(_line MATCHES "%--- End generated contents ---")
+        set(_inside_generated FALSE)
+        set(_inside_class     FALSE)
+        set(_skip             FALSE)
+        list(APPEND _result "${_line}")
+        continue()
+    endif()
+
+    if(_inside_generated)
+        if(_line MATCHES "\\\\chapter\\{Class Documentation\\}")
+            set(_inside_class TRUE)
+            set(_skip         FALSE)
+        elseif(_line MATCHES "\\\\chapter\\{")
+            set(_inside_class FALSE)
+            set(_skip         TRUE)
+        endif()
+        if(NOT _skip)
+            list(APPEND _result "${_line}")
+        endif()
+    else()
+        list(APPEND _result "${_line}")
+    endif()
+endforeach()
+
+string(JOIN "\n" _patched ${_result})
+file(WRITE "${REFMAN}" "${_patched}\n")
+message(STATUS "refman.tex patched: kept only 'Class Documentation' chapter")
+
+# Step 2 — strip subsections from class_*.tex / struct_*.tex
+file(GLOB _class_files "${LATEX_DIR}/class_*.tex" "${LATEX_DIR}/struct_*.tex")
+
+foreach(_f IN LISTS _class_files)
+    file(READ "${_f}" _fc)
+    string(REPLACE "\r\n" "\n" _fc "${_fc}")
+    string(SPLIT "\n" _flines "${_fc}")
+
+    set(_fout "")
+    set(_skip_sub FALSE)
+
+    foreach(_fl IN LISTS _flines)
+        if(_fl MATCHES "\\\\doxysubsection\\{")
+            if(_fl MATCHES "\\\\doxysubsection\\{Detailed Description" OR
+               _fl MATCHES "\\\\doxysubsection\\{Constructor" OR
+               _fl MATCHES "\\\\doxysubsection\\{Member")
+                set(_skip_sub TRUE)
+            else()
+                set(_skip_sub FALSE)
+            endif()
+        endif()
+        if(NOT _skip_sub)
+            list(APPEND _fout "${_fl}")
+        endif()
+    endforeach()
+
+    string(JOIN "\n" _fpatched ${_fout})
+    file(WRITE "${_f}" "${_fpatched}\n")
+endforeach()
+message(STATUS "Subsections stripped from class/struct tex files")
+
+# Step 3 — compile LaTeX x3
+execute_process(COMMAND "${PDFLATEX}" -interaction=nonstopmode refman.tex
+    WORKING_DIRECTORY "${LATEX_DIR}")
+execute_process(COMMAND "${PDFLATEX}" -interaction=nonstopmode refman.tex
+    WORKING_DIRECTORY "${LATEX_DIR}")
+execute_process(COMMAND "${PDFLATEX}" -interaction=nonstopmode refman.tex
+    WORKING_DIRECTORY "${LATEX_DIR}")
+message(STATUS "pdflatex done")

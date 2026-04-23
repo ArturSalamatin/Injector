@@ -1,8 +1,8 @@
 /**
  * @file CompressibleGasSolver.hpp
  * @brief Псевдоним солвера давления для сжимаемого газа.
- * @details Определяет тип @ref CompressibleGasSolver как псевдоним
- *          @ref Hydrodynamic::CompressibleFluidSolver, параметризованный
+ * @details Определяет тип @ref GPN::GasHydrodynamic::CompressibleGasSolver как псевдоним
+ *          @ref GPN::Hydrodynamic::CompressibleFluidSolver, параметризованный
  *          конкретным типом солвера для газа.
  */
 #pragma once
@@ -15,10 +15,10 @@ namespace GPN
     {
         /**
          * @brief Псевдоним солвера давления для сжимаемого газа.
-         * @details Переиспользует @ref Hydrodynamic::CompressibleFluidSolver
+         * @details Переиспользует @ref GPN::Hydrodynamic::CompressibleFluidSolver
          *          без изменений — специфика газа реализована в операторах
-         *          ёмкости и диффузии (@ref CompressibleGasSolverFactory::Capacity
-         *          и @ref CompressibleGasSolverFactory::Laplace).
+         *          ёмкости и диффузии (@ref GPN::CompressibleGasSolverFactory::Capacity
+         *          и @ref GPN::CompressibleGasSolverFactory::Laplace).
          * @tparam Solver_t Тип внутреннего полностью неявного солвера.
          */
         template <typename Solver_t>
