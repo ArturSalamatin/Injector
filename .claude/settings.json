@@ -25,7 +25,9 @@
             "Bash(ctest * | *)",
             "Bash(git *)",
             "Bash(cd * && git *)",
-            "Bash(*)"
+            "Bash(*)",
+            "Write(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)",
+            "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)"
         ]
     },
     "model": "claude-sonnet-4-6",
