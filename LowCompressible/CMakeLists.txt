@@ -81,3 +81,16 @@ install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/injector_launch.json
     DESTINATION $<TARGET_FILE_DIR:LowCompressible>)
 install(FILES ${PROJECT_SOURCE_DIR}/LowCompressible/separators.json
     DESTINATION $<TARGET_FILE_DIR:LowCompressible>)
+
+# copy exe and dll to bin
+add_custom_command(
+    TARGET LowCompressible
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:LowCompressible>
+        ${PROJECT_BINARY_DIR}/bin/LowCompressible/$<TARGET_FILE_NAME:LowCompressible>
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:LowCompressibleGPN>
+        ${PROJECT_BINARY_DIR}/bin/LowCompressible/$<TARGET_FILE_NAME:LowCompressibleGPN>
+    COMMENT "Copying LowCompressible binaries to bin directory."
+)

@@ -82,6 +82,19 @@ install(FILES ${PROJECT_SOURCE_DIR}/tests/test_data/gas_launch.json
 install(FILES ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
     DESTINATION $<TARGET_FILE_DIR:GasProducer>)
 
+# copy exe and dll to bin
+add_custom_command(
+    TARGET GasProducer
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:GasProducer>
+        ${PROJECT_BINARY_DIR}/bin/GasProducer/$<TARGET_FILE_NAME:GasProducer>
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:GasProducerGPN>
+        ${PROJECT_BINARY_DIR}/bin/GasProducer/$<TARGET_FILE_NAME:GasProducerGPN>
+    COMMENT "Copying GasProducer binaries to bin directory."
+)
+
 # copy tables for viscosity, density and specific_heat_capacity
 add_custom_command(
     TARGET GasProducer
