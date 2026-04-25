@@ -435,48 +435,48 @@ namespace GasProducer
                 }
 
                 const auto size_z{grid_z.mesh_size()};
-                // {
-                //     ofstream f{std::string{"output/well_temperature.csv"}};
-                //     // print time ids
-                //     f << sep;
-                //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                //         f << sep << t;
-                //     f << '\n';
+                {
+                    ofstream f{std::string{"output/well_temperature.csv"}};
+                    // print time ids
+                    f << sep;
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                        f << sep << t;
+                    f << '\n';
 
-                //     // print time moments
-                //     f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
+                    // print time moments
+                    f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
 
-                //     // prepare data to print
-                //     GridNodeValues2D out_tt{GridNodeValues2D::Zero(size_z, (ptrdiff_t)times.size() + 2ll)};
-                //     out_tt.col(0ll) = grid_z.dual_nodes.tail(size_z);
-                //     out_tt.col(1ll) = grid_z.mesh_nodes;
-                //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                //         out_tt.col(t + 2ll) = states[t].cur_state.col(0ll);
-                //     // print prepared data
-                //     f << out_tt.format(commaFmt) << '\n';
-                //     f.close();
-                // }
+                    // prepare data to print
+                    GridNodeValues2D out_tt{GridNodeValues2D::Zero(size_z, (ptrdiff_t)times.size() + 2ll)};
+                    out_tt.col(0ll) = grid_z.dual_nodes.tail(size_z);
+                    out_tt.col(1ll) = grid_z.mesh_nodes;
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                        out_tt.col(t + 2ll) = states[t].cur_state.col(0ll);
+                    // print prepared data
+                    f << out_tt.format(commaFmt) << '\n';
+                    f.close();
+                }
 
-                // {
-                //     ofstream f{std::string{"output/cement_temperature.csv"}};
-                //     // print time ids
-                //     f << sep;
-                //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                //         f << sep << t;
-                //     f << '\n';
-                //     // print time moments
-                //     f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
-                //     // prepare data to print
-                //     GridNodeValues2D out_tt{GridNodeValues2D::Zero(size_z, (ptrdiff_t)times.size() + 2ll)};
-                //     out_tt.col(0ll) = grid_z.dual_nodes.tail(size_z);
-                //     out_tt.col(1ll) = grid_z.mesh_nodes;
-                //     for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
-                //     {
-                //         out_tt.col(t + 2ll) = states[t].cur_state.col(2ll);
-                //     }
-                //     f << out_tt.format(commaFmt) << '\n';
-                //     f.close();
-                // }
+                {
+                    ofstream f{std::string{"output/cement_temperature.csv"}};
+                    // print time ids
+                    f << sep;
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                        f << sep << t;
+                    f << '\n';
+                    // print time moments
+                    f << sep << sep << transfer_to_eigen(times).transpose().format(commaFmt) << '\n';
+                    // prepare data to print
+                    GridNodeValues2D out_tt{GridNodeValues2D::Zero(size_z, (ptrdiff_t)times.size() + 2ll)};
+                    out_tt.col(0ll) = grid_z.dual_nodes.tail(size_z);
+                    out_tt.col(1ll) = grid_z.mesh_nodes;
+                    for (auto t{0ll}; t < (ptrdiff_t)times.size(); ++t)
+                    {
+                        out_tt.col(t + 2ll) = states[t].cur_state.col(2ll);
+                    }
+                    f << out_tt.format(commaFmt) << '\n';
+                    f.close();
+                }
 
                 // print grids
                 {
