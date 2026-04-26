@@ -14,3 +14,4 @@ docs/
 .doxygen/*.aux
 .doxygen/*.fdb_latexmk
 .doxygen/*.fls
+reports/
