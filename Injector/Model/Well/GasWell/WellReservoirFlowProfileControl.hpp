@@ -1,7 +1,8 @@
 /** @file WellReservoirFlowProfileControl.hpp
  * @brief Газовая скважина с управлением по объёмному профилю притока из пласта.
- * @details Реализует ньютоновское граничное условие второго рода на призабойной поверхности:
- * поток = vol_rfp_w(z) * rate * rho(T,P). Профиль давления вычисляется по закону Адамова.
+ * @details Реализует граничное условие второго рода на призабойной поверхности:
+ * массовый поток = vol_rfp_w(z) * rate * rho_s, где rho_s — плотность при стандартных условиях.
+ * Профиль давления вычисляется по закону Адамова.
  */
 #pragma once
 
@@ -27,8 +28,8 @@ namespace GPN
         {
 #pragma region BOUNDARY-CONDITION
             /** @brief Функтор граничных условий для управления по объёмному профилю притока (газ).
-             * @details На западной границе задаётся ньютоновское граничное условие второго рода:
-             * поток = vol_rfp_w(z) * rate * rho(T,P); производная drho/dP добавляется в якобиан.
+             * @details На западной границе задаётся граничное условие второго рода:
+             * массовый поток = vol_rfp_w(z) * rate * rho_s, где rho_s — плотность при стандартных условиях.
              * @tparam Well_t тип скважины (для метода volumetric_RFP)
              * @tparam History_t тип истории режимов работы
              * @tparam Fluid_t тип газового флюида
@@ -46,6 +47,7 @@ namespace GPN
                  * @param fluid газовый флюид
                  * @param collector_temperature поле температуры в коллекторе
                  * @param well скважинный объект для вычисления vol_rfp_w(z)
+                 * @param rho_s плотность газа при стандартных условиях, кг/м³
                  */
                 RFPControlFunctorBC(
                     const ptr<const History_t> history,
@@ -55,7 +57,8 @@ namespace GPN
                     const cMapGridNodeValues2D collector_pressure,
                     const Fluid_t &fluid,
                     const cMapGridNodeValues2D collector_temperature,
-                    const Well_t &well)
+                    const Well_t &well,
+                    const RealType rho_s)
                     : BoundaryConditions::GeneralBC::BCFunctorBase{},
                       history{history},
                       ext_pressure{ext_pressure},
@@ -63,7 +66,8 @@ namespace GPN
                       pressure{collector_pressure},
                       temperature{collector_temperature},
                       fluid{fluid},
-                      well{well}
+                      well{well},
+                      rho_s{rho_s}
                 {
                     static_assert(Grid2D_t::l_margin == 3ll);
                 }
@@ -76,17 +80,8 @@ namespace GPN
                     {
                         assert(bc_type == BCType::second);
                         const auto vol_rfp{well.volumetric_RFP(history->rate(), z_id)};
-                        // take into account BC in the rhs,
-                        // and its derivative on the main diagonal of Jacobi matrix
-                        return BC_descriptor::BC_II_Newton(
-                            // mass flux
-                            vol_rfp * fluid.density(
-                                          PointTD::T{temperature(z_id, 0ll)},
-                                          PointTD::P{pressure(z_id, 0ll)}),
-                            // vol_flux * drho/dp
-                            -vol_rfp * fluid.density.D_DP(
-                                           PointTD::T{temperature(z_id, 0ll)},
-                                           PointTD::P{pressure(z_id, 0ll)}));
+                        // mass flux = Q_surface(z) * rho_s; rho_s does not depend on P → jacobian = 0
+                        return BC_descriptor::BC_II(vol_rfp * rho_s);
                     }
                     // external contour
                     if (r == grid_ptr->second_coord().dual_back())
@@ -130,6 +125,8 @@ namespace GPN
                 const Fluid_t &fluid;
                 /** @brief Ссылка на скважину для вычисления объёмного профиля притока. */
                 const Well_t &well;
+                /** @brief Плотность газа при стандартных условиях, кг/м³. */
+                const RealType rho_s;
             };
 
             /** @brief Объект граничных условий для RFP-управления (газовая скважина).
@@ -245,7 +242,7 @@ namespace GPN
                         std::make_shared<const functor_type>(
                             Base::history, Base::ext_pressure,
                             Base::is_permeable,
-                            Base::grid2D_rocks, guess, Base::fluid, Base::collector_temperature, *this));
+                            Base::grid2D_rocks, guess, Base::fluid, Base::collector_temperature, *this, rho_s));
                 }
 
                 template <typename HistoryRecord_t>
@@ -255,10 +252,10 @@ namespace GPN
                     const auto &collector_pressure) const
                 {
                     const auto &gas{Base::fluid};
-                    // calculate rho/mu,
-                    // using collector cell value
                     const auto mu{gas.viscosity(sandface_temperature, collector_pressure.col(0ll))};
-                    return (collector_pressure.col(0ll) + record.rate * resistivity * mu).eval();
+                    const auto rho_pl{gas.density(sandface_temperature, collector_pressure.col(0ll))};
+                    // Q_surface → Q_reservoir via rho_s / rho_pl; then apply Darcy resistivity
+                    return (collector_pressure.col(0ll) + record.rate * (rho_s / rho_pl) * resistivity * mu).eval();
                 }
 
                 /** @brief Вычислить объёмный приток из пласта для слоя z_id.
@@ -277,11 +274,9 @@ namespace GPN
                     const HistoryRecord_t &record,
                     const auto &collector_pressure)
                 {
-                    const auto rho{Base::fluid.density(Base::get_sandface_temperature(), collector_pressure.col(0ll))};
-                    // set cross-flow fluxes in cement
-                    // and wfp inside the tube
+                    // mass flow per layer = Q_surface * rho_s * w(z)
                     Base::set_flux(
-                        Base::set_RFP(rho * record.rate * volume_rfp_w));
+                        Base::set_RFP(rho_s * record.rate * volume_rfp_w));
 
                     const auto rfp_{Base::get_RFP(record)};
                     const auto wfp_{Base::get_WFP(record)};
@@ -344,7 +339,8 @@ namespace GPN
                                             well_base.p_m,
                                             well_base.d,
                                             well_base.f},
-                      volume_rfp_w{volume_rfp_w.log_vals}
+                      volume_rfp_w{volume_rfp_w.log_vals},
+                      rho_s{well_base.rho_s}
                 {
                 }
 
@@ -395,6 +391,8 @@ namespace GPN
                 const StepPropertyContainer resistivity;
                 /** @brief Объёмный весовой профиль притока из пласта (нормированный). */
                 const StepPropertyContainer volume_rfp_w;
+                /** @brief Плотность газа при стандартных условиях, кг/м³. */
+                const RealType rho_s;
                 
             protected:
                 /** @brief Проверить физическую согласованность профиля давления после сходимости Ньютона.
