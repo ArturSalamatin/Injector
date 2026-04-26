@@ -42,7 +42,12 @@
       "Read(//c/Users/Artur/AppData/Local/Temp/claude/d--Lessons-Grants-2025-GPN-Injector/02ed2e8c-3bfe-4aa4-8752-1f097c9ffd30/tasks/**)",
       "PowerShell(Stop-Process -Name \"gas_field_SurfacePressure_control_test\" -Force -ErrorAction SilentlyContinue)",
       "WebFetch(domain:github.com)",
-      "WebSearch"
+      "WebSearch",
+      "Skill(update-config)",
+      "Skill(update-config:*)",
+      "PowerShell(python --version 2>&1)",
+      "PowerShell(python3 --version 2>&1)",
+      "PowerShell(py --version 2>&1)"
     ]
   }
 }
