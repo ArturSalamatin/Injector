@@ -26,6 +26,7 @@
             "Bash(git *)",
             "Bash(cd * && git *)",
             "Bash(*)",
+            "Read(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)",
             "Write(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)",
             "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)"
         ]
