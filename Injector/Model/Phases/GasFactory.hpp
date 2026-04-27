@@ -249,23 +249,16 @@ namespace GPN
              */
             static void verify_temperature(const auto &T, const auto &path)
             {
-                try
+                const auto t_step{T(1ll) - T(0ll)};
+                if (t_step < 0.0)
+                    throw std::runtime_error("Temperature step is negative in file " + path);
+                for (auto row{2ll}; row < T.rows(); ++row)
                 {
-                    const auto t_step{T(1ll) - T(0ll)};
-                    if (t_step < 0.0)
+                    const auto step{T(row) - T(row - 1ll)};
+                    if (step < 0.0)
                         throw std::runtime_error("Temperature step is negative in file " + path);
-                    for (auto row{2ll}; row < T.rows(); ++row)
-                    {
-                        const auto step{T(row) - T(row - 1ll)};
-                        if (step < 0.0)
-                            throw std::runtime_error("Temperature step is negative in file " + path);
-                        if (std::abs(step - t_step) > 1E-10 * (step + t_step))
-                            throw std::runtime_error("Temperature step is not uniform in file " + path);
-                    }
-                }
-                catch (const std::exception &e)
-                {
-                    std::cerr << e.what();
+                    if (std::abs(step - t_step) > 1E-10 * (step + t_step))
+                        throw std::runtime_error("Temperature step is not uniform in file " + path);
                 }
             }
             /**
@@ -275,23 +268,20 @@ namespace GPN
              */
             static void verify_pressure(const auto &P, const auto &path)
             {
-                try
+                const auto p_step{P(1ll) - P(0ll)};
+                if (p_step < 0.0)
+                    throw std::runtime_error("Pressure step is negative in file " + path);
+                for (auto row{2ll}; row < P.rows(); ++row)
                 {
-                    const auto p_step{P(1ll) - P(0ll)};
-                    if (p_step < 0.0)
+                    const auto step{P(row) - P(row - 1ll)};
+                    if (step < 0.0)
                         throw std::runtime_error("Pressure step is negative in file " + path);
-                    for (auto row{2ll}; row < P.rows(); ++row)
-                    {
-                        const auto step{P(row) - P(row - 1ll)};
-                        if (step < 0.0)
-                            throw std::runtime_error("Pressure step is negative in file " + path);
-                        if (std::abs(step - p_step) > 1E-10 * (step + p_step))
-                            throw std::runtime_error("Pressure step is not uniform in file " + path);
-                    }
-                }
-                catch (const std::exception &e)
-                {
-                    std::cerr << e.what();
+                    if (std::abs(step - p_step) > 1E-10 * (step + p_step))
+                        throw std::runtime_error(
+                            "Pressure step is not uniform in file " + path +
+                            " at column " + std::to_string(row) +
+                            ": expected step " + std::to_string(p_step) +
+                            ", got " + std::to_string(step));
                 }
             }
         };
