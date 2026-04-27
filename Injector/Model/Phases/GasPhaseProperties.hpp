@@ -463,12 +463,14 @@ namespace GPN
                 const ptrdiff_t p_r_id{p_l_id + 1ll};
                 const auto T_l{T(t_l_id)}, T_r{T(t_r_id)};
                 const auto P_l{P(p_l_id)}, P_r{P(p_r_id)};
+                const auto t_c{std::clamp(static_cast<RealType>(t), T_l, T_r)};
+                const auto p_c{std::clamp(static_cast<RealType>(p), P_l, P_r)};
 
                 return (
-                           table_values(t_r_id, p_l_id) * (P_r - p) * (t - T_l) +
-                           table_values(t_l_id, p_l_id) * (P_r - p) * (T_r - t) +
-                           table_values(t_r_id, p_r_id) * (p - P_l) * (t - T_l) +
-                           table_values(t_l_id, p_r_id) * (p - P_l) * (T_r - t)) /
+                           table_values(t_r_id, p_l_id) * (P_r - p_c) * (t_c - T_l) +
+                           table_values(t_l_id, p_l_id) * (P_r - p_c) * (T_r - t_c) +
+                           table_values(t_r_id, p_r_id) * (p_c - P_l) * (t_c - T_l) +
+                           table_values(t_l_id, p_r_id) * (p_c - P_l) * (T_r - t_c)) /
                        cell_area;
             }
             /**
@@ -491,12 +493,13 @@ namespace GPN
                 const ptrdiff_t p_r_id{p_l_id + 1ll};
                 const auto T_l{T(t_l_id)}, T_r{T(t_r_id)};
                 const auto P_l{P(p_l_id)}, P_r{P(p_r_id)};
+                const auto p_c{std::clamp(static_cast<RealType>(p), P_l, P_r)};
 
                 return (
-                           table_values(t_r_id, p_l_id) * (P_r - p) -
-                           table_values(t_l_id, p_l_id) * (P_r - p) +
-                           table_values(t_r_id, p_r_id) * (p - P_l) -
-                           table_values(t_l_id, p_r_id) * (p - P_l)) /
+                           table_values(t_r_id, p_l_id) * (P_r - p_c) -
+                           table_values(t_l_id, p_l_id) * (P_r - p_c) +
+                           table_values(t_r_id, p_r_id) * (p_c - P_l) -
+                           table_values(t_l_id, p_r_id) * (p_c - P_l)) /
                        cell_area;
             }
             /**
@@ -519,12 +522,13 @@ namespace GPN
                 const ptrdiff_t p_r_id{p_l_id + 1ll};
                 const auto T_l{T(t_l_id)}, T_r{T(t_r_id)};
                 const auto P_l{P(p_l_id)}, P_r{P(p_r_id)};
+                const auto t_c{std::clamp(static_cast<RealType>(t), T_l, T_r)};
 
                 return (
-                           -table_values(t_r_id, p_l_id) * (t - T_l) -
-                           table_values(t_l_id, p_l_id) * (T_r - t) +
-                           table_values(t_r_id, p_r_id) * (t - T_l) +
-                           table_values(t_l_id, p_r_id) * (T_r - t)) /
+                           -table_values(t_r_id, p_l_id) * (t_c - T_l) -
+                           table_values(t_l_id, p_l_id) * (T_r - t_c) +
+                           table_values(t_r_id, p_r_id) * (t_c - T_l) +
+                           table_values(t_l_id, p_r_id) * (T_r - t_c)) /
                        cell_area;
             }
         };
