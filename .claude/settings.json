@@ -26,9 +26,13 @@
             "Bash(git *)",
             "Bash(cd * && git *)",
             "Bash(*)",
-            "Read(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)",
-            "Write(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)",
-            "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\*)"
+            "Read(*)",
+            "Read(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
+            "Write(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
+            "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
+            "Read(d:/Lessons/Grants/2025/GPN/Vault/**)",
+            "Write(d:/Lessons/Grants/2025/GPN/Vault/**)",
+            "Edit(d:/Lessons/Grants/2025/GPN/Vault/**)"
         ]
     },
     "model": "claude-sonnet-4-6",
