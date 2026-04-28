@@ -38,7 +38,9 @@
       "Read(//c/Program Files/Microsoft Visual Studio//**)",
       "Read(//c/Program Files \\(x86\\)/Microsoft Visual Studio//**)",
       "Bash(mkdir -p build)",
-      "Bash(cmake .. -G \"Visual Studio 17 2022\" -A x64)"
+      "Bash(cmake .. -G \"Visual Studio 17 2022\" -A x64)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)"
     ]
   }
 }
