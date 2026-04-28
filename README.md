@@ -236,7 +236,7 @@ int main()
     "porosity":     [...],             // пористость, безразмерная, [0; 1]
     "permeability": [...],             // проницаемость, м²
     "rate_division_type": "KH",        // "KH" | "explicit"
-    "hydrostat":    {"z_ref": 787.5},  // глубина отсчёта давления, м
+    "hydrostat":    {"z_ref": 787.5},  // глубина отсчёта давления, точка привязки, м
     "geotherma": {
       "type": "interpolate",           // "const" | "interpolate"
       "interpolate": {
