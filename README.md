@@ -204,12 +204,14 @@ int main()
     "viscosity_path":             "input/viscosity.csv",
     "specific_heat_capacity_path":"input/specific_heat_capacity.csv",
     // Коэффициент Джоуля–Томсона ε задается таблицей.
+    // Единицы измерения K/bar, числовые значения должны быть порядка сотых, десятых единицы.
     // В excel-интефейсе пользователя вычисляется автоматически 
-    // по формуле ε = (Rf·T²)/(p·cₚ) · (∂Z/∂T):
+    // по формуле ε = (Rf·T²)/(p·cₚ) · (∂Z/∂T) и умножается на 1e5:
     "joule_thomson_path":         "input/joule_thomson.csv",
     // Адиабатический множитель вычисляется в excel-интерфейсе 
     // по формуле ρcₚηₛ = 1 + ε·ρ·cₚ
-    // или задаётся пользователем таблицей:
+    // или задаётся пользователем таблицей,
+    // безразмерная величина:
     "adiabatic_factor_path":      "input/adiabatic_factor.csv",
 
     // --- Только LowCompressible ---
@@ -217,12 +219,12 @@ int main()
     "density":               1000.0,   // кг/м³
     "viscosity":             0.001,    // Па·с
     "specific_heat_capacity":4200.0,   // Дж/(кг·К)
-    "joule_thomson":         0.0,      // К/Па
-    "adiabatic_factor":      1,
+    "joule_thomson":         0.0,      // К/bar
+    "adiabatic_factor":      1,        // безразмерный
 
     // --- Оба симулятора ---
     // Задать нулём, чтобы полностью убрать вклад ∂P/∂t в тепловом уравнении
-    "adiabatic_weight":      1,
+    "adiabatic_weight":      1,        // безразмерный
     // Теплопроводность газа — всегда скаляр.
     // Рекомендация для газа: heat_conductivity ≤ λ_rock / 100.
     // Предупреждение для газа выдаётся, если heat_conductivity > λ_rock / 10.
