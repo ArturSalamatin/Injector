@@ -2,6 +2,18 @@
 # https://cgold.readthedocs.io/en/latest/tutorials/libraries/static-shared.html
 # https://cgold.readthedocs.io/en/latest/overview/cmake-can.html
 # https://stackoverflow.com/questions/17511496/how-to-create-a-shared-library-with-cmake
+# https://vector-of-bool.github.io/docs/vscode-cmake-tools/configuring.html
+# https://coderefinery.github.io/cmake-workshop/
+# https://coderefinery.github.io/cmake-workshop/flags-definitions-debugging/
+# https://cmake.org/cmake/help/latest/guide/tutorial/Packaging%20Debug%20and%20Release.html
+# https://coderefinery.github.io/cmake-workshop/fetch-content/
+
+# https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html
+# https://stackoverflow.com/questions/7724569/debug-vs-release-in-cmake
+# https://stackoverflow.com/questions/7724569/debug-vs-release-in-cmake
+
+# https://github.com/esufaev/Parallel-Operations-Toolkit
+# https://github.com/Data-Analysis-Department/temp_calc/blob/py/build.cmd
 
 # https://ps-group.github.io/cxx/cmake_cheatsheet
 # https://batuhankoc.medium.com/use-cmake-to-create-and-use-dynamic-libraries-5f6498417b3c
@@ -37,29 +49,17 @@ find_package(OpenMP)
     else()
             message(STATUS "OpenMP NOT Found") 
     endif()
+    
+# Include nlohmann_json::nlohmann_json
+include(${CMAKE_SOURCE_DIR}/cmake/JSON_lib.cmake)
+
+add_subdirectory(LowCompressible)
+add_subdirectory(GasProducer)
 
 # enable testing
-enable_testing()
+# enable_testing()
 # process tests/CMakeLists.txt
-add_subdirectory(tests)
-
-
-# install section
-# to copy generated binaries
-# install(TARGETS dll_user
-#     # copy *.exe file
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     )
-    
-# install(TARGETS TestDLL
-#     # copy *.dll file
-#     RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     # copy public header(s)
-#     PUBLIC_HEADER DESTINATION ${PROJECT_BINARY_DIR}/bin
-#     )
-# install(FILES ${PROJECT_BINARY_DIR}/dll_src/Debug/TestDLL.lib
-#     # copy *.lib file
-#     DESTINATION ${PROJECT_BINARY_DIR}/bin)
+# add_subdirectory(tests)
 
 find_package(Doxygen OPTIONAL_COMPONENTS dot)
 

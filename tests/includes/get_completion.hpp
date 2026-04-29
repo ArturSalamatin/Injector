@@ -7,6 +7,8 @@
 
 #include <vector>
 #include <map>
+#include <limits>
+
 #include <nlohmann/json.hpp>
 
 #include <Injector/Grids/Defines.h>
@@ -74,9 +76,9 @@ const auto get_completion(const json &data, const auto &grid_z)
         const auto &data2 = data["fluid"];
 
         const Flow flow_ring_props{
-            GPN::Density{data2["density"].get<RealType>()},
-            GPN::SpecificHeatCapacity{data2["specific_heat_capacity"].get<RealType>()},
-            GPN::HeatConductivity{data2["heat_conductivity"].get<RealType>()}};
+            GPN::Density{data2.value<RealType>("density", std::numeric_limits<double>::quiet_NaN())},
+            GPN::SpecificHeatCapacity{data2.value<RealType>("specific_heat_capacity", std::numeric_limits<double>::quiet_NaN())},
+            GPN::HeatConductivity{data2.value<RealType>("heat_conductivity", std::numeric_limits<double>::quiet_NaN())}};
 
         casing.emplace(
             Completion::MaterialType::Flow,

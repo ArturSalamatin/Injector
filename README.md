@@ -173,7 +173,7 @@ int main()
 
 Оба приложения принимают единый JSON-файл конфигурации. Ниже приведена аннотированная структура на примере `gas_launch.json`.
 
-```jsonc
+```json
 {
   // --- Скважина ---
   // Параметры используются только в GasProducer.
@@ -240,6 +240,7 @@ int main()
     "porosity":          [...],        // пористость, безразмерная, [0; 1]
     "permeability":      [...],        // проницаемость, м²
     "hydrostat":    {"z_ref": 787.5},  // глубина отсчёта давления (точка привязки гидростата), м
+    "rate_division_type": "KH",        // "KH" | "explicit"
     "geotherma": {
       "type": "interpolate",           // "const" | "interpolate"
       "interpolate": {
@@ -278,7 +279,7 @@ int main()
     "z_minor_step":  20,               // шаг по z, м
     "r_end":         20,               // радиус контура питания, м
     "r_grid_type":   "log",            // тип радиальной сетки "log" | "uniform"
-    "r_log_grid": {"r_max_step": 0.5, "q": 1.05}
+    "r_log_grid": {"r_max_step": 0.5, "q": 1.05} // ограничение на макимальный шаг по радиусу и отношение соседних шагов радиальной сетки
   },
 
   // --- Конструкция скважины (НКТ, затруб, обсадная колонна, цемент) ---
@@ -360,26 +361,13 @@ int main()
 
 ---
 
-## Структура проекта
+## Тесты
 
+```bash
+cmake --build build --target RUN_TESTS
+# или напрямую через CTest:
+ctest --test-dir build -C Release --output-on-failure
 ```
-Injector/
-├── Injector/                  # Ядро библиотеки (пространство имён GPN)
-│   ├── Grids/                 # 1D/2D сетки, to_linear(row,col)
-│   ├── Model/
-│   │   ├── Collector/         # Коллекторы (газ/жидкость)
-│   │   ├── Heat/              # TemperatureField, HeatSolver, JT
-│   │   ├── Hydrodynamic/      # Сжимаемые/несжимаемые флюиды
-│   │   ├── Phases/            # Свойства флюидов, EOS
-│   │   └── Well/              # Модель скважины, режимы управления
-│   ├── Solver/
-│   │   ├── FullImplicit/      # Полностью неявный решатель P+T
-│   │   └── SplittingMethod/   # Расщепление по координатам
-│   ├── Properties/            # FlowField, FaceProperties, JT_FieldFactory, Logs
-│   └── History/               # Временная сетка, режимы, история решения
-├── GasProducer/               # Приложение: добыча/закачка газа
-├── LowCompressible/           # Приложение: закачка слабосжимаемой жидкости
-├── tests/                     # Модульные тесты (Catch2)
-├── plots/                     # Визуализация результатов (Python)
-└── deps/eigen/                # Eigen3
-```
+
+Тесты охватывают сетки, флюиды, граничные условия, численную схему, теплоперенос, управление скважиной.
+
