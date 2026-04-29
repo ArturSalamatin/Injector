@@ -92,6 +92,12 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy
         $<TARGET_FILE:GasProducerGPN>
         ${PROJECT_BINARY_DIR}/bin/GasProducer/$<TARGET_FILE_NAME:GasProducerGPN>
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
+        ${PROJECT_BINARY_DIR}/bin/GasProducer/separators.json
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${PROJECT_SOURCE_DIR}/GasProducer/separators.json
+        $<TARGET_FILE_DIR:GasProducer>/separators.json
     COMMENT "Copying GasProducer binaries to bin directory."
 )
 
