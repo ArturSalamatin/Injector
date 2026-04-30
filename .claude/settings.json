@@ -63,5 +63,21 @@
         ]
     },
     "autoEdit": true,
-    "skipConfirmation": true
+    "skipConfirmation": true,
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Write|Edit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python -c \"\nimport sys, json, os, subprocess\ndata = json.load(sys.stdin)\nf = data.get('tool_input',{}).get('file_path','') or data.get('tool_response',{}).get('filePath','')\nif f.endswith('.tex') and 'reports' in f:\n    d = os.path.dirname(f)\n    b = os.path.basename(f)\n    subprocess.run(['xelatex','-interaction=nonstopmode',b], cwd=d, capture_output=True)\n    subprocess.run(['xelatex','-interaction=nonstopmode',b], cwd=d, capture_output=True)\n\" 2>/dev/null || true",
+                        "timeout": 120,
+                        "statusMessage": "Сборка PDF...",
+                        "async": true
+                    }
+                ]
+            }
+        ]
+    }
 }
