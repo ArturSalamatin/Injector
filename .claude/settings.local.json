@@ -43,7 +43,7 @@
       "PowerShell(Stop-Process -Name \"gas_field_SurfacePressure_control_test\" -Force -ErrorAction SilentlyContinue)",
       "WebFetch(domain:github.com)",
       "WebSearch",
-      "WebFetch(domain:objects.githubusercontent.com)"
+      "WebFetch(domain:objects.githubusercontent.com)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:api.github.com)"
     ]
