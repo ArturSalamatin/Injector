@@ -537,8 +537,10 @@ $\rho h \mathbf{v}$ ($h = e + P/\rho$) и теплопроводностью ($-
   dh = c_p\,dT + \frac{1 - T\alpha_T}{\rho}\,dP,
 \end{equation}
 где $\alpha_T = -(1/\rho)(\partial\rho/\partial T)_P$~– коэффициент
-теплового расширения. Для идеального газа $T\alpha_T = 1$ и второй
-член обращается в нуль; для реального газа $T\alpha_T \ne 1$.
+теплового расширения. Для идеального газа $T\alpha_T = 1$,
+поэтому $(1 - T\alpha_T)/\rho = 0$ и слагаемое с $dP$ в дифференциале
+энтальпии обращается в нуль~-- это означает отсутствие эффекта
+Джоуля–Томсона. Для реального газа $T\alpha_T \ne 1$.
 Подставляя~\eqref{eq:dh_gas}:
 \begin{equation}
   \phi\rho\,\frac{Dh}{Dt}
@@ -587,42 +589,63 @@ $\varepsilon_I$~– коэффициент Джоуля–Томсона (раз
 \subsection{Коэффициент Джоуля–Томсона и адиабатический коэффициент}
 \label{sec:jt}
 
-\textbf{Адиабатический коэффициент} $\eta_S$ – изменение температуры
-при обратимом адиабатическом изменении давления:
-\begin{equation}
-  \eta_S = \left(\pd{T}{P}\right)_S = \frac{\alpha_T\,T}{\rho\,c_p} > 0,
-\end{equation}
-где $\alpha_T = -(1/\rho)(\partial\rho/\partial T)_P$~– коэффициент
-теплового расширения газа. Для газа:
-\begin{equation}
-  \alpha_T = \frac{1}{T} - \frac{1}{Z}\left(\pd{Z}{T}\right)_P.
-\end{equation}
+Оба коэффициента происходят из одного дифференциала энтальпии~\eqref{eq:dh_gas}.
 
-\textbf{Коэффициент Джоуля–Томсона} $\varepsilon_I$ – изменение
-температуры при дросселировании ($h = \mathrm{const}$):
-\begin{equation}
+\textbf{Коэффициент теплового расширения газа.}
+Из уравнения состояния $P = Z\rho RT$ при дифференцировании плотности по $T$
+при постоянном $P$
+\begin{equation}\label{eq:alpha_T_gas}
+  \alpha_T = -\frac{1}{\rho}\left(\pd{\rho}{T}\right)_P
+  = \frac{1}{T} - \frac{1}{Z}\left(\pd{Z}{T}\right)_P.
+\end{equation}
+Для идеального газа ($Z = \mathrm{const}$): $\alpha_T = 1/T$,
+поэтому $T\alpha_T = 1$. В этом случае $\varepsilon_I = 0$
+(эффект Джоуля–Томсона отсутствует), а адиабатический член принимает
+вид $S_{ad} = \phi\,\partial P/\partial t$~-- он отражает нагрев газа
+при его сжатии и не обнуляется.
+Для реального газа $T\alpha_T \ne 1$ и оба эффекта существенны.
+
+\textbf{Адиабатический коэффициент} $\eta_S$~– изменение температуры
+при обратимом адиабатическом ($ds = 0$) изменении давления.
+Из термодинамического тождества и~\eqref{eq:dh_gas} при $dh = T\,ds + v\,dP$:
+\begin{equation}\label{eq:eta_S}
+  \eta_S = \left(\pd{T}{P}\right)_S = \frac{\alpha_T\,T}{\rho\,c_p} > 0.
+\end{equation}
+Знак положительный: рост давления при адиабатическом сжатии повышает температуру.
+
+\textbf{Коэффициент Джоуля–Томсона} $\varepsilon_I$~– изменение температуры
+при дросселировании (при постоянной энтальпии, $dh = 0$).
+Из~\eqref{eq:dh_gas} при $dh = 0$:
+\begin{equation}\label{eq:eps_I}
   \varepsilon_I = \left(\pd{T}{P}\right)_h
-  = \frac{\alpha_T\,T - 1}{\rho\,c_p}
+  = \frac{T\alpha_T - 1}{\rho\,c_p}
   = \eta_S - \frac{1}{\rho\,c_p}.
 \end{equation}
 
-Связь: $\eta_S = \varepsilon_I + 1/(\rho\,c_p)$.
+Связь между коэффициентами:
+\begin{equation}
+  \eta_S = \varepsilon_I + \frac{1}{\rho\,c_p}.
+\end{equation}
 
-Для природного газа $\varepsilon_I > 0$ (охлаждение при снижении давления),
-$\eta_S > 0$ (нагрев при адиабатическом сжатии).
+Для природного газа $\alpha_T T > 1$ (в большинстве термобарических
+условий разработки), поэтому $\varepsilon_I > 0$~– охлаждение при
+снижении давления; $\eta_S > 0$~– нагрев при адиабатическом сжатии.
 Характерное значение: $\varepsilon_I \approx 0.3\,\text{К/МПа}$.
 
-Слагаемые в уравнении~\eqref{eq:heat_gp}:
+Слагаемые в уравнении~\eqref{eq:heat_gp}, выраженные через $\alpha_T$
+и через коэффициенты:
 \begin{align}
   S_\mathrm{JT} &= \rho\,c_p\,\varepsilon_I\,(\mathbf{v}\cdot\gradop P)
-                 = (\alpha_T T - 1)\,(\mathbf{v}\cdot\gradop P), \\
+                 = (T\alpha_T - 1)\,(\mathbf{v}\cdot\gradop P), \label{eq:SJT}\\
   S_{ad}        &= \phi\,\rho\,c_p\,\eta_S\,\pd{P}{t}
-                 = \phi\,\alpha_T\,T\,\pd{P}{t}.
+                 = \phi\,\alpha_T\,T\,\pd{P}{t}
+                 = \phi\,\rho\,c_p\!\left(\varepsilon_I
+                   + \frac{1}{\rho\,c_p}\right)\pd{P}{t}. \label{eq:Sad}
 \end{align}
 
 Эффекты Джоуля–Томсона и адиабатический учитываются \emph{только
-в коллекторе}. В непроницаемых пластах и скважинных ячейках эти
-члены обнуляются.
+в коллекторе}. В непроницаемых пластах ($k = 0$, $\phi = 0$)
+и скважинных ячейках эти члены обнуляются.
 
 \subsection{Граничные условия температуры}
 
