@@ -14,6 +14,8 @@
 #include <numbers>
 #include <iterator>
 #include <algorithm>
+#include <sstream>
+#include <stdexcept>
 
 #include <Injector/Properties/Logs.hpp>
 #include <Injector/Properties/Factory.hpp>
@@ -657,6 +659,47 @@ namespace GPN
          * @tparam Fluid_t Тип флюида (плотность как скаляр или функтор).
          * @tparam Grid_t Тип одномерной сетки по оси Z.
          */
+        /**
+         * @brief Исключение: заданный режим работы скважины физически нереализуем.
+         * @details Выбрасывается когда давление P_bot слишком мало для заданного расхода Q_s
+         *          (подкоренное выражение в формуле Адамова становится отрицательным).
+         *          Условие нарушения: P_bot² < Q_s²·(β/α)·(1−A)/A.
+         */
+        struct PhysicallyUnfeasibleRegime : public std::runtime_error
+        {
+            PhysicallyUnfeasibleRegime(
+                const RealType z_node,
+                const RealType z_ref,
+                const RealType P_bot,
+                const RealType Q_s,
+                const RealType beta,
+                const RealType alpha,
+                const RealType A)
+                : std::runtime_error{make_message(z_node, z_ref, P_bot, Q_s, beta, alpha, A)}
+            {}
+
+        private:
+            static std::string make_message(
+                const RealType z_node,
+                const RealType z_ref,
+                const RealType P_bot,
+                const RealType Q_s,
+                const RealType beta,
+                const RealType alpha,
+                const RealType A)
+            {
+                std::ostringstream oss;
+                oss << "Physically unfeasible regime: "
+                    << "P_bot^2 < Q_s^2*(beta/alpha)*(1-A)/A at z=" << z_node << " m"
+                    << " (z_ref=" << z_ref << " m"
+                    << ", P_bot=" << P_bot << " Pa"
+                    << ", Q_s=" << Q_s << " m^3/s"
+                    << ", beta/alpha=" << beta / alpha
+                    << ", A=" << A << ").";
+                return oss.str();
+            }
+        };
+
         template <typename Fluid_t, typename Grid_t>
         struct AdamovPressureFactory
         {
@@ -743,6 +786,10 @@ namespace GPN
                         const auto dz{z[i] - z_ref};
                         const auto A{std::exp(2.0 * alpha * dz)};
                         const auto theta{(beta / alpha) * (A - 1.0)};
+                        // P_bot^2 >= Q_s^2*(beta/alpha)*(1-A)/A must hold
+                        if (A * P_bot * P_bot + Q_s * Q_s * theta < 0.0)
+                            throw Logs::PhysicallyUnfeasibleRegime(
+                                z[i], z_ref, P_bot, Q_s, beta, alpha, A);
                         pressure[i] = std::sqrt(A * P_bot * P_bot + Q_s * Q_s * theta);
                         assert(!std::isinf(pressure[i]) && !std::isnan(pressure[i]));
                     }
