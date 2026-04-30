@@ -8,6 +8,9 @@
 #pragma once
 
 #include <limits>
+#include <iostream>
+
+#include <Injector/Properties/LogsFactory.hpp>
 
 namespace GPN
 {
@@ -135,15 +138,32 @@ namespace GPN
                     const RealType step{time_intervals[t_step] / internal_step_count};
                     // loop within the histroy entry
                     // with the numerical scheme time step
+                    bool early_stop{false};
                     for (size_t id{0ull}; id < internal_step_count; ++id)
                     {
-                        rates_solver->set_flow_field(cur_time, step);
-                        temperature_solver->set_temperature_field(step, record);
+                        try
+                        {
+                            rates_solver->set_flow_field(cur_time, step);
+                            temperature_solver->set_temperature_field(step, record);
+                        }
+                        catch (const Logs::PhysicallyUnfeasibleRegime &e)
+                        {
+                            std::cerr << "\nWARNING: Simulation stopped early — physically "
+                                         "unfeasible regime detected at t="
+                                      << cur_time << " s.\n"
+                                      << e.what() << "\n"
+                                      << "Partial results up to t=" << cur_time
+                                      << " s will be saved.\n";
+                            early_stop = true;
+                            break;
+                        }
                         cur_time += step;
                     }
                     temperature_solver->save_state();
+                    if (early_stop)
+                        break;
                 }
-                assert(history->record_id() == history->size() - 1ll);
+                // assert removed: record_id may be less than size-1 on early stop
             }
 
             /** @brief Указатель на объект временной истории. */
