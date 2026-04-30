@@ -420,7 +420,8 @@ $\rho_{1,i}$~– пластовая плотность в ней, $R_i$~– ги
 
 \textbf{Граничное условие III рода} (формула Дюпюи) для $i$-го пласта:
 \begin{equation}\label{eq:bhp_bc_gp}
-  Q_{\res,i}
+  \left.-2\pi\rw\,h_i\,\frac{\rho\,k}{\mu}\pd{P}{r}\right|_{r=\rw}
+  = Q_{\res,i}
   = \frac{2\pi\,h_i}{\ln(r_1/\rw)}\,\frac{\rho_{1,i}\,k_i}{\mu_{1,i}}
     \bigl(P_\mathrm{well}(z_i) - P_{1,i}\bigr).
 \end{equation}
@@ -452,17 +453,17 @@ $Q_{\res,i}$ определяется граничным условием III р
 \label{sec:thp}
 
 Задаётся давление газа на устье НКТ $P_\wh(t)$ (в термобарических условиях
-устья, не в стандартных). Связь $P_\bh$ с $P_\wh$ и дебитом $Q_\snd$
+устья, они же могут быть и стандартными). Связь $P_\bh$ с $P_\wh$ и дебитом $Q_\snd$
 определяется \emph{формулой Адамова}:
 \begin{equation}\label{eq:adamov}
   P_\bh^2 = P_\wh^2\,e^{2aL} + b\,Q_\snd^2,
 \end{equation}
-где:
+где
 \begin{equation}
   a = \frac{g\cos\alpha}{Z_\mathrm{avg}\,R\,T_\mathrm{avg}},
   \qquad
   b = \frac{\lambda_\mathrm{DW}}{2\,D\,A_\mathrm{НКТ}^2}
-      \cdot\frac{R^2\,T_\mathrm{avg}^2}{P_\snd^2\,T_\snd^2\,Z_\mathrm{avg}},
+      \frac{R^2\,T_\mathrm{avg}^2}{P_\snd^2\,T_\snd^2\,Z_\mathrm{avg}},
 \end{equation}
 $L$~– длина ствола НКТ, $D$~– внутренний диаметр НКТ,
 $A_\mathrm{НКТ} = \pi D^2/4$, $\alpha$~– угол наклона к вертикали,
