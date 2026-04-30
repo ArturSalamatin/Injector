@@ -814,17 +814,22 @@ $\ln(r_{j+1}/r_j) = \mathrm{const}$.
 
 \subsubsection{Матрица Якоби}
 
-Линеаризуем невязку $\mathbf{F}(\mathbf{P}) = 0$:
+Уравнение давления решается по каждому пласту $i$ независимо~–
+только по радиальному направлению $j$. Матрица Якоби трёхдиагональна
+в пределах каждого пласта. Её элементы для строки $j$:
 \begin{equation}
-  J_{ij,ij} = \frac{\phi\,V_{ij}}{\tau}\pd{\rho_{ij}}{P_{ij}}
+  J_{j,j}^{(i)} = \frac{\phi\,V_{ij}}{\tau}\pd{\rho_{ij}}{P_{ij}}
               + \frac{2\pi\,h_i}{\ln(r_{j+1}/r_j)}\,A_{j+\half,i}
               + \frac{2\pi\,h_i}{\ln(r_j/r_{j-1})}\,A_{j-\half,i},
 \end{equation}
 \begin{equation}
-  J_{ij,i,j\pm1} = -\frac{2\pi\,h_i}{\ln(r_{j\pm1}/r_j)}\,A_{j\pm\half,i}.
+  J_{j,\,j\pm1}^{(i)} = -\frac{2\pi\,h_i}{\ln(r_{j\pm1}/r_j)}\,A_{j\pm\half,i}.
 \end{equation}
 
-Производная плотности: $\partial\rho/\partial P = 1/(ZRT) - P\,(\partial Z/\partial P)/(Z^2RT)$.
+Производная плотности по давлению (из уравнения состояния):
+\begin{equation}
+  \pd{\rho}{P} = \frac{1}{ZRT} - \frac{P}{Z^2RT}\pd{Z}{P}.
+\end{equation}
 
 \subsubsection{Итерационная процедура}
 
