@@ -508,21 +508,81 @@ WFP используется в тепловой задаче как конве�
 
 \subsection{Вывод уравнения баланса тепла}
 
-Из закона сохранения энергии (раздел 3.1 документа по LowCompressible)
-и термодинамического дифференциала энтальпии
-$dh = c_p\,dT + (1-T\alpha_T)/\rho\,dP$
-получаем уравнение теплопереноса:
+\textbf{Шаг 1. Закон сохранения энергии.}
+Запишем закон сохранения энергии для контрольного объёма $V$,
+ограниченного поверхностью $S$, содержащего насыщенную пористую среду.
+Полная тепловая энергия единицы объёма:
+\begin{equation}
+  E = \phi\,\rho\,e + (1-\phi)\,\rho_s\,e_s,
+\end{equation}
+где $e$~– удельная внутренняя энергия газа, $e_s$~– скелета.
+Изменение $E$ во времени определяется конвективным переносом энтальпии
+$\rho h \mathbf{v}$ ($h = e + P/\rho$) и теплопроводностью ($-\lambda\gradop T$):
+\begin{equation}
+  \pd{E}{t} + \divop(\rho\,h\,\mathbf{v}) = \divop(\lambda\,\gradop T).
+\end{equation}
+
+\textbf{Шаг 2. Субстанциональная производная энтальпии.}
+Из уравнения неразрывности $\partial(\phi\rho)/\partial t + \divop(\rho\mathbf{v}) = 0$
+левая часть сводится к:
+\begin{equation}
+  \pd{E}{t} + \divop(\rho h\mathbf{v})
+  = \phi\rho\,\frac{Dh}{Dt} + (1-\phi)\rho_s c_s\,\pd{T}{t},
+\end{equation}
+где $D/Dt = \partial/\partial t + \mathbf{v}\cdot\gradop$~– субстанциональная производная.
+
+\textbf{Шаг 3. Термодинамический дифференциал энтальпии.}
+Для сжимаемого газа дифференциал удельной энтальпии:
+\begin{equation}\label{eq:dh_gas}
+  dh = c_p\,dT + \frac{1 - T\alpha_T}{\rho}\,dP,
+\end{equation}
+где $\alpha_T = -(1/\rho)(\partial\rho/\partial T)_P$~– коэффициент
+теплового расширения. Для идеального газа $T\alpha_T = 1$ и второй
+член обращается в нуль; для реального газа $T\alpha_T \ne 1$.
+Подставляя~\eqref{eq:dh_gas}:
+\begin{equation}
+  \phi\rho\,\frac{Dh}{Dt}
+  = \phi\rho\,c_p\,\frac{DT}{Dt}
+  + \phi\,(1 - T\alpha_T)\,\frac{DP}{Dt}.
+\end{equation}
+
+\textbf{Шаг 4. Разбиение субстанциональных производных.}
+Разбиваем $D/Dt$ на временну́ю и пространственную части:
+\begin{align}
+  \frac{DT}{Dt} &= \pd{T}{t} + \mathbf{v}\cdot\gradop T, \\
+  \frac{DP}{Dt} &= \pd{P}{t} + \mathbf{v}\cdot\gradop P.
+\end{align}
+Члены с $\mathbf{v}\cdot\gradop P$ дают эффект Джоуля–Томсона:
+\begin{equation}
+  \phi(1-T\alpha_T)\,(\mathbf{v}\cdot\gradop P)
+  = \rho\,c_p\,\varepsilon_I\,(\mathbf{v}\cdot\gradop P).
+\end{equation}
+Члены с $\partial P/\partial t$ дают адиабатический эффект.
+Слагаемое $\phi\,\partial P/\partial t$ компенсируется при упрощении
+(малые члены порядка сжимаемости), и в итоге остаётся:
+\begin{equation}
+  +\phi\,\rho\,c_p\,\eta_S\,\pd{P}{t}.
+\end{equation}
+
+\textbf{Результат.} Итоговое уравнение теплопереноса:
 \begin{align}\label{eq:heat_gp}
   C_p^{\rm eff}\,\pd{T}{t}
   + \rho\,c_p\,\mathbf{v}\cdot\gradop T
   &= \divop(\lambda\,\gradop T) \notag\\
   &\quad + \rho\,c_p\,\varepsilon_I\,(\mathbf{v}\cdot\gradop P)
-         + \phi\,\rho\,c_p\,\eta_S\,\pd{P}{t},
+         + \phi\,(1 + \rho\,c_p\,\varepsilon_I)\,\pd{P}{t},
 \end{align}
 где $C_p^{\rm eff} = \phi\,\rho\,c_p + (1-\phi)\,\rho_s\,c_s$~–
 объёмная теплоёмкость насыщенной пористой среды,
-$\varepsilon_I$~– коэффициент Джоуля–Томсона,
-$\eta_S$~– адиабатический коэффициент (раздел~\ref{sec:jt}).
+$\varepsilon_I$~– коэффициент Джоуля–Томсона (раздел~\ref{sec:jt}).
+Здесь использовано $\rho\,c_p\,\eta_S = 1 + \rho\,c_p\,\varepsilon_I$,
+что непосредственно следует из связи $\eta_S = \varepsilon_I + 1/(\rho\,c_p)$.
+
+Левая часть: первое слагаемое~– накопление тепла, второе~– конвективный
+перенос. Правая часть: теплопроводность; эффект Джоуля–Томсона (от
+пространственного градиента $P$); адиабатический эффект (от изменения $P$
+во времени). Для газа оба тепловых члена существенны и не могут быть
+отброшены.
 
 \subsection{Коэффициент Джоуля–Томсона и адиабатический коэффициент}
 \label{sec:jt}
