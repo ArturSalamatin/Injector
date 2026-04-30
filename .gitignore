@@ -15,3 +15,5 @@ docs/
 .doxygen/*.fdb_latexmk
 .doxygen/*.fls
 reports/
+!reports/gp_formulation.tex
+!reports/lc_formulation.tex
