@@ -148,7 +148,7 @@ namespace GPN
                         }
                         catch (const Logs::PhysicallyUnfeasibleRegime &e)
                         {
-                            std::cerr << "\nWARNING: Simulation stopped early — physically "
+                            std::cerr << "\nWARNING: Simulation stopped early - physically "
                                          "unfeasible regime detected at t="
                                       << cur_time << " s.\n"
                                       << e.what() << "\n"
