@@ -15,8 +15,6 @@
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
-#include <Injector/Properties/LogsFactory.hpp>
-
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
 
@@ -283,14 +281,12 @@ namespace GPN
                     const auto vert_cem_flow_{Base::get_verticle_cement_flow(record)};
                     const auto vert_well_flow_{Base::get_verticle_well_flow(record)};
 
-                    // Compute pressure profile using Adamov formula after Newton convergence.
-                    // Q_mass = rfp.sum() is total mass flow rate (positive = production).
-                    // p_ref is taken from collector pressure at z_ref node (RFP has no fixed pressure).
+                    // RFP has no fixed reference pressure — wellbore pressure profile is undefined.
                     const auto Q_mass{Base::rfp.sum()};
-                    const auto p_ref{collector_pressure(well_pressure_factory.z_ref_id, 0ll)};
-                    const auto well_p{well_pressure_factory.create(p_ref, Q_mass).log_vals};
-
-                    assert(std::all_of(well_p.begin(), well_p.end(), [](const RealType v){return !std::isinf(v) && !std::isnan(v);}));
+                    constexpr auto p_ref{std::numeric_limits<RealType>::quiet_NaN()};
+                    const StepPropertyContainer well_p{StepPropertyContainer::Constant(
+                        Base::grid2D_rocks->first_coord().mesh_size(),
+                        std::numeric_limits<RealType>::quiet_NaN())};
 
                     Base::set_well_flow_field(
                         t, t_step,
@@ -300,13 +296,7 @@ namespace GPN
                         p_ref,
                         Q_mass,
                         well_p);
-
-                    check_physical_consistency();
                 }
-
-                /** @brief Фабрика профиля давления по закону Адамова. */
-                const Logs::AdamovPressureFactory<Fluid_t, typename Grid2D_t::Axes1Coordinate_t>
-                    well_pressure_factory;
 
             private:
                 /** @brief Делегирующий конструктор с явным volume_rfp_w.
@@ -331,14 +321,6 @@ namespace GPN
                     : Base{core_logs, well_base, history, grid2D_rocks, overall_temperature,
                            overall_pressure, fluid},
                       resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
-                      well_pressure_factory{history->z_ref, fluid,
-                                            grid2D_rocks->first_coord(),
-                                            overall_temperature, overall_pressure,
-                                            well_base,
-                                            well_base.rho_m,
-                                            well_base.p_m,
-                                            well_base.d,
-                                            well_base.f},
                       volume_rfp_w{volume_rfp_w.log_vals},
                       rho_s{well_base.rho_s}
                 {
