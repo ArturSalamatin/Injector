@@ -46,7 +46,17 @@
       "WebFetch(domain:objects.githubusercontent.com)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:api.github.com)",
-      "PowerShell(Get-Command gh -ErrorAction SilentlyContinue)"
+      "PowerShell(Get-Command gh -ErrorAction SilentlyContinue)",
+      "Skill(update-config)",
+      "Skill(update-config:*)",
+      "PowerShell(python --version 2>&1)",
+      "PowerShell(python3 --version 2>&1)",
+      "PowerShell(py --version 2>&1)",
+      "PowerShell(python -c \"import docx; print\\('OK'\\)\" 2>&1)",
+      "PowerShell(head -200)",
+      "PowerShell(python -c \"from PIL import Image; print\\('PIL ok'\\)\" 2>&1)",
+      "PowerShell(python -c \"import wand; print\\('wand ok'\\)\" 2>&1)",
+      "PowerShell(python -c \"import win32com; print\\('win32com ok'\\)\" 2>&1)"
     ]
   }
 }
