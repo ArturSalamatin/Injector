@@ -126,11 +126,6 @@
       0.0,
       0.0
     ],
-    "rate_division_types": [
-      "KH",
-      "explicit"
-    ],
-    "rate_division_type": "KH",
     "explicit": {
       "weights": [
         0,
@@ -153,7 +148,6 @@
         0
       ]
     },
-    "KH": {},
     "heatConductivity": [
       0,
       0,
