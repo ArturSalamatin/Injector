@@ -58,9 +58,6 @@ auto make_field_gas(const json &data)
     using namespace GPN::Phases;
     
     const RealType heat_conductivity{data["fluid"]["heat_conductivity"]};
-    const RealType joule_thomson{data["fluid"]["joule_thomson"]};
-    const RealType adiabatic_weight{data["fluid"]["adiabatic_weight"]};
-    const RealType adiabatic_factor{data["fluid"]["adiabatic_factor"]};
 
     return GasPhase::GasFieldFactory::create(
         data["fluid"]["viscosity_path"],
