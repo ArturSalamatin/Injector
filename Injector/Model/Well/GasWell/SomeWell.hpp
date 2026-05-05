@@ -163,7 +163,10 @@ namespace GPN
                       grid2D_rocks->map(overall_temperature)},
                   collector_pressure{
                       grid2D_rocks->map(overall_pressure)},
-                      fluid{fluid}
+                      fluid{fluid},
+                  max_collector_rate{compute_max_collector_rate(
+                      fluid, PI, core_logs.is_permeable, core_logs.ext_pressure,
+                      overall_temperature.col(overall_temperature.cols() - 1ll).eval())}
             {
                 static_assert(Grid2D_t::l_margin == 3ll);
 
@@ -283,6 +286,8 @@ namespace GPN
 
             /** @brief Данные кернового анализа (проницаемость, пористость, флюид). */
             const Logs::Rocks::CoreSampleLogs<Grid1D_t> &core_logs;
+            /** @brief Максимальный массовый расход коллектора при P_wf=1 бар (несжимаемый флюид, геотерма), кг/с. */
+            const RealType max_collector_rate;
 
             /** @brief Полное поле температуры по всей расчётной области, К. */
             const GridNodeValues2D &overall_temperature;
@@ -359,6 +364,37 @@ namespace GPN
                                   << " q_z=" << q_z << " kg/s\n";
                     }
                 }
+            }
+
+            /** @brief Оценить максимальный массовый расход коллектора (несжимаемый флюид, геотерма, P_wf=1 бар).
+             * @param fluid газовый флюид
+             * @param PI индекс продуктивности по слоям
+             * @param is_permeable индикатор проницаемых слоёв
+             * @param ext_pressure давление на контуре питания по слоям, Па
+             * @param geothermal_temperature температура геотермы на восточной границе по слоям, К
+             * @return максимальный суммарный массовый расход [кг/с] при P_wf = 1 бар
+             */
+            static RealType compute_max_collector_rate(
+                const Fluid_t &fluid,
+                const StepPropertyContainer &PI,
+                const Logs::IsPermeable &is_permeable,
+                const Logs::ExternalPressure &ext_pressure,
+                const Eigen::ArrayX<RealType> &geothermal_temperature)
+            {
+                constexpr RealType P_min{1e5}; // 1 bar
+                RealType q_max{0.0};
+                for (auto z{0ll}; z < is_permeable.log_vals.rows(); ++z)
+                {
+                    if (is_permeable.log_vals(z) != 1.0)
+                        continue;
+                    const auto P_ext{ext_pressure(z)};
+                    const auto dp{P_ext - P_min};
+                    if (dp <= 0.0)
+                        continue;
+                    const auto K{fluid.K(PointTD::T{geothermal_temperature(z)}, PointTD::P{P_ext})};
+                    q_max += PI(z) * K * dp;
+                }
+                return q_max;
             }
 
             /** @brief Вычислить постоянную часть индекса продуктивности: 2*pi*k*h/ln(r_coll/r_sf).
