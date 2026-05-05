@@ -699,7 +699,9 @@ namespace GPN
                     << ", Q_s=" << Q_s << " m^3/s"
                     << ", beta/alpha=" << beta / alpha
                     << ", A=" << A << "). "
-                    << "Switch to tubing head pressure control (THP) and consult "
+                    << "Parameters rho_m and p_m of Adamov pressure are not consistent with the \n"
+                    << "bottom hole pressure and(or) surface rate.\n"
+                    << "Switch to tubing head pressure control (THP) and consult \n"
                     << "the GasProducer documentation, section 'Adamov formula'.";
                 return oss.str();
             }
