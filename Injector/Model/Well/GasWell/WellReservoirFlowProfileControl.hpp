@@ -2,12 +2,19 @@
  * @brief Газовая скважина с управлением по объёмному профилю притока из пласта.
  * @details Реализует граничное условие второго рода на призабойной поверхности:
  * массовый поток = vol_rfp_w(z) * rate * rho_s, где rho_s — плотность при стандартных условиях.
- * Профиль давления вычисляется по закону Адамова.
+ * Профиль давления в стволе вычисляется послойно:
+ * - между проницаемыми пластами: линейная интерполяция p_sf(z);
+ * - ниже нижнего проницаемого пласта: гидростатика от его давления;
+ * - от верхнего проницаемого пласта до z_ref: гидростатика;
+ * - выше z_ref: формула Адамова с накопленным снизу дебитом.
  */
 #pragma once
 
 #include <cassert>
 #include <limits>
+#include <vector>
+#include <algorithm>
+#include <numbers>
 
 #include <Injector/Grids/Defines.h>
 
@@ -15,6 +22,7 @@
 
 #include <Injector/Model/Collector/GasCollector.hpp>
 #include <Injector/Properties/Logs.hpp>
+#include <Injector/Properties/LogsFactory.hpp>
 #include <Injector/Solver/BoundaryConditions.hpp>
 #include <Injector/Solver/FullImplicit/SimpleIterationSolver.hpp>
 
@@ -281,19 +289,18 @@ namespace GPN
                     const auto vert_cem_flow_{Base::get_verticle_cement_flow(record)};
                     const auto vert_well_flow_{Base::get_verticle_well_flow(record)};
 
-                    // RFP has no fixed reference pressure — wellbore pressure profile is undefined.
                     const auto Q_mass{Base::rfp.sum()};
-                    constexpr auto p_ref{std::numeric_limits<RealType>::quiet_NaN()};
-                    const StepPropertyContainer well_p{StepPropertyContainer::Constant(
-                        Base::grid2D_rocks->first_coord().mesh_size(),
-                        std::numeric_limits<RealType>::quiet_NaN())};
+                    const auto sandface_temperature{Base::get_sandface_temperature()};
+                    const auto p_sf{get_pressure_at_sandface(record, sandface_temperature, collector_pressure)};
+                    const auto well_p{compute_well_pressure_profile(p_sf, collector_pressure)};
+                    const RealType p_ref_val{well_p(well_pressure_factory.z_ref_id)};
 
                     Base::set_well_flow_field(
                         t, t_step,
                         vert_well_flow_,
                         vert_cem_flow_,
                         wfp_, rfp_,
-                        p_ref,
+                        p_ref_val,
                         Q_mass,
                         well_p);
                 }
@@ -322,7 +329,13 @@ namespace GPN
                            overall_pressure, fluid},
                       resistivity{set_resistivity(volume_rfp_w, core_logs, grid2D_rocks)},
                       volume_rfp_w{volume_rfp_w.log_vals},
-                      rho_s{well_base.rho_s}
+                      rho_s{well_base.rho_s},
+                      well_pressure_factory{history->z_ref, fluid,
+                                            grid2D_rocks->first_coord(),
+                                            overall_temperature, overall_pressure,
+                                            well_base,
+                                            well_base.rho_m, well_base.p_m,
+                                            well_base.d, well_base.f}
                 {
                 }
 
@@ -375,6 +388,117 @@ namespace GPN
                 const StepPropertyContainer volume_rfp_w;
                 /** @brief Плотность газа при стандартных условиях, кг/м³. */
                 const RealType rho_s;
+                /** @brief Фабрика давления по Адамову (параметры alpha, beta, z_ref_id). */
+                const Logs::AdamovPressureFactory<Fluid_t, typename Base::Grid1D_t>
+                    well_pressure_factory;
+
+                /** @brief Вычислить профиль давления в стволе скважины по всей глубине.
+                 * @details Алгоритм:
+                 * 1. Ниже нижнего проницаемого пласта — гидростатика от его давления.
+                 * 2. Между проницаемыми пластами — линейная интерполяция p_sf.
+                 * 3. От верхнего проницаемого пласта до z_ref — гидростатика.
+                 * 4. Выше z_ref — формула Адамова с накопленным снизу дебитом.
+                 * @param p_sf давление на стенке скважины для каждого слоя (из get_pressure_at_sandface)
+                 * @param collector_pressure поле давления в коллекторе
+                 * @return профиль давления в стволе по всем nz слоям, Па
+                 */
+                StepPropertyContainer compute_well_pressure_profile(
+                    const StepPropertyContainer &p_sf,
+                    const auto &collector_pressure) const
+                {
+                    const auto &grid{Base::grid2D_rocks->first_coord()};
+                    const auto nz{grid.mesh_size()};
+                    const auto &z{grid.mesh_nodes};
+                    const auto &is_perm{Base::is_permeable.log_vals};
+                    const auto &gas{Base::fluid};
+                    const auto &T{Base::overall_temperature};
+
+                    StepPropertyContainer well_p{StepPropertyContainer::Zero(nz)};
+
+                    // collect permeable layer indices (ascending z order)
+                    std::vector<ptrdiff_t> perm_ids;
+                    perm_ids.reserve(nz);
+                    for (auto i{0ll}; i < nz; ++i)
+                        if (is_perm(i) == 1.0)
+                            perm_ids.push_back(i);
+
+                    if (perm_ids.empty())
+                        return well_p;
+
+                    // set p_wf at permeable layers
+                    for (const auto id : perm_ids)
+                        well_p(id) = p_sf(id);
+
+                    // 1. below the deepest permeable layer — hydrostatic
+                    {
+                        const auto z_bot{perm_ids.back()};
+                        const auto P_bot{well_p(z_bot)};
+                        const auto rho_bot{gas.density(
+                            PointTD::T{T(z_bot, 0ll)}, PointTD::P{P_bot})};
+                        for (auto i{z_bot + 1ll}; i < nz; ++i)
+                            well_p(i) = P_bot + rho_bot * Gravity::value() * (z(i) - z(z_bot));
+                    }
+
+                    // 2. linear interpolation between adjacent permeable layers
+                    for (auto k{0ull}; k + 1ull < perm_ids.size(); ++k)
+                    {
+                        const auto z_lo{perm_ids[k]};
+                        const auto z_hi{perm_ids[k + 1ull]};
+                        const auto P_lo{well_p(z_lo)};
+                        const auto P_hi{well_p(z_hi)};
+                        const auto dz_span{z(z_hi) - z(z_lo)};
+                        for (auto i{z_lo + 1ll}; i < z_hi; ++i)
+                            well_p(i) = P_lo + (z(i) - z(z_lo)) / dz_span * (P_hi - P_lo);
+                    }
+
+                    // 3. hydrostatic from top permeable layer up to z_ref_id (inclusive)
+                    {
+                        const auto z_top_perm{perm_ids.front()};
+                        const auto P_top{well_p(z_top_perm)};
+                        const auto rho_top{gas.density(
+                            PointTD::T{T(z_top_perm, 0ll)}, PointTD::P{P_top})};
+                        const auto z_ref_id{well_pressure_factory.z_ref_id};
+                        // fill from z_top_perm-1 down to z_ref_id (z decreases → P decreases)
+                        for (auto i{z_top_perm - 1ll}; i >= z_ref_id; --i)
+                            well_p(i) = P_top + rho_top * Gravity::value() * (z(i) - z(z_top_perm));
+                    }
+
+                    // 4. Adamov above z_ref_id
+                    {
+                        const auto z_ref_id{well_pressure_factory.z_ref_id};
+                        const auto alpha{well_pressure_factory.alpha};
+                        const auto beta_{well_pressure_factory.beta};
+                        const auto rho_s_{well_pressure_factory.rho_s};
+                        const auto z_ref{well_pressure_factory.z_ref};
+
+                        // accumulated mass flow in the tube at z_ref: sum of wfp for all layers at or below z_ref_id
+                        // wfp (not rfp) defines flow entering the tube; with cross-flows they differ
+                        const auto &wfp_mass{Base::wfp};
+                        RealType Q_cur{0.0};
+                        for (auto i{z_ref_id}; i < nz; ++i)
+                            Q_cur += wfp_mass(i);
+
+                        RealType P_cur{well_p(z_ref_id)};
+
+                        for (auto i{z_ref_id - 1ll}; i >= 0ll; --i)
+                        {
+                            // remove the contribution of layer i+1 before stepping upward
+                            Q_cur -= wfp_mass(i + 1ll);
+                            const auto Qs{Q_cur / rho_s_};
+                            const auto dz{z(i) - z(i + 1ll)};   // < 0, upward step
+                            const auto A{std::exp(2.0 * alpha * dz)};
+                            const auto theta{(beta_ / alpha) * (A - 1.0)};
+                            const auto radicand{A * P_cur * P_cur + Qs * Qs * theta};
+                            if (radicand < 0.0)
+                                throw Logs::PhysicallyUnfeasibleRegime(
+                                    z(i), z_ref, P_cur, Qs, beta_, alpha, A);
+                            well_p(i) = std::sqrt(radicand);
+                            P_cur = well_p(i);
+                        }
+                    }
+
+                    return well_p;
+                }
                 
             protected:
                 /** @brief Проверить физическую согласованность профиля давления после сходимости Ньютона.
