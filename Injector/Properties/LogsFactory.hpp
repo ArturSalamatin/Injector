@@ -660,10 +660,11 @@ namespace GPN
          * @tparam Grid_t Тип одномерной сетки по оси Z.
          */
         /**
-         * @brief Исключение: при контроле по забойному давлению давление на устье вычислить невозможно.
+         * @brief Исключение: давление на устье вычислить невозможно (формула Адамова).
          * @details Выбрасывается когда A·P_bot² + Q_s²·θ < 0 (подкоренное выражение
-         *          формулы Адамова отрицательно): забойное давление слишком мало
-         *          либо расход слишком велик.
+         *          формулы Адамова отрицательно). Возникает при контроле по забойному
+         *          давлению или по расходу: забойное давление слишком мало либо расход
+         *          слишком велик. Рекомендуется перейти на контроль по устьевому давлению (THP).
          */
         struct PhysicallyUnfeasibleRegime : public std::runtime_error
         {
@@ -689,15 +690,17 @@ namespace GPN
                 const RealType A)
             {
                 std::ostringstream oss;
-                oss << "BHP control: wellhead pressure cannot be computed "
-                    << "(Adamov formula gives negative P_wh^2 at z=" << z_node << " m). "
+                oss << "Wellhead pressure cannot be computed: "
+                    << "Adamov formula gives negative P_wh^2 at z=" << z_node << " m "
+                    << "(the specified bottom hole pressure is too low or the flow rate is too high). "
                     << "Condition violated: A*P_bot^2 + Q_s^2*theta < 0 "
                     << "(z_ref=" << z_ref << " m"
                     << ", P_bot=" << P_bot * 1e-5 << " bar"
                     << ", Q_s=" << Q_s << " m^3/s"
                     << ", beta/alpha=" << beta / alpha
                     << ", A=" << A << "). "
-                    << "Consider switching to wellhead pressure control mode (THP).";
+                    << "Switch to tubing head pressure control (THP) and consult "
+                    << "the GasProducer documentation, section 'Adamov formula'.";
                 return oss.str();
             }
         };
