@@ -438,6 +438,14 @@ namespace GPN
                         well_pres_prof);
 
                     Base::check_physical_consistency();
+
+                    const auto Q_requested{well_pressure_factory.rho_s * Base::history->rate()};
+                    if (Q_requested > Base::max_collector_rate)
+                        std::cerr << "WARNING: requested surface rate "
+                                  << Base::history->rate() << " m3/s"
+                                  << " exceeds max collector capacity "
+                                  << Base::max_collector_rate / well_pressure_factory.rho_s
+                                  << " m3/s (P_wf >= 1 bar cannot be maintained).\n";
                 }
 
                 /** @brief Фабрика профиля давления по закону Адамова. */
