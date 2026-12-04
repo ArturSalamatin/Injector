@@ -18,3 +18,4 @@ docs/
 reports/
 !reports/gp_formulation.tex
 !reports/lc_formulation.tex
+.codex/config.toml
