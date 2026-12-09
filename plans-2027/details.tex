@@ -1,0 +1,67 @@
+% !TeX program = lualatex
+% UTF-8. Сборка: powershell -File ./build.ps1
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\newfontfamily\cyrillicfont[Ligatures=TeX]{Times New Roman}
+\newfontfamily\cyrillicfontsf[Ligatures=TeX]{Arial}
+\newfontfamily\cyrillicfonttt{Consolas}[Scale=0.88]
+\usepackage[left=23mm,right=20mm,top=21mm,bottom=22mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!55!black,
+  pdftitle={План развития теплогидродинамического симулятора на 2027 год и перспективу},
+  pdfauthor={Рабочий документ для обсуждения}}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlist{nosep,topsep=4pt,leftmargin=*}
+\setcounter{tocdepth}{2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{{\ttfamily\nolinkurl{#1}}}
+\newcommand{\deliverable}[1]{\par\textbf{Новый функционал:} #1\par}
+\newcommand{\tasks}[1]{\par\textbf{Работы:} #1\par}
+\newcommand{\acceptance}[1]{\par\textbf{Приёмка:} #1\par}
+\newcommand{\depends}[1]{\par\textbf{Зависимости и границы:} #1\par}
+\newenvironment{sourcequote}{\begin{quote}\small}{\end{quote}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Развитие теплогидродинамического\par симулятора многопластовой системы\par}
+\vspace{8pt}
+{\Large План на 2027 год и долгосрочная перспектива\par}
+\vspace{7pt}
+Рабочая редакция 0.21 от 5 декабря 2026 года
+\end{center}
+
+\textbf{Назначение документа.} Зафиксировать историю обсуждения, оценить предложенный путь развития и определить последовательность поставок версий расчётной программы на C++. Каждая поставка должна расширять набор решаемых задач и иметь демонстрационный пример с проверяемым результатом. Сроки и состав договора этим документом не утверждаются.
+
+\textbf{Как читать и править.} Вначале приведены исходные сообщения: они сохраняют предложения и сомнения участников и не означают, что все положения согласованы. Далее идут анализ, рекомендуемый план и критерии проверки. Для адресных обсуждений используются устойчивые обозначения подэтапов А1--Д3. Исходники разделены по файлам; главный файл – \code{main.tex}, сборка PDF – \code{build.ps1}.
+
+\input{01-discussions}
+\clearpage
+{\small\setlength{\parskip}{2pt}\tableofcontents}
+\clearpage
+\input{02-analysis}
+\input{03-roadmap}
+\input{04-validation}
+\input{05-sources}
+\clearpage
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\input{06-dts}
+\clearpage
+\input{07-pressure-buildup}
+\clearpage
+\input{08-capillary-pressure}
+\clearpage
+\input{09-critique-full}
+\end{document}

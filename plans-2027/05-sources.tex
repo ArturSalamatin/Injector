@@ -1,0 +1,22 @@
+\section{Источники и границы выводов}
+\label{sec:sources}
+
+\textbf{Исходные требования:} сообщение инициатора работ, приведённые в разделе~\ref{sec:history} обсуждения и последующее уточнение измеряемых величин в разделе~\ref{sec:measurement-clarification}. Они имеют приоритет при определении цели продукта; неподтверждённые предложения участников не объявлены согласованными требованиями. Динамика измерительного прибора предложена в настоящем плане.
+
+\textbf{Локальная C++-основа:} текущий каталог \path{D:/Lessons/Grants/2025/GPN/Injector}. Для обзора использованы \code{README.md}, \code{CMakeLists.txt}, перечень тестов, \code{Injector/Model/Completion.hpp}, \code{Injector/Model/Heat/HeatSolver.hpp}, \code{Injector/Model/Heat/TemperatureField.hpp}, \code{Injector/Model/Well/CrossFlow.hpp}, фабрики и обёртки гидродинамических расчётов. Сведения о наличии классов и схем относятся к просмотренному состоянию файлов, а не к результатам запуска тестов.
+
+\textbf{Локальная Python-основа:} \path{D:/Lessons/Grants/2026/GPN/Oil_Gas/numerical_solver}. Просмотрены README, \code{doc/problem_statement.tex}, файлы \code{gpn_multiphase_solver/simulator.py}, \code{energy/base.py}, \code{energy/balance.py}, интерфейсы и реализация теплового решателя, \code{hydro/prototype_adapter.py}, \code{pvt/table_full.py}, начало \code{HydroSolverPrototype/Prototype_1.0.3/radial_blackoil/blackoil.py}; проверено наличие примеров, Excel-ввода и документа Беггса--Брилла.
+
+\textbf{Внешние технические материалы:} приведённые ниже официальные материалы разработчиков использованы для проверки смысла интерфейсов Black Oil и границ газожидкостной гидравлики. Их просмотр не означает принятия готовой реализации в проект. Критика архитектуры, порядок этапов и оценки трудоёмкости являются рекомендациями автора настоящего плана.
+
+\begin{thebibliography}{9}
+\bibitem{opm}
+Open Porous Media (OPM). \emph{BlackOilFluidSystem: reference documentation for opm-material}. Справочная документация библиотеки свойств флюидов: PVT-регионы, растворённый газ, свойства и энтальпии фаз.
+\href{https://opm-project.org/apidoc/latest/opm-material/html/class_opm_1_1_black_oil_fluid_system.php}{Открыть документацию OPM}.
+Просмотрено 4 декабря 2026 года.
+
+\bibitem{neqsim}
+Equinor / NeqSim. \emph{PipeBeggsAndBrills – Multiphase Pipeline Simulation}. Документация разработчиков с описанием корреляции и ссылкой на исходную работу Beggs, H. D.; Brill, J. P. (1973), SPE-4007-PA.
+\href{https://github.com/equinor/neqsim/blob/master/docs/process/PipeBeggsAndBrills.md}{Открыть документацию NeqSim}.
+Просмотрено 4 декабря 2026 года.
+\end{thebibliography}

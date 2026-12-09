@@ -1,0 +1,46 @@
+% !TeX program = lualatex
+% UTF-8. Сборка: powershell -File ./build.ps1
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\newfontfamily\cyrillicfont[Ligatures=TeX]{Times New Roman}
+\newfontfamily\cyrillicfontsf[Ligatures=TeX]{Arial}
+\newfontfamily\cyrillicfonttt{Consolas}[Scale=0.88]
+\usepackage[left=23mm,right=20mm,top=16mm,bottom=16mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!55!black,
+  pdftitle={План развития теплогидродинамического симулятора на 2027 год и перспективу},
+  pdfauthor={Рабочий документ для обсуждения}}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlist{nosep,topsep=4pt,leftmargin=*}
+\setcounter{tocdepth}{2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{{\ttfamily\nolinkurl{#1}}}
+\newcommand{\deliverable}[1]{\par\textbf{Новый функционал:} #1\par}
+\newcommand{\tasks}[1]{\par\textbf{Работы:} #1\par}
+\newcommand{\acceptance}[1]{\par\textbf{Приёмка:} #1\par}
+\newcommand{\depends}[1]{\par\textbf{Зависимости и границы:} #1\par}
+\newenvironment{sourcequote}{\begin{quote}\small}{\end{quote}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Развитие теплогидродинамического\par симулятора многопластовой системы\par}
+\vspace{8pt}
+{\Large Краткий план работ\par}
+\vspace{7pt}
+Рабочая редакция 0.32 от 5 декабря 2026 года
+\end{center}
+
+\input{10-work-plan}
+\end{document}
