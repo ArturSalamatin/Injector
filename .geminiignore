@@ -1,0 +1,66 @@
+# Build & IDE artifacts
+build/
+build_tests/
+build-vscode/
+out/
+bin/
+.vs/
+.vscode/
+.venv/
+__pycache__/
+CMakeCache.txt
+CMakeFiles/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.dll
+*.exp
+*.sln
+*.vcxproj*
+*.cache
+*.log
+
+# External submodules & generated docs
+deps/eigen/
+.doxygen/awesome-css/
+docs/
+
+# Test & simulation runtime dumps
+tests/test_data/*.csv
+tests/test_data/*.json
+
+# LaTeX build artifacts & compiled PDFs
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.vrb
+*.xdv
+plans-2027/build/
+plans-2027/*.pdf
+reports/*.pdf
+reports/*.docx
+
+# Worktrees, agent scratch & Obsidian local workspace
+.worktrees/
+_work/
+.agents/update-backup/
+vault/.obsidian/
+.obsidian/

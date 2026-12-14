@@ -1,0 +1,47 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 25,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "default",
+            "displayName": "VS2022 Release (C++20)",
+            "generator": "Visual Studio 17 2022",
+            "binaryDir": "${sourceDir}/build"
+        },
+        {
+            "name": "debug",
+            "displayName": "VS2022 Debug (C++20)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "release",
+            "displayName": "Build Release (LowCompressible & GasProducer)",
+            "configurePreset": "default",
+            "configuration": "Release"
+        },
+        {
+            "name": "debug",
+            "displayName": "Build Debug (LowCompressible & GasProducer)",
+            "configurePreset": "debug",
+            "configuration": "Debug"
+        },
+        {
+            "name": "docs",
+            "displayName": "Build Doxygen HTML + PDF",
+            "configurePreset": "default",
+            "configuration": "Release",
+            "targets": [
+                "all-artifacts"
+            ]
+        }
+    ]
+}

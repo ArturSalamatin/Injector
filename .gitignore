@@ -40,3 +40,26 @@ reports/
 *.synctex.gz
 .codex/config.toml
 plans-2027/work-plan.synctex(busy)
+
+# Worktrees, agent scratch & Obsidian local state
+.worktrees/
+_work/
+.claude/settings.local.json
+.agents/update-backup/
+vault/.obsidian/workspace*
+.obsidian/workspace*
+
+# C++ / CMake build artifacts
+out/
+bin/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.dll
+*.exp
+CMakeCache.txt
+CMakeFiles/
+*.sln
+*.vcxproj*
