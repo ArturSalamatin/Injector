@@ -1,0 +1,225 @@
+{
+  "main": {
+    "id": "63c1dda53f4b8ca5",
+    "type": "split",
+    "children": [
+      {
+        "id": "e647828b3e55f08b",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "44018fe8e5a4c20a",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "c940ba00b866773f",
+    "type": "split",
+    "children": [
+      {
+        "id": "c344bfaeeec9ac88",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c58a06a159fa23db",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "40239ac55790a76c",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "ed8aa2b05837340a",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "right": {
+    "id": "cf5281e11f0bcb1e",
+    "type": "split",
+    "children": [
+      {
+        "id": "f025c79c08e62604",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "24bb18f4d9b6cb49",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Welcome.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for Welcome"
+            }
+          },
+          {
+            "id": "38c82b98ded5d226",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Welcome.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from Welcome"
+            }
+          },
+          {
+            "id": "58595bb1f8737b01",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "8e56be5d0354992f",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "21de065af26c32ea",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Welcome.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of Welcome"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "44018fe8e5a4c20a",
+  "lastOpenFiles": [
+    "atlas/Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP.md",
+    "текущие приоритеты.md",
+    "knowledge/debugging/bilinear-interpolator-extrapolation.md",
+    "00-home/текущие приоритеты.md",
+    "Untitled.base",
+    "Untitled",
+    "Untitled.canvas",
+    "sessions/2026-04-22 — создание Obsidian vault.md",
+    "sessions",
+    "knowledge/integrations/Wrapper — интерфейс жидкостного симулятора.md",
+    "knowledge/integrations/JSON-конфигурация — структура gas_launch.json.md",
+    "knowledge/integrations/GasWrapper — интерфейс газового симулятора.md",
+    "knowledge/patterns/Шаблонная специализация вместо dynamic_cast.md",
+    "knowledge/patterns/Фабричный паттерн — единственный способ создания объектов.md",
+    "knowledge/patterns/Управление скважиной — RFP и другие стратегии.md",
+    "knowledge/patterns/Тесты — структура и соглашения Catch2.md",
+    "knowledge/patterns/Джоуль–Томсон — JT_FieldFactory и EmptyJT.md",
+    "knowledge/patterns/std conditional_t — выбор типа во время компиляции.md",
+    "knowledge/patterns/cptr и ptr — псевдонимы умных указателей.md",
+    "knowledge/decisions/Заголовочная библиотека — только hpp без cpp.md",
+    "knowledge/decisions/Выбор FullImplicit против SplittingMethod.md",
+    "knowledge/decisions/Lagged convection для температуры.md",
+    "knowledge/debugging/Расхождение расходов GP vs LC объясняется разными плотностями.md",
+    "knowledge/debugging/Расхождение давления GP vs LC — незавершённая отладка.md",
+    "knowledge/business/Продукт — симулятор добычи и нагнетания флюидов для нефтегазовой отрасли.md",
+    "knowledge/integrations",
+    "knowledge/patterns",
+    "knowledge/decisions",
+    "knowledge/debugging",
+    "knowledge/business",
+    "knowledge",
+    "inbox/README.md",
+    "inbox",
+    "atlas/Solvers — FullImplicit и SplittingMethod.md",
+    "atlas/Структура директорий и ключевые модули.md",
+    "atlas/Архитектура проекта — модульная FVM-библиотека на C++20.md",
+    "atlas/Model — коллектор, скважина, тепло, гидродинамика, фазы.md"
+  ]
+}
