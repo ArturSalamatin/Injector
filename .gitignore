@@ -48,6 +48,8 @@ _work/
 .agents/update-backup/
 vault/.obsidian/workspace*
 .obsidian/workspace*
+__pycache__/
+*.pyc
 
 # C++ / CMake build artifacts
 out/
