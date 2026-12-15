@@ -6,5 +6,5 @@
 ## [Unreleased]
 
 ### Добавлено
-- Навык C++20-стандарта `.agents/skills/cpp-style/` с прогрессивным раскрытием (`SKILL.md` и 6 профильных справочников в `references/`), интеграция в навык `implement`, актуализация `.clang-format` (`Allman`, `NamespaceIndentation: All`, `PointerAlignment: Left`), отчёт аудита `vault/reviews/2026-12-15_cpp-style-audit.md` и регистрация задач `TOOL-001`, `BUG-002`, `DEBT-002`–`DEBT-007`.
+- Навык C++20-стандарта `.agents/skills/cpp-style/` с прогрессивным раскрытием (`SKILL.md` и 6 профильных справочников в `references/`), статический чекер `.agents/scripts/check_cpp_style.py` (`--diff`), интеграция в навык `implement`, актуализация `.clang-format` (`Allman`, `NamespaceIndentation: All`, `PointerAlignment: Left`), отчёт аудита `vault/reviews/2026-12-15_cpp-style-audit.md` и регистрация задач `TOOL-001`, `BUG-002`, `DEBT-002`–`DEBT-007`.
 - Кросс-модельная инфраструктура настройки: контракт `AGENTS.md`, справочники `.agents/project/`, защитный хук `.agents/hooks.json` + `.agents/scripts/pre_tool_guard.py`, исключения `.geminiignore`, 6 реестров задач в `vault/roadmap/`, 5-колоночный глоссарий `vault/knowledge/glossary.md`, библиографические индексы и `refs/README.md`, `CMakePresets.json`, `.clang-format`.

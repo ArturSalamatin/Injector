@@ -99,7 +99,7 @@ description: >-
 1. **Редактирование файлов:**
    - Все операции чтения и записи производятся строго по абсолютным путям `<W>/...`;
    - Запрещено менять файлы в `<КОРЕНЬ>`;
-   - Для C++-правок: соблюдать `cpp-style`, прогонять `clang-format` строго на изменённые строки (`git -C <W> clang-format --diff` / выборочно к новым строкам) и проверять чеклист `.agents/skills/cpp-style/SKILL.md` перед коммитом шага.
+   - Для C++-правок: соблюдать `cpp-style`, прогонять `clang-format` строго на изменённые строки (`git -C <W> clang-format --diff` / выборочно к новым строкам) и проверять `python .agents/scripts/check_cpp_style.py --diff --repo <W>` + чеклист `.agents/skills/cpp-style/SKILL.md` перед коммитом шага.
 2. **Локальная компиляция и запуск тестов (строго последовательно!):**
    - Собрать и запустить целевые тесты из `<W>`:
      - C++: `cmake --build <W>\build --config Release`; `cmake --build <W>\build_tests --config Release`; `ctest --test-dir <W>\build_tests -C Release -R "<фильтр>" --output-on-failure` (никогда не использовать `ctest -j` или `--parallel`, так как тесты разделяют `test_data/` и выходы);
