@@ -186,7 +186,7 @@ def update_table_row(lines: list[str], task_id: str, branch: str, issue_url: str
     row_re = re.compile(rf"^\|\s*`?{re.escape(task_id)}`?\s*\|", re.IGNORECASE)
     for idx, line in enumerate(lines):
         if row_re.match(line):
-            parts = line.rstrip("\r\n").split("|")
+            parts = re.split(r"(?<!\\)\|", line.rstrip("\r\n"))
             # | ID | Название | Приоритет | Статус | План | Ветка | Описание |
             if len(parts) >= 8:
                 parts[6] = f" `{branch}` "
