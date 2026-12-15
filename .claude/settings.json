@@ -27,12 +27,12 @@
             "Bash(cd * && git *)",
             "Bash(*)",
             "Read(*)",
-            "Read(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
-            "Write(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
-            "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Vault\\**)",
-            "Read(d:/Lessons/Grants/2025/GPN/Vault/**)",
-            "Write(d:/Lessons/Grants/2025/GPN/Vault/**)",
-            "Edit(d:/Lessons/Grants/2025/GPN/Vault/**)"
+            "Read(d:\\Lessons\\Grants\\2025\\GPN\\Injector\\vault\\**)",
+            "Write(d:\\Lessons\\Grants\\2025\\GPN\\Injector\\vault\\**)",
+            "Edit(d:\\Lessons\\Grants\\2025\\GPN\\Injector\\vault\\**)",
+            "Read(d:/Lessons/Grants/2025/GPN/Injector/vault/**)",
+            "Write(d:/Lessons/Grants/2025/GPN/Injector/vault/**)",
+            "Edit(d:/Lessons/Grants/2025/GPN/Injector/vault/**)"
         ]
     },
     "model": "claude-sonnet-4-6",
