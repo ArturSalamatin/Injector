@@ -126,6 +126,13 @@ Primary sources (PDFs): `refs/` | Literature notes: `vault/knowledge/literature/
 - Maintain strict separation: extended notes belong solely in `index-literature.md`, short notes solely in `cited-references.md`; link related works via `## See also` / `## См. также`.
 - Operational skills: `/review-paper` and `/review-after` (including glossary proposals in `vault/knowledge/glossary.md`).
 
+## Scientific Style & Text Verification
+
+For `reports/*.tex`, `plans-2027/*.tex`, `.docx` reports, and journal manuscripts (`Submissions/`):
+- **Style rules:** read `.agents/skills/scientific-style/SKILL.md` before drafting or reviewing prose; use `.` for decimals and en-dash `–` (`~--` in LaTeX).
+- **Checkers (`.agents/scripts/`):** `text_check.py`, `check_tex.py`, `check_en.py`, `check_citations.py`, `verify_bib.py`.
+- **Reviews, DOCX & papers:** `/review-manuscript` (profile `injector.md`), `/md-to-docx`, `/paper-submission`.
+
 ## Build, Test, LaTeX & Doxygen Discipline
 
 ```powershell
