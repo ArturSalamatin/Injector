@@ -24,11 +24,12 @@ labels: [tool]
 - В `.agents/skills/implement/` отсутствовала обязательная привязка к стандарту C++-кодирования и diff-only форматированию.
 
 ## 2. Суть и архитектура решения
-- Создан навык `.agents/skills/cpp-style/SKILL.md` с прогрессивным раскрытием (6 справочников в `references/`: `layout-and-naming.md`, `templates-and-ownership.md`, `eigen-and-numerics.md`, `errors-and-boundaries.md`, `testing-cpp.md`, `anti-patterns.md`).
+- Создан навык `.agents/skills/cpp-style/SKILL.md` с прогрессивным раскрытием (6 углублённых справочников в `references/` с примерами «Было $\to$ Стало», концептами `IGrid2D`/`INonlinearTerm`/`IJTComponent`, матрицей владения, геометрией Eigen и шаблоном Catch2-теста).
+- Создан статический анализатор `.agents/scripts/check_cpp_style.py` с поддержкой `--diff` (проверка только изменённых строк) и аудита полных файлов.
 - Обновлён `.clang-format` под канонический стиль (`Allman`, `NamespaceIndentation: All`, `PointerAlignment: Left`, `ReferenceAlignment: Pointer`, `IncludeBlocks: Preserve`, `SortIncludes: Never`).
-- Обновлены `.agents/skills/implement/SKILL.md` и `references/checklists.md`: подключение `cpp-style`, diff-only применение `clang-format`, оформление попутных идей рефакторинга через `draft` без раздувания diff.
+- Обновлены `.agents/skills/implement/SKILL.md` и `references/checklists.md`: подключение `cpp-style`, прогон `check_cpp_style.py --diff`, diff-only применение `clang-format`, оформление попутных идей рефакторинга через `draft` без раздувания diff.
 
 ## 3. Критерии готовности (DoD)
 - [x] `clang-format --dump-config` валидирует `.clang-format` без ошибок.
-- [x] Созданы `SKILL.md` и 6 справочников `references/` без длинного тире.
+- [x] Созданы `SKILL.md`, 6 справочников `references/` и `.agents/scripts/check_cpp_style.py` (протестирован на `--diff` и реальных файлах).
 - [x] Интегрировано в `implement` и зафиксировано в `CHANGELOG.md`.

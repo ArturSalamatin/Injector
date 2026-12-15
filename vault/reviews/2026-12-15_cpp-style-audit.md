@@ -27,7 +27,7 @@
 
 ## 3. Замечания с точными ссылками и решения
 
-1. **UB при модификации `const`-полей через `const_cast`** (`SimpleIterationSolver.hpp#L57-L92, #L135-L139`; `SomeCollector.hpp#L550-L552`; `MediumProperties.hpp#L152-L154`) $\to$ **Запрещено**, заведено `BUG-002`.
+1. **UB при модификации `const`-полей через `const_cast`** (33 вхождения в 11 файлах `Injector/`, включая `SimpleIterationSolver.hpp#L57-L92,#L135-L139`, `HeatSolver.hpp#L63-L68,#L132-L133`, `CrossFlow.hpp#L75,#L132,#L367-L382`, `ThermodynamicParameters.hpp#L53,#L74,#L91`, `SomeWell.hpp`, `SomeCollector.hpp#L550-L552`, `MediumProperties.hpp#L152-L154`, `CapacityTerm.hpp#L67`) $\to$ **Запрещено**, заведено `BUG-002`.
 2. **`cptr<T>` в `Defines.h#L195-L196` не содержит `const`** (`std::shared_ptr<T>` вместо `std::shared_ptr<const T>`) $\to$ **Исправить**, заведено `DEBT-002`.
 3. **Зависимость ядра и DLL от `tests/includes/`** (`Completion.hpp#L23-L24`, `Wrapper.cpp#L43-L59`, `GasWrapper.cpp#L48-L66`, дубли `#include` в `GasWrapper.cpp#L52,#L56` и `#L48,#L63`) $\to$ **Запрещено**, заведено `DEBT-003`.
 4. **Затенение шаблонного параметра в конструкторе и неиспользуемое поле `lu`** (`SimpleIterationSolver.hpp#L39-L52, #L112-L125`; `Solver.hpp#L526, #L540-L541`) $\to$ **Запрещено**, заведено `DEBT-004`.
