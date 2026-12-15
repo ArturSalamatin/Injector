@@ -1,0 +1,866 @@
+=== стр. 1 ===
+A Study of Two-Phase Flow in
+Inclined Pipes
+H. Dale Beggs,* SPE-AIME, U. of Tulsa
+James P. Brill, SPE-AIME, U. of Tulsa
+
+
+
+
+Introduction
+The prediction of pressure drop and liquid holdup           lem in single-phase flow because the potential energy
+occurring during two-phase gas-liquid flow in pipes is      lost going uphill is regained in the downhill section.
+of particular interest to the petroleum, chemical, and      This is not the case for two-phase flow, because the
+nuclear industries. In the nuclear industry, two-phase      liquid holdup, and thus the mixture density, are
+flow occurs in reactor cooling equipment, and liquid        usually much lower in downhill flow. For this reason,
+holdup greatly affects heat transfer. Two-phase flow        pressure recovery in the downhill sections is usually
+occurs frequently in chemical processing, and the           neglected in the design of two-phase pipelines.
+design of processing equipment and piping systems              The number of directional or inclined wells is in-
+requires knowledge of pressure drop, liquid holdup,         creasing as the search for petroleum moves into pre-
+and often flow pattern. In the petroleum industry,          viously unexplored areas. In offshore drilling, several
+two-phase flow occurs in pipelines and in oil and gas       directional wells are usually drilled from one plat-
+wells. More than one-half the natural gas gathered in       form for economic reasons. Deviations of 35° to 45°
+the U. S. flows in two-phase flowlines. Most gas-           from the vertical are common. In the permafrost
+producing wells produce some liquid and most oil            areas of Alaska and Canada, the cost of drilling-rig
+wells produce some gas. As the natural reservoir            foundations and the difficulty of transportation re-
+energy is depleted, many wells are equipped with            quire that several wells be directionally drilled from
+artificial-lift systems such as gas lift. To design these   one location. Existing vertical-flow correlations fre-
+systems, a method of predicting two-phase-flow pres-        quently fail to predict pressure gradients in these
+sure gradients is required.                                 wells within acceptable limits.
+   Although extensive research in two-phase flow has           Gathering lines from offshore wells usually are
+been conducted during the last 25 years, most of this       laid along the sea floor that slopes up to the shore.
+research has concentrated on either horizontal or           The elevation pressure gradient in a pipeline with a
+vertical flow. Several good correlations exist for pre-     very small upward inclination from horizontal can
+dicting pressure drop and liquid holdup in either hori-     be much greater than the frictional pressure gradi-
+zontal or vertical flow, but these correlations have        ent. Therefore, in order to predict pressure drop, the
+not been successful when applied to inclined flow.          liquid holdup must be accurately predicted. The
+Many gathering lines and long-distance pipelines pass       ability to predict liquid holdup also is essential for
+through areas of hilly terrain. This presents no prob-      designing field processing equipment, such as gas-
+' Now with Louisiana Tech U., Ruston.                       liquid separators. When the flow rates of wells pro-
+
+
+
+   Gas-liquid fiow in inclined pipes was investigated to determine the effect of pipe
+   inclination angle on liquid holdup and pressure loss. Correlations for liquid holdup
+   and friction factor were developed for predicting pressure gradients for two-phase
+   fiow in pipes at all angles for many fiow conditions. :
+
+MAY, 1973                                                                                                      607
+
+=== стр. 2 ===
+ ducing into gathering lines are changed, the amount       earlier by Mamayev 9 in 1965 and Odishariya11 in
+ of liquid holdup in the lines may change and result       1966. Their data were obtained using 2-in. pipe
+ in overloading of processing equipment.                   at angles between + 9° and - 9° from horizon-
+    The two-phase flow problem is complicated by           tal. Liquid holdup was found to be a function of
+ such phenomena as slippage between phases, change         Froude number and input gas content. An equation
+of flow pattern, and mass transfer between phases.         was given for holdup in uphill plug flow that was
+The gas-liquid interface may be smooth or wavy and         independent of angle, but the equations for downhill
+energy may be transferred between phases. These            flow included an inclination effect. A correlation was
+factors result in a much greater pressure loss than        given for the ratio of two-phase friction factor to
+can be explained by the reduced area available to          single-phase friction factor as a function of gas-input
+flow for each phase. When angle of flow is added to        content, with Froude number as a parameter. Their
+such variables as fluid properties, flow rates, and        friction factor correlation should be used with cau-
+pipe diameter, the problem is indeed formidable.           tion since the friction factor ratio becomes un-
+    Very little work has been published on the effect      bounded as the flow approaches all gas.
+of inclination on two-phase flow in pipes. Pressure            A study of slug flow in inclined pipes was reported
+gradients in directional wells are usually calculated      by Singh and Griffith 15 in 1970. They measured
+using a vertical flow correlation such as that of Hage-    pressure drop and liquid holdup in pipe with diame-
+dorn and Brown7 or of Orkiszewski. 12 This is satis-       ters of 0.626, 0.822, 1.063, 1.368, and 1.600 in., at
+factory if the well is inclined only slightly from ver-    inclination angles of plus and minus 10° and 5° from
+tical. Pressure gradients in pipelines may be calcu-       horizontal, and at 0°. An expression was derived for·
+lated using a horizontal-flow correlation such as that     bubble-rise velocity from which liquid holdup could
+of Dukler et al. 3 or Eaton.• The pressure drop caused     be calculated. Liquid holdup was found to be inde-
+by elevation change may be calculated if liquid hold-      pendent of inclination angle, which would result in
+up can be determined.                                      100-percent calculated pressure recovery in the
+   In 1958, F1anigan5 proposed a method to calcu-          downhill section of an inclined pipe. Frictional pres-
+late two-phase pressure drop in pipelines in hilly         sure drop was calculated using the Fanning friction
+terrain. The method was developed using field data         factor, the liquid density, and the mixture velocity.
+obtained from a 16-in. pipeline and the data of            Acceleration pressure drop was neglected.
+Baker. 1 Flanigan used the Panhandle equation for              After the literature survey was completed, it was
+gas flow with an efficiency factor to calculate the        concluded that no correlation exists for predicting the
+frictional pressure drop. The elevation pressure drop      liquid holdup and pressure drop that occur during
+was calculated using an elevation factor, the liquid       two-phase flow in pipes at all angles. The purpose
+density, and a summation of the uphill elevation           of this study, then, was to find a correlation of this
+changes. Flanagan concluded that the inclination           type that would be particularly applicable in design-
+angle of the hills had no effect on the elevation fac-     ing pipelines for hilly terrain and tubing strings for
+tor and that there was no pressure recovery on the         inclined wells.
+downhill side of the hill. A correlation was given for
+elevation factor as a function of superficial gas          Theory
+velocity. This correlation includes, to some extent,       The equation used to calculate pressure gradient
+the effect of pressure recovery on the downhill side,      when gas or liquid, or both, flow in a pipe is
+since the over-all pressure drop was used in develop-
+ing the correlation. A correlation for efficiency factor      - dp -
+as a function of superficial gas velocity and gas-           dZ -
+liquid ratio was given also.
+   In 1962, Sevigny 14 studied the flow of air and
+water mixtures through a 0.8245-in.-diameter pipe
+inclined at angles of plus and minus 90°, 60°, 30°,
+15°, 10°, and 5° from horizontal, and at 0°. Holdup
+was not measured, and the pressure drop not ac-                                                                (1)
+counted for by elevation change was included in a
+friction-loss term. The no-slip or input density was       The development of this equation is found in the
+used to calculate elevation pressure drop, in a meth-      Appendix. Eq. 1 reduces to the equation for single-
+od similar to that used by Poettmann and Carpenterrn       phase liquid or single-phase gas flow as H L ➔ l or
+in their study of vertical flow. Sevigny presented a       HL ➔ 0, respectively. Also, as the angle of the pipe,
+correlation for two-phase friction factor as a function    0, becomes zero, + 90°, or - 90°, Eq. 1 becomes
+of input liquid content, gas Reynolds number, and          applicable to horizontal or vertical flow.
+liquid Reynolds number. The accuracy of this cor-             Eq. 1 contains two unknowns: HL, which must be
+relation is very questionable. For some conditions,        determined to calculate the in-situ density, and ftp,
+the method gives a pressure recovery of more               which is used to calculate friction losses. The pur-
+ than 100 percent in downhill flow, which is clearly       pose of this study was to develop correlations for
+impossible.                                                predicting H L and f tv from fluid and system properties
+    In 1967, Guzhov et al." presented results of a         that are known. To accomplish this, an experimental
+study of inclined two-phase flow. Their paper in-          apparatus was designed and built so that flow rates,
+cluded much of the information that was reported           pressure gradient, inclination angle, and liquid hold-
+608                                                                 JOURNAL OF PETROLEUM TECHNOLOGY
+
+=== стр. 3 ===
+up could be measured.
+                                                              Liquid System
+Experimental Study                                            A schematic diagram of the test system is shown in
+The data from which the correlations were developed           Fig. 1. The liquid was stored in a 100-cu-ft tank
+were taken in transparent acrylic pipes 90 ft long.           equipped with a heat exchanger. The gas was passed
+Sufficient length was provided between the gas-liquid         through this heat exchanger to equalize the gas and
+mixing point and the test section to eliminate en-            liquid temperatures. The temperature of the two-
+trance effects before any measurements were made.             phase mixture was measured at each end of the test
+    The parameters studied and their range of varia-          section. Liquid flow was provided by a Pacific cen-
+tion were (1) gas flow rate (0 to 300 Mscf/D); (2)            trifugal pump with an output capacity of 60 gal/min
+liquid flow rate (0 to 30 gal/min); (3) average               at 9 5 psig. The liquid flow rate was controlled by a
+system pressure (35 to 95 psia); ( 4) pipe diameter           choke valve upstream of the meters. After passing
+(1 and 1.5 in.); (5) liquid holdup (0 to 0.870);              through the flow system and separator, the liquid
+ ( 6) pressure gradient ( 0 to 0. 800 psi/ft) ; ( 7) in-      was returned to the tank and recirculated.
+clination angle ( - 90° to + 90°) ; and ( 8) flow                The liquid-metering system consisted of a Foxboro
+pattern.                                                      magnetic flowmeter and two rotameters. The mag-
+    Fluids used were air and water. For each pipe             netic flowmeter was equipped with a Dynalog re-
+size, liquid and gas rates were varied so that all flow       corder and had two ranges, 0 to 30 and 0 to 100
+patterns were observed when the pipe was horizontal.          gal/min. For low flow rates, Brooks rotameters with
+After a particular set of flow rates was set, the angle       ranges of 0 to 1 and 0 to 5 gal/ min were used. The
+of the pipe was varied through the range of angles            meters were calibrated frequently, using a calibration
+so that the effect of angle on holdup and pressure            tank.
+drop could be observed. Liquid holdup and pressure
+drop were measured at angles of plus and minus 90°,           Gas System
+85°, 75°, 55°, 35°, 20°, 15°, 10°, and 5° from                Compressed air was provided by a Clark Model H0-
+horizontal, and at 0°. In all, 584 two-phase flow             6-4C four-stage, reciprocating compressor equipped
+tests were run. Data for all the tests are in Ref. 2.         with a tank having a volume of 20 cu ft. The output
+
+
+
+
+                                                                     FLEXIBL
+                                                    BALL VALVES   WITH PIPE
+                                                   PNEUM
+
+
+
+
+                                     Fig. !-Schematic diagram of test system.
+
+MAY, 1973                                                                                                       609
+
+=== стр. 4 ===
+capacity of the compressor was 150 Mscf/D at 3,500           45-ft sections of acrylic pipe, through which the two-
+psig. For the high-gas-rate tests, the volume tank           phase mixture flowed, were mounted on this frame
+was charged to a high pressure and the air was               and were joined together by a section of flexible pipe
+passed through a regulator to provide the necessary          of the same ID. The aluminum frame was mounted
+flow capacity. The gas flow rate was controlled by a         on a track so that when the center of the frame was
+choke valve upstream of the heat exchanger. After            hoisted by an electrically powered winch to change
+passing through the flow system and separator, the           the angle of inclination, each end of the frame was
+air was vented to the atmosphere.                            free to slide on the track. A wire line was strung
+   An orifice meter and a Cameo flow computer were           over a 50-ft derrick and the flow system could be
+used to measure the gas rate. Orifice plates were            raised to any angle between horizontal and + 90°
+easily changed and the optimum size was used for             or -90°.
+each flow rate. The meters were calibrated with a
+water manometer and dead-weight tester.                      Testing Procedure
+                                                             The testing procedure, designed to emphasize the
+Liquid-Holdup Measurement                                    effect of inclination change on holdup and pressure
+Liquid holdup was measured with pneumatically                drop, consisted of the following steps:
+actuated, quick-closing ball valves. This same type             1. The gas rate was set with a choke valve and
+of system was used by Eaton• and by Singh and                was monitored with the Cameo flow computer and
+Griffith."' Two valves were used in the uphill section       the differential pressure recorder.
+and two in the downhill section. A similar valve was            2. The liquid rate was set with a choke valve
+placed in the bypass line. The valves were full-             and bypass valve.
+opening ball valves, with inside diameters equal to             3. After steady-state conditions were reached, the
+the inside diameter of the pipe, so that the flow            pressure recording system was activated and the
+stream was not disturbed by passing through the              various pressures and pressure drops were recorded.
+open valves.                                                    4. After pressures were recorded for a sufficient
+   The valves were opened and closed by Ramcon               length of time and all flow rates and temperatures
+rotary pneumatic actuators. Air pressure was ad-             were recorded, the holdup valves were actuated and
+mitted to the actuator chamber through a solenoid            the holdup was recorded for both the uphill and
+valve and the five valves could be actuated simul-           downhill sections. This step was repeated at least 10
+taneously by a single switch. Thus the holdup could          times and the holdup readings were averaged. By
+be measured without disturbing the gas and liquid            using the bypass systems, the flow rate settings were
+flow rate settings. After the valves were closed, the        not disturbed by this step.
+amount of liquid trapped between the valves was                 5. The angle of the pipe was changed and Steps
+measured to determine holdup.                                1 through 4 were repeated for each angle tested.
+                                                                6. The gas rate was changed and Steps 2 through
+Pressure-Drop Measurement                                    5 were repeated.
+Four pressure taps (see Fig. 1) were located in the             7. The liquid rate was changed and Steps 1
+test section, two on the uphill side and two on the          through 6 were repeated.
+downhill side. Pressure was transmitted through                 Each test took approximately 45 minutes, depend-
+plastic tubing to pressure transducers located in an         ing on the time required to reach steady state. Tests
+instrument house. Small separators were provided at          were first conducted with 1-in.-ID pipe. The pipe
+each pressure tap to keep liquid from entering the           was then changed to 1.5-in. pipe, and tests were re-
+pressure lines. The pressure taps were numbered P 1 ,        peated at the same mass flux rates. A total of 584
+P,, Pa, and P 4 • Absolute pressure was measured at          average liquid-holdup and pressure-drop measure-
+P,, and differential pressures were measured at P 1 -P 2 ,   ments were obtained.
+P,-Ps, Pa-P 4 , and P,-P 4 •
+   Pressure drop was measured with variable reluc-           Development of Correlations
+tance pressure transducers. The output of these trans-       The development of Eq. 1 revealed that correlations
+ducers was fed to demodulators for amplification and         must be devised for two parameters in order to cal-
+then to strip-chart recorders. Diaphragms in the trans-      culate pressure gradients in two-phase, inclined flow.
+ducers could be changed to provide a differential            These parameters are liquid holdup, H L, and two-
+ pressure range of O to 1 psi and O to 50 psi. The           phase friction factor, f tv.
+ pressure-measuring system was designed so that the
+transducers could be calibrated with a manometer             Liquid-Holdup Correlation
+ before each test.                                           In plotting liquid holdup vs inclination angle for
+   Transducers rather than manometers were used to           constant flow rates, it was discovered that holdup
+measure pressure drops. Because of the fluctuating           has a definite dependency on angle, as can be seen
+ nature of two-phase flow, a recording of the pressure       in Fig. 2. The reversal of these curves at approxi-
+drop was made so that an average value could be              mately 50°, plus and minus, from horizontal was
+determined.                                                  unexpected. This phenomenon may be explained by
+                                                             considering the effects of gravity and viscosity on the
+Test Section                                                 liquid phase. As the angle of the pipe is increased
+The test section frame consisted of two 45-ft sec-           from horizontal, gravity forces acting on the liquid
+tions of aluminum pipe hinged at the center. Two             cause a decrease in liquid velocity, thus increasing
+610                                                                   JOURNAL OF PETROLEUM TECHNOLOGY
+
+=== стр. 5 ===
+slippage and liquid holdup. As the angle is increased      fit was applied to each curve, using a polynominal
+further, the liquid eventually bridges the entire pipe,    in the sine of a multiple of angle; that is,
+reducing slippage between phases and thus decreas-                                    n
+ing holdup. It should be noted that segregated flow                              <{I= ~ Bi sini (y0) .                                        (4)
+was not observed at any angle greater than + 3 ° from                                i=O
+
+horizontal. In downhill flow, in which the flow pat-       It was found that <{I could be predicted for all flow
+tern is almost always segregated, an increase in angle     conditions by an equation of the form
+in the negative direction results in increased liquid
+velocity and decreased holdup. As the angle is further                       <{I = 1 + B1 sin (l.80) + B3 sin 3 (1.80) ,
+increased in the negative direction, the flow pattern      or
+changes to semiannular and, finally, to annular. More
+of the liquid is then in contact with the pipe surface,                      <{I = 1 + C(sin cp -                ½ sin 3cp),                  (5)
+and viscous drag causes a decrease in liquid velocity      where cp = 1.80. For uphill flow,
+and an increase in liquid holdup.
+   These curves revealed also that the degree of                          C + = ( <{I max - 1) 1.5 ,                                          (6)
+holdup change with angle was different for different       and for downhill flow,
+flow rates. Many attempts were made to find a func-
+tional relationship between holdup and flow rates,                        c_ = (1 -               o/min)    1.5,                              (7)
+pipe size, angle, and other variables. It was finally
+decided to normalize the holdup by dividing the            where 'fmax and o/min are the maximum and minimum
+holdup at any angle by the holdup at 0°. Thus,             values of <{I for a particular set of flow conditions.
+                                                              To develop a method for predicting values of C,
+  HL(0)                                                    it was necessary to divide the tests into three regimes
+                                                     (2)
+  HL(O) =<{I'                                              on the basis of the flow pattern of the test when the
+where                                                      pipe was in the horizontal position. If the horizontal
+                                                           flow pattern was mist, bubble, or froth, the change
+    HL(0) = holdup at angle 0,                             in holdup with inclination was insignificant.
+   H L(O) = horizontal holdup,                                The tests were divided into the three flow regimes
+         <{I = inclination correction factor.              described by Dukler et al. 3 These are segregated flow,
+A plot of <{I vs 0 for several flow conditions is shown    intermittent flow, arid distributed flow (see Fig. 4).
+in Fig. 3.                                                 Regression analysis revealed that the C values could
+                                                           be correlated with input liquid content (,\), Froude
+   To correlate horizontal holdup, a multiple, linear,
+stepwise regression analysis was performed, with           number (NFR), and liquid velocity number (N Lv). Dif-
+holdup as the dependent variable and with the fol-
+lowing independent variables: liquid velocity num-
+ber, NLv; gas velocity number, Nvv; diameter num-                    .50
+ber, N n; Reynolds number, NRe; Froude number,                                            t,. ,   •.264
+NFR; pressure ratio, p/pa; gas-liquid ratio, qn/qL;                  .40                  + , •.156
+and input liquid content, ,\.                               z
+   This analysis revealed that the most significant in-
+                                                            0
+                                                            ti
+                                                            <l
+                                                                                          0
+                                                                                              " •.010
+                                                            a:       .30
+dependent variables were Froude number and input            u.
+                                                             I
+liquid content. These same two variables were used          Q.
+                                                            ::,
+                                                            a        .20
+by Guzhov et al. 6 and by Nezhilskii and Khodano-           ...J
+                                                            0
+                                                            :,:
+vich. 10 Various forms of the Reynolds number, in-          0
+                                                            3        .10
+cluding those of Dukler et al., 3 Hagedorn and Brown, 7     0
+                                                            :::;
+and Hughmark, 8 were tried, but none proved to be
+significant. This may possibly be explained by the                                                                                  50   70   90
+fact that both liquid and gas phases were in turbulent                                     ANGLE OF        PIPE FROM   HORIZONTAL
+flow in all tests. Therefore viscous effects were negli-                            Fig. 2-Liquid holdup vs angle.
+gible. The use of only two fluids - air and water -
+
+                                                           ..
+                                                                   2.00
+could also tend to mask viscous effects. An equation
+                                                                                                                                     0
+was obtained of the form,                                                                                                     0
+
+
+
+                                                     (3)   a:
+                                                           g 1.50
+                                                           (.)
+which predicted the experimental data farily well ex-      if
+cept at low values of holdup. This equation was in-        a:0:: 1.00
+dependent of flow pattern, but it was obvious that it      0
+                                                           (.)
+
+would not apply to all flow conditions.                    z
+                                                           Q
+   At this point, efforts were directed to correlating     ti
+                                                           z
+                                                                   .50
+the inclination correction factor, <{I. A study of the     :::;
+                                                           ~
+graphs of <{I vs 0 revealed that the curves were all of
+the same general shape and reached a maximum or                                                                                     50   70    90
+minimum at approximately the same angle, plus and                         .,,
+                                                                           ;.,   ANGLE OF PIPE FROM HORIZONTAL
+
+minus 50° from horizontal. A least-squares curve                     Fig: 3=-lnclination correction factor vs angle.
+MAY, 1973                                                                                                                                     611
+
+=== стр. 6 ===
+                                                      SEGREGATED                 FLOW                                ferent equations were obtained for segregated, inter-
+
+
+                                         ~ i:~-iii
+                                                                                                                     mittent, and distributed flow regimes in uphill flow;
+                                                                                                                     but it was found that one equation could predict C
+                                                                                   STRATIFIED
+                                                                                                                     for all downhill flow. This may be explained by the
+                                                                                                                     fact that the flow regime changes from intermittent
+                                                                                                                     to segregated as the flow stream breaks over the hill.
+                                                                                                                     The equations obtained were of the form
+                                                                                                                            C = (1 - ,\) ln(D ,\0 NFR' NLi),
+
+                                         ~ iE3::(~~:::~}53                         ANNULAR
+                                                                                                                     where D, 8, E, and l; are different for the various flow
+                                                                                                                     conditions. As was stated earlier, for uphill distrib-
+                                                 INTERMITTENT               FLOW                                     uted flow, holdup was not a function of angle, and
+                                                                                                                     therefore C is zero for this condition.
+                                                                                                                        When it was found necessary to resort to flow
+                                                                                                                     regimes to correlate the inclination correction fac-
+
+                                         l :t::::;:::2i::i£1
+                                                 DISTRIBUTED               FLOW
+                                                                                  SLUG
+                                                                                                                     tor, the correlation for horizontal holdup was re-
+                                                                                                                     examined. A different equation of the form of Eq.
+                                                                                                                     3 was obtained for each of the three flow regimes.
+                                                                                                                     This improved considerably the accuracy of the pre-
+                                                                                                                     diction for low holdup values. A plot of horizontal
+                                                                                                                     liquid holdup vs input liquid content with Froude
+                                                                                                                     number as a parameter is shown in Fig. 5. The sharp
+                                                                                                                     breaks in the curves for NFR = 0.1 and NFR = 0.5
+                                                                                                                     indicate a change in flow pattern from segregated to
+                                                                                                                     intermittent. One of the problems caused by using
+                                                                                  MIST
+                                                                                                                     different equations for different flow regimes is that
+                                   Fig. 4-Horizontal flow patterns.                                                  a discontinuity appears in a curve of holdup vs input
+                                                                                                                     liquid content at low values of Froude number. Al-
+                         I.O r--""T"-r---r-T""'--.--...---,-~-...--..                                                though the holdup does decrease greatly as the flow
+                         .9
+                                                                                                                     changes from segregated to intermittent, the change
+                                                                                                                     is not so rapid as is indicated by the equations. This
+                         .8                                                                                          situation could possibly be eliminated by defining a
+                                                                                                                     transition zone between flow regimes.
+                §...J .7
+                :I:                                                                                                     Since different holdup correlations are used for
+                ci.. .6                                                                                              different horizontal flow regimes, it was necessary to
+                ::::,
+                                                                                                                     develop a method to predict flow regime in horizontal
+                ~ .5                                                                                                 two-phase flow. When the Froude numbers were
+                :I:
+
+                0        4
+                                                                                                                     plotted vs input liquid content on log-log paper the
+                5
+                0
+                                                                                                                     tests fell into groups in different areas. These areas
+                :J                                                                                                   are shown on the flow pattern map (Fig. 6). Because
+                                                                                                                     of its simplicity, this map may or may not strictly
+                                                                                                                     define the flow pattern into which a given flow condi-
+                         .I                                                                                          tion will fall, but it does determine the equations to be
+                         0.~.......__.......__.._....__...._......._____,~...._-..___,                               used in predicting liquid holdup using the present
+                              0     .I   .2      .3          4      .5      .6      .7       .8      .9   1.0        correlation. Equations were fitted to the lines of Fig.
+                                              INPUT      LIQUID           CONTENT -           ;>,.                   6 so that the flow pattern could be determined with-
+    Fig. 5-Horizontal liquid holdup vs input liquid content.                                                         out referring to the graph. The flow pattern may be
+                                                                                                                     determined as follows.
+      1000.
+                                                         +       + ++
+                                                                            ++                                          1. If NFa < L1, the flow pattern is segregated.
+     a:
+                                                        +
+                                                                            DISTRIBUTED
+                                                                                                                        2. If NFa > L1 and > L2, the flow pattern is dis-
+     LL
+z                                                                                                                    tributed.
+ J
+a:
+          100.                                                                                                          3. If L1 < NFR < L2, the flow pattern is inter-
+w                                                                                                                    mittent.
+al
+::E
+::,
+z
+                                                                                                                        4. L1 and L2 are given by
+          10.
+w
+0
+                                                                             0                                             L1   = exp(-4.62 - 3.757X - 0.481X2
+::,
+0
+a:                                                            SEGREGATED                                                          - 0.0207X 3 )   ,                       (9)
+LL
+           I.                     0 SEGREGATED FLON
+                                  X INTERMITTENT FLON                                                                and
+                                  + DISTRIBUTED FLON
+                                                                                                                           L2 = exp(l.061 - 4.602X - l.609X2
+           .I
+                        .OOOl             .001
+                                                      INPUT
+                                                                    .01
+                                                                 LIQUID CONTENT- }..
+                                                                                             .I                 I.                - 0.179X 3 + 0.635 X 10- 3 X 5 ) ,
+                        Fig. &-Flow-pattern map -                                horizontal flow.                                                                        (10)
+ 612                                                                                                                            JOURNAL OF PETROLEUM TECHNOLOGY
+
+=== стр. 7 ===
+where                                                                                  HL(0). It is possible that the dependence on holdup
+                                                                                       could have been eliminated by including holdup in
+          X = ln(A).                                                                   the Reynolds number, but after several forms of
+   Equations have now been developed to predict                                        Reynolds number were tried with little success, this
+liquid holdup in two-phase flow for all conditions.                                    approach was abandoned. Regression analysis with
+These equations are given in Table 1. After the values                                 normalized friction factor as the dependent variable
+for HL(0) and Care determined, holdup at any angle                                     and A and HL(0) as independent variables indicated
+is calculated from                                                                     a relationship of the type
+     HL(0) = H1,(0) {l + C[sin(l.80)
+                                                                                                                                                   (15)
+                       - ½ sin 3 (1.80)]}, .                               (11)
+with the restrictions that HL(0) ~ A and O ~ HL(0)                                     The equation for friction factor is
+~ 1.
+                                                                                                                                                   (16)
+Friction-Factor Correlation
+Values for the two-phase friction factor, ftp, were                                    where
+obtained by solving the pressure gradient equation,                                              S = [ln(y)]/{ - 0.0523 + 3.182 ln(y)
+Eq. 1, for ftp:
+                                                                                                          - 0.8725 [ln(y)]2 + 0.01853 [ln(y)] 4} ,
+          f
+              tp
+                   =   [!!i!__(
+                         dZ
+                                l _      PtpVmVsg)
+                                               gcp                                     and
+
+                           g .       ] 2gcd                                (12)
+                       - -    sm0 Ptv -G--
+                           gc           mVm
+
+The two-phase friction factor was normalized by                                        Eq. 16 becomes unbounded at a point in the interval
+dividing it by a no-slip friction factor, f ns, which                                  1 < y < 1.2; and for y in this interval, the function
+would apply if the fluids were flowing at the same                                     S is calculated from
+velocity. The no-slip friction factor is obtained from                                           S = ln(2.2 y - 1.2).
+a Moody diagram or, for smooth pipe, from
+                                                                                       As the flow approaches all gas,
+         fns       = [2log( 4.5223 log~:::: - 3.8215                     )r2,                      A ➔ 0,          S ➔ 0,       and     ftp ➔ fns ➔ fsp•
+                                                                          (13)         As the flow approaches all liquid,
+where                                                                                          A
+                        [pr,A + pg(l - A)] vmd                                               H I, 2 ➔ l,           S ➔ 0,       and
+                           p,1,A + p, 0 (1 - A)
+                                                                                       A plot of the normalized friction factor vs input
+or                                                                                     liquid content, with holdup as a parameter, is shown
+                                                                                       in Fig. 7.
+     N                           Gnid                                      (14)           The correlations for liquid holdup and friction
+         Rens=         _/J,_L_A_+_p,_g_(_l ___A_)
+                                                                                       factor were developed using dimensionless variables.
+This Reynolds number approaches the Reynolds                                           Both the holdup and friction factor correlations de-
+number for liquid or gas as A approaches 1 or zero,                                    generate to single-phase conditions as the flow ap-
+respectively.                                                                          proaches all liquid or all gas. As the correlations
+   The normalized friction factor was found to be a                                    were developed from data obtained using only two
+function of input liquid content, A, and liquid holdup,                                fluids - water and air - and two pipe sizes - 1
+
+                                               TABLE 1-EQUATIONS FOR PREDICTING LIQUID HOLDUP
+  Horizontal                            Horizontal
+Flow Pattern                             Holdup                                   c+                                               C-
+                                                0.98:\0.4646
+ Segregated                                       Ni•R0,0868
+
+
+                                        (Eq. 19)                              (Eq. 22)                                           (Eq. 25)
+
+                                               0.845>..0.5361                          2.96;>..0,306 NFR0.0078 ]
+Intermittent                     HL    (0) =      N.-,,"-•m       C+ = (1->..) In [           N ....,,                      Same as Segregated
+                                                                                               LV
+                                                                                                                                (Eq. 25)
+                                        (Eq. 20)                              (Eq. 23)
+
+                                                         0 6824
+ Distributed                     H (0) = 1.065;>.. •
+                                   L              NFR0.0609                   c+ = o                                        Same as Segregated
+                                                                                                                                 (Eq 25)
+                                        (Eq. 21)                              (Eq. 24)
+
+MAY, 1973                                                                                                                                           613
+
+=== стр. 8 ===
+and 1.5 in. - extrapolation to larger pipes and dif-                                          2
+ferent fluids will have to be tested; but it has definitely                    t.Z =          -dZ dp
+                                                                                           ./ dp
+                                                                                                                                 (18)
+been established that pipe inclination has a consid-                                       Pt
+erable effect on liquid holdup in two-phase flow.
+                                                                  The procedure to calculate the pressure gradient at a
+Discussion and Application of Results                             given pressure and temperature is outlined as follows.
+The foregoing correlations for calculating liquid                    1. Calculate PL, pg, VsL, Vsg, Vm, Gm, ,\, NFR,
+holdup and pressure gradients occurring in two-phase              NR,·ns, and NLv at p and T.
+flow are applicable to many situations in the petro-                 2. Calculate L1 and L 2 using Eqs. 9 and 10.
+leum and chemical industries. Designing well com-                    3. Determine the flow pattern, using the following
+pletions and gas-lift systems in directionally drilled            criteria: (a) if NFR < L 1 , segregated; (b) if NFR > L 1
+wells requires a knowledge of the effect of inclination           and > L2, distributed; and (c) if L 1 < NFR < L 2
+on two-phase flow. For example, the present work                  intermittent.                                           '
+indicates that the pressure gradient occurring in a                  4. Calculate H L(0) using Eqs. 19 and 20 or Eq.
+well inclined at 15 ° to 20° from vertical ca.n be                21, Table 1.
+greater than the pressure gradient in a vertical well.               5. Calculate C using Eqs. 22, 23, 24, or 25,
+   One of the principal reasons for undertaking this              Table 1.
+study was to develop a method for predicting the                     6. Calculate cf, = 1.8 0 and ,ft = 1 + C(sin cf, - ½
+pressure drop occurring in two-phase pipelines con-               sin3 cf,).
+structed in hilly terrain. The degree of pressure re-                7. Calculate H1,(0) = HL(0) ,ft, and ptp•
+covery in downhill two-phase flow has been a subject                 8. Calculate f tp/fns using Eq. 16.
+of conjecture for many years. Most previous methods,                 9. Calculate f n, using Eq. 13, or obtain it from a
+such as that of Flanigan, 5 have assumed that there is            Moody diagram.
+no pressure recovery in downhill two-phase flow. The                 10. Calculate ftp= Utp/fns)fns•
+study dealt with here indicates that this is true in some            11. Calculatedp/dZusingEq.1.
+cases, but that under many flow conditions the pres-                 This procedure is repeated with small pressure
+sure recovery is considerable and must be taken into              changes, and the pressure traverse is calculated using
+account in designing pipelines.                                   one of the methods described above.
+
+Calculation Procedure                                             Statistical Analysis of Results
+The pressure gradient equation presented here is rela-            The statistical analysis consisted of calculating the
+tively simple to apply and involves no trial-and-error            errors between observed and predicted values of
+solutions for isothermal flow. If temperature, and                liquid holdup and pressure gradient and the standard
+therefore z-factor, is a function of distance, a trial-           deviation of these errors. Errors were calculated on
+and-error solution is necessary. Equations were de-               a percentage basis as
+veloped for all unknowns so that referring to graphs                  Percent error =
+is unnecessary, making the procedure easily program-
+mable for the computer.                                                       calculated value - observed value
+   The pressure gradient equation may be used to                                        observed value          X 1OO '
+calculate a pressure traverse in two ways. In the first           so that a positive error indicates that the predicted
+method, a pressure decrement is chosen; and if tem-               value is too high. The average error was calculated by
+perature is a function of distance, a distance incre-
+                                                                                                           N
+ment is estimated. The equation is solved for the                                                          ~   percent error
+distance increment corresponding to this pressure                     Average percent error =              0
+decrement.                                                                                                          N
+                                                                      The standard deviation of the percentage errors
+                              PtpVmVsg
+                              1
+
+
+                    I
+      t.Z = t.p           -      gcp                       (17)               35
+                -
+                  g  •     -
+                    Sill 0ptp
+                               +    f tpGmVm
+                                   ;;___c_____c;c--'-'--
+                 gc                    2 gcd                                  3.0
+
+When this method is used, all the barred variables
+                                                                              2.5
+in Eq. 17 must be evaluated at the average pressure
+and temperature. If the calculated distance increment
+                                                                              2.0
+is not close enough to the estimated value, a new                  !..!.e..
+value is assumed and the calculation is repeated until              I"'
+                                                                              15
+the two values agree. The accuracy of the calculation
+depends on the size of the pressure decrement.                                1.0
+   The second method, which would be applicable
+for isothermal flow at a constant inclination angle,                          0.5
+consists of solving the equation for pressure gradient
+at several pressure values, plotting the reciprocal of                         0
+                                                                                    .001           .01                  .I              I.
+pressure gradient vs pressure, and integrating to                                                 INPUT   LIQUID   CONTENT - A
+obtain t.Z; that is,                                                                  Fig. 7-Two-phase friction factor.
+
+614                                                                                 JOURNAL OF PETROLEUM TECHNOLOGY
+
+=== стр. 9 ===
+was calculated by                                                      in two-phase, air-water flow in 1- and 1.5-in. smooth,
+                                                                       circular pipes at any angle of inclination.
+  Standard deviation =
+                                                                       Nomenclature
+                N   ~ (% error)   2
+                                      -   (f % error   )
+                                                           2]0.5
+                                                              .                Av = pipe area
+            [                         N2                                        C = coefficient
+                                                                                 d = pipe diameter
+   Table 2 lists the average percentage errors and                               f = friction factor
+standard deviations for each inclination angle and                               g = acceleration due to gravity
+for all tests.                                                                  gc = gravitational constant
+                                                                                G = mass flux rate = w I Av
+Conclusions
+                                                                               Gm = mixture mass flux rate= GL + Gu
+The following conclusions are drawn from this study.                             h = vertical elevation
+   1. The inclination angle of a pipe in which two-                            H L = liquid holdup fraction
+phase flow is occurring definitely affects liquid hold-                        L1 = correlation boundary, Eq. 9
+up and pressure drop for most flow conditions.                                 L2 = correlation boundary, Eq. 10
+   2. In inclined two-phase flow, the liquid holdup                             M = molecular weight
+reaches a maximum at an angle of approximately                                                                            5
++ 50° and a minimum at approximately - 50° from                                N n = diameter number = d ( p:g) o.
+horizontal. The fact that holdup is approximately                                                                             0 25
+equal at angles of + 90° and + 20° explains why                                N uv = gas velocity number = v su ( ; : )        •
+vertical holdup correlations can be used with some
+                                                                                                                                    0.25
+degree of success for horizontal flow.                                         NLv =   liquid velocity number= V 81, ( ; : )
+   3. Pressure recovery in the downhill section of a
+two-phase pipeline in hilly terrain can definitely exist                      NFR = Froude number= Vm 2 /gd
+and should be considered in pipeline design.                                  NRe = Reynolds number = pvd/ p,
+   4. The accuracy of a liquid holdup correlation for                            p = pressure
+horizontal two-phase flow can be improved by con-                                q = in-situ volumetric flow rate
+sidering flow pattern.                                                           R = gas constant
+   5. Input liquid content, ,\, and Froude number,                               S = correlating factor, Eq. 16
+NFR, are very important correlating parameters in                                T = temperature
+two-phase flow.                                                                  v = velocity
+   6. Friction loss in two-phase flow is greatly af-                            Vm = mixture velocity = (qL + q 9)/ Av
+fected by liquid holdup.                                                       V 89 = superficial gas velocity - q 9 / Av
+   7. A correlation has been developed that can pre-                           VsL = superficial liquid velocity = qd Av
+dict liquid holdup and pressure gradients occurring                              w = mass flow rate
+
+                                            TABLE 2-SUMMARY OF STATISTICAL RESULTS
+                                                            Liquid Holdup                           Pressure Gradient
+ Inclination
+    Angle                  Number of               Average              Standard               Average              Standard
+  (degrees)                  Tests               Percent Error          Deviation            Percent Error          Deviation
+      0                       58                    -0.87                   5.51                +2.57                    6.03
+    + 5                       33                    -1.46                   7.07                +1.57                    6.52
+    +10                       32                    -0.34                   5.70                +1.43                    5.84
+    +15                       32                    -0.14                   5.44                +l.30                    6.27
+    +20                       32                    -0.95                   5.72                +2.03                    6.64
+    +35                       30                    +0.63                   6.83                +0.97                    6.92
+    +55                       30                    +0.78                   5.63                +1.22                    5.50
+    +75                       31                    +0.83                   5.75                +1.77                    7.59
+    +85                       16                    -0.12                   5.11                +0.24                    6.32
+    +90                       27                    +0.18                   7.27                +1.79                    5.96
+All uphill tests             263                    -0.09                    6.19               +1.43                    6.45
+    - 5                       33                    +0.13                    7.45               +1.98                    9.32
+    -10                       32                    -0.84                    8.90               -1.51                   17.73
+    -15                       32                    +1.16                    8.09               +0.57                   15.94
+    -20                       32                    +0.29                    7.17               +1.47                   10.30
+    -35                       30                    -4.17                   10.59               +2.95                   11.24
+    -55                       30                    -3.13                   13.57               -1.83                   11.85
+    -75                       31                    -0.75                    9.13               +0.05                    9.61
+    -85                       16                    -1.20                    6.68               -0.39                    3.11
+    -90                       27                    +5.47                   11.23               +0.44                    6.47
+All downhill tests           263                    -0.34                    9.82               +0.47                   11.89
+All tests                    584                    -0.28                    7.98               +1.11                   9.30
+MAY, 1973                                                                                                                             615
+
+=== стр. 10 ===
+        w 1 = irreducible friction losses                        namics of Joint Transport of Gas and Liquid," Int.
+                                                                 Chem. Eng. (April, 1965) 5, 318-322.
+        Zu = gas compressibility factor
+                                                             10. Nezhilskii, B. M. and Khodanovich, I. E.: "Experimen-
+         Z = distance of axial flow                             tal Studies of True Gas Content in Descending and
+         y = specific gravity                                    Ascending Sections of a Nonhorizontal Pipeline," Nauch-
+         6. = difference                                         Tekh. Sb. Ser. Gazovoe Delo (1970) 11, 21-25.
+                                                             11. Odishariya, G. E.: "On Certain Problems in Gas Liquid
+         0 = angle from horizontal                               Flow Through Pipelines," Neft Khoz (Sept., 1966) 9,
+         'A= input liquid content = qd(qL + qg)                  54-59.
+         µ, = viscosity                                      12. Orkiszewski, J.: "Predicting Two-Phase Pressure Drops
+       /Lm = mixture viscosity = /LLA + /Lv (1 - 'A)             in Vertical Pipes," J. Pet. Tech. (June, 1967) 829-838.
+                                                             13. Poettmann, F. H. and Carpenter, P. G.: "The Multi-
+          p = density                                            phase Flow of Gas, Oil, and Water Through Vertical
+       Pns = no-slip density = pLA + pg(l - 'A)                  Flow Strings with Application to the Design of Gas-Lift
+       Ptv = two-phase mixture density = PLH L                   Installations," Drill. and Prod. Prac., API (1952) 257.
+                  + py(l - HL)                               14. Sevigny, Rene: "An Investigation of Isothermal, Cocur-
+                                                                 rent, Two-Fluid Two-Phase Flow in an Inclined Tube,"
+         u = liquid surface tension                              PhD dissertation, U. of Rochester, Rochester, N. Y.
+         cf,= angle                                              (1962).
+         V' = inclination correction factor, Eq. 5           15. Singh, G. and Griffith, P.: "Determination of the Pres-
+                                                                 sure Drop Optimum Pipe Size for a Two-Phase Slug
+Subscripts                                                       Flow in an Inclined Pipe," J. Eng. Ind. Trans., ASME
+                                                                 (Nov., 1970) 92, 717-726.
+        a = atmospheric
+                                                             APPENDIX
+      ace = acceleration (kinetic energy)
+       el = elevation (gravity, potential energy)            Development of Pressure-Gradient Equation
+        f = friction                                         The basis for any fluid-flow calculation is an energy
+        g = gas                                              balance for the flowing fluid between two points.
+        L = liquid                                           Assuming no external work is done on or by the
+       m = mixture                                           fluid, a steady-state mechanical energy balance equa-
+       ns = no-slip (two-phase)                              tion in differential form may be written for 1 lbm
+       sp = single phase                                     of fluid as
+       tp = two phase
+                                                                   dp     + JL dh + VmdVm + d(wr) = 0 '           (A-1)
+Arbitrary Constants                                                Ptp         gc        gc
+A, B, D, a, {3, y, 8, e, (                                   where d(wr) represents the irreversible friction losses.
+                                                             For flow in a pipe up or down an incline,
+Acknowledgments
+We wish to acknowledge the financial support for                    dh = sin0dZ,                                  (A-2)
+this project given by Mobil Oil Corp., Field Research
+Laboratory; Chevron Oil Co., California Co. Div.;            where dh is the vertical distance moved, 0 is the angle
+and the U. of Tulsa Faculty Research Program.                of the pipe from horizontal, and dZ is the axial dis-
+Equipment was donated by Cameo, Inc.; Atlantic               tance moved. Substitution of Eq. A-2 into Eq. A-1
+Richfield Co.; C-E Natco; and Vinson Supply Co.              gives
+                                                                dp _   [g     .         Vm dvm                   d(wr)]
+References                                                      dZ - - & Ptp sm 0 + pip & dZ              + Ptv dZ
+ 1. Baker, Ovid: "Discussion on How Uphill and Downhill
+    Flow Affect Pressure Drop in Two-Phase Pipelines                                                              (A-3)
+    through Hilly Country," Oil and Gas J. (Nov. 11, 1957)
+    150-152.                                                 This may be written as
+ 2. Beggs. H. D.: "An Experimental Study of Two-Phase
+    Flow in Inclined Pipes," PhD dissertation, U. of Tulsa
+    (1972).
+                                                               _ !!l!_ =
+                                                                   dZ
+                                                                               (ap)
+                                                                                oZ
+                                                                                    + (ap) + (ap) .
+                                                                                    eI az     az
+                                                                                              ace          f '
+                                                                                                                  (A-4)
+ 3. Dukler, A. E., Baker, 0., Cleveland, R. L., Hubbard,
+    M. G. and Wicks, M., III: "Gas-Liquid Flow in Pipe-      that is, the total pressure drop is the sum of the pres-
+    lines, Part 1, Research Results," Monograph NX-28, U.
+    of Houston (May, 1969).                                  sure drops due to potential energy change, kinetic
+ 4. Eaton, B. A.: "The Prediction of Flow Patterns, Liquid   energy change, and friction loss.
+    Holdup and Pressure Losses Occurring During Continu-
+    ous Two-Phase Flow in Horizontal Pipelines," PhD dis-    Frictional Pressure Gradient
+    sertation, The U. of Texas at Austin (1966).
+ 5. Flanigan, 0.: "Effect of Uphill Flow on Pressure Drop    By definition, the frictional pressure gradient is
+    in Design of Two-Phase Gathering Systems," Oil and       given by
+     Gas J. (March 10, 1958) 56, 132.
+ 6. Guzhov, A. I., Mamayev, V. A. and Odishariya, G. E.:
+    "A Study of Transportation in Gas Liquid Systems,"
+    paper IGU/C19-67 presented at 10th Intl. Gas Confer-
+                                                               (azap) - ftp 2Pnsgcdv,,,2 - ftp2GmVm
+                                                                         1 -                   gcd
+                                                                                                                  (A-5)
+     ence, Hamburg, Germany, June 6-10, 1967.
+ 7. Hagedorn, A. R. and Brown, K. E.: "Experimental Study       In two-phase flow, the no-slip density may be dif-
+     of Pressure Gradients Occurring During Continuous       ferent from the in-situ density because of slippage
+     Two-Phase Flow in Small-Diameter Vertical Conduits,"    between the phases. The no-slip density, Pns, is used
+     J. Pet. Tech. (April, 1965) 475-484.
+                                                             in the friction-loss equation because the energy enter-
+ 8. Hughmark, G. A.: "Holdup in Gas-Liquid Flows," Chem.
+     Eng. Prag. (April, 1962) 58, 62.                        ing and leaving a differential element of the pipe by
+ 9. Mamayev, V. A.: "Some Problems in the Hydrody-           way of the flowing fluid is a function of the proper-
+616                                                                       JOURNAL OF PETROLEUM TECHNOLOGY
+
+=== стр. 11 ===
+ties of the fluid entering and leaving the differential                                          d           ( 1        dp            1    dM
+element, and not of the fluid in place.                                                         dZ (pu) = Pu      p     dZ       + M       dZ
+
+Acceleration Pressure Gradient                                                                              _ _!_ dz0 _ _
+                                                                                                                        1 dT )                           (A-9)
+To analyze the kinetic energy or acceleration term,                                                               Zu    dZ            T    dZ
+which is negligible for most practical cases, several                                          In analyzing the relative magnitudes of the remain-
+simplifying assumptions are made.                                                           ing terms in Eq. A-9, it may be assumed that
+
+                             -+-
+                                                                                            1     dM        1     dzu        1     dT             1   dp
+                           GL
+        Vm -- Vs£ + Vsg -- -   Gg- .,
+                                                                                            M     dZ -      "z; dZ - T             dZ      <<     p   dZ •
+                            PL  pg
+therefore,                                                                                  Therefore,
+  op) = ptpVm                     dvm                                                         d ( ) _
+                                                                                                            p
+                                                                                                             Pu    dp
+( az ace  gc                      dZ                                                         dZ Pu -               dZ                                  (A-10)
+
+                                                                                            Substitution of Eq. A-10 into Eq. A-7 gives
+                                     d ( G£ ) + d                            (S}y___)]
+                                  [ dZ  ---,;;: dZ                             Pu
+                                                                                              op) = _ PtvVm
+                                                                                            ( oZ                         Gu       f!.!!_   dp
+                                                                                                 ace    gc               Pu 2      p       dZ '
+While dd GL is not zero, it may be assumed to be
+          z PL                                                                              or
+small compared with d~                             ~: because of the dif-                                         PtvVmVsg       dp
+                                                                                                                                                       (A-11)
+                                                                                                                    gcp          dZ
+ference in the compressibilities of the liquid and the
+gas. Therefore,                                                                             Gravity Pressure Gradient
+                                                                                            Calculation of the pressure gradient caused by eleva-
+( op)
+  oZ    ace -
+              _ PtvVm  d
+                    ~ dZ
+                                                   ( G0 )
+                                                    pg
+                                                                                            tion change,
+                                                                                               op) - g;
+                                                                                                     g       • o
+                                                                                             ( oZ       Ptp sm '
+                                                                                                     el -
+                                                                                                                                                       (A-12)
+              = PtvVmlPu¾(Gg)                            -2       Gu¾(pg)l
+                        gc                               pg                                 requires a procedure to determine the in-situ density
+                                                                                            of the gas-liquid mixture, Ptp• For this purpose, a
+                                                                                            liquid holdup factor is defined as
+              = PtvVm
+                        gc
+                                I¾         (Gu) _
+                                          pg
+                                                              G~ 3:.___ (pg)] . (A-6)
+                                                              Pu        dZ                         H £ = Volume of liquid in an element
+                                                                                                            Volume of the element
+It may be assumed also that the change in gas mass
+flux is much smaller than the change in gas density, or                                     The in-situ density of the fluid mixture may now be
+                                                                                            represented by
+          d
+         dz (Gu)                          G          d                                              Ptv = PLHL + Pu (1 - HL)                           (A-13)
+                                               g              (    )
+                  pg         << p/                  dZ            Pu.                       Therefore, Eq. A-12 becomes
+Incorporating this assumption into Eq. A-6 gives
+                                                                                              Gi). = !1
+                                                                                                                  [pLHL + Pu (1 - HL)] sin 0.           (A-14)
+( op)
+ oZ     ace
+              = _ PtpVm
+                             g0
+                                          G:
+                                          Pu
+                                                   _!!__ (pg)
+                                                    dZ
+                                                                                    (A-7)
+                                                                                              By substitution of Eqs. A-5, A-11, and A-14 into
+From the engineering gas law,                                                               Eq. A-4, the total pressure gradient is
+
+             pM
+         Pu= ZuRT                 '
+                                                                                                 - ~i =     :c [p£HL+p 9 (1-HL)]sin0+
+                                                                                                                                                      ftpGmVm
+                                                                                                                                                       2g0 d
+                                                                                                                  [p~L +p0 (1-HL)]Vm Vsg              dp
+and
+                                                                                                                            gcp                       dZ '
+   d            _       d       ( pM )                                                      or
+  dZ (pg) -            dZ         z RT
+                                      0
+                                                                                                                          (l H )
+                                                                                                             •
+                                                                                                        -g sm0   [
+                                                                                                                   PLHL+Pu -  £ ]+
+                                                                                                                                     f tpGmVm
+                                                                                                                                        2gcd
+              =~                  dp           + _P_ ddZ (M)                                       dp _ gc
+                       z 0 RT     dZ                 z 0 RT                                        dZ -    1-{[pr,HL +pg(l-HL)] VmVsu}/gcP
+                        pM             d                       pM            dT                                                                        (A-15)
+              -        z/RT           dZ (zu) -               zuRT2          dZ • (A-S)
+                                                                                                                                                        JPT
+  Dividing Eq. A-8 by                                                                          Paper (SPE 4007) was presented at SPE-AIME 47th Annual Fall
+                                                                                            Meeting, held in San Antonio, Tex., Oct. 8-11, 1972. © Copyright
+                        pM                                                                  1973 American Institute of Mining, Metallurgical, and Petroleum
+         Pu=           z0 RT                                                                Engineers, Inc.
+                                                                                              This paper will be printed in Transactions volume 255, which
+                                                                                            will cover 1973.
+gives
+MAY, 1973                                                                                                                                                    617
