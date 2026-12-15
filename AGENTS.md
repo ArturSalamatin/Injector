@@ -119,6 +119,13 @@ Mandatory plan structure:
 Multi-step workflows are delegated to modular skills under `.agents/skills/<name>/SKILL.md` (root `AGENTS.md` keeps operational runbooks minimal).
 - Legacy `CLAUDE.md` and `.claude/settings.json` are archival (kept only for backward compatibility with existing Claude Code `PostToolUse` PDF compilation on `reports/*.tex`). Do not expand legacy `.claude/` runbooks.
 
+## Literature & Critical Review Protocol
+
+Primary sources (PDFs): `refs/` | Literature notes: `vault/knowledge/literature/` | Indexes: `index-literature.md` (extended notes) & `cited-references.md` (short context-only notes) | BibTeX: `biblio/external.bib`, `biblio/author.bib`.
+- Read full PDFs (extract pages via `.agents/skills/review-paper/scripts/extract_text.py` into `full text/`) and cite explicit equations, figures, tables, and page numbers. Never guess content from unreadable/un-OCR'd PDFs.
+- Maintain strict separation: extended notes belong solely in `index-literature.md`, short notes solely in `cited-references.md`; link related works via `## See also` / `## См. также`.
+- Operational skills: `/review-paper` and `/review-after` (including glossary proposals in `vault/knowledge/glossary.md`).
+
 ## Build, Test, LaTeX & Doxygen Discipline
 
 ```powershell
