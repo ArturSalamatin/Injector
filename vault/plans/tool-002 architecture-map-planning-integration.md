@@ -8,12 +8,12 @@ base: project-setup
 status: готов к реализации
 audit:
   date: 2026-12-16
-  round: 3
-  focus: инфраструктура
+  round: 7
+  focus: контрольная верификация и инфраструктура
   found:
     critical: 0
-    major: 1
-    minor: 1
+    major: 0
+    minor: 2
   auto-fixed: 2
   manual-required: 0
   verdict: ready
@@ -52,7 +52,7 @@ audit:
      - В `Model` формула теплопереноса записана с ошибкой нотации (`α_JT`, `(1+η) ∂P/∂t` без `φ` и `ρ c_p ε_I`), `GasWell` класс давления назван `WellBottomHolePressureControl` (фактически в `GasWell/WellBottomHolePressureControl.hpp#L200` это `WellBHPControl`).
      - В `Solvers` перепутаны границы `South`/`North` (`South (z=дно): фиксированная T`, `North (z=верх): поток × T_inlet`) вопреки `AGENTS.md#L84` и `models-and-notation.md#L27-L28`.
      - В `Grids` указана неверная формула `A_r = 2π z · (толщина/2)` (фактически в `Grids2D.hpp#L273-L276` `face_area_axes2 = first_coord.volumes() * 2π`, а `face_area_axes1 = second_coord.volumes() * 2π = π(r_2^2 - r_1^2)`), а `FaceValuesContainer` ошибочно описан отдельно от `GridNodeValues2D` (в `Defines.h#L182` `using FaceValuesContainer = GridNodeValues2D`).
-   - **Чужие следы и длинные тире в `plan-task` / `audit-plan`:** `33` совпадения по исходному шаблону `Select-String` (плюс `biblio/*.py` и `текста работы` в `plan-task/SKILL.md#L99` и `CPR/GMRES`, `BiCGStab`, `LGMRES`, `IMPES`, `ОФП` в `type-res.md#L14-L16`, а также устаревшая команда `build` вместо `build_tests` в `audit-plan/references/dimensions.md#L130`); `1` строка с `\u2014` (`plan-task/SKILL.md:120` в паре `` `–`/`—` `` для разбора старых ячеек `vault/roadmap/` – служебный маркер, оставляется).
+   - **Чужие следы и длинные тире в `plan-task` / `audit-plan`:** `12` строк (`18` совпадений с `-AllMatches`) по базовому шаблону `Select-String` из стартового чеклиста (плюс `biblio/*.py` и `текста работы` в `plan-task/SKILL.md#L99`, `CPR/GMRES`, `BiCGStab`, `LGMRES`, `IMPES`, `ОФП` в `type-res.md#L14-L16`, `text-check.py` / `build` в `audit-plan/references/`); `1` строка с `\u2014` (`plan-task/SKILL.md:120` в паре `` `–`/`—` `` для разбора старых ячеек `vault/roadmap/` – служебный маркер, оставляется).
    - **Проверка дублей ID в `vault/roadmap/*.md`:** `NO_DUPLICATES`.
    - **Проверка `check_cpp_style.py`:** скрипт `.agents/scripts/check_cpp_style.py` присутствует, запускается с флагами `--diff`, `--strict`.
 
@@ -66,7 +66,7 @@ audit:
 | Ссылка в `AGENTS.md` | Нет ссылки на `architecture-map.md` (`17 744` Б) | Компактная ссылка в `Key Architectural Invariants` и `When Uncertain`; размер $\le 24\,000$ Б (`~18 050` Б) |
 | Заметки `vault/atlas/*.md` | `6` устаревших заметок от `2026-04-22`, `61` строка с `—` (`40` вне `[[...]]`), фактические расхождения с кодом | Все `6` заметок актуализированы по коду, `0` `—` вне `[[...]]` (имена существующих файлов в `[[...]]` сохранены), каждая ссылается на `.agents/project/architecture-map.md` |
 | Интеграция в `plan-task` и `audit-plan` | `0` ссылок на `cpp-style`, `check_cpp_style.py` и `architecture-map.md` | Обязательный архитектурный гейт (расширение абстракций, проверка долгов) и проверка правил `cpp-style` во всех C++-фазах |
-| Чужие следы и опечатки | `33` совпадения (`1.1.9`, `плёнк`, `Bi_m`, `Draft/`, `выводые`, `защит`, `achievement_fig/`, `checklist:` и др.) | `0` чужих следов (кроме явной проверки `.tex` для `reports/`/`plans-2027/` через `text_check.py`) |
+| Чужие следы и опечатки | `12` строк (`18` совпадений по базовому шаблону: `1.1.9`, `плёнк`, `Bi_m`, `Draft/`, `выводые`, `защит`, `achievement_fig/`, `checklist:` и др., плюс `CPR/GMRES`, `ОФП`, `text-check.py`) | `0` чужих следов (кроме явной проверки `.tex` для `reports/`/`plans-2027/` через `text_check.py`) |
 
 ---
 
@@ -90,7 +90,7 @@ audit:
 
 ## 4. Подводные камни
 
-Разметка 10 пунктов чеклиста `DEBT` / `TOOL` ([type-debt.md](../.agents/skills/plan-task/references/type-debt.md)):
+Разметка 10 пунктов чеклиста `DEBT` / `TOOL` ([type-debt.md](../../.agents/skills/plan-task/references/type-debt.md)):
 - [x] **1. Все места найдены:** ✅ – выполнен сквозной `Select-String` по всем файлам `plan-task/`, `audit-plan/`, `plan-auditor/agent.md`, `vault/atlas/*.md` и `Injector/` (`77` заголовков).
 - [x] **2. Целостность сборки:** ✅ – ни один `.hpp`/`.h`/`.cpp`/`CMakeLists.txt` не изменяется (`Out-of-scope`).
 - [x] **3. Неизменность поведения:** ⚠️ – при очистке чужих следов в `plan-task/references/` нельзя потерять реальные правила проверки LaTeX-документов проекта (`reports/*.tex`, `plans-2027/*.tex`, `text_check.py`). *Мера купирования:* в `common.md`, `type-bug.md`, `type-val.md`, `dimensions.md` сохраняются ссылки на `reports/*.tex`, `plans-2027/*.tex` и `text_check.py` (где применимо), удаляются только чужие артефакты (`1.1.9`, `плёнки`, `Bi_m`, `Draft/`, `achievement_fig/`, `Figs/src/`, `положения на защиту`, `выводые`).
@@ -757,7 +757,7 @@ using JT_t = std::conditional_t<
 
 **Файлы:** `Model/Phases/PhaseProperties.hpp`, `FluidFactory.hpp`, `ThermodynamicParameters.hpp`, `GasPhaseProperties.hpp`, `GasFactory.hpp`
 
-Базовые теги скалярных свойств (наследуют `SomeProperty` с `operator RealType()`, см. `DEBT-005`/стиль `cpp-style`):
+Базовые теги скалярных свойств (наследуют `SomeProperty` с `operator RealType()`, см. правило `cpp-style`):
 - `Viscosity`, `Density`, `SpecificHeatCapacity`, `HeatConductivity`, `AdiabaticExpansion`;
 - `JouleThomson(RealType value)` – автоматически переводит К/бар $\to$ К/Па умножением на `1e-5` (`PhaseProperties.hpp#L62-L64`).
 Агрегаты: `StationaryPhaseProperties` $\to$ `PhaseProperties` $\to$ `PhasePropertiesJT`, обёртки `Water` / `WaterJT` (`FluidFactory`).
@@ -1406,9 +1406,10 @@ updated: 2026-12-16
 
 ```cpp
 using GridNodeValues2D    = Eigen::ArrayXX<RealType>;        // nz × nr, поля давления и температуры
-using LogValuesContainer  = MeshNodesContainer;               // Eigen::ArrayX<RealType>
-using FaceValuesContainer = GridNodeValues2D;                 // значения на гранях
+using MeshNodesContainer  = Eigen::ArrayX<RealType>;         // вектор-столбец по Z
 using MeshNodesContainerT = Eigen::Array<RealType, 1, -1>;    // вектор-строка по R
+using LogValuesContainer  = MeshNodesContainer;               // значения каротажа по Z
+using FaceValuesContainer = GridNodeValues2D;                 // значения на гранях
 // Решение СЛАУ:
 Eigen::SparseLU<Eigen::SparseMatrix<RealType>> solver;
 ```
@@ -2168,7 +2169,7 @@ assert eps_ideal == 0 and ad_weight_ideal == 1, "Предел идеальног
 ```
 
 **Проверка после шага:**
-- Профильная проверка: `Select-String -Path ".agents/skills/plan-task/references/type-bug.md",".agents/skills/plan-task/references/type-val.md",".agents/skills/plan-task/references/type-res.md" -Pattern "1\.1\.9|плёнк|Bi_m|выводые|защит|положен|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|CPR|GMRES|BiCGStab|LGMRES|IMPES|ОФП|\u2014"` -> ожидается `0` совпадений.
+- Профильная проверка: `Select-String -Path ".agents/skills/plan-task/references/type-bug.md",".agents/skills/plan-task/references/type-val.md",".agents/skills/plan-task/references/type-res.md" -CaseSensitive -Pattern "1\.1\.9|плёнк|Bi_m|выводые|защит|\bположени|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|CPR|GMRES|BiCGStab|LGMRES|IMPES|ОФП|\u2014"` -> ожидается `0` совпадений.
 - Регресс: `не нужен` – правятся только `.md` файлы справочников `plan-task`.
 - Инструменты / Математика / Vault: проверить корректность формулы идеального газа в шаблоне SymPy `type-bug.md` ($\varepsilon_I = (\alpha_T T - 1)/(\rho c_p) \to 0$, $1 + \rho c_p \varepsilon_I \to 1$).
 
@@ -2385,10 +2386,10 @@ $targets = @(
   (Get-ChildItem ".agents/skills/audit-plan/references/*.md").FullName
 ) | ForEach-Object { $_ }
 
-$badTraces = Select-String -Path $targets -Pattern "1\.1\.9|плёнк|Bi_m|Draft/|выводые|защит|диссертац|автореферат|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|manuscripts|checklist:|text-check\.py|biblio/\*\.py|текста работы|CPR|GMRES|BiCGStab|LGMRES|IMPES|ОФП"
+$badTraces = Select-String -Path $targets -CaseSensitive -Pattern "1\.1\.9|плёнк|Bi_m|Draft/|выводые|защит|диссертац|автореферат|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|manuscripts|checklist:|text-check\.py|biblio/\*\.py|текста работы|CPR|GMRES|BiCGStab|LGMRES|IMPES|ОФП" | Where-Object { $_.Line -notmatch 'journal manuscripts' }
 if ($badTraces) { $badTraces; throw "Foreign traces remain!" } else { Write-Host "FOREIGN_TRACES: 0" }
 
-$emDashNonAtlas = Select-String -Path @(".agents/project/architecture-map.md", (Get-ChildItem ".agents/skills/plan-task/references/*.md").FullName, ".agents/skills/audit-plan/SKILL.md", (Get-ChildItem ".agents/skills/audit-plan/references/*.md").FullName) -Pattern "\u2014"
+$emDashNonAtlas = Select-String -Path ".agents/project/architecture-map.md", ".agents/skills/plan-task/references/*.md", ".agents/skills/audit-plan/SKILL.md", ".agents/skills/audit-plan/references/*.md" -Pattern "\u2014"
 $emDashPlanTaskSkill = Select-String -Path ".agents/skills/plan-task/SKILL.md" -Pattern "\u2014" | Where-Object { $_.Line -notmatch 'в колонке.*План.*заменить' }
 $emDashAgentsOther = Select-String -Path "AGENTS.md" -Pattern "\u2014" | Where-Object { $_.Line -notmatch 'Never use the em-dash' }
 $emDashAtlasOutsideLinks = python -c "import glob, re; hits=[f'{p}:{i}' for p in sorted(glob.glob('vault/atlas/*.md')) for i,l in enumerate(open(p,encoding='utf-8'),1) if '\u2014' in re.sub(r'\[\[[^\]]+\]\]','',l)]; print('\n'.join(hits))"
@@ -2420,7 +2421,7 @@ if ($dups) { $dups; throw "Duplicate roadmap IDs!" } else { Write-Host "ROADMAP_
 - Регресс: `не нужен` – C++-код, `CMakeLists.txt` и `tests/` не изменялись.
 - Инструменты / Математика / Vault: `git status --short` показывает только ожидаемые `.md` файлы в `.agents/`, `AGENTS.md` и `vault/`.
 
-**Подводные камни:** Не использовать `$($_.Line)` с `` "`u{2014}" `` в PowerShell 5.1 (использовать `\u2014` в `-Pattern` `Select-String`).  
+**Подводные камни:** Не использовать `$($_.Line)` с `` "`u{2014}" `` в PowerShell 5.1 (использовать `\u2014` в `-Pattern` `Select-String`); при сохранении скрипта в `.ps1`-файл использовать кодировку UTF-8 с BOM (`utf-8-sig`), иначе кириллица в PowerShell 5.1 вызовет `ParserError` (либо выполнять команды напрямую в терминале).  
 **Зависимости:** Требует: шаг 2, шаг 3, шаг 4, шаг 6, шаг 7, шаг 8. Блокирует: –.  
 **Оценка:** ~5 минут.
 
@@ -2456,7 +2457,7 @@ if ($dups) { $dups; throw "Duplicate roadmap IDs!" } else { Write-Host "ROADMAP_
 ## 8. Верификация плана (3 раунда самоконтроля)
 
 - **Раунд 1 (Полнота):** ✅ – все задачи из `00-draft.md` (`In-scope`, `Out-of-scope`, выбранный Вариант 1, отклонённые Варианты 2–3, ограничения автора и все 3 гипотезы `§1.2`) распределены по 9 шагам ($\le 15$ шагов); все ⚠️ из §4 закрыты мерами купирования; у каждого шага явно указаны проверка и `Регресс: не нужен`; граф зависимостей строго ацикличен (`1 -> {2,3,4,5,8}`, `5 -> {6,7}`, `{2,3,4,6,7,8} -> 9`).
-- **Раунд 2 (Корректность и целостность структуры):** ✅ – все 77 заголовков `Injector/` просканированы (`symbols-scan.md`), ключевые контракты прочитаны в целевых срезах, все блоки `Было:` взяты дословно с диска после `read_file`, все Baseline-числа (`17 744` Б, `75 .hpp + 2 .h`, `61` `—` в `vault/atlas/`, `33` чужих следа в навыках) сняты живыми командами PowerShell; после записи файла будет запущен `check_plan_integrity.py`.
+- **Раунд 2 (Корректность и целостность структуры):** ✅ – все 77 заголовков `Injector/` просканированы (`symbols-scan.md`), ключевые контракты прочитаны в целевых срезах, все блоки `Было:` взяты дословно с диска после `read_file`, все Baseline-числа (`17 744` Б, `75 .hpp + 2 .h`, `61` строка с `—` в `vault/atlas/`, `12` строк / `18` совпадений по базовому шаблону чужих следов в навыках) сняты живыми командами PowerShell; после записи файла будет запущен `check_plan_integrity.py`.
 - **Раунд 3 (Автономность):** ✅ – каждый шаг содержит полные пути, физическое/инструментальное «ПОЧЕМУ» и полные блоки `Было:` / `Стало:` без сокращений и «по аналогии», а Шаг 9 даёт готовый воспроизводимый PowerShell-скрипт проверки.
 
 ---
@@ -2469,5 +2470,5 @@ if ($dups) { $dups; throw "Duplicate roadmap IDs!" } else { Write-Host "ROADMAP_
 4. Сними стартовый baseline в `<W>`:
    - `(Get-Item AGENTS.md).Length` (`17 744` байт);
    - `(Select-String -Path "vault/atlas/*.md" -Pattern "\u2014").Count` (`61` строк всего, из них `40` вхождений вне `[[...]]` wiki-ссылок);
-   - `(Select-String -Path ".agents/skills/plan-task/SKILL.md",".agents/skills/plan-task/references/*.md",".agents/skills/audit-plan/SKILL.md",".agents/skills/audit-plan/references/*.md" -Pattern "1\.1\.9|плёнк|Bi_m|Draft/|выводые|защит|диссертац|автореферат|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|manuscript|checklist:").Count` (`33`).
+   - `(Select-String -Path ".agents/skills/plan-task/SKILL.md",".agents/skills/plan-task/references/*.md",".agents/skills/audit-plan/SKILL.md",".agents/skills/audit-plan/references/*.md" -Pattern "1\.1\.9|плёнк|Bi_m|Draft/|выводые|защит|диссертац|автореферат|achievement_fig|Figs/src|/review-math|/review-formal|/review-content|manuscript|checklist:").Count` (`12` строк, `18` совпадений с `-AllMatches`).
 5. Выполняй шаги последовательно от Шага 1 до Шага 9 в `<W>`, коммитя явные списки файлов (`docs:`/`vault:`/`chore:` или `feat:` согласно `/implement`, без C++-сборки и без правки `CHANGELOG.md`).
