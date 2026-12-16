@@ -33,8 +33,10 @@ REGISTRY_MAP = {
 }
 
 
-def find_repo_root() -> Path:
-    """Определяет корень репозитория git."""
+def find_repo_root(explicit_root: str | None = None) -> Path:
+    """Определяет корень репозитория git (или использует явный --root)."""
+    if explicit_root:
+        return Path(explicit_root).expanduser().resolve()
     current = Path.cwd().resolve()
     for parent in [current, *current.parents]:
         if (parent / ".git").exists() or (parent / "vault").is_dir():
@@ -66,8 +68,14 @@ def get_registry_path(repo_root: Path, prefix: str) -> Path:
     return repo_root / rel_path
 
 
+def resolve_root(args: argparse.Namespace) -> Path:
+    """Вызывает find_repo_root с поддержкой monkeypatch без аргументов."""
+    explicit_root = getattr(args, "root", None)
+    return find_repo_root(explicit_root) if explicit_root else find_repo_root()
+
+
 def cmd_next_id(args: argparse.Namespace) -> None:
-    repo_root = find_repo_root()
+    repo_root = resolve_root(args)
     prefix = args.type.upper()
     registry_file = get_registry_path(repo_root, prefix)
 
@@ -87,7 +95,7 @@ def cmd_next_id(args: argparse.Namespace) -> None:
 
 
 def cmd_check_duplicate(args: argparse.Namespace) -> None:
-    repo_root = find_repo_root()
+    repo_root = resolve_root(args)
     task_id = args.id.upper()
     repo_name = detect_github_repo(repo_root)
     if not repo_name:
@@ -153,7 +161,7 @@ def cmd_check_duplicate(args: argparse.Namespace) -> None:
         )
         return
 
-    title_id = re.compile(rf"^{re.escape(task_id)}(?=[:\s]|$)", re.IGNORECASE)
+    title_id = re.compile(rf"^\[?{re.escape(task_id)}(?=[:\s\u2013\u2014\]-]|$)", re.IGNORECASE)
     matching = [iss for iss in issues if title_id.match(iss.get("title", ""))]
     print(
         json.dumps(
@@ -165,7 +173,7 @@ def cmd_check_duplicate(args: argparse.Namespace) -> None:
 
 
 def cmd_check_branch(args: argparse.Namespace) -> None:
-    repo_root = find_repo_root()
+    repo_root = resolve_root(args)
     branch = args.name.strip()
     proc_local = subprocess.run(["git", "branch", "--list", branch], cwd=repo_root, capture_output=True, text=True, check=False)
     local_exists = bool(proc_local.stdout.strip())
@@ -184,23 +192,93 @@ def cmd_check_branch(args: argparse.Namespace) -> None:
 def update_table_row(lines: list[str], task_id: str, branch: str, issue_url: str, issue_num: str, newline: str) -> tuple[list[str], bool]:
     """Обновляет табличную строку реестра (колонку Ветка и ссылку на GitHub)."""
     row_re = re.compile(rf"^\|\s*`?{re.escape(task_id)}`?\s*\|", re.IGNORECASE)
+    expected_url = issue_url.rstrip("/")
     for idx, line in enumerate(lines):
         if row_re.match(line):
             parts = re.split(r"(?<!\\)\|", line.rstrip("\r\n"))
             # | ID | Название | Приоритет | Статус | План | Ветка | Описание |
+            if len(parts) > 9:
+                raise ValueError(
+                    f"В табличной строке {task_id} обнаружен неэкранированный разделитель '|' внутри ячейки; замените его на '\\|'."
+                )
             if len(parts) >= 8:
-                parts[6] = f" `{branch}` "
                 desc = parts[7].strip()
+                existing_url = re.search(r"https://github\.com/[^\s)]+", desc)
+                if existing_url and existing_url.group(0).rstrip("/") != expected_url:
+                    raise ValueError(f"Строка {task_id} уже содержит ссылку на другой issue: {existing_url.group(0)}")
+                parts[6] = f" `{branch}` "
                 gh_tag = f"[#{issue_num}]({issue_url})"
-                if gh_tag not in desc and issue_url not in desc:
+                if gh_tag not in desc and expected_url not in desc:
                     parts[7] = f" {desc} ({gh_tag}) " if desc else f" {gh_tag} "
                 lines[idx] = "|".join(parts) + newline
                 return lines, True
     return lines, False
 
 
+def extract_table_note_links(lines: list[str], task_id: str) -> list[str]:
+    """Извлекает wikilink-цели из колонок План и Описание табличной строки задачи."""
+    row_re = re.compile(rf"^\|\s*`?{re.escape(task_id)}`?\s*\|", re.IGNORECASE)
+    links: list[str] = []
+    for line in lines:
+        if row_re.match(line):
+            parts = re.split(r"(?<!\\)\|", line.rstrip("\r\n"))
+            if len(parts) >= 8:
+                for cell in (parts[5], parts[7]):
+                    for raw_link in re.findall(r"\[\[(.*?)\]\]", cell):
+                        clean = raw_link.replace("\\|", "|").split("|", 1)[0].split("#", 1)[0].strip()
+                        if clean:
+                            links.append(clean)
+            break
+    return links
+
+
+def append_issue_to_notes(repo_root: Path, note_targets: list[str], task_id: str, issue_num: str, issue_url: str) -> None:
+    """Добавляет ссылку на GitHub issue в связанные заметки vault и черновик 00-draft.md."""
+    vault = repo_root / "vault"
+    candidates: list[Path] = []
+    seen: set[Path] = set()
+
+    for target in note_targets:
+        if "/" in target or "\\" in target:
+            relative = Path(target)
+            if relative.parts and relative.parts[0] == "vault":
+                relative = Path(*relative.parts[1:])
+            candidate = vault / relative
+            if candidate.suffix != ".md":
+                candidate = candidate.with_suffix(".md")
+            matches = [candidate] if candidate.resolve().is_relative_to(vault.resolve()) and candidate.is_file() else []
+        else:
+            matches = list(vault.rglob(f"{target}.md"))
+        if len(matches) == 1:
+            resolved = matches[0].resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                candidates.append(matches[0])
+        elif len(matches) > 1:
+            print(f"Неоднозначная ссылка на заметку: {target}", file=sys.stderr)
+
+    draft_path = vault / "issues" / task_id.lower() / "00-draft.md"
+    if draft_path.is_file() and draft_path.resolve() not in seen:
+        seen.add(draft_path.resolve())
+        candidates.append(draft_path)
+
+    expected_url = issue_url.rstrip("/")
+    expected_url_lower = expected_url.lower()
+    for candidate in candidates:
+        with candidate.open(encoding="utf-8", newline="") as stream:
+            note_text = stream.read()
+        if expected_url_lower not in note_text.lower():
+            note_newline = "\r\n" if "\r\n" in note_text else "\n"
+            prefix = "" if (not note_text or note_text.endswith(("\n", "\r"))) else note_newline
+            gap = "" if (not note_text or note_text.endswith(("\n\n", "\r\n\r\n"))) else note_newline
+            addition = f"{prefix}{gap}**GitHub issue:** [#{issue_num}]({issue_url}){note_newline}"
+            with candidate.open("w", encoding="utf-8", newline="") as stream:
+                stream.write(note_text + addition)
+            print(f"Обновлена заметка знаний: {candidate.name}")
+
+
 def cmd_update_vault(args: argparse.Namespace) -> None:
-    repo_root = find_repo_root()
+    repo_root = resolve_root(args)
     task_id = args.id.upper()
     prefix = task_id.split("-")[0]
     registry_file = get_registry_path(repo_root, prefix)
@@ -211,11 +289,11 @@ def cmd_update_vault(args: argparse.Namespace) -> None:
 
     repo_name = detect_github_repo(repo_root)
     if repo_name:
-        url_match = re.fullmatch(rf"https://github\.com/{re.escape(repo_name)}/issues/([1-9]\d*)/?", args.issue_url)
+        url_match = re.fullmatch(rf"https://github\.com/{re.escape(repo_name)}/issues/([1-9]\d*)/?", args.issue_url, re.IGNORECASE)
         if not url_match:
             raise ValueError(f"URL должен ссылаться на issue репозитория {repo_name}")
     else:
-        url_match = re.fullmatch(r"https://github\.com/[^/]+/[^/]+/issues/([1-9]\d*)/?", args.issue_url)
+        url_match = re.fullmatch(r"https://github\.com/[^/]+/[^/]+/issues/([1-9]\d*)/?", args.issue_url, re.IGNORECASE)
         if not url_match:
             raise ValueError("Некорректный формат URL GitHub issue")
 
@@ -235,7 +313,7 @@ def cmd_update_vault(args: argparse.Namespace) -> None:
             break
 
     if section_start == -1:
-        # 2. Fallback: обновление табличной строки
+        # 2. Основной режим Injector: обновление табличной строки
         updated_lines, updated_table = update_table_row(lines, task_id, args.branch, args.issue_url, issue_num, newline)
         if not updated_table:
             print(f"Ошибка: запись для {task_id} не найдена в {registry_file.name}", file=sys.stderr)
@@ -247,6 +325,8 @@ def cmd_update_vault(args: argparse.Namespace) -> None:
             print(f"Обновлена таблица реестра: {registry_file.name} для {task_id}")
         else:
             print(f"Запись {task_id} в таблице реестра уже актуальна")
+        note_targets = extract_table_note_links(updated_lines, task_id)
+        append_issue_to_notes(repo_root, note_targets, task_id, issue_num, args.issue_url)
         return
 
     for i in range(section_start + 1, len(lines)):
@@ -299,36 +379,18 @@ def cmd_update_vault(args: argparse.Namespace) -> None:
     else:
         print(f"Записи GitHub и Ветка уже присутствуют в {task_id}")
 
-    detail_match = None
+    detail_targets = []
     for line in section_lines:
         m = re.search(r"-\s+\*\*(?:Подробности|План):\*\*\s+\[\[(.*?)\]\]", line)
         if m:
-            detail_match = m.group(1).split("|", 1)[0].split("#", 1)[0].strip()
+            detail_targets.append(m.group(1).split("|", 1)[0].split("#", 1)[0].strip())
             break
-
-    if detail_match:
-        vault = repo_root / "vault"
-        if "/" in detail_match or "\\" in detail_match:
-            relative = Path(detail_match)
-            if relative.parts[0] == "vault":
-                relative = Path(*relative.parts[1:])
-            candidate = (vault / relative).with_suffix(".md")
-            matches = [candidate] if candidate.resolve().is_relative_to(vault.resolve()) and candidate.is_file() else []
-        else:
-            matches = list(vault.rglob(f"{detail_match}.md"))
-        if len(matches) == 1:
-            candidate = matches[0]
-            note_text = candidate.read_text(encoding="utf-8")
-            if args.issue_url.rstrip("/") not in note_text:
-                addition = f"\n**GitHub issue:** [#{issue_num}]({args.issue_url})\n"
-                candidate.write_text(note_text + addition, encoding="utf-8")
-                print(f"Обновлена заметка знаний: {candidate.name}")
-        elif len(matches) > 1:
-            print(f"Неоднозначная ссылка на заметку: {detail_match}", file=sys.stderr)
+    append_issue_to_notes(repo_root, detail_targets, task_id, issue_num, args.issue_url)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Вспомогательный скрипт для навыка issue")
+    parser.add_argument("--root", default=None, help="Явный путь к корню репозитория (опционально)")
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
 
     p_next = subparsers.add_parser("next-id", help="Получить следующий свободный ID")

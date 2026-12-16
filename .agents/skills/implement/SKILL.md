@@ -147,7 +147,7 @@ description: >-
 2. **Обновление `CHANGELOG.md`:**
    - Внести запись о реализованных изменениях (если менялся код, тесты или формальные документы) в раздел `## [Unreleased]` файла `<W>/CHANGELOG.md`.
 3. **Обновление реестра roadmap и базы знаний:**
-   - В `<W>/vault/roadmap/<категория>.md` обновить статус задачи, при необходимости создать/обновить заметки в `vault/atlas/` или `vault/knowledge/debugging/`.
+   - В `<W>/vault/roadmap/<категория>.md` обновить колонку `Статус` в табличной строке задачи на `✅ РЕАЛИЗОВАНО (не влит)` и при необходимости создать/обновить заметки в `vault/atlas/` или `vault/knowledge/debugging/`.
    - Сформировать `vault/issues/<id-lowercase>/05-comment-done.md` и опубликовать в GitHub Issue через `gh issue comment --body-file`.
 4. **Финальный коммит задачи:**
    ```powershell

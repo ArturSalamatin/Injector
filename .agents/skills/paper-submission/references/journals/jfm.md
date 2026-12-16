@@ -38,7 +38,7 @@
 *(Items recorded here override general language and formatting rules during `/review-manuscript`. Do not flag agreed conventions as defects.)*
 
 - **Agreed terminology / notation:**
-  - Use consistent dimensionless notation per `vault/00-home/карта контекста.md`: $H = h/h_0$, $H_0 = h_0/R$, $Q$, $P$, $\theta$, $Z$, $L$.
+  - Use consistent dimensionless notation per `.agents/project/models-and-notation.md` and `vault/knowledge/glossary.md`: $H = h/h_0$, $H_0 = h_0/R$, $Q$, $P$, $\theta$, $Z$, $L$.
   - Use "liquid plug formation" or "bridging" consistently for lumen occlusion by the unstable film.
   - Use "lateral distributed fluid source" for the wall inflow term $Q$.
 - **Agreed formatting conventions:**

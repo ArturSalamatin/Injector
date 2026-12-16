@@ -73,7 +73,7 @@
 2. Внесение изменений в код/хук/конфигурацию/навык и обновление всех вызывающих компонентов.
 3. Живая проверка и регрессионный тест:
    - скрипты (`.agents/scripts/*.py`): живой запуск + `python -m py_compile` + регрессия против `git show <base>:<путь>` (временные копии – в `_work/` с удалением);
-   - хуки (`.agents/hooks.json`, `.agents/scripts/pre_tool_guard.py`): проверка через `verify_hooks.py` (6/6 кейсов);
+   - хуки (`.agents/hooks.json`, `.agents/scripts/pre_tool_guard.py`, `warn_on_compiler_warnings.py`): проверка сценариев срабатывания и регрессии, а для помощника `issue` – прогон `test_issue_helper.py`;
    - файлы сборки (`CMakeLists.txt`, `CMakePresets.json`): `Регресс: полный` (`cmake --build` + `ctest`).
 4. Актуализация `AGENTS.md` (с контролем лимита $\le 24\,000$ Б) при изменении рабочего процесса.
 

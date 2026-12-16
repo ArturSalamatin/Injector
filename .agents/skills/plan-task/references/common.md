@@ -14,7 +14,7 @@
 | **2. Тесты (Catch2 / CTest)** | `tests/*_test.cpp`, `tests/test_data/`, `tests/CMakeLists.txt` | `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (строго последовательно, без `-j`) | текущая активная ветка |
 | **3. Скрипты, пробы и LaTeX** | `vault/issues/<id>/probes/*.py`, `vault/plans/probes/*.py`, `reports/*.tex`, `plans-2027/*.tex` | `python -m py_compile <файл.py>`, живой прогон пробы; для `plans-2027/`: `plans-2027/build.ps1`; для `reports/`: `xelatex -interaction=nonstopmode` | текущая активная ветка |
 | **4. База знаний Vault** | `vault/` (`00-home/`, `atlas/`, `knowledge/`, `roadmap/`, `knowledge/glossary.md`) | Проверка целей wiki-ссылок `[[…]]`, проверка дублей ID в `vault/roadmap/*.md` | текущая активная ветка |
-| **5. Инструменты и инфраструктура** | `.agents/`, `AGENTS.md` | Живой запуск модифицированного скрипта/хука (`verify_hooks.py` и др.) и регрессия против `<base>` (`git show <base>:<путь>`) | текущая активная ветка |
+| **5. Инструменты и инфраструктура** | `.agents/`, `AGENTS.md` | Живой запуск модифицированного скрипта/хука (`pre_tool_guard.py`, `warn_on_compiler_warnings.py`, `check_cpp_style.py`) и регрессия против `<base>` (`git show <base>:<путь>`) | текущая активная ветка |
 
 *Ограничение worktree:* неотслеживаемые и внешние материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`, `_work/`) читаются из основного каталога `d:\Lessons\Grants\2025\GPN\Injector\` и могут отсутствовать в `.worktrees/<id-lowercase>`. Подмодуль `deps/eigen` обязателен для сборки и инициализируется в worktree с `--reference` (`.doxygen/awesome-css` – только при сборке `docs`).
 
@@ -35,7 +35,7 @@
 Что сейчас на диске, почему требуется изменение (физическое или логическое «ПОЧЕМУ»), каким должно стать целевое состояние, какие граничные условия и ограничения автора действуют на этом шаге.
 - Первоисточник / Эталон: `[[<AuthorYear>]]` (формула, с. N) / черновик `00-draft.md` / проба `probes/<скрипт>.py` / `[[заметка]]`.
 - [Слот профиля]: <место в 4-звенной цепочке (BUG) | строки Таблицы 2.2 (FEAT) | режим и расчётный параметр (VAL) | подтип и режим (DEBT/TOOL)>.
-- Связи: `\eqref{eq:…}`, положение `[[приоритеты проекта#Положение N]]`, вопрос `[[карта контекста]]`.
+- Связи: `\eqref{eq:…}`, приоритеты `[[текущие приоритеты]]`, нотация `[[models-and-notation]]` / `vault/atlas/`.
 
 **Что сделать:**
 1. … (конкретные действия, параметры, ветвления, контракты без «по аналогии»)
@@ -202,7 +202,7 @@ ctest --test-dir build_tests -C Release --output-on-failure
 ```powershell
 python -m py_compile <файл.py>
 python vault/issues/<id-lowercase>/probes/<скрипт>.py
-Select-String -Path "vault/roadmap/*.md" -Pattern '^### (BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { $_.Matches[0].Value } | Group-Object | Where-Object Count -gt 1
+Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1
 git show "<base>:<путь_к_скрипту>" | Set-Content -Encoding UTF8 _work/base_script.py  # либо запись через Python без BOM
 ```
 *(Примечание: для записи временных файлов в `_work/` предпочтительно использовать Python с `encoding="utf-8"`, чтобы избежать BOM от PowerShell; после регрессионного сравнения временные файлы в `_work/` обязательно удаляются).*

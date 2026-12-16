@@ -85,7 +85,7 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
    - запись задачи в `vault/roadmap/`;
    - тикет GitHub и комментарии (`gh issue view <N> --comments`);
    - заметку источника `vault/knowledge/` (или заметку о статье из `vault/knowledge/literature/`);
-   - релевантные цели и ограничения в `vault/00-home/текущие приоритеты.md` и `vault/00-home/карта контекста.md`;
+   - релевантные цели и ограничения в `vault/00-home/текущие приоритеты.md`, `vault/atlas/` и `.agents/project/models-and-notation.md`;
    - принятые ранее решения в `vault/knowledge/decisions/`.
 
 ---

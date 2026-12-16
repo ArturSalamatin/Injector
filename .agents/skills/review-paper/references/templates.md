@@ -138,7 +138,7 @@ Critical analysis: model limitations, validity range, structural assumptions, co
 
 ## Relevance to Project
 
-Direct significance for project modules, tasks, and validation. Identification of usable experimental data, benchmarks for model validation, links to project notes (`vault/00-home/текущие приоритеты.md` and `vault/00-home/карта контекста.md`).
+Direct significance for project modules, tasks, and validation. Identification of usable experimental data, benchmarks for model validation, links to project notes (`vault/00-home/текущие приоритеты.md`, `vault/atlas/`, `.agents/project/models-and-notation.md`).
 
 - **Relation to Project Priority/Task N:** Направление N: подтверждает / уточняет / ставит под вопрос – <конкретный физический механизм, экспериментальные точки или уравнения с опорой на данные статьи>. *(Обязательное правило: формулировка привязки оформляется строго на русском языке).*
 
@@ -155,7 +155,7 @@ Chapters: N, M.
 ## See also
 
 - [[link to related paper without direct citation]]
-- [[link to theoretical note from vault/knowledge/science/]]
+- [[link to theoretical note from vault/knowledge/math/ or physics-to-code/]]
 ```
 
 ---

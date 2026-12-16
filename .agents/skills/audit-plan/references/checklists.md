@@ -57,8 +57,8 @@
 # Проверка синтаксиса Python-скриптов (при наличии)
 python -m py_compile scripts/*.py
 
-# Проверка дублей ID в реестрах vault
-Select-String -Path "vault/roadmap/*.md" -Pattern '^### (BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { $_.Matches[0].Value } | Group-Object | Where-Object Count -gt 1
+# Проверка дублей ID в реестрах vault (табличные строки и исторические заголовки)
+Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1
 ```
 
 ### Полный уровень (Сборка и тесты)

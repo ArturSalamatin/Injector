@@ -221,3 +221,102 @@ def test_update_table_row_handles_escaped_pipes_and_plain_rows():
     updated_plain, ok_plain = helper.update_table_row([row_plain], "DEBT-002", "debt/debt-002/slug", url, "6", "\n")
     assert ok_plain is True
     assert "[[debt-002]] | `debt/debt-002/slug` | Описание ([#6](" in updated_plain[0]
+
+
+def test_update_vault_table_updates_row_and_linked_draft_and_knowledge(repo):
+    # Табличный реестр обновляет ветку, URL в описании, черновик 00-draft.md и заметку.
+    path = repo / helper.REGISTRY_MAP["BUG"]
+    draft = repo / "vault/issues/bug-001/00-draft.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text("# Черновик BUG-001\n", encoding="utf-8")
+    note = repo / "vault/knowledge/debugging/отладка.md"
+    note.parent.mkdir(parents=True)
+    note.write_text("# Отладка\n", encoding="utf-8")
+    path.write_text(
+        "| ID | Название | Приоритет | Статус | План | Ветка | Описание |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| BUG-001 | Заголовок | P1 | 🟡 БЭКЛОГ | – | `bug/bug-001/old` | [[отладка]] ([[vault/issues/bug-001/00-draft.md\\|черновик]]) |\n",
+        encoding="utf-8",
+    )
+    helper.cmd_update_vault(
+        argparse.Namespace(
+            id="BUG-001",
+            issue_url="https://github.com/owner/repo/issues/42",
+            branch="bug/bug-001/example",
+        )
+    )
+    updated = path.read_text(encoding="utf-8")
+    assert "| `bug/bug-001/example` |" in updated
+    assert "([#42](https://github.com/owner/repo/issues/42))" in updated
+    assert "**GitHub issue:** [#42](https://github.com/owner/repo/issues/42)" in draft.read_text(encoding="utf-8")
+    assert "**GitHub issue:** [#42](https://github.com/owner/repo/issues/42)" in note.read_text(encoding="utf-8")
+
+    # Повторный вызов идемпотентен.
+    helper.cmd_update_vault(
+        argparse.Namespace(
+            id="BUG-001",
+            issue_url="https://github.com/owner/repo/issues/42",
+            branch="bug/bug-001/example",
+        )
+    )
+    assert draft.read_text(encoding="utf-8").count("/issues/42") == 1
+    assert note.read_text(encoding="utf-8").count("/issues/42") == 1
+
+
+def test_update_vault_table_rejects_conflicting_issue_url(repo):
+    path = repo / helper.REGISTRY_MAP["BUG"]
+    original = (
+        "| ID | Название | Приоритет | Статус | План | Ветка | Описание |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| BUG-001 | Заголовок | P1 | 🟡 БЭКЛОГ | – | `bug/bug-001/example` | Описание ([#7](https://github.com/owner/repo/issues/7)) |\n"
+    )
+    path.write_text(original, encoding="utf-8")
+    with pytest.raises((ValueError, SystemExit)):
+        helper.cmd_update_vault(
+            argparse.Namespace(
+                id="BUG-001",
+                issue_url="https://github.com/owner/repo/issues/42",
+                branch="bug/bug-001/example",
+            )
+        )
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_update_table_row_rejects_unescaped_pipe():
+    row_bad = "| BUG-001 | Заголовок | P1 | 🟡 БЭКЛОГ | – | `bug/bug-001/x` | [[a|b]] |\n"
+    with pytest.raises(ValueError):
+        helper.update_table_row([row_bad], "BUG-001", "bug/bug-001/x", "https://github.com/owner/repo/issues/1", "1", "\n")
+
+
+def test_duplicate_matches_brackets_and_dash_variants(repo, monkeypatch, capsys):
+    data = [
+        {"number": 11, "title": "[BUG-001] заголовок", "url": "https://example/issues/11", "state": "OPEN"},
+        {"number": 12, "title": "BUG-001–коротко", "url": "https://example/issues/12", "state": "OPEN"},
+        {"number": 13, "title": "BUG-0010: другая", "url": "https://example/issues/13", "state": "OPEN"},
+    ]
+    monkeypatch.setattr(helper.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, json.dumps(data), ""))
+    helper.cmd_check_duplicate(argparse.Namespace(id="BUG-001"))
+    nums = [item["number"] for item in json.loads(capsys.readouterr().out)["issues"]]
+    assert nums == [11, 12]
+
+
+def test_update_vault_accepts_case_insensitive_repo_url_and_preserves_crlf(repo):
+    path = repo / helper.REGISTRY_MAP["BUG"]
+    draft = repo / "vault/issues/bug-001/00-draft.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_bytes(b"# Draft\r\n- item")
+    path.write_text(
+        "| ID | Название | Приоритет | Статус | План | Ветка | Описание |\r\n"
+        "|---|---|---|---|---|---|---|\r\n"
+        "| BUG-001 | Заголовок | P1 | 🟡 БЭКЛОГ | – | – | Описание |\r\n",
+        encoding="utf-8",
+    )
+    helper.cmd_update_vault(
+        argparse.Namespace(
+            id="BUG-001",
+            issue_url="https://github.com/OWNER/Repo/issues/99",
+            branch="bug/bug-001/case-test",
+        )
+    )
+    raw = draft.read_bytes()
+    assert raw == b"# Draft\r\n- item\r\n\r\n**GitHub issue:** [#99](https://github.com/OWNER/Repo/issues/99)\r\n"
