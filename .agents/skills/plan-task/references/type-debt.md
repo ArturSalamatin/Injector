@@ -18,7 +18,7 @@
 
 | Режим | Когда применяется | Профиль проверок и сборка | Обязательные правила цикла |
 |---|---|---|---|
-| **1. Кодовый `DEBT`** | Правки `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `tests/`, `CMakeLists.txt` | Сборка `cmake --build --preset release` + `build_tests` (без новых предупреждений MSVC), `ctest --test-dir build_tests -C Release --output-on-failure` | Запись в `CHANGELOG.md`; обновление `текущие приоритеты.md` (если связана) |
+| **1. Кодовый `DEBT`** | Правки `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `tests/`, `CMakeLists.txt` | `check_cpp_style.py --diff`; сборка `cmake --build --preset release` и `--preset debug` + `build_tests` (без новых предупреждений MSVC), последовательный `ctest` в `Release` и `Debug` | Запись в `CHANGELOG.md`; обновление `текущие приоритеты.md` (если связана) |
 | **2. Инструментальный `TOOL` в коде/хуках/сборке** | Изменения в `.agents/scripts/*.py`, `.agents/hooks.json`, `CMakeLists.txt`, `CMakePresets.json` (без логики солвера) | Живой запуск + регрессия против `<base>` (`git show <base>:<путь>`); при правке `CMakeLists.txt` / `CMakePresets.json` – полная сборка и `ctest` (`Регресс: полный`) | Обязательно **минимум 2 раунда аудита** `plan-auditor`; `CHANGELOG.md` и `текущие приоритеты.md` не меняются |
 | **3. Малый `TOOL` / `DEBT` (Режим 3)** | Правки **только** в `.agents/skills/`, настройках или `vault/` (без `.py`, хуков и C++-кода) | Проверка ссылок/таблиц/Grep и проб самой задачи в `probes/`; **`Регресс: не нужен`** | Сборка C++ и запись в `CHANGELOG.md` / `текущие приоритеты.md` не требуются; полный пошаговый план, Baseline, Варианты/отброшенные пути, ограничения автора и Верификация пишутся **без сжатия** и проходят полный цикл `plan-auditor` |
 
@@ -34,16 +34,16 @@
 - **В Фазе 2:** зафиксировать целевые числа (`TODO: 31 → 0`) и сравнить варианты по 4 критериям DEBT: *(1) Минимальность правки; (2) Инкрементальность; (3) Неизменность смысла; (4) Проверяемость*.
 
 ### Подтип 1: Типизация, предупреждения и отладочный код
-1. Baseline: подсчёт предупреждений MSVC (`warning C*/LNK*`), `TODO`/`FIXME` или отладочных дампов; прогон `ctest`.
-2. Локализация всех вхождений в `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`.
+1. Baseline: подсчёт предупреждений MSVC (`warning C*/LNK*`), `TODO`/`FIXME` или отладочных дампов; прогон `ctest` в `Release` и `Debug`.
+2. Локализация всех вхождений в `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/` (для 8 крупных `.hpp` – поиск символа и чтение срезами $\le 100$ строк).
 3. Пошаговое исправление с сохранением обратной совместимости API (`Wrapper.h`, `GasWrapper.h`, `namespace GPN`).
-4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release` и `build_tests` (без новых предупреждений), последовательный `ctest`.
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug` и `build_tests` (без новых предупреждений), последовательный `ctest` в `Release` и `Debug` (обязательно оба конфига при переводе `assert` на исключения).
 
 ### Подтип 2: Рефакторинг и декомпозиция модулей
-1. Сверка с `.agents/project/architecture-map.md` и `.agents/skills/cpp-style/SKILL.md`: карта затронутых шаблонов, концептов, фабрик и тестов (`SomeCollector`, `Completion`, `FullImplicit::Solver`, `SimpleIterationSolver`, `TemperatureField`, `LogsFactory`).
+1. Сверка с `.agents/project/architecture-map.md` и `.agents/skills/cpp-style/SKILL.md`: карта затронутых шаблонов, концептов, фабрик и тестов (`SomeCollector`, `Completion`, `SomeFluidField`, `CompressibleGasField`, `SolverManagerGas`, `FullImplicit::Solver`, `SimpleIterationSolver`, `TemperatureField`, `LogsFactory`; чтение крупных `.hpp` срезами $\le 100$ строк), а также границы DLL (`Wrapper`/`GasWrapper`) и `InjectorUser/separators.json`.
 2. Пошаговая декомпозиция с сохранением header-only структуры `Injector/` (цель 300–400 строк на заголовок, без `tests/includes/` и без `using namespace` в `.hpp`) и обновлением `CMakeLists.txt` (если затронуты `LowCompressible/`/`GasProducer/`/`tests/`).
 3. Обязательная **Таблица «Было – Стало»** в шаге плана (публичный интерфейс, инварианты, владение `cptr<const T>` / `Copy = delete`, `Move = default`).
-4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `build_tests`, последовательный `ctest`, обновление `.agents/project/architecture-map.md` и `vault/atlas/`.
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`, обновление `.agents/project/architecture-map.md` и `vault/atlas/`.
 
 ### Подтип 3: Справочные материалы (`vault/`)
 1. Для глоссария (`vault/knowledge/glossary.md`) обязателен строгий `catalog`-формат столбцов: `Русский термин` | `Термин` | `Не использовать` | `Обозначение` | `Пояснение`.
@@ -66,15 +66,15 @@
 ### Подтип 4: Чистка (мёртвый код и неиспользуемые зависимости)
 1. Доказательство неиспользуемости: точная команда Grep по `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `tests/`, `CMakeLists.txt` и нулевой результат.
 2. Пакетное удаление логическими группами.
-3. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, полная сборка `cmake --build --preset release`, `build_tests` и последовательный `ctest`.
+3. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, полная сборка `cmake --build --preset release`, `--preset debug`, `build_tests` и последовательный `ctest` в `Release` и `Debug`.
 
 ### Подтип 5: Инструменты
 1. Снимок текущего поведения (вывод скрипта на контрольном примере или подсчёт Grep по `.agents/skills/`).
 2. Внесение изменений в код/хук/конфигурацию/навык и обновление всех вызывающих компонентов.
 3. Живая проверка и регрессионный тест:
-   - скрипты (`.agents/scripts/*.py`): живой запуск + `python -m py_compile` + регрессия против `git show <base>:<путь>` (временные копии – в `_work/` с удалением);
-   - хуки (`.agents/hooks.json`, `.agents/scripts/pre_tool_guard.py`, `warn_on_compiler_warnings.py`): проверка сценариев срабатывания и регрессии, а для помощника `issue` – прогон `test_issue_helper.py`;
-   - файлы сборки (`CMakeLists.txt`, `CMakePresets.json`): `Регресс: полный` (`cmake --build` + `ctest`).
+   - скрипты (`.agents/scripts/*.py`): живой запуск + `python -m py_compile` + регрессия против `git show <base>:<путь>` (временные копии – в `_work/YYYY-MM-DD_<name>.py` через Python без BOM с удалением);
+   - хуки (`.agents/hooks.json`, `.agents/scripts/pre_tool_guard.py`, `warn_on_compiler_warnings.py`): проверка сценариев срабатывания и регрессии; для помощника `issue` – `pytest .agents/skills/issue/tests/test_issue_helper.py`; для детектора целостности планов – `python .agents/skills/audit-plan/scripts/check_plan_integrity.py --test-suite`;
+   - файлы сборки (`CMakeLists.txt`, `CMakePresets.json`): `Регресс: полный` (`cmake --build` + `ctest` в `Release` и `Debug`).
 4. Актуализация `AGENTS.md` (с контролем лимита $\le 24\,000$ Б) при изменении рабочего процесса.
 
 ---
@@ -96,5 +96,5 @@
 
 ## 5. Критерии завершения (`DoD`) и итоговый отчёт для `DEBT` / `TOOL`
 
-**DoD:** целевые показатели достигнуты (подтверждено пробой/Grep); поведение кода сохранено; при изменении C++/сборки – `cmake --build --preset release` + `build_tests` без новых предупреждений и последовательный `ctest` зелёный; при изменении инструментов – живой запуск и регрессия против `<base>`; предварительные решения автора перечислены явно; `CHANGELOG.md` обновлён (для Режима 1); обновлены `vault/` и GitHub Issue.  
+**DoD:** целевые показатели достигнуты (подтверждено пробой/Grep); поведение кода сохранено; при изменении C++/сборки – `cmake --build --preset release`, `--preset debug` и `build_tests` без новых предупреждений и последовательный `ctest` в `Release` и `Debug` зелёный; при изменении инструментов – живой запуск и регрессия против `<base>`; предварительные решения автора перечислены явно; `CHANGELOG.md` обновлён (для Режима 1); обновлены `vault/` и GitHub Issue.  
 **В итоговом отчёте (`SKILL.md`) дополнительно указать:** подтип и режим, охват (`было → станет`).

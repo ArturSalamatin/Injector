@@ -18,8 +18,8 @@ $$\text{1. Источник (код/формула/единицы)} \to \text{2.
 ## 2. Специфика Фаз 1–3 для `BUG`
 
 ### 2.1. Фаза 1: Исследование кода/постановки и трассировка
-1. **Карточка:** прочитать строку в `vault/roadmap/известные баги.md` (`ID | Название | Приоритет | Статус | План | Ветка | Описание`), черновик `vault/issues/<id-lowercase>/00-draft.md` и заметку в `vault/knowledge/debugging/` (при наличии).
-2. **Валидация фрагмента:** найти дефектный код/формулу на диске через Grep (5–8 слов); прочитать окрестности $\pm 40$ строк (физический смысл, контракты шаблонов, граничные условия, знаки).
+1. **Карточка:** прочитать строку в `vault/roadmap/известные баги.md` (`ID | Название | Приоритет | Статус | План | Ветка | Описание`), черновик `vault/issues/<id-lowercase>/00-draft.md` (для старых задач без черновика вроде `BUG-001` – восстановить границы и факты на диске) и заметку в `vault/knowledge/debugging/` (при наличии).
+2. **Валидация фрагмента:** найти дефектный код/формулу на диске через Grep (5–8 слов); для 8 крупных заголовков из `AGENTS.md` сначала найти символ, затем прочитать окрестности срезом $\le 100$ строк (физический смысл, контракты шаблонов, граничные условия, знаки).
 3. **Трассировка вверх и вниз:** проверить места вызова, специализации и включения заголовков в `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`, а также формулы и заметки в `reports/*.tex`, `plans-2027/*.tex`, `vault/knowledge/` и `vault/00-home/текущие приоритеты.md`.
 4. **Сверка с архитектурой, моделью и стилем:** сверить математическую постановку и контракты с `.agents/project/models-and-notation.md`, `.agents/project/architecture-map.md`, `vault/atlas/` и `vault/knowledge/math/` / `physics-to-code/` (при необходимости – с `refs/`), а C++-исправления – с `.agents/skills/cpp-style/SKILL.md`. Установить характер ошибки: баг реализации C++ (UB/`const_cast`, единицы, знак, индекс) или неточность численной схемы/постановки.
 5. **Границы правки и тесты:** проверить существующие тесты Catch2 в `tests/*_test.cpp`; зафиксировать инварианты, которые не должны деградировать.
@@ -30,11 +30,11 @@ $$\text{1. Источник (код/формула/единицы)} \to \text{2.
 - **Варианты исправления:** минимум два варианта (суть, влияние на публичные интерфейсы `Wrapper.h`/`GasWrapper.h` и архитектуру по `architecture-map.md`, совместимость с `reports/*.tex`, трудоёмкость). Если вариант меняет приоритеты проекта или публичное API, согласование с автором через `ask_question` обязательно.
 
 ### 2.3. Фаза 3: Этапность шагов
-1. Подготовка и Baseline (`python .agents/scripts/check_cpp_style.py --diff`, контрольная сборка `cmake --preset default; cmake --build --preset release`, сборка `build_tests` + последовательный прогон `ctest --test-dir build_tests -C Release --output-on-failure` и воспроизводящий тест/проба).
+1. Подготовка и Baseline (`python .agents/scripts/check_cpp_style.py --diff`, контрольная сборка `cmake --preset default; cmake --build --preset release` и при необходимости `--preset debug`, сборка `build_tests` + последовательный прогон `ctest --test-dir build_tests -C Release --output-on-failure` и `-C Debug`, а также воспроизводящий тест/проба).
 2. Исправление в точке возникновения (с соблюдением `cpp-style`).
 3. Пошаговое распространение по зависимым шаблонам, обёрткам и `reports/*.tex`/`plans-2027/*.tex`.
-4. Добавление регрессионного Catch2-теста в `tests/*_test.cpp` (`#pragma region`, проверка в `Release` и `Debug` для `assert`/`throw`).
-5. Проверка стиля и сборок (`check_cpp_style.py --diff`, `cmake --build --preset release`, `build_tests`, последовательный `ctest`, или `xelatex`/`text_check.py` при правке `.tex`).
+4. Добавление регрессионного Catch2-теста в `tests/*_test.cpp` (`#pragma region`, при добавлении новых JSON/CSV в `tests/test_data/` – обновление `tests/CMakeLists.txt` и переконфигурация `cmake -B build_tests -S tests`; проверка в `Release` и `Debug` для `assert`/`throw`).
+5. Проверка стиля и сборок (`check_cpp_style.py --diff`, `cmake --build --preset release` и `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`, или 2 прохода `xelatex` из каталога `.tex` + `text_check.py`/`check_tex.py` при правке `.tex`).
 6. Обновление `CHANGELOG.md` (под `## [Unreleased]`) и `vault/` (реестр, `vault/atlas/`, `vault/knowledge/debugging/`).
 
 ---

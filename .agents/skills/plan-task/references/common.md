@@ -10,9 +10,9 @@
 
 | Слой проекта | Целевые файлы | Команда сборки и профильной проверки | Базовая ветка `<base>` |
 |---|---|---|---|
-| **1. Ядро и бинарники (C++20)** | `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake --preset default; cmake --build --preset release` (без новых предупреждений MSVC) | текущая активная ветка |
-| **2. Тесты (Catch2 / CTest)** | `tests/*_test.cpp`, `tests/test_data/`, `tests/CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (строго последовательно, без `-j`) | текущая активная ветка |
-| **3. Скрипты, пробы и LaTeX** | `vault/issues/<id>/probes/*.py`, `vault/plans/probes/*.py`, `reports/*.tex`, `plans-2027/*.tex` | `python -m py_compile <файл.py>`, живой прогон пробы; для `plans-2027/`: `plans-2027/build.ps1`; для `reports/`: `xelatex -interaction=nonstopmode` | текущая активная ветка |
+| **1. Ядро и бинарники (C++20)** | `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake --preset default; cmake --build --preset release`; для `Debug`: `cmake --preset debug; cmake --build --preset debug` (без новых предупреждений MSVC) | текущая активная ветка |
+| **2. Тесты (Catch2 / CTest)** | `tests/*_test.cpp`, `tests/test_data/`, `tests/CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (и для `Debug`: `--config Debug` / `-C Debug`, строго последовательно, без `-j`) | текущая активная ветка |
+| **3. Скрипты, пробы и LaTeX** | `vault/issues/<id-lowercase>/probes/*.py`, `reports/*.tex`, `plans-2027/*.tex` | `python -m py_compile <файл.py>`, живой прогон пробы; для `plans-2027/`: `plans-2027/build.ps1` + `text_check.py`/`check_tex.py`; для `reports/`: 2 прохода `xelatex -interaction=nonstopmode` из каталога `.tex` + `text_check.py`/`check_tex.py`/`verify_bib.py` | текущая активная ветка |
 | **4. База знаний Vault** | `vault/` (`00-home/`, `atlas/`, `knowledge/`, `roadmap/`, `knowledge/glossary.md`) | Проверка целей wiki-ссылок `[[…]]`, проверка дублей ID в `vault/roadmap/*.md` | текущая активная ветка |
 | **5. Инструменты и инфраструктура** | `.agents/`, `AGENTS.md` | Живой запуск модифицированного скрипта/хука (`pre_tool_guard.py`, `warn_on_compiler_warnings.py`, `check_cpp_style.py`) и регрессия против `<base>` (`git show <base>:<путь>`) | текущая активная ветка |
 
@@ -34,16 +34,16 @@
 **Контекст:**
 Что сейчас на диске, почему требуется изменение (физическое или логическое «ПОЧЕМУ»), каким должно стать целевое состояние, какие граничные условия и ограничения автора действуют на этом шаге.
 - Первоисточник / Эталон: `[[<AuthorYear>]]` (формула, с. N) / черновик `00-draft.md` / проба `probes/<скрипт>.py` / `[[заметка]]`.
-- [Слот профиля]: <место в 4-звенной цепочке (BUG) | строки Таблицы 2.2 (FEAT) | режим и расчётный параметр (VAL) | подтип и режим (DEBT/TOOL)>.
+- [Слот профиля]: <место в 4-звенной цепочке (BUG) | строки Таблицы 2.2 (FEAT) | режим и расчётный параметр (VAL) | подтип и режим (DEBT/TOOL) | гипотезы H0/H1 и конфигурация стенда (RES)>.
 - Связи: `\eqref{eq:…}`, приоритеты `[[текущие приоритеты]]`, контракты `.agents/project/architecture-map.md`, нотация `.agents/project/models-and-notation.md` / `vault/atlas/`, стиль `.agents/skills/cpp-style/SKILL.md`.
 
 **Что сделать:**
 1. … (конкретные действия, параметры, ветвления, контракты без «по аналогии»)
 2. …
 
-**Изменения:** *(включается для всех шагов, изменяющих текст, код, конфигурацию или vault; для исследовательских шагов `RES` вместо дословного текста документа допускается фиксация целевой структуры заметки в `vault/issues/<id-lowercase>/` или `vault/knowledge/` и перечня гипотез/развилок; в VAL шаги 2–4 в `probes/` не правят `.tex`)*
+**Изменения:** *(включается для всех шагов, изменяющих текст, код, конфигурацию или vault; при создании нового файла вместо «Было» пишется `Новый файл: <путь>`; для исследовательских шагов `RES` вместо дословного текста документа допускается фиксация целевой структуры заметки в `vault/issues/<id-lowercase>/` или `vault/knowledge/` и перечня гипотез/развилок; в VAL шаги 2–4 в `probes/` не правят `.tex`)*
 Было:
-    <дословный фрагмент с диска или с базовой ветки <base> (2–5+ строк контекста), чтобы edit_file однозначно нашёл Target>
+    <дословный фрагмент с диска или с базовой ветки <base> (2–5+ строк контекста), чтобы edit_file однозначно нашёл Target; либо «Новый файл: <путь>»>
 Стало:
     <полный новый фрагмент без сокращений и многоточий: все формулы LaTeX, функции, аргументы и ветвления выписаны целиком; для VAL – трёхветвевое Стало (по исходу сверки); при отсутствии источника – явная пометка «материал от автора»>
 
@@ -61,7 +61,7 @@
 
 ### Правила поля «Регресс»:
 - **`быстрый`** – по умолчанию для локальных правок C++/скриптов без изменения общих заголовков `Injector/` и численных схем (сборка нужного таргета и запуск отфильтрованного Catch2-теста `ctest --test-dir build_tests -C Release -R "<тест>" --output-on-failure`).
-- **`полный`** (`cmake --build --preset release` + сборка `build_tests` + полный последовательный `ctest --test-dir build_tests -C Release --output-on-failure`) – назначается, если шаг меняет уравнения, дискретизацию, матрицу Якоби, термодинамические коэффициенты (`JT_FieldFactory`), граничные условия скважин или общие структуры `Injector/`.
+- **`полный`** (`cmake --build --preset release` + `cmake --build --preset debug` + при изменении `tests/CMakeLists.txt` или `tests/test_data/` переконфигурация `cmake -B build_tests -S tests -G "Visual Studio 17 2022"` + сборка `build_tests` и полный последовательный `ctest --test-dir build_tests` в `Release` и `Debug` без `-j`) – назначается, если шаг меняет уравнения, дискретизацию, матрицу Якоби, термодинамические коэффициенты (`JT_FieldFactory`), граничные условия скважин, `CMakeLists.txt` или общие структуры `Injector/` (проверка обоих конфигов обязательна для отлова `assert`/`NDEBUG`).
 - **`не нужен`** – назначается с явным обоснованием для шагов, меняющих только `vault/` или `.agents/` без затрагивания C++-кода и тестов.
 
 ---
@@ -79,6 +79,7 @@ base: <текущая активная ветка | plan-2027-stage | project-se
 # Профильные поля (по типу задачи):
 # sources: [<AuthorYear>, ...]        # для FEAT
 # tolerance: "<строка допуска>"       # для VAL
+# iteration: 1                        # для RES
 status: готов к реализации
 ---
 
@@ -93,14 +94,15 @@ status: готов к реализации
 
 ## 1. Текущее состояние (Baseline) и границы задачи
 
-<Границы `In-scope`/`Out-of-scope` из `00-draft.md`; точные числа и цитаты на `<base>`, подтверждённые командами PowerShell или пробами из `probes/extracts/`; снимок лога сборки при изменении текста или файлов сборки; статус верификации гипотез `1.2` из черновика>.
+<Границы `In-scope`/`Out-of-scope` из `00-draft.md` (либо восстановленные на диске для старых задач без черновика); точные числа и цитаты на `<base>`, подтверждённые командами PowerShell или пробами из `probes/extracts/`; снимок лога сборки при изменении текста или файлов сборки; статус верификации гипотез `1.2` из черновика>.
 
 ## 2. Профильный анализ
 
 <Для BUG: Доказательство ошибки и Четырёхзвенная цепочка ошибки (§2.2).
 Для DEBT/TOOL: Целевое состояние с целевыми числами.
 Для FEAT: Таблица 2.2 («Содержание по источнику») с пометками «восстановлен» / «материал от автора».
-Для VAL: Метрика, числовой допуск (до расчёта) с физическим обоснованием и таблица сценария.>
+Для VAL: Метрика, числовой допуск (до расчёта) с физическим обоснованием и таблица сценария.
+Для RES: Исследовательский вопрос, гипотезы H0/H1, критерий успеха/провала и конфигурация базового стенда.>
 
 ## 3. Варианты реализации, отброшенные пути и ограничения автора
 
@@ -108,7 +110,7 @@ status: готов к реализации
 
 ## 4. Подводные камни
 
-<Размеченный профильный чеклист из `type-*.md` (12 для BUG, 10 для DEBT, 15 для FEAT, 12 для VAL) со статусами ✅ / ⚠️ / ❌ и мерами купирования>.
+<Размеченный профильный чеклист из `type-*.md` (12 для BUG, 10 для DEBT/TOOL, 15 для FEAT, 12 для VAL, 8 для RES) со статусами ✅ / ⚠️ / ❌ и мерами купирования>.
 
 ## 5. Пошаговый план реализации
 
@@ -134,8 +136,8 @@ status: готов к реализации
 2. Учти, что неотслеживаемые материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`) лежат только в основном каталоге `d:\Lessons\Grants\2025\GPN\Injector\` и отсутствуют в worktree, а подмодуль `deps/eigen` нужно инициализировать в `<W>`.
 3. Ветку `<branch>` и изолированный worktree `.worktrees/<id-lowercase>` создаёт `/implement <ID>` от `<base>` (вручную ветку не создавать).
 4. Сними стартовый baseline в `<W>`:
-   - для бинарников (`LowCompressible`, `GasProducer`): `cmake --preset default; cmake --build --preset release`;
-   - для C++-тестов (Слой 2): `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (строго последовательно, без `-j`);
+   - для бинарников (`LowCompressible`, `GasProducer`): `cmake --preset default; cmake --build --preset release` (и `--preset debug` для отладочного прогона);
+   - для C++-тестов (Слой 2): `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (а также `--config Debug` / `-C Debug` на финале и при проверке `assert`/`throw`, строго последовательно, без `-j`);
    - для `vault/` и инструментов без сборки C++: контрольный запуск скрипта/пробы и Grep;
    - для `VAL`: соблюдай инвариант безопасности – пробы расчёта в `probes/` не ломают продуктивные заголовки `Injector/`.
 5. Выполняй шаги последовательно от Шага 1 в `<W>`, коммитя явные списки файлов и отделяя `vault:` от `text:`/`fix:`/`feat:`/`docs:`.
@@ -167,7 +169,7 @@ status: готов к реализации
 - Числа baseline **всегда перепроверяются живым запуском команды** на диске (`<base>`), а не копируются из старого описания задачи.
 - Длинные списки и выводы команд сохраняются в выписку `vault/issues/<id-lowercase>/probes/extracts/<имя>.md`, а в план помещается только сводка и ссылка на выписку.
 - Утверждение о содержимом статьи-источника или кандидате в расхождение формулируется только после просмотра окружающего контекста, а не по изолированной строке Grep.
-- Пробы на Python соблюдают `единый формат проб`: `sys.stdout.reconfigure(encoding="utf-8")`, чтение `utf-8-sig`, запись `open(..., "w", encoding="utf-8", newline="\n")` (без `>`, `Out-File` и `Set-Content`), регулярные выражения в файле скрипта (не в heredoc), временные дампы в `_work/` (с последующим удалением).
+- Пробы на Python соблюдают `единый формат проб`: `sys.stdout.reconfigure(encoding="utf-8")`, чтение `utf-8-sig`, запись `open(..., "w", encoding="utf-8", newline="\n")` (без `>`, `Out-File` и `Set-Content`), регулярные выражения в файле скрипта (не в heredoc), временные дампы в `_work/YYYY-MM-DD_<name>.<ext>` (с последующим удалением).
 
 ### 5.2. Регламент опроса автора при развилках
 1. **Малое число вопросов ($\le 8$):** задаются через `ask_question` (до 4 вопросов за вызов, рекомендуемый вариант первым с пометкой `(Recommended)`).
@@ -179,8 +181,8 @@ status: готов к реализации
 ## 6. Унифицированные 3 раунда самоконтроля (Фаза 4)
 
 Проводится автором плана непосредственно перед сохранением файла (при любых точечных правках плана действует запрет параллельных `edit_file` в один файл – строго 1 вызов на файл за ход):
-- **Раунд 1: Полнота.** Все выявленные в Фазе 1 места (звенья цепочки `BUG`, места долга `DEBT`/`TOOL`, строки Таблицы 2.2 и снимаемые ограничения `FEAT`, точки сценария и три исхода `VAL`), а также границы `In-scope`/`Out-of-scope`, отброшенные гипотезы и ограничения автора из `00-draft.md` распределены и отражены в плане ($\le 15$ шагов); для C++-задач проверено встраивание в существующие абстракции по `.agents/project/architecture-map.md`; все ⚠️ чеклиста закрыты; у каждого шага указаны проверка и `Регресс`; граф зависимостей ацикличен; учтены обязательные места повторов.
-- **Раунд 2: Корректность и целостность структуры.** Все файлы, `\label`, ключи `.bib`, заметки `[[<AuthorYear>]]`, гипотезы `1.2` из `00-draft.md` и файлы в `refs/` проверены на диске (`<base>`); блоки «Было» дословно совпадают с актуальным содержимым; C++-блоки «Стало» проверены на соответствие `.agents/skills/cpp-style/SKILL.md` (и предусмотрен прогон `check_cpp_style.py --diff`); формулы в «Стало» выписаны целиком и сверены; числа baseline подтверждены живыми командами/пробами; файл плана проверен командой `python .agents/skills/audit-plan/scripts/check_plan_integrity.py "vault/plans/<id-lowercase> <slug>.md"` (`rc=0`, без дубля frontmatter, заголовка, секции старта и шагов).
+- **Раунд 1: Полнота.** Все выявленные в Фазе 1 места (звенья цепочки `BUG`, места долга `DEBT`/`TOOL`, строки Таблицы 2.2 и снимаемые ограничения `FEAT`, точки сценария и три исхода `VAL`, гипотезы H0/H1 и итерации `RES`), а также границы `In-scope`/`Out-of-scope`, отброшенные гипотезы и ограничения автора (из `00-draft.md` или восстановленные по диску при отсутствии черновика) распределены и отражены в плане ($\le 15$ шагов); для C++-задач проверено встраивание в существующие абстракции по `.agents/project/architecture-map.md`, учтены границы DLL/`tests/CMakeLists.txt`; все ⚠️ профильного чеклиста (`12`/`10`/`15`/`12`/`8`) закрыты; у каждого шага указаны проверка и `Регресс`; граф зависимостей ацикличен; учтены обязательные места повторов.
+- **Раунд 2: Корректность и целостность структуры.** Все файлы, `\label`, ключи `.bib`, заметки `[[<AuthorYear>]]`, гипотезы `1.2` из `00-draft.md` и файлы в `refs/` проверены на диске (`<base>`) (8 крупных заголовков из `AGENTS.md` читались срезами $\le 100$ строк); блоки «Было» дословно совпадают с актуальным содержимым (а для новых файлов указано `Новый файл: <путь>`); C++-блоки «Стало» проверены на соответствие `.agents/skills/cpp-style/SKILL.md` (и предусмотрен прогон `check_cpp_style.py --diff`); формулы в «Стало» выписаны целиком и сверены; числа baseline подтверждены живыми командами/пробами; файл плана проверен командой `python .agents/skills/audit-plan/scripts/check_plan_integrity.py "vault/plans/<id-lowercase> <slug>.md"` (`rc=0`, без дубля frontmatter, заголовка, секции старта и шагов).
 - **Раунд 3: Автономность.** Каждый шаг выполним в чистом worktree без контекста диалога и не содержит «телеграфных» заглушек («по аналогии», «добавить тесты/проверки» без спецификации); указаны полные пути от корня, физическое/логическое «ПОЧЕМУ», страницы источников (или контракты `architecture-map.md`), точные команды и ожидания проверок, а также секция «## Как начать работу по этому плану».
 
 ---
@@ -191,16 +193,22 @@ status: готов к реализации
 ```powershell
 cmake --preset default
 cmake --build --preset release
+cmake --preset debug
+cmake --build --preset debug
 cmake -B build_tests -S tests -G "Visual Studio 17 2022"
 cmake --build build_tests --config Release
 ctest --test-dir build_tests -C Release --output-on-failure
+cmake --build build_tests --config Debug
+ctest --test-dir build_tests -C Debug --output-on-failure
 ```
 
-### Слой 3–5 (Python, пробы, Vault и инструменты):
+### Слой 3–5 (Python, пробы, LaTeX, Vault и инструменты):
 ```powershell
 python -m py_compile <файл.py>
 python vault/issues/<id-lowercase>/probes/<скрипт>.py
+python .agents/scripts/text_check.py reports/<файл>.tex
+python .agents/scripts/check_tex.py reports --allow-uncited-bib
 Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1
-git show "<base>:<путь_к_скрипту>" | Set-Content -Encoding UTF8 _work/base_script.py  # либо запись через Python без BOM
+python -c "import subprocess, pathlib; data = subprocess.check_output(['git', 'show', '<base>:<путь_к_скрипту>']); pathlib.Path('_work/YYYY-MM-DD_base_script.py').write_bytes(data)"
 ```
-*(Примечание: для записи временных файлов в `_work/` предпочтительно использовать Python с `encoding="utf-8"`, чтобы избежать BOM от PowerShell; после регрессионного сравнения временные файлы в `_work/` обязательно удаляются).*
+*(Примечание: для записи временных файлов в `_work/` использовать Python без BOM, не `Set-Content -Encoding UTF8` в PowerShell 5.1, который дописывает BOM и может исказить кириллицу через `[Console]::OutputEncoding`; после регрессионного сравнения временные файлы в `_work/` обязательно удаляются).*

@@ -21,9 +21,9 @@
 1. **Карточка и приоритеты:** прочитать `vault/roadmap/планируемые фичи.md` (**Суть**, **Физика**, **Зависимости**, **Контроль**, **Тесты**) и `vault/00-home/текущие приоритеты.md`.
 2. **Базовая ветка:** по умолчанию базовой веткой `<base>` является текущая активная ветка в корневом каталоге (`git branch --show-current`).
 3. **Математическая модель и литература:** сверить уравнения, знаки, единицы измерения и допущения с `.agents/project/models-and-notation.md`, `vault/atlas/` и `vault/knowledge/math/` / `literature/` (термогидродинамика пласта и ствола, закон Дарси, МКО на сопряжённой сетке, эффект Джоуля–Томсона $\varepsilon_I$, адиабатический нагрев $\eta_S$, формула Адамова, ЗКЦ).
-4. **Архитектурный гейт и Backward Compatibility:** по `.agents/project/architecture-map.md` явно зафиксировать: (а) какую базовую абстракцию/шаблон/концепт расширяет задача (`SomeWell`, `SomeFluidField`, `CollectorDataFactory`, `AbstractRefinerRadial`, `BCFunctorBase` и т.д.); (б) какие конкретные реализации взяты за образец; (в) какие фабрики и обёртки (`*SolverFactory`, `Wrapper`, `GasWrapper`) обновляются без копипаста и без включения `tests/includes/`; (г) соблюдение `cpp-style` (`cptr<const T>`, `std::conditional_t`, без `dynamic_cast`, `const_cast`, `using namespace` в `.hpp`) и обратную совместимость JSON/CSV при выключенной новой опции.
+4. **Архитектурный гейт и Backward Compatibility:** по `.agents/project/architecture-map.md` явно зафиксировать: (а) какую базовую абстракцию/шаблон/концепт расширяет задача (`SomeWell`, `SomeFluidField`, `CollectorDataFactory`, `AbstractRefinerRadial`, `BCFunctorBase` и т.д.); (б) какие конкретные реализации взяты за образец; (в) какие фабрики и обёртки (`*SolverFactory`, `Wrapper`, `GasWrapper`, включая границы DLL/PIMPL и `InjectorUser/separators.json`) обновляются без копипаста и без включения `tests/includes/`; (г) соблюдение `cpp-style` (`cptr<const T>`, `std::conditional_t`, без `dynamic_cast`, `const_cast`, `using namespace` в `.hpp`) и обратную совместимость JSON/CSV при выключенной новой опции (для 8 крупных `.hpp` из `AGENTS.md` – поиск символа и чтение срезами $\le 100$ строк).
 5. **Снимаемые ограничения:** зафиксировать, какие старые допущения или обходные пути снимаются новой фичей (например, поддержка новых режимов скважины, учёт сжимаемости/трения).
-6. **Тестовое покрытие:** запланировать unit- и интеграционные тесты Catch2 в `tests/*_test.cpp` (с `#pragma region`).
+6. **Тестовое покрытие и `test_data`:** запланировать unit- и интеграционные тесты Catch2 в `tests/*_test.cpp` (с `#pragma region`); при добавлении новых JSON/CSV-сценариев в `tests/test_data/` явно запланировать обновление `tests/CMakeLists.txt` (`copy_shared_test_data` или `POST_BUILD`) и переконфигурацию `build_tests`.
 
 ### 2.2. Фаза 2: Таблица спецификации компонентов (Таблица 2.2) и варианты
 Таблица 2.2 – ядро аналитической фазы плана `FEAT`:
@@ -31,7 +31,7 @@
 | # | Компонент / Уравнение / Метод | Источник (`[[<AuthorYear>]]` / заметка) | Файл в `Injector/` | Инварианты и допуски | Проверка |
 |---|---|---|---|---|---|
 | 1 | Производная Якоби и $\varepsilon_I, \eta_S$ | `gp-formulation-notes`, `models-and-notation.md` | `GasPhaseProperties.hpp` | $T\alpha_T=1 \Rightarrow \varepsilon_I=0$, $1+\rho c_p\varepsilon_I = \rho c_p\eta_S$ | `thermodynamic_parameters_test` |
-| 2 | Консервативный поток и ЗКЦ | `vault/knowledge/physics-to-code/` | `Well/*.hpp`, `Solver/*.hpp` | баланс массы/тепла, WFP включает `CrossFlow` | `cross_flow_test`, `GasFlow_test` |
+| 2 | Консервативный поток и ЗКЦ | `vault/knowledge/physics-to-code/` | `Model/Well/*.hpp`, `Model/Well/GasWell/*.hpp`, `Solver/FullImplicit/*.hpp`, `Solver/SplittingMethod/*.hpp` | баланс массы/тепла, WFP включает `CrossFlow` | `cross_flow_test`, `GasFlow_test` |
 
 **Строгие правила Таблицы 2.2:**
 1. У каждого математического решения указан первоисточник или обоснованный расчёт.
@@ -44,28 +44,30 @@
 
 ---
 
-## 3. Пайплайны 3 подтипов `FEAT` (Фаза 3)
+## 3. Пайплайны 3 подтипов `FEAT` и комбинированных задач (Фаза 3)
+
+*(Если задача комбинированная и в одном плане последовательно затрагивает математическую постановку `reports/*.tex`, ядро `Injector/`, тесты `tests/` и глоссарий `vault/`, каждый шаг применяет профильные проверки своего слоя: `.tex` – 2 прохода `xelatex` из каталога файла + `text_check.py`/`check_tex.py`, C++ – `check_cpp_style.py --diff` + сборки/тесты в `Release` и `Debug`.)*
 
 ### Подтип 1: Новый численный метод / солвер / граничное условие
-1. Baseline сборки (`cmake --build --preset release`, `build_tests`) и всех тестов `ctest`, проверка подмодуля `deps/eigen`.
+1. Baseline сборки (`cmake --build --preset release`, `--preset debug`, `build_tests`) и всех тестов `ctest` (`Release` и `Debug`), проверка подмодуля `deps/eigen`.
 2. Реализация шаблонного ядра в `Injector/` и опций JSON-конфигурации (с сохранением поведения по умолчанию).
-3. Unit-тесты Catch2 (`tests/*_test.cpp`, `#pragma region`) на простых/вырожденных сетках (1×1, однослойная задача).
+3. Unit-тесты Catch2 (`tests/*_test.cpp`, `#pragma region`, при новых `test_data/` – обновление `tests/CMakeLists.txt`) на простых/вырожденных сетках (1×1, однослойная задача).
 4. Сравнение скорости сходимости (итерации Ньютона) и невязок с базовой версией.
-5. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `build_tests` (без новых предупреждений MSVC), последовательный `ctest`.
+5. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests` (без новых предупреждений MSVC), последовательный `ctest` в `Release` и `Debug`.
 
 ### Подтип 2: Новая физическая модель / контроль скважины
 1. Baseline и заполнение Таблицы 2.2.
-2. Постановка задачи (допущения, уравнения, единицы СИ/промысловые, граничные условия на `West/East/South/North`).
+2. Постановка задачи (допущения, уравнения, единицы СИ/промысловые, граничные условия на `West/East/South/North`, согласованные `\label` без сдвига существующих).
 3. Реализация в `Injector/` и при необходимости обновление `Wrapper.*` / `GasWrapper.*` и JSON-парсеров.
 4. Предельные переходы (вырождение в `LowCompressible` / `PointGas` / идеальный газ) и интегральный баланс массы/тепла.
 5. **Снятие ранее объявленных ограничений:** обновление тестов и заметок, опиравшихся на старое ограничение.
-6. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `build_tests`, последовательный `ctest`, обновление `vault/atlas/`, `.agents/project/architecture-map.md` (если добавлена новая абстракция/реализация), `vault/knowledge/math/` и `reports/*.tex`.
+6. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`, обновление `vault/atlas/`, `.agents/project/architecture-map.md` (если добавлена новая абстракция/реализация), `vault/knowledge/math/`, `vault/knowledge/glossary.md` и `reports/*.tex` (при правке `.tex` – `text_check.py`/`check_tex.py` и 2 прохода `xelatex` из каталога `.tex`).
 
 ### Подтип 3: Инфраструктура симулятора (CLI, JSON/CSV форматы, примеры)
-1. Анализ требований к формату входа/вывода (`LowCompressible/main.cpp`, `GasProducer/gas_main.cpp`, `tests/test_data/*.json`).
-2. Реализация с сохранением обратной совместимости существующих сценариев.
-3. Добавление тестов в `tests/` и при необходимости обновления `tests/CMakeLists.txt`.
-4. Проверка: `cmake --build --preset release`, `build_tests`, последовательный `ctest`.
+1. Анализ требований к формату входа/вывода (`LowCompressible/main.cpp`, `GasProducer/gas_main.cpp`, `InjectorUser/separators.json`, `tests/test_data/*.json`).
+2. Реализация с сохранением обратной совместимости существующих сценариев и границ DLL.
+3. Добавление тестов в `tests/` и при необходимости обновление `tests/CMakeLists.txt` (`copy_shared_test_data` / `POST_BUILD`).
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`.
 
 ---
 
@@ -73,7 +75,7 @@
 
 ### Профильные слоты:
 - Во frontmatter плана: `sources: [<AuthorYear>, ...]`; в шапке: `## 2. Спецификация компонентов и Таблица 2.2`.
-- В каждом шаге (`common.md` §2): поле `**Охват / Место:**` (`Injector/...`, `LowCompressible/...`, `GasProducer/...`, класс/метод), в контексте – **Строки Таблицы 2.2: №…**.
+- В каждом шаге (`common.md` §2): поле `**Охват / Место:**` (`Injector/...`, `LowCompressible/...`, `GasProducer/...`, класс/метод), в контексте – **Строки Таблицы 2.2: №…**; при создании нового заголовка/теста вместо `Было:` указывается `Новый файл: <путь>`.
 
 ### Чеклист 15 подводных камней `FEAT` (разметка ✅ / ⚠️ / ❌):
 - [ ] **1. Источник:** математическая постановка и формулы сверены с литературой, `reports/*.tex` или выведены строго.
@@ -96,5 +98,5 @@
 
 ## 5. Критерии завершения (`DoD`) и итоговый отчёт для `FEAT`
 
-**DoD:** реализованы все компоненты Таблицы 2.2; обратная совместимость подтверждена; добавлены тесты Catch2; сборка `cmake --build --preset release` и `build_tests` без новых предупреждений MSVC; последовательный `ctest --test-dir build_tests -C Release --output-on-failure` зелёный; обновлены `CHANGELOG.md`, `vault/atlas/`, `vault/roadmap/планируемые фичи.md`, `текущие приоритеты.md` и GitHub Issue.  
+**DoD:** реализованы все компоненты Таблицы 2.2; обратная совместимость подтверждена; добавлены тесты Catch2; пройден `python .agents/scripts/check_cpp_style.py --diff`; сборки `cmake --build --preset release`, `--preset debug` и `build_tests` (`Release` и `Debug`) без новых предупреждений MSVC; последовательный `ctest` (`Release` и `Debug`) зелёный; при правке `.tex` пройдены `text_check.py`/`check_tex.py` и чистая сборка; обновлены `CHANGELOG.md`, `vault/atlas/`, `vault/roadmap/планируемые фичи.md`, `текущие приоритеты.md` и GitHub Issue.  
 **В итоговом отчёте (`SKILL.md`) дополнительно указать:** подтип `FEAT`, список первоисточников, добавленные тесты и классы/методы.
