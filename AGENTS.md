@@ -75,7 +75,7 @@ Large header files (always search first, then read <= 100-line slices):
 | `vault/` | Obsidian knowledge base (`00-home/`, `atlas/`, `knowledge/`, `roadmap/`, `plans/`, `issues/`, `sessions/`) |
 | `.worktrees/` | Isolated task worktrees used by `/implement` (git-ignored) |
 
-Key architectural invariants (extended details in `.agents/project/models-and-notation.md`):
+Key architectural invariants (physics/notation in `.agents/project/models-and-notation.md`; C++20 abstractions, concrete implementations, and extension contracts in `.agents/project/architecture-map.md`):
 - **Header-only core:** All `Injector/` implementation resides in `.hpp` template headers under `namespace GPN`. No `.cpp` files inside `Injector/`.
 - **Core data types:** `GridNodeValues2D = Eigen::ArrayXXd` (size `nz x nr`), `FaceValuesContainer` (face-centered values), `to_linear(row, col)` indexing.
 - **Ownership & pointers:** Factory classes (`*Factory`) return `cptr<T> = std::shared_ptr<const T>`; store factory handles as `cptr<T>`; pass input references as `const &`. Types owning `GridNodeValues2D` use `= default` move constructors and `= delete` copy constructors.
@@ -199,5 +199,5 @@ Local and generated artifacts excluded from git (`.gitignore`) and agent context
 ## When Uncertain
 
 1. Read `vault/00-home/index.md` and `vault/00-home/текущие приоритеты.md`.
-2. If working on a physical/numerical module, check the matching note in `vault/atlas/` and `vault/knowledge/`.
+2. If working on a physical/numerical module, check `.agents/project/architecture-map.md`, `.agents/project/models-and-notation.md`, and the matching note in `vault/atlas/` and `vault/knowledge/`.
 3. Ask the user directly – never guess or fabricate behavior.
