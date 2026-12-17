@@ -52,10 +52,13 @@
 
 Команды выполняются из корня репозитория `<КОРЕНЬ>` в среде PowerShell.
 
-### Быстрый уровень (Синтаксис и дубли ID)
+### Быстрый уровень (Стиль C++, синтаксис и дубли ID)
 ```powershell
+# Статический контроль C++20-правил cpp-style для затрагиваемых заголовков/исходников (при наличии C++-шагов)
+python .agents/scripts/check_cpp_style.py <путь/к/файлу.hpp>
+
 # Проверка синтаксиса Python-скриптов (при наличии)
-python -m py_compile scripts/*.py
+python -m py_compile (Get-ChildItem ".agents/scripts/*.py").FullName
 
 # Проверка дублей ID в реестрах vault (табличные строки и исторические заголовки)
 Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1

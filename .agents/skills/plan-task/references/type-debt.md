@@ -8,7 +8,7 @@
 
 1. **Граница между `DEBT`, `FEAT` и `BUG`:**
    - `DEBT` – незавершённое и отложенное без добавления нового научного содержания и без исправления математических ошибок; `TOOL` – развитие и исправление инструментов и инфраструктуры. Новое научное содержание планируются по [type-feat.md](./type-feat.md), математические ошибки – по [type-bug.md](./type-bug.md).
-2. **Запрет выдумывания научного текста:** заполнение заглушек и закрытие `% TODO` выполняется строго по первоисточникам автора (`[[<AuthorYear>]]`, `Draft/`); при отсутствии источника формируется явный вопрос автору.
+2. **Запрет выдумывания научного текста:** заполнение заглушек и закрытие `% TODO` выполняется строго по первоисточникам автора (`[[<AuthorYear>]]`, `reports/*.tex`, `plans-2027/*.tex`, `vault/knowledge/`); при отсутствии источника формируется явный вопрос автору.
 3. **Неизменность научного смысла при переработке:** структурная переработка раздела или перевод перечней `itemize`/`enumerate` в связный текст обязаны сохранить все тезисы и условия применимости (подтверждается **Таблицей «Было – Стало»**).
 4. **Инкрементальность и адресная проверка:** уровень проверки строго соответствует выбранному режиму по матрице ниже.
 
@@ -37,13 +37,13 @@
 1. Baseline: подсчёт предупреждений MSVC (`warning C*/LNK*`), `TODO`/`FIXME` или отладочных дампов; прогон `ctest`.
 2. Локализация всех вхождений в `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`.
 3. Пошаговое исправление с сохранением обратной совместимости API (`Wrapper.h`, `GasWrapper.h`, `namespace GPN`).
-4. Проверка: `cmake --build --preset release` и `build_tests` (без новых предупреждений), последовательный `ctest`.
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release` и `build_tests` (без новых предупреждений), последовательный `ctest`.
 
 ### Подтип 2: Рефакторинг и декомпозиция модулей
-1. Карта затронутых шаблонов (`SomeCollector`, `Completion`, `FullImplicitSolver`, `TemperatureField`, `LogsFactory`), заголовочных файлов и тестов.
-2. Пошаговая декомпозиция с сохранением header-only структуры `Injector/` и обновлением `CMakeLists.txt` (если затронуты `LowCompressible/`/`GasProducer/`/`tests/`).
-3. Обязательная **Таблица «Было – Стало»** в шаге плана (публичный интерфейс, инварианты, владение `cptr<T>`).
-4. Проверка: `cmake --build --preset release`, `build_tests`, `ctest`, обновление `vault/atlas/`.
+1. Сверка с `.agents/project/architecture-map.md` и `.agents/skills/cpp-style/SKILL.md`: карта затронутых шаблонов, концептов, фабрик и тестов (`SomeCollector`, `Completion`, `FullImplicit::Solver`, `SimpleIterationSolver`, `TemperatureField`, `LogsFactory`).
+2. Пошаговая декомпозиция с сохранением header-only структуры `Injector/` (цель 300–400 строк на заголовок, без `tests/includes/` и без `using namespace` в `.hpp`) и обновлением `CMakeLists.txt` (если затронуты `LowCompressible/`/`GasProducer/`/`tests/`).
+3. Обязательная **Таблица «Было – Стало»** в шаге плана (публичный интерфейс, инварианты, владение `cptr<const T>` / `Copy = delete`, `Move = default`).
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `build_tests`, последовательный `ctest`, обновление `.agents/project/architecture-map.md` и `vault/atlas/`.
 
 ### Подтип 3: Справочные материалы (`vault/`)
 1. Для глоссария (`vault/knowledge/glossary.md`) обязателен строгий `catalog`-формат столбцов: `Русский термин` | `Термин` | `Не использовать` | `Обозначение` | `Пояснение`.
@@ -66,7 +66,7 @@
 ### Подтип 4: Чистка (мёртвый код и неиспользуемые зависимости)
 1. Доказательство неиспользуемости: точная команда Grep по `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `tests/`, `CMakeLists.txt` и нулевой результат.
 2. Пакетное удаление логическими группами.
-3. Проверка: полная сборка `cmake --build --preset release`, `build_tests` и последовательный `ctest`.
+3. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, полная сборка `cmake --build --preset release`, `build_tests` и последовательный `ctest`.
 
 ### Подтип 5: Инструменты
 1. Снимок текущего поведения (вывод скрипта на контрольном примере или подсчёт Grep по `.agents/skills/`).
@@ -81,10 +81,10 @@
 
 ## 4. Чеклист 10 подводных камней `DEBT` / `TOOL` (разметка ✅ / ⚠️ / ❌)
 
-- [ ] **1. Все места найдены:** Grep по всему проекту, включая `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/` и `vault/`.
-- [ ] **2. Целостность сборки:** `CMakeLists.txt` (включая `tests/CMakeLists.txt`) и `#include` обновлены в том же шаге, нет висящих зависимостей.
+- [ ] **1. Все места найдены:** Grep по всему проекту (`Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`, `vault/`) и сверка с `.agents/project/architecture-map.md`.
+- [ ] **2. Целостность сборки и границы слоёв:** `CMakeLists.txt` (включая `tests/CMakeLists.txt`) и `#include` обновлены в том же шаге, нет висящих зависимостей и `#include <tests/...>` в ядре/DLL.
 - [ ] **3. Неизменность поведения:** составлена Таблица «Было – Стало» при рефакторинге; численные результаты не деградировали.
-- [ ] **4. Предупреждения MSVC:** сборка `Release` и `build_tests` без новых предупреждений.
+- [ ] **4. Предупреждения MSVC и стиль `cpp-style`:** `check_cpp_style.py --diff` (0 `[ERROR]`), сборка `Release` и `build_tests` без новых предупреждений.
 - [ ] **5. Последовательный `ctest`:** в командах проверки не используется `ctest -j` или `--parallel`.
 - [ ] **6. Подмодули:** правки не ломают интеграцию `deps/eigen` (и учитывают инициализацию `--reference` в worktree).
 - [ ] **7. Границы решений автора:** соблюдены `vault/knowledge/decisions/`.
