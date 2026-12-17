@@ -21,7 +21,7 @@ CONCRETE_PLAN_FM_RE = re.compile(
     r"|issue:\s*[A-Z]+-\d+\b"
     r"|branch:\s*[a-z]+/[a-z]+-\d+/"
     r"|base:\s*[a-zA-Z0-9._/-]+\S*"
-    r"|status:\s*(?:готов к реализации|реализован|в процессе|отменён)\b)"
+    r"|status:\s*(?:готов к реализации|реализован|в процессе|заблокирован|отменён)\b)"
 )
 
 H1_ANY_RE = re.compile(r"^#\s+")

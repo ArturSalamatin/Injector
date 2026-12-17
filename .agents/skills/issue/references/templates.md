@@ -280,7 +280,8 @@
 ### Контекст при открытии
 
 - **GitHub Issue:** [#<номер>](https://github.com/ArturSalamatin/Injector/issues/<номер>)
-- **Планируемая ветка задачи:** `<имя ветки>` (будет создана `/implement` в `.worktrees/<id-lowercase>` от базовой ветки `<base>`)
+- **Базовая ветка (`base`):** `<base>`
+- **Планируемая ветка задачи:** `<имя ветки>` (будет создана `/implement` в `.worktrees/<id-lowercase>` от `<base>`)
 - **Текущее состояние основного каталога:** коммит `<короткий SHA>` на ветке `<текущая ветка корня>`
 - **Затронутая область:** `<Injector/ | LowCompressible/ | GasProducer/ | tests/ | reports/ | plans-2027/ | .agents/ | vault/>`, `<ключевые файлы/символы>`
 - **Приоритет:** `<P0 / P1 / P2>`

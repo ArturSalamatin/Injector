@@ -320,3 +320,27 @@ def test_update_vault_accepts_case_insensitive_repo_url_and_preserves_crlf(repo)
     )
     raw = draft.read_bytes()
     assert raw == b"# Draft\r\n- item\r\n\r\n**GitHub issue:** [#99](https://github.com/OWNER/Repo/issues/99)\r\n"
+
+
+def test_update_vault_allows_dependency_issue_links_and_avoids_prefix_collision(repo):
+    # Ссылки на #10 в зависимостях и другом репозитории не блокируют запись своего issue #1.
+    path = repo / helper.REGISTRY_MAP["BUG"]
+    draft = repo / "vault/issues/bug-001/00-draft.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text("Зависит от [#10](https://github.com/owner/repo/issues/10)\n", encoding="utf-8")
+    path.write_text(
+        "| ID | Название | Приоритет | Статус | План | Ветка | Описание |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| BUG-001 | Заголовок | P1 | 🟡 БЭКЛОГ | – | `bug/bug-001/x` | См. [внешний](https://github.com/other/repo/issues/5) (Зависит от: DEBT-002 [#10](https://github.com/owner/repo/issues/10)) |\n",
+        encoding="utf-8",
+    )
+    helper.cmd_update_vault(
+        argparse.Namespace(
+            id="BUG-001",
+            issue_url="https://github.com/owner/repo/issues/1",
+            branch="bug/bug-001/x",
+        )
+    )
+    updated = path.read_text(encoding="utf-8")
+    assert "([#1](https://github.com/owner/repo/issues/1))" in updated
+    assert "**GitHub issue:** [#1](https://github.com/owner/repo/issues/1)" in draft.read_text(encoding="utf-8")

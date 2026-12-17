@@ -193,6 +193,15 @@ def update_table_row(lines: list[str], task_id: str, branch: str, issue_url: str
     """Обновляет табличную строку реестра (колонку Ветка и ссылку на GitHub)."""
     row_re = re.compile(rf"^\|\s*`?{re.escape(task_id)}`?\s*\|", re.IGNORECASE)
     expected_url = issue_url.rstrip("/")
+    repo_prefix_match = re.match(r"(https://github\.com/[^/\s]+/[^/\s]+/issues/)", expected_url, re.IGNORECASE)
+    repo_issue_re = (
+        re.compile(rf"{re.escape(repo_prefix_match.group(1))}[1-9]\d*", re.IGNORECASE)
+        if repo_prefix_match
+        else re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/issues/[1-9]\d*", re.IGNORECASE)
+    )
+    own_url_re = re.compile(rf"{re.escape(expected_url)}/?(?!\d)", re.IGNORECASE)
+    own_tag_re = re.compile(rf"\[#{re.escape(issue_num)}\]\({re.escape(expected_url)}/?\)", re.IGNORECASE)
+
     for idx, line in enumerate(lines):
         if row_re.match(line):
             parts = re.split(r"(?<!\\)\|", line.rstrip("\r\n"))
@@ -203,12 +212,15 @@ def update_table_row(lines: list[str], task_id: str, branch: str, issue_url: str
                 )
             if len(parts) >= 8:
                 desc = parts[7].strip()
-                existing_url = re.search(r"https://github\.com/[^\s)]+", desc)
-                if existing_url and existing_url.group(0).rstrip("/") != expected_url:
+                desc_for_own_check = re.sub(
+                    r"\((?:Зависит от|Блокирует|Related|Связано|См\.)[^)]*\)", "", desc, flags=re.IGNORECASE
+                )
+                existing_url = repo_issue_re.search(desc_for_own_check)
+                if existing_url and existing_url.group(0).rstrip("/").lower() != expected_url.lower():
                     raise ValueError(f"Строка {task_id} уже содержит ссылку на другой issue: {existing_url.group(0)}")
                 parts[6] = f" `{branch}` "
                 gh_tag = f"[#{issue_num}]({issue_url})"
-                if gh_tag not in desc and expected_url not in desc:
+                if not own_tag_re.search(desc_for_own_check) and not own_url_re.search(desc_for_own_check):
                     parts[7] = f" {desc} ({gh_tag}) " if desc else f" {gh_tag} "
                 lines[idx] = "|".join(parts) + newline
                 return lines, True
@@ -263,11 +275,11 @@ def append_issue_to_notes(repo_root: Path, note_targets: list[str], task_id: str
         candidates.append(draft_path)
 
     expected_url = issue_url.rstrip("/")
-    expected_url_lower = expected_url.lower()
+    own_url_re = re.compile(rf"{re.escape(expected_url)}/?(?!\d)", re.IGNORECASE)
     for candidate in candidates:
         with candidate.open(encoding="utf-8", newline="") as stream:
             note_text = stream.read()
-        if expected_url_lower not in note_text.lower():
+        if not own_url_re.search(note_text):
             note_newline = "\r\n" if "\r\n" in note_text else "\n"
             prefix = "" if (not note_text or note_text.endswith(("\n", "\r"))) else note_newline
             gap = "" if (not note_text or note_text.endswith(("\n\n", "\r\n\r\n"))) else note_newline

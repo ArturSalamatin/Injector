@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/pre_tool_guard.py"
+            "command": "python .agents/scripts/pre_tool_guard.py"
           }
         ]
       }
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/warn_on_compiler_warnings.py"
+            "command": "python .agents/scripts/warn_on_compiler_warnings.py"
           }
         ]
       }
