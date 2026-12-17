@@ -5,7 +5,8 @@ issue: TOOL-002
 github: 113
 branch: tool/tool-002/architecture-map-planning-integration
 base: project-setup
-status: готов к реализации
+status: в процессе
+worktree: .worktrees/tool-002
 audit:
   date: 2026-12-16
   round: 7
