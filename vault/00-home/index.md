@@ -68,4 +68,4 @@ date: 2026-04-22
 
 ## Планы задач
 
-- [[tool-002 architecture-map-planning-integration|TOOL-002: Карта архитектуры C++20, интеграция cpp-style в plan-task/audit-plan и очистка чужих следов]]
+- [[tool-002 architecture-map-planning-integration|TOOL-002: Карта архитектуры C++20, интеграция cpp-style в plan-task/audit-plan и очистка чужих следов]] – влит 2026-12-17 (`0cbaf88`)

@@ -6,7 +6,8 @@ github: 113
 branch: tool/tool-002/architecture-map-planning-integration
 base: project-setup
 status: реализован
-worktree: .worktrees/tool-002
+merged: 0cbaf88 (2026-12-17)
+worktree: .worktrees/tool-002; удалён после влития
 audit:
   date: 2026-12-16
   round: 7
