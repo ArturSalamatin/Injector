@@ -83,26 +83,39 @@ def run_level1_syntax(code_dir: Path) -> Tuple[bool, List[str]]:
         except Exception as e:
             messages.append(f"  [WARN] Ошибка чтения {fpath.name}: {e}")
 
-    for fpath in cpp_files:
-        try:
-            lines = fpath.read_text(encoding="utf-8", errors="replace").splitlines()
-            dyn_lines = []
-            emdash_lines = []
-            for line_no, line in enumerate(lines, start=1):
-                if "dynamic_cast<" in line:
-                    dyn_lines.append(f"L{line_no}")
-                if "\u2014" in line:
-                    emdash_lines.append(f"L{line_no}")
-            if dyn_lines:
-                has_error = True
-                messages.append(f"  [FAIL] {fpath.name}: запрещённый dynamic_cast ({', '.join(dyn_lines)})")
-            if emdash_lines:
-                messages.append(f"  [WARN] {fpath.name}: найдено длинное тире U+2014 ({', '.join(emdash_lines[:5])})")
-        except Exception as e:
-            messages.append(f"  [WARN] Ошибка чтения {fpath.name}: {e}")
-
     if cpp_files:
+        for fpath in cpp_files:
+            try:
+                lines = fpath.read_text(encoding="utf-8", errors="replace").splitlines()
+                dyn_lines = []
+                emdash_lines = []
+                for line_no, line in enumerate(lines, start=1):
+                    if "dynamic_cast<" in line:
+                        dyn_lines.append(f"L{line_no}")
+                    if "\u2014" in line:
+                        emdash_lines.append(f"L{line_no}")
+                if dyn_lines:
+                    has_error = True
+                    messages.append(f"  [FAIL] {fpath.name}: запрещённый dynamic_cast ({', '.join(dyn_lines)})")
+                if emdash_lines:
+                    messages.append(f"  [WARN] {fpath.name}: найдено длинное тире U+2014 ({', '.join(emdash_lines[:5])})")
+            except Exception as e:
+                messages.append(f"  [WARN] Ошибка чтения {fpath.name}: {e}")
+
         messages.append(f"  [OK] Проверено C++ файлов: {len(cpp_files)}")
+        cpp_style_script = Path(__file__).resolve().parents[3] / "scripts" / "check_cpp_style.py"
+        if cpp_style_script.is_file():
+            cmd = [sys.executable, str(cpp_style_script), *[str(p) for p in cpp_files]]
+            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+            style_lines = [line for line in res.stdout.splitlines() if line.strip()]
+            error_lines = [line for line in style_lines if "[ERROR]" in line]
+            warn_lines = [line for line in style_lines if "[WARN]" in line]
+            if error_lines:
+                has_error = True
+                messages.append(f"  [FAIL] check_cpp_style.py: обнаружено {len(error_lines)} ERROR, {len(warn_lines)} WARN")
+                messages.extend(f"    {ln}" for ln in error_lines[:15])
+            else:
+                messages.append(f"  [OK] check_cpp_style.py: 0 ERROR, {len(warn_lines)} WARN")
 
     return not has_error, messages
 

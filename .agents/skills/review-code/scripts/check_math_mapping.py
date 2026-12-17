@@ -4,10 +4,10 @@ r"""Скрипт сквозного аудита математического 
 
 Назначение:
   Сверяет математические метки уравнений в рукописи (\label{eq:...})
-  с тегами реализации в коде (# LaTeX: eq:... или # eq:...).
+  с тегами реализации в коде (// LaTeX: eq:..., /// @note eq:..., # LaTeX: eq:..., % LaTeX: eq:...).
 
 Использование:
-  python check_math_mapping.py --code <code_path> --tex <tex_path>
+  python check_math_mapping.py --code <code_path> --tex <tex_path> [--strict]
 
 Правило типографики: только среднее тире '–' (U+2013).
 """
@@ -46,15 +46,26 @@ def extract_tex_labels(tex_dir_or_file: Path) -> Dict[str, Tuple[Path, int]]:
 
 
 def extract_code_tags(code_dir_or_file: Path) -> Dict[str, List[Tuple[Path, int]]]:
-    """Извлекает ссылки на математические уравнения из исходного кода."""
+    """Извлекает ссылки на математические уравнения из исходного кода (C++, Python, MATLAB)."""
     tags: Dict[str, List[Tuple[Path, int]]] = {}
-    # Шаблоны тегов: # LaTeX: eq:..., % LaTeX: eq:..., # eq:..., % eq:...
-    tag_pattern = re.compile(r"(?:#|%)\s*(?:LaTeX:\s*|Formula:\s*|eq:\s*|\b)(eq:[\w\-:]+)", re.IGNORECASE)
+    # Шаблоны тегов в комментариях C++ (//, ///, /*, *), Python (#) и MATLAB (%)
+    tag_pattern = re.compile(
+        r"(?:///?|/\*+|\*|#|%)\s*(?:@note\s+)?(?:LaTeX:\s*|Formula:\s*|eq:\s*)?(eq:[\w\-:]+)",
+        re.IGNORECASE,
+    )
 
     if code_dir_or_file.is_file():
         files = [code_dir_or_file]
     else:
-        files = sorted([*code_dir_or_file.glob("**/*.py"), *code_dir_or_file.glob("**/*.m")])
+        files = sorted(
+            [
+                *code_dir_or_file.glob("**/*.hpp"),
+                *code_dir_or_file.glob("**/*.h"),
+                *code_dir_or_file.glob("**/*.cpp"),
+                *code_dir_or_file.glob("**/*.py"),
+                *code_dir_or_file.glob("**/*.m"),
+            ]
+        )
 
     for fpath in files:
         try:
@@ -75,10 +86,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Проверка взаимного соответствия уравнений рукописи (LaTeX) и реализации в коде."
     )
-    parser.add_argument("--code", type=str, required=True, help="Путь к файлу или папке с исходным кодом (.m, .py)")
+    parser.add_argument("--code", type=str, required=True, help="Путь к файлу или папке с кодом (.hpp, .h, .cpp, .py, .m)")
     parser.add_argument("--tex", type=str, required=True, help="Путь к файлу или папке с текстом рукописи (.tex, .md)")
     parser.add_argument("--filter-prefix", type=str, default="", help="Префикс для фильтрации меток (например, 'eq:lin-')")
     parser.add_argument("--verbose", action="store_true", help="Подробный вывод всех связок")
+    parser.add_argument("--strict", action="store_true", help="Возвращать код 1, если есть неразмеченные уравнения или висячие теги")
 
     args = parser.parse_args()
 
@@ -142,6 +154,8 @@ def main() -> int:
         print()
 
     print("======================================================================")
+    if args.strict and (missing_in_code or orphan_in_code):
+        return 1
     return 0
 
 
