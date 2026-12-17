@@ -3,7 +3,7 @@
 
 Проверяет:
 1. Ценз первоисточника по базе знаний Vault:
-   - Собственные публикации автора (biblio/author.bib, vault/knowledge/science/src_*.md) -> [AUTHOR];
+   - Собственные публикации автора (biblio/author.bib) -> [AUTHOR];
    - Внешние работы с расширенной заметкой (vault/knowledge/literature/index-literature.md,
      status: расширенная) -> [EXPANDED];
    - Внешние работы с краткой заметкой (status: краткая, cited-references.md) -> [BRIEF] (БЛОК);

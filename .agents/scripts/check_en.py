@@ -665,12 +665,10 @@ if m:
                  "передавать физический качественный/количественный результат" % mc.strip())
         # Локальные переменные модели без предметного словесного контекста
         var_requirements = [
-            (re.compile(r"\\tau\b"), ["time", "duration", "timescale"]),
-            (re.compile(r"\\sigma\b"), ["rate", "growth", "decay", "eigenvalue"]),
-            (re.compile(r"\\(?:zeta|xi|eta)\b"), ["coordinate", "front", "boundary", "position", "domain"]),
-            (re.compile(r"h_\{?min\}?"), ["wavenumber"]),
-            (re.compile(r"R_\{?c(?:,\s*min)?\}?"), ["contrast", "viscosity", "threshold", "critical"]),
-            (re.compile(r"\\hat\{\\mu\}"), ["viscosity", "ratio"]),
+            (re.compile(r"\\varepsilon_I\b"), ["joule", "thomson", "coefficient", "throttling"]),
+            (re.compile(r"\\eta_S\b"), ["adiabatic", "coefficient", "compression", "heating"]),
+            (re.compile(r"z_\{?bh\}?"), ["bottomhole", "depth", "reference"]),
+            (re.compile(r"r_\{?[we]\}?"), ["radius", "sandface", "reservoir", "wellbore", "outer"]),
         ]
         pos = abstract_text.find("$" + mc + "$")
         pre_text = abstract_text[max(0, pos - 60):pos].lower()
@@ -688,12 +686,13 @@ if m:
         title_clean = clean(m_title.group(1)).lower()
         abs_clean = clean(abstract_text).lower()
         SCOPE_KEYWORDS = [
-            ("monodisperse", "монодисперсность слоя"),
-            ("bidisperse", "бидисперсность слоя"),
-            ("polydisperse", "полидисперсность слоя"),
-            ("planar", "плоская геометрия частиц"),
-            ("spherical", "сферическая геометрия частиц"),
-            ("cylindrical", "цилиндрическая геометрия частиц"),
+            ("axisymmetric", "осесимметричная цилиндрическая постановка"),
+            ("multi-layer", "многопластовый коллектор"),
+            ("weakly compressible", "слабосжимаемая жидкость (LC)"),
+            ("real gas", "реальный газ (GP)"),
+            ("non-isothermal", "неизотермическая постановка"),
+            ("conjugate", "сопряжённая тепловая область"),
+            ("inclined", "наклонная траектория скважины"),
         ]
         for skw, skw_desc in SCOPE_KEYWORDS:
             in_title = bool(re.search(r"\b" + skw + r"\b", title_clean))
