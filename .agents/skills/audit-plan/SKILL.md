@@ -85,7 +85,8 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
    - запись задачи в `vault/roadmap/`;
    - тикет GitHub и комментарии (`gh issue view <N> --comments`);
    - заметку источника `vault/knowledge/` (или заметку о статье из `vault/knowledge/literature/`);
-   - релевантные цели и ограничения в `vault/00-home/текущие приоритеты.md`, `vault/atlas/` и `.agents/project/models-and-notation.md`;
+   - релевантные цели и ограничения в `vault/00-home/текущие приоритеты.md`, `vault/atlas/`, `.agents/project/models-and-notation.md` и `.agents/project/architecture-map.md`;
+   - при наличии C++/CMake-шагов – профильные справочники `.agents/skills/cpp-style/SKILL.md`;
    - принятые ранее решения в `vault/knowledge/decisions/`.
 
 ---
@@ -109,7 +110,7 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 ### 2.3. Живой физический «Прогон» (перед мысленным прогоном)
 Выполнить реальные команды из [references/checklists.md](./references/checklists.md):
 1. Сборка и прогон тестов/проверок стека (`cmake --build --preset release`, `cmake --build build_tests --config Release`, последовательный `ctest --test-dir build_tests -C Release --output-on-failure`).
-2. Запуск синтаксических и стилевых проверок (предупреждения MSVC `warnings = errors`, `py_compile`).
+2. Запуск синтаксических и стилевых проверок (предупреждения MSVC `warnings = errors`, `python .agents/scripts/check_cpp_style.py <целевые-C++-файлы>`, `py_compile`, `text_check.py` для `.tex`).
 3. Аналитическая проверка сомнительных выкладок пробным скриптом в `vault/issues/<id-lowercase>/probes/`.
 4. Сверка базовой линии репозитория (`git rev-parse`, `git rev-list`).
 
