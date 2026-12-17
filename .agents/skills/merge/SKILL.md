@@ -140,7 +140,7 @@ ctest --test-dir <W>\build_tests -C Release --output-on-failure
 **Сначала вывести процесс из каталога worktree.** Предыдущие шаги `implement` или Фаза 3 могли обращаться к `<W>`. Windows не позволяет удалить каталог, который является текущим рабочим каталогом процесса, и `git worktree remove` падает с «Permission denied». Обычный `Set-Location` меняет только путь внутри PowerShell, поэтому обязательно используется `[System.IO.Directory]::SetCurrentDirectory`:
 
 ```powershell
-[System.IO.Directory]::SetCurrentDirectory("<КОРЕНЬ>"); Set-Location <КОРЕНЬ>; git -C <W> status --porcelain; git -C <W> submodule deinit -f deps/eigen .doxygen/awesome-css; git -C <КОРЕНЬ> worktree remove .worktrees/<worktree-id>
+[System.IO.Directory]::SetCurrentDirectory("<КОРЕНЬ>"); Set-Location <КОРЕНЬ>; git -C <W> status --porcelain; git -C <W> submodule deinit -f deps/eigen; if (Test-Path "<W>\.doxygen\awesome-css\.git") { git -C <W> submodule deinit -f .doxygen/awesome-css }; git -C <КОРЕНЬ> worktree remove .worktrees/<worktree-id>
 git -C <КОРЕНЬ> worktree prune
 git -C <КОРЕНЬ> branch --list <branch>   # убедиться, что ветка на месте
 ```
@@ -185,12 +185,12 @@ git -C <КОРЕНЬ> branch --list <branch>   # убедиться, что ве
      ```
 
 3. **Оперативный файл приоритетов** (`vault/00-home/текущие приоритеты.md`):
-   - Перенести задачу из «Активный фокус» в «Завершено в текущей фазе» с пометкой `✅ РЕАЛИЗОВАНО <дата>`;
-   - Снять блокировки с зависимых задач;
-   - Если активный фокус опустел – перевести следующую задачу из roadmap в фокус.
+   - Перенести задачу из `## В работе` и `## Открытый бэклог` (если она там указана) в секцию завершённых задач (`## Завершено (...)`) с отметкой `- [x] <ID>: ... – влит \`<hash>\``;
+   - Обновить счётчики в таблице `Snapshot проекта` (`Открытых задач`) по фактическому числу открытых строк в `vault/roadmap/*.md`;
+   - Для каждой зависимой задачи `<TARGET-ID>` снять блокировку в её плане `vault/plans/<target-id-lowercase>*.md` (если `blocked_by:` содержит только `<ID>`: удалить `blocked_by`, восстановить `status` из `status_before_block` или `готов к реализации`, удалить `status_before_block` и прогнать `check_plan_integrity.py` с `rc=0`; при нескольких блокерах – удалить из `blocked_by:` только `<ID>`).
 
 4. **Индекс vault** (`vault/00-home/index.md`):
-   - Обновить строку плана, если в ней указан его статус.
+   - Добавить или обновить строку в разделе `## Планы задач` в формате `- [[<файл плана>|<ID>: <название>]] – влит <дата YYYY-MM-DD> (\`<hash>\`)`.
 
 5. **Коммит в `<base>` с явными путями** (реестр, приоритеты и `index.md` – общие файлы, коммитятся целиком):
    ```powershell

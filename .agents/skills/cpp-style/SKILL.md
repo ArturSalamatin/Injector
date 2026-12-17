@@ -77,5 +77,5 @@ python .agents/scripts/check_cpp_style.py <путь/к/файлу.hpp>
 - Любой обнаруженный в legacy-коде антипаттерн из [anti-patterns.md](./references/anti-patterns.md) **не чинить вслепую в чужом diff**, а оформлять через `/draft` (если ещё не заведён в `vault/roadmap/`).
 - Перед коммитом:
   1. Запустить `python .agents/scripts/check_cpp_style.py --diff` (0 `[ERROR]`, разобраны все `[WARN]`).
-  2. Прогнать `.clang-format` строго по диапазонам изменённых строк (например, `git clang-format`).
+  2. Прогнать `.clang-format` строго по диапазонам изменённых строк (в `<W>` через `python "C:\Program Files\LLVM\bin\git-clang-format" --diff` либо `clang-format --lines=<start>:<end> -i <файл>`; не вызывать `git clang-format` напрямую в PowerShell на Windows из-за ошибки `.bat`/MS Store alias).
   3. Собрать и выполнить целевые тесты последовательно в `Release` (и перед завершением задачи – полный `ctest` в `Release` и `Debug`).

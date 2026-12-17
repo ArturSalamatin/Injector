@@ -45,12 +45,13 @@
 #### C++ (CMakePresets + Visual Studio 2022 + Catch2 в `tests/`):
 - Внутри `<W>` создаётся **отдельная сборочная директория** `<W>\build` (бинарники `LowCompressible`, `GasProducer`) и `<W>\build_tests` (тесты Catch2):
   ```powershell
-  cmake -S "<W>" -B "<W>\build" -G "Visual Studio 17 2022"
+  $jsonCache = if (Test-Path "<КОРЕНЬ>\build\_deps\json-src") { "-DFETCHCONTENT_SOURCE_DIR_JSON=<КОРЕНЬ>\build\_deps\json-src" } else { "" }
+  cmake -S "<W>" -B "<W>\build" -G "Visual Studio 17 2022" $jsonCache
   cmake --build "<W>\build" --config Release
   if (Test-Path "<КОРЕНЬ>\build_tests\_deps\catch2-src") {
-      cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src"
+      cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src" $jsonCache
   } else {
-      cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022"
+      cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022" $jsonCache
   }
   cmake --build "<W>\build_tests" --config Release
   ctest --test-dir "<W>\build_tests" -C Release --output-on-failure

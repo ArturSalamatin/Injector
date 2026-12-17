@@ -25,7 +25,7 @@ description: >-
 5. **Чистые коммиты разработчика:** Коммиты выполняются от имени пользователя без каких-либо упоминаний ИИ, моделей или ассистентов.
 6. **Запрет `git stash`:** Спрятанные изменения в `git stash` видны во всех worktree и могут разрушить контекст параллельных сессий.
 7. **Профильные стандарты стиля и нулевое раздувание diff:**
-   - Если план затрагивает C++20/CMake-код (`Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`, `CMakeLists.txt`), перед редактированием **обязательно прочитать** `.agents/skills/cpp-style/SKILL.md` и релевантные справочники из его `references/`. Форматирование по `.clang-format` применять **строго к новым и изменённым строкам** (`git clang-format` по diff), не переформатируя чужие строки и не раздувая diff. Попутные идеи рефакторинга и найденные антипаттерны не исправлять вслепую в текущей ветке – фиксировать их через навык `draft`.
+   - Если план затрагивает C++20/CMake-код (`Injector/`, `LowCompressible/`, `GasProducer/`, `tests/`, `CMakeLists.txt`), перед редактированием **обязательно прочитать** `.agents/skills/cpp-style/SKILL.md` и релевантные справочники из его `references/`. Форматирование по `.clang-format` применять **строго к новым и изменённым строкам** (`python "C:\Program Files\LLVM\bin\git-clang-format" --diff` или `clang-format --lines=<start>:<end>`), не переформатируя чужие строки и не раздувая diff. Попутные идеи рефакторинга и найденные антипаттерны не исправлять вслепую в текущей ветке – фиксировать их через навык `draft`.
    - Если план затрагивает научный текст (`reports/`, `plans-2027/`, `Submissions/`, `vault/`), **обязательно прочитать** `.agents/skills/scientific-style/SKILL.md`.
 
 ---
@@ -50,7 +50,7 @@ description: >-
        - если блок `audit:` отсутствует (и план не помечен пользователем как `--no-audit`) $\to$ **СТОП**, предложить `/audit-plan <ID>` по правилу №2 (либо получить явное подтверждение продолжения без аудита);
        - иначе (`ready` или `conditionally-ready`, или явное согласие на `--no-audit`) $\to$ продолжить;
      - `в процессе` $\to$ режим возобновления работы;
-     - `черновик` $\to$ **СТОП**, предложить запустить `audit-plan`;
+     - `черновик` $\to$ **СТОП**, план не доведён до готовности; предложить завершить планирование через `/plan-task <ID>`;
      - `реализован` $\to$ **СТОП**, задача уже выполнена, предложить `merge`;
      - `заблокирован` $\to$ **СТОП**, сообщить пользователю о блокировке;
      - `отменён` $\to$ **СТОП**, задача отменена.
@@ -84,13 +84,14 @@ description: >-
      git -C <W> submodule update --init --reference <КОРЕНЬ>\.git\modules\deps\eigen deps/eigen
      ```
      (если `--reference` отказал – повторить без него).
-   - Сконфигурировать сборку корневых бинарников (`<W>\build`) и автономного проекта тестов (`<W>\build_tests`):
+   - Сконфигурировать сборку корневых бинарников (`<W>\build`) и автономного проекта тестов (`<W>\build_tests`), передавая локальные кеши `FetchContent` без сетевого клонирования:
      ```powershell
-     cmake -S <W> -B <W>\build -G "Visual Studio 17 2022"
+     $jsonCache = if (Test-Path "<КОРЕНЬ>\build\_deps\json-src") { "-DFETCHCONTENT_SOURCE_DIR_JSON=<КОРЕНЬ>\build\_deps\json-src" } else { "" }
+     cmake -S <W> -B <W>\build -G "Visual Studio 17 2022" $jsonCache
      if (Test-Path "<КОРЕНЬ>\build_tests\_deps\catch2-src") {
-         cmake -S <W>\tests -B <W>\build_tests -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src"
+         cmake -S <W>\tests -B <W>\build_tests -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src" $jsonCache
      } else {
-         cmake -S <W>\tests -B <W>\build_tests -G "Visual Studio 17 2022"
+         cmake -S <W>\tests -B <W>\build_tests -G "Visual Studio 17 2022" $jsonCache
      }
      ```
    - Снять стартовый baseline в `<W>`: `cmake --build <W>\build --config Release`, `cmake --build <W>\build_tests --config Release` и `ctest --test-dir <W>\build_tests -C Release --output-on-failure` (строго последовательно, без `-j`!).
@@ -104,7 +105,7 @@ description: >-
 1. **Редактирование файлов:**
    - Все операции чтения и записи производятся строго по абсолютным путям `<W>/...`;
    - Запрещено менять файлы в `<КОРЕНЬ>`;
-   - Для C++-правок: соблюдать `cpp-style`, прогонять `clang-format` строго на изменённые строки (`git -C <W> clang-format --diff` / выборочно к новым строкам) и проверять `python .agents/scripts/check_cpp_style.py --diff --repo <W>` + чеклист `.agents/skills/cpp-style/SKILL.md` перед коммитом шага.
+   - Для C++-правок: соблюдать `cpp-style`, прогонять `clang-format` строго на изменённые строки (`python "C:\Program Files\LLVM\bin\git-clang-format" --diff` в `<W>`, не `git clang-format` из-за ошибки MS Store alias / пробела в `.bat`, либо `clang-format --lines=<start>:<end> -i <файл>`) и проверять `python .agents/scripts/check_cpp_style.py --diff --repo <W>` + чеклист `.agents/skills/cpp-style/SKILL.md` перед коммитом шага.
 2. **Локальная компиляция и запуск тестов (строго последовательно!):**
    - Собрать и запустить целевые тесты из `<W>`:
      - C++: `cmake --build <W>\build --config Release`; `cmake --build <W>\build_tests --config Release`; `ctest --test-dir <W>\build_tests -C Release -R "<фильтр>" --output-on-failure` (никогда не использовать `ctest -j` или `--parallel`, так как тесты разделяют `test_data/` и выходы);
@@ -136,7 +137,8 @@ description: >-
      ctest --test-dir <W>\build_tests -C Debug --output-on-failure
      ```
    - При > 5 тестах фильтровать вывод `| Select-Object -Last 30` или по `FAILED`.
-   - Сравнить с baseline число тестов, время, добавленные тесты, предупреждения MSVC (0 новых предупреждений вне `deps/eigen`/`Catch2`) и расхождения Debug vs Release; для C++ выполнить финальный контроль стиля по всей ветке: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>` (а при изменении `Wrapper.*`/`GasWrapper.*`/`main.cpp`/`gas_main.cpp` – smoke-прогон `LowCompressible.exe`/`GasProducer.exe` с выводом в `<W>\_work\`).
+   - Сравнить с baseline число тестов, время, добавленные тесты, предупреждения MSVC (0 новых предупреждений вне `deps/eigen`/`Catch2` – проверка: `($out | Select-String -Pattern "warning (C|LNK)[0-9]" | Where-Object { $_.Line -notmatch "deps\\eigen|deps/eigen|catch2" })`) и расхождения Debug vs Release; для C++ выполнить финальный контроль стиля по всей ветке: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`.
+   - При изменении `Wrapper.*`/`GasWrapper.*`/`main.cpp`/`gas_main.cpp` – выполнить smoke-прогон `LowCompressible.exe`/`GasProducer.exe` строго из рабочей папки `<W>\_work\smoke_<lc|gp>\`, скопировав туда `.exe`/`.dll`, `injector_launch.json`/`gas_launch.json`, `separators.json` и `input/*.csv` (для `GasProducer`) и подав пустой ввод в `stdin` (`"" | .\LowCompressible.exe`) из-за блокирующего `getchar()` в `main.cpp`/`gas_main.cpp`.
 2. **Визуальная верификация и результаты расчётов:**
    - Если план предусматривает CSV/графики/LaTeX-документы, убедиться в отработке бинарников (`LowCompressible`, `GasProducer`), Python-проб и сборке `reports/*.tex`/`plans-2027/`.
    - Нужные результаты из `<W>\_work\` перед `/merge` скопировать в `<КОРЕНЬ>\_work\`, так как игнорируемые файлы удаляются вместе с worktree.
