@@ -37,7 +37,7 @@
 ## 6. Author Decisions & Review Constraints
 - **Verify as requirement (must hold in all written sections):**
   - Terminology strictly follows `vault/knowledge/glossary.md`.
-  - Specific domain terminology pairs checked: <e.g., flat particle vs plain/plane, packed bed, viscous fingering>.
+  - Specific domain terminology pairs checked: `multi-layer reservoir` vs `permeable layer`, `sandface`, `conjugate grid`, `behind-casing cross-flow`, `Joule–Thomson coefficient`.
   - No first-person pronouns (`we`, `our`, `us` / `мы`, `наш`) outside standard derivation transitions.
   - Only en-dash `–` (`U+2013` in Markdown, `--` or `~--` in LaTeX); never em-dash (`U+2014` or `---`).
   - All figures generated in `Figs/` are multi-format (PDF for LaTeX, EPS for journal portal, 600 DPI PNG, EMF) and excluded from Git via `Figs/.gitignore`.

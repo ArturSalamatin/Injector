@@ -16,7 +16,7 @@ This skill provides a standardized, portable workflow for managing scientific ma
 
 - Directory structure & separation of working vs frozen files: [references/directory-layout.md](./references/directory-layout.md)
 - Git branch naming, kebab-case normalization, and lifecycle: [references/branch-conventions.md](./references/branch-conventions.md)
-- Target journal guidelines template & pre-configured profiles: [references/guidelines-template.md](./references/guidelines-template.md) and [references/journals/](./references/journals/) (`pof.md`, `jscf.md`, `iecr.md`)
+- Target journal guidelines template & pre-configured profiles: [references/guidelines-template.md](./references/guidelines-template.md) and [references/journals/](./references/journals/) (`pof.md`, `jfm.md`, `jscf.md`, `iecr.md`)
 - Orchestrator prompt & living context memory template: [references/prompt-write-template.md](./references/prompt-write-template.md)
 - Pre-submission readiness checklist: [references/submission-checklist.md](./references/submission-checklist.md)
 - Multi-format figure export utility & starter template: [resources/fig_export.py](./resources/fig_export.py) and [resources/plot_template.py](./resources/plot_template.py)
@@ -70,9 +70,9 @@ This skill provides a standardized, portable workflow for managing scientific ma
    - `.agents/skills/scientific-style/SKILL.md` (and its `references/` files)
 2. **Figures:** Place plotting scripts in `Figs/src/` and output figures into `Figs/`. Use the bundled `fig_export.py` (`save_multiformat(...)`) to generate all required publication formats (PDF for LaTeX, EPS for publisher portal, 600 DPI PNG, EMF, and SVG). All generated figure files in `Figs/` are excluded from Git via `Figs/.gitignore`. Include figures in `Manuscript/` only when the file physically exists in `Figs/`.
 3. **Compile & Check Locally:**
-   - Build PDF from `Manuscript/`:
+   - Build PDF from `Manuscript/` (`latexmk -pdf main.tex` for English manuscripts; `xelatex` / `lualatex` 2–3 passes for Russian Unicode/fontspec manuscripts):
      ```powershell
-     cd Submissions/<year>/<slug>/Manuscript; latexmk -pdf main.tex
+     Push-Location Submissions/<year>/<slug>/Manuscript; latexmk -pdf main.tex; Pop-Location
      ```
    - For English manuscripts, run the static language and glossary checker from the repository root:
      ```powershell

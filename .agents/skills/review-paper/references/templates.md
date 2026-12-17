@@ -114,7 +114,7 @@ Introductory sentence: context of the study, experimental or mathematical system
 
 ## Problem
 
-Mathematical and physical formulation, governing equations of mass transport, bed and particle scale assumptions, boundary and initial conditions.
+Mathematical and physical formulation, governing equations of fluid flow and heat transfer, wellbore/reservoir assumptions, boundary and initial conditions.
 
 ## Method
 

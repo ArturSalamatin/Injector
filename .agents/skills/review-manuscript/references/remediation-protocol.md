@@ -20,7 +20,7 @@
    python .agents/scripts/check_tex.py <tex_root>
    python .agents/scripts/check_en.py <tex_root>
    ```
-   (для русского текста – `python .agents/scripts/text_check.py <tex_files>`, для `biblio/*.bib` – `python .agents/scripts/verify_bib.py --keys <key> --check`, и контрольная сборка `latexmk`/`xelatex`/`plans-2027/build.ps1`). При падении сборки или ошибках линтеров правка немедленно откатывается, чекбокс не закрывается.
+   (для русского текста – `python .agents/scripts/text_check.py <tex_files>`, для `biblio/*.bib` – `python .agents/scripts/verify_bib.py biblio/external.bib --keys <key>`, и контрольная сборка `latexmk`/`xelatex`/`plans-2027/build.ps1`). При падении сборки или ошибках линтеров правка немедленно откатывается, чекбокс не закрывается.
 4. **Закрытие пункта и журнал:** Только при коде возврата 0 профильной проверки пункт переводится в `- [x]` в `audit-layer<N>-*.md` и фиксируется в `<sub_root>/AI-review/remediation-log-YYYY-MM-DD.md`.
 5. **Фиксация исправлений:** После пакета правок выполняется явный коммит изменений в рабочую ветку.
 

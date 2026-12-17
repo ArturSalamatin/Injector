@@ -8,76 +8,62 @@ description: >-
   «сделай word-файл», /docx).
 ---
 
-# Skill: md-to-docx (Markdown to Word Converter)
+# Навык `md-to-docx`: сборка документов Word (`.docx`) из Markdown
 
-Automated toolchain to compile clean, publication-grade Microsoft Word (`.docx`) documents from Markdown (`.md`) sources adhering strictly to the author's academic and monograph typographic standard.
+Автоматизированная сборка публикационных и отчётных документов Microsoft Word (`.docx`) из Markdown (`.md`) в строгом соответствии со стандартом оформления проекта (`scientific-style`).
 
 ---
 
-## 1. Quick Start / CLI Invocation
+## 1. Быстрый старт и вызов CLI
 
-The converter script is located in `scripts/md_to_docx.py`:
+Скрипт конвертации находится в [scripts/md_to_docx.py](./scripts/md_to_docx.py):
 
-```bash
-# Standard compilation (creates <input>.docx in the same directory):
+```powershell
+# Стандартная сборка (создаёт <input>.docx рядом с исходным файлом):
 python .agents/skills/md-to-docx/scripts/md_to_docx.py path/to/document.md
 
-# Explicit output target:
+# Явный путь назначения:
 python .agents/skills/md-to-docx/scripts/md_to_docx.py path/to/document.md -o path/to/output.docx
 ```
 
 ---
 
-## 2. Invariant Typographical Rules
+## 2. Неизменные типографические правила (14 правил)
 
-Every generated document must strictly enforce these twelve rules:
+Каждый собираемый документ строго соблюдает следующие четырнадцать требований:
 
-1. **Uniform Font Family:** Times New Roman across all elements (body, titles, headings, tables, captions, footers).
-2. **Uniform Font Size:** Strictly 14 pt everywhere (`run.font.size = Pt(14)`). No smaller or larger fonts.
-3. **Line Spacing:** Strictly 1.5 lines throughout the entire document (`paragraph_format.line_spacing = 1.5`).
-4. **Zero Extra Spacing:** `space_before = Pt(0)` and `space_after = Pt(0)` everywhere. **No extra spacing** between paragraphs, before/after headings, tables, or figures.
-5. **Paragraph Indent:** Body paragraphs begin strictly with a horizontal tab character (`\t`, `U+0009`), with `first_line_indent = Cm(0)`.
-6. **Alignment:** Body paragraphs are justified (`WD_ALIGN_PARAGRAPH.JUSTIFY`).
-7. **Headings:** Bold 14 pt. Top-level title is centered (`WD_ALIGN_PARAGRAPH.CENTER`), section headings are left-aligned. Headings have `keep_with_next = True`.
-8. **Mathematical Minus:** The true minus sign (`−`, `U+2212`) is used for all negative numbers (`−56.6`, `−50`), subtraction operations, and exponents (`10` with superscript `−9`). Plain hyphens (`-`, `U+002D`) in math positions are strictly forbidden.
-9. **Dashes:** En-dash (`–`, `U+2013`) is used for all text dashes and numeric ranges (`10–25 °C`, `15–35 МПа`). Em-dash (`–`, `U+2014`) is strictly forbidden.
-10. **Subscripts and Superscripts:** Native Word formatting (`run.font.subscript = True`, `run.font.superscript = True`). LaTeX syntax (`_` and `^`), HTML tags (`<sub>`, `<sup>`), and bare chemical formulas (`H_0`) are automatically converted. Unicode sub/superscript characters (`₂`, `³`, `₁`, `₀`, `⁻`) are strictly forbidden.
-11. **Tables:** Centered, thin single borders (`sz="4"`), 14 pt font, 1.5 line spacing, 0 pt extra spacing. **Strictly NO cell shading or background fill** (`w:shd` is omitted).
-12. **Figure & Table Captions:** Aligned to both margins (`JUSTIFY`), plain regular text (no italics, no bold), 14 pt, 0 pt extra spacing.
-13. **Page Numbering:** Dynamic Word XML field (`PAGE`) centered in the bottom footer, 14 pt Times New Roman.
-14. **File Safety:** If the destination file is open and locked by another application (e.g. Word), the script must **NOT** create alternative files with new names (such as `*_new.docx`). It reports the error cleanly and terminates with code 1.
-
----
-
-## 3. Inline Syntax & Formula Translation
-
-The parser handles:
-* **LaTeX math blocks (`$...$`):**
-  * Greek letters: `\mu` → μ, `\rho` → ρ, `\sigma` → σ, `\kappa` → κ, `\Delta` → Δ.
-  * Relations: `\approx` → ≈, `\le` → ≤, `\ge` → ≥, `\to` → →, `\infty` → ∞.
-  * Operators: `\sim` → ~, `\cdot` → ·.
-  * Temperatures: `^\circ\text{C}`, `^\circ C`, `^\circ` → °C / °.
-* **Bare text formulas:**
-  * Subscripts: `H_0` → `H` + subscript `0`, `h_0` → `h` + subscript `0`, `Phi_n` → `Phi` + subscript `n`.
-  * Superscripts: `кг/м^3` → `кг/м` + superscript `3`, `м^2/с` → `м` + superscript `2` + `/с`.
-* **Markdown markup:**
-  * `**bold**` → bold run.
-  * `*italic*` → italic run.
-  * `![Caption](image.png)` → centered image (width 15.5 cm) + plain text caption.
-  * Markdown tables (`| ... | ... |`) → OpenXML table.
+1. **Единый шрифт:** Times New Roman во всех элементах (основной текст, заголовки, таблицы, подписи, колонтитулы).
+2. **Единый кегль:** строго 14 pt везде (`run.font.size = Pt(14)`), без уменьшения или увеличения.
+3. **Межстрочный интервал:** строго 1.5 строки во всём документе (`paragraph_format.line_spacing = 1.5`).
+4. **Нулевые интервалы до/после:** `space_before = Pt(0)` и `space_after = Pt(0)` везде, без лишних отбивок между абзацами, заголовками, таблицами и рисунками.
+5. **Абзацный отступ:** абзацы основного текста начинаются со знака горизонтальной табуляции (`\t`, `U+0009`) при `first_line_indent = Cm(0)`.
+6. **Выравнивание:** основной текст – по ширине (`WD_ALIGN_PARAGRAPH.JUSTIFY`).
+7. **Заголовки:** полужирный 14 pt; заголовок документа по центру (`WD_ALIGN_PARAGRAPH.CENTER`), заголовки разделов по левому краю с `keep_with_next = True`.
+8. **Математический минус:** истинный минус (`−`, `U+2212`) для отрицательных чисел, вычитания и показателей степени (`10` с надстрочным `−9`); обычный дефис (`-`, `U+002D`) в математических позициях запрещён.
+9. **Тире:** только среднее тире (`–`, `U+2013`) в тексте и числовых диапазонах (`10–25 °C`, `15–35 МПа`); длинное тире (`—`, `U+2014`) запрещено.
+10. **Нижние и верхние индексы:** нативное форматирование Word (`run.font.subscript = True`, `run.font.superscript = True`); синтаксис LaTeX (`_`, `^`), HTML (`<sub>`, `<sup>`) и голые формулы конвертируются автоматически; спецсимволы Unicode (`₂`, `³`, `₁`, `₀`, `⁻`) запрещены.
+11. **Таблицы:** по центру, тонкие границы (`sz="4"`), 14 pt, интервал 1.5, 0 pt отбивки; **заливка ячеек строго запрещена** (`w:shd` не добавляется).
+12. **Подписи к рисункам и таблицам:** выравнивание по ширине (`JUSTIFY`), прямой обычный текст (без курсива и полужирного), 14 pt, 0 pt отбивки.
+13. **Нумерация страниц:** динамическое поле Word XML (`PAGE`) по центру нижнего колонтитула, 14 pt Times New Roman.
+14. **Безопасность файла:** если целевой `.docx` открыт и заблокирован в Word, скрипт **не** создаёт запасных файлов (`*_new.docx`), а сообщает об ошибке и завершается с кодом `1`.
 
 ---
 
-## 4. Verification Checklist
+## 3. Поддерживаемый синтаксис формул и разметки
 
-Before delivering any Word file:
-- [ ] Has the document been checked for exclusive 14 pt Times New Roman font?
-- [ ] Do all body paragraphs start with `\t` and have `first_line_indent == 0`?
-- [ ] Are all `space_before` and `space_after` values strictly `0`?
-- [ ] Is line spacing strictly 1.5 everywhere?
-- [ ] Are all minus signs true mathematical minus (`−`, `U+2212`) rather than hyphens?
-- [ ] Are all ranges using en-dash (`–`, `U+2013`)?
-- [ ] Are tables completely free of background shading?
-- [ ] Is the figure caption in plain upright text?
-- [ ] Does the footer show centered page numbers?
-- [ ] Was the file written directly without generating stray duplicate files?
+- **Блоки LaTeX (`$...$`):** греческие буквы (`\mu` → μ, `\rho` → ρ, `\varepsilon` → ε, `\eta` → η, `\Delta` → Δ), отношения (`\approx`, `\le`, `\ge`, `\to`, `\infty`), операторы (`\sim`, `\cdot`), градусы (`^\circ\text{C}`, `^\circ`).
+- **Голые формулы в тексте:** нижние индексы (`P_bh` → `P` + индекс `bh`, `z_ref` → `z` + индекс `ref`, `r_w` → `r` + индекс `w`) и верхние индексы (`кг/м^3` → `кг/м` + степень `3`, `м^2/с`).
+- **Markdown:** `**bold**`, `*italic*`, `![Подпись](image.png)` (рисунок по центру шириной 15.5 см + прямая подпись), таблицы `| ... |`.
+
+---
+
+## 4. Чеклист проверки перед выдачей `.docx`
+
+- [ ] Весь документ набран строго Times New Roman 14 pt?
+- [ ] Все абзацы текста начинаются с `\t` при `first_line_indent == 0`?
+- [ ] Все `space_before` и `space_after` строго равны `0`?
+- [ ] Межстрочный интервал везде равен 1.5?
+- [ ] Все минусы – математический минус (`−`, `U+2212`), а диапазоны – среднее тире (`–`, `U+2013`)?
+- [ ] Таблицы полностью без фоновой заливки?
+- [ ] Подписи к рисункам/таблицам набраны прямым шрифтом?
+- [ ] В нижнем колонтитуле по центру стоит нумерация страниц, а дубликаты `*_new.docx` не созданы?

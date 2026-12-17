@@ -85,8 +85,9 @@ python .agents/skills/review-paper/scripts/extract_text.py --pdf "refs/<файл
 # 1. Получение общего числа страниц и метаданных
 pdfinfo "refs/<файл>.pdf"
 
-# 2. Извлечение блока страниц (например, с 1 по 8) с сохранением раскладки в UTF-8
-pdftotext -f 1 -l 8 -layout -enc UTF-8 "refs/<файл>.pdf" "$env:TEMP\block_1_8.txt"
+# 2. Извлечение блока страниц (например, с 1 по 8) в _work/ с сохранением раскладки в UTF-8 (с последующим удалением)
+New-Item -ItemType Directory -Force "_work" | Out-Null
+pdftotext -f 1 -l 8 -layout -enc UTF-8 "refs/<файл>.pdf" "_work\block_1_8.txt"
 
 # 3. Резервный способ (Python с библиотекой fitz / PyMuPDF)
 python -c "import fitz, sys; doc=fitz.open(sys.argv[1]); print(len(doc))" "refs/<файл>.pdf"
