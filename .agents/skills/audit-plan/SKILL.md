@@ -34,10 +34,10 @@ description: >-
 
 | Объект | Файлы | Команда сборки / проверки | Базовая ветка |
 |---|---|---|---|
-| **Код проекта** | `Injector/`, `LowCompressible/`, `GasProducer/`, `tests/` | `cmake --build --preset release` / `cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` | `<base>` (текущая активная ветка) |
-| **Документация и LaTeX** | `reports/*.tex`, `plans-2027/*.tex`, `vault/` | `plans-2027/build.ps1`, `xelatex`, проверка дублей ID и wiki-ссылок | `<base>` |
-| **База знаний** | `vault/` | – | `<base>` |
-| **Инфраструктура ИИ** | `.agents/` | живой запуск и тесты регресса | `<base>` |
+| **Код проекта** | `Injector/`, `LowCompressible/`, `GasProducer/`, `CMakeLists.txt`, `LowCompressible/CMakeLists.txt`, `GasProducer/CMakeLists.txt`, `CMakePresets.json`, `tests/` (и `InjectorUser/separators.json`) | `check_cpp_style.py <целевые_файлы>` (или `--diff --repo "<W>" --base <base>`); `cmake --preset default; cmake --build --preset release; cmake --build --preset debug` (в worktree: `cmake --build "<W>\build" --config Release` / `Debug`); `cmake -B build_tests -S tests -G "Visual Studio 17 2022"`; `cmake --build build_tests --config Release` и `--config Debug`; последовательный `ctest` (`Release` и `Debug`, без `-j`); при правке `Wrapper.*`/`GasWrapper.*` – smoke-прогон CLI | `<base>` (текущая активная ветка) |
+| **Документация и LaTeX** | `reports/*.tex`, `reports/BeggsBrill/*.tex`, `plans-2027/*.tex`, `vault/` | `plans-2027/build.ps1 -Documents main,work-plan,details`, 2 прохода `xelatex` из каталога `.tex`, `text_check.py`, `check_tex.py <файл.tex или каталог> --allow-unused-labels --allow-uncited-bib`, `verify_bib.py biblio/external.bib` (при правке `.bib`), `check_plan_integrity.py` | `<base>` |
+| **База знаний** | `vault/` | Проверка целей `[[…]]` и отсутствия дублей ID в `vault/roadmap/*.md` | `<base>` |
+| **Инфраструктура ИИ** | `.agents/`, `AGENTS.md`, `.agents/hooks.json` | живой запуск, `py_compile`, `pytest .agents/skills/issue/tests/test_issue_helper.py`, `check_plan_integrity.py --test-suite`, регрессия против `<base>` | `<base>` |
 | **Пробы** | `vault/issues/<id-lowercase>/probes/` | `python probe_*.py` | – |
 
 Все пути отсчитываются относительно корня репозитория `<КОРЕНЬ>`.
@@ -68,25 +68,29 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 ### 1.2. Проверка статуса и определение раунда
 Прочитать frontmatter плана:
 - `готов к реализации` $\to$ аудит продолжается штатно.
-- `в процессе` $\to$ в интерактивном режиме запросить подтверждение продолжения; в режиме субагента – остановить раунд, сформировав блокирующий отчёт (план уже выполняется в worktree).
+- `в процессе` $\to$ если во frontmatter `issue: RES-*` и `iteration:` $\ge 2$ и в плане есть `#### Итерация N` – в обоих режимах аудируются только шаги новой итерации (и её совместимость с предыдущими); иначе в интерактивном режиме запросить подтверждение продолжения, а в режиме субагента – остановить раунд, сформировав блокирующий отчёт (план уже выполняется в worktree).
+- `черновик` $\to$ **СТОП**: план не доведён до готовности через `/plan-task`.
+- `заблокирован` $\to$ в режиме субагента – **СТОП** с блокирующим отчётом (проверить `blocked_by`); в интерактивном режиме – предупредить пользователя и уточнить продолжение.
 - `реализован` / `отменён` $\to$ СТОП: план закрыт, аудит не требуется.
 
 **Определение номера и фокуса раунда:**
 - Если поле `audit:` отсутствует $\to$ назначается **Раунд 1** (фокус: *Предметная суть*).
 - Если поле `audit:` уже присутствует $\to$ назначается **Раунд $N+1$**:
   - Раунд 2 (фокус: *Реализуемость*);
-  - Раунд 3 (фокус: *Инфраструктура*).
+  - Раунд 3 (фокус: *Инфраструктура*);
+  - Раунд $> 3$ (в ручном `/audit-plan`) (фокус: *Контрольная верификация и инфраструктура* – перепроверка правок раунда $N$, живых проб и целостности).
 *Справочная матрица фокусов и правила количества раундов приведены в [references/checklists.md](./references/checklists.md).*
 
 ### 1.3. Однократное чтение плана и загрузка контекста
 Соблюдать протокол экономии токенов:
-1. Прочитать план от начала до конца **ровно один раз**.
+1. Прочитать план от начала до конца **ровно один раз** и выполнить входной контроль целостности: `python .agents/skills/audit-plan/scripts/check_plan_integrity.py "vault/plans/<id-lowercase> <slug>.md"`.
 2. Загрузить контекст первоисточников:
    - запись задачи в `vault/roadmap/`;
-   - тикет GitHub и комментарии (`gh issue view <N> --comments`);
+   - черновик `vault/issues/<id-lowercase>/00-draft.md` (границы `In-scope`/`Out-of-scope`, отброшенные гипотезы/тупики, ограничения автора; отсутствие `00-draft.md` у ранних задач вроде `BUG-001`, `DEBT-001`, `RES-001` допустимо);
+   - тикет GitHub и комментарии (`gh issue view <N> --comments`), если `github:` не `null`;
    - заметку источника `vault/knowledge/` (или заметку о статье из `vault/knowledge/literature/`);
    - релевантные цели и ограничения в `vault/00-home/текущие приоритеты.md`, `vault/atlas/`, `.agents/project/models-and-notation.md` и `.agents/project/architecture-map.md`;
-   - при наличии C++/CMake-шагов – профильные справочники `.agents/skills/cpp-style/SKILL.md`;
+   - при наличии C++/CMake-шагов – профильные справочники `.agents/skills/cpp-style/SKILL.md` (а 8 крупных `.hpp` из `AGENTS.md` читать только после поиска символа срезами $\le 100$ строк);
    - принятые ранее решения в `vault/knowledge/decisions/`.
 
 ---
@@ -109,8 +113,8 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 
 ### 2.3. Живой физический «Прогон» (перед мысленным прогоном)
 Выполнить реальные команды из [references/checklists.md](./references/checklists.md):
-1. Сборка и прогон тестов/проверок стека (`cmake --build --preset release`, `cmake --build build_tests --config Release`, последовательный `ctest --test-dir build_tests -C Release --output-on-failure`).
-2. Запуск синтаксических и стилевых проверок (предупреждения MSVC `warnings = errors`, `python .agents/scripts/check_cpp_style.py <целевые-C++-файлы>`, `py_compile`, `text_check.py` для `.tex`).
+1. Сборка и прогон тестов/проверок стека (`cmake --build --preset release`, `--preset debug`, при изменениях в `tests/` – `cmake -B build_tests -S tests -G "Visual Studio 17 2022"`, `cmake --build build_tests --config Release` и `--config Debug`, последовательный `ctest` в `Release` и `Debug` без `-j`).
+2. Запуск синтаксических и стилевых проверок (`0` новых предупреждений MSVC вне `deps/eigen` и `Catch2`, `python .agents/scripts/check_cpp_style.py <целевые_файлы>` на baseline / `--diff` – либо проверка симулированного нового/изменённого C++-кода через `_work/YYYY-MM-DD_sim.hpp` с удалением; `py_compile`; `text_check.py`, `check_tex.py <файл.tex или каталог> --allow-unused-labels --allow-uncited-bib`, `plans-2027/build.ps1 -Documents main,work-plan,details` и 2 прохода `xelatex` для `reports/*.tex`).
 3. Аналитическая проверка сомнительных выкладок пробным скриптом в `vault/issues/<id-lowercase>/probes/`.
 4. Сверка базовой линии репозитория (`git rev-parse`, `git rev-list`).
 
@@ -124,7 +128,7 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 1. **Классификация замечаний:** Все найденные отклонения классифицируются как 🔴 (критические), 🟡 (существенные) или 🔵 (мелкие).
 2. **Применение автоматических исправлений (запрет параллельных правок одного файла):**
    - Руководствоваться правилами раздела 2 документа [references/checklists.md](./references/checklists.md).
-   - При автофиксе в файле плана выполнять строго **один** вызов `edit_file` за один ход (либо пакетное применение нескольких непересекающихся замен одним Python-скриптом с проверкой); параллельные `edit_file` в один и тот же файл за один ход категорически запрещены.
+   - При автофиксе в файле плана выполнять строго **один** вызов `edit_file` за один ход (либо пакетное применение нескольких непересекающихся замен одним Python-скриптом в `_work/` с проверкой и удалением скрипта); параллельные `edit_file` в один и тот же файл за один ход категорически запрещены.
    - Механические дефекты (номера строк, блоки «Было» по диску, синтаксис, свободные label, baseline) аудитор исправляет в файле плана самостоятельно.
    - Изменения научных формулировок, спорная физика, альтернативные гипотезы или отстающая база Git **никогда не исправляются автоматически** и выносятся в раздел «Требует решения автора».
 3. **Обновление блока frontmatter `audit:` и контроль целостности плана:**
@@ -139,20 +143,21 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
    - Подготовить полный отчёт текущего раунда по шаблону из [references/templates.md](./references/templates.md).
    - Сохранить отчёт в файл `vault/issues/<id-lowercase>/audit-r<N>.md`.
 2. **Определение вердикта:**
-   - ✅ **Готов к реализации:** раунд не выявил нерешённых замечаний 🔴 и не оставил открытых вопросов к автору (для планов, модифицирующих инструменты, – не ранее раунда 2).
-   - ⚠️ **Условно готов:** критических замечаний 🔴 нет, но зафиксированы неблокирующие вопросы или требуется контрольный следующий раунд.
+   - ✅ **Готов к реализации:** в текущем раунде **не найдено ни одного замечания 🔴** (включая исправленные автофиксом!), не осталось открытых вопросов к автору (`decisions: 0`), и для планов, изменяющих `.agents/`, `.agents/scripts/*.py`, `AGENTS.md`, `*/CMakeLists.txt` или `CMakePresets.json`, это не Раунд 1 ($N \ge 2$).
+   - ⚠️ **Условно готов:** нерешённых 🔴 нет, но выполняется хотя бы одно из условий: (а) в этом раунде была найдена и исправлена автофиксом хотя бы одна 🔴 (`next-round: нужен`), (б) зафиксированы неблокирующие вопросы, либо (в) это Раунд 1 плана по `.agents/` / `AGENTS.md` / `*/CMakeLists.txt` / `CMakePresets.json` даже при `0` находок (`next-round: нужен`, `audit.next-round: true`).
    - ❌ **Не готов:** после раунда остался хотя бы один нерешённый дефект 🔴 (требующий решения автора или принципиальной переработки плана).
 
 ---
 
 ## Фаза 5: Синхронизация с GitHub Issue
 
-Если поле `github:` в задаче заполнено и содержит номер тикета:
+Если поле `github:` в задаче заполнено и **не равно `null`**:
 1. Сформировать тело комментария в файле `vault/issues/<id-lowercase>/04-comment-audit.md` по шаблону из [references/templates.md](./references/templates.md).
 2. Выполнить поиск существующего комментария `## Аудит плана` через проверенную команду PowerShell 5.1 из [references/checklists.md](./references/checklists.md). Обновить найденный комментарий через `gh api ... PATCH` либо опубликовать новый.
-3. Актуализировать статусную метку:
-   - при вердикте ❌ $\to$ выставить метку `needs-rework`;
-   - при вердикте ✅ или ⚠️ $\to$ снять метку `needs-rework` (если была установлена).
+3. Актуализировать статусную метку (безопасно через [references/checklists.md](./references/checklists.md)):
+   - при вердикте ❌ $\to$ убедиться в наличии метки `needs-rework` (при отсутствии – создать) и выставить её;
+   - при вердикте ✅ или ⚠️ $\to$ снять метку `needs-rework`, если она установлена на тикете.
+*(Если `github: null`, Фаза 5 пропускается и в сигнале указывается `github: пропущен`.)*
 
 ---
 
@@ -164,6 +169,6 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 
 2. **В интерактивном режиме диалога с пользователем:**
    - Вывести итоговую карточку раунда с вердиктом, ключевыми находками и результатами живого прогона.
-   - Если остались пункты, требующие решения автора, опросить пользователя через `ask_question`.
-   - При вердикте ✅ или ⚠️ предложить запуск реализации:
+   - Если остались пункты, требующие решения автора, опросить пользователя через `ask_question`, записать решения в план с пометкой `решение автора YYYY-MM-DD`, при снятии всех блокирующих 🔴 обновить `audit.verdict: conditionally-ready` и `audit.next-round: false` во frontmatter, дописать решения в `04-comment-audit.md` / снять `needs-rework` (если `github:` не `null`), и если менялись шаги/числа/проверки – предложить контрольный следующий раунд.
+   - При вердикте ✅ или ⚠️ (и `next-round: не нужен`) предложить запуск реализации в новой сессии:
      > План успешно верифицирован. Начать реализацию (`/implement <ID>`)?

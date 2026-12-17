@@ -14,7 +14,7 @@
 
 ### Правило завершения и количества раундов
 1. **Любая находка 🔴 требует следующего раунда:** исправления, внесённые аудитом, обязаны быть перепроверены на следующем проходе.
-2. **Раунд без 🔴 завершает цикл аудита**, за исключением планов, модифицирующих инструменты и конфигурации проекта (`.agents/`, `.claude/`, скрипты автоматизации). Такой план получает статус готовности ✅ **не раньше второго раунда**.
+2. **Раунд без 🔴 завершает цикл аудита**, за исключением планов, модифицирующих инструменты и конфигурации проекта (`.agents/`, `.agents/scripts/*.py`, `AGENTS.md`, `*/CMakeLists.txt`, `CMakePresets.json`). Такой план получает статус готовности ✅ **не раньше второго раунда**; в Раунде 1 при 0 находок ему выставляется `⚠️ Условно готов`, `Следующий раунд: нужен` (`audit.next-round: true`).
 3. **Лимит раундов:** В автоматическом цикле выполняется максимум 3 раунда. Если после третьего раунда остаются открытые замечания 🔴, цикл останавливается с вердиктом ❌.
 
 ---
@@ -52,31 +52,46 @@
 
 Команды выполняются из корня репозитория `<КОРЕНЬ>` в среде PowerShell.
 
-### Быстрый уровень (Стиль C++, синтаксис и дубли ID)
+### Быстрый уровень (Стиль C++, скрипты, LaTeX и дубли ID)
 ```powershell
-# Статический контроль C++20-правил cpp-style для затрагиваемых заголовков/исходников (при наличии C++-шагов)
-python .agents/scripts/check_cpp_style.py <путь/к/файлу.hpp>
+# Статический контроль C++20-правил cpp-style (целевые файлы на baseline, diff в worktree или симуляция в _work/)
+python .agents/scripts/check_cpp_style.py <целевые_файлы>
+python .agents/scripts/check_cpp_style.py _work/YYYY-MM-DD_sim.hpp
 
-# Проверка синтаксиса Python-скриптов (при наличии)
+# Проверка синтаксиса Python-скриптов и встроенных тестов инструментов (при наличии)
 python -m py_compile (Get-ChildItem ".agents/scripts/*.py").FullName
+python .agents/skills/audit-plan/scripts/check_plan_integrity.py --test-suite
+pytest .agents/skills/issue/tests/test_issue_helper.py
+
+# Проверка LaTeX-документов (при затрагивании reports/ или plans-2027/)
+python .agents/scripts/text_check.py reports/<файл>.tex
+python .agents/scripts/text_check.py plans-2027/*.tex
+python .agents/scripts/check_tex.py reports/<файл>.tex --allow-unused-labels --allow-uncited-bib
+python .agents/scripts/check_tex.py plans-2027 --allow-unused-labels --allow-uncited-bib
 
 # Проверка дублей ID в реестрах vault (табличные строки и исторические заголовки)
 Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1
 ```
 
-### Полный уровень (Сборка и тесты)
+### Полный уровень (Сборка и тесты в Release и Debug)
 ```powershell
 # Сборка бинарников и прогон тестов проекта (строго последовательно, без ctest -j)
+cmake --preset default
 cmake --build --preset release
+cmake --build --preset debug
 cmake -B build_tests -S tests -G "Visual Studio 17 2022"
 cmake --build build_tests --config Release
 ctest --test-dir build_tests -C Release --output-on-failure
+cmake --build build_tests --config Debug
+ctest --test-dir build_tests -C Debug --output-on-failure
 ```
 
-### Сверка предупреждений компилятора (MSVC warnings = errors)
+### Сверка предупреждений компилятора (0 новых предупреждений MSVC вне deps/eigen и Catch2)
 ```powershell
-# В выводе сборки не должно быть новых warning C* / LNK* вне внешних библиотек (deps/eigen, Catch2)
-cmake --build --preset release | Select-String -Pattern "warning (C|LNK)[0-9]"
+# Отдельно проверяется код возврата сборки и фильтруются предупреждения вне внешних deps/eigen и Catch2
+$buildOut = cmake --build --preset release 2>&1
+if ($LASTEXITCODE -ne 0) { $buildOut | Select-Object -Last 30; throw "Build failed" }
+$buildOut | Select-String -Pattern "warning (C|LNK)[0-9]" | Where-Object { $_.Line -notmatch "deps\\eigen|deps/eigen|catch2" }
 ```
 
 ### Верификация Git-базы по факту
@@ -112,26 +127,36 @@ $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";"
 В PowerShell 5.1 флаг `--jq` с кавычками даёт сбой синтаксиса. Используется обработка через переменную `$c`:
 
 ```powershell
-# 1. Получение массива комментариев через промежуточную переменную
-$c = gh api "repos/<owner>/<repo>/issues/<N>/comments?per_page=100" | ConvertFrom-Json
+# 1. Получение массива комментариев через промежуточную переменную (ArturSalamatin/Injector)
+$c = gh api "repos/ArturSalamatin/Injector/issues/<N>/comments?per_page=100" | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw "gh api comments failed" }
 
-# 2. Поиск ID комментария аудита
-$commentId = ($c | Where-Object { $_.body.StartsWith('## Аудит плана') }).id
+# 2. Поиск последнего ID комментария аудита (Select-Object -Last 1 защищает от массива при дубле)
+$commentId = ($c | Where-Object { $_.body.StartsWith('## Аудит плана') } | Select-Object -Last 1).id
 
-# 3. Если комментарий найден - обновление через PATCH:
-gh api "repos/<owner>/<repo>/issues/comments/$commentId" -X PATCH -F body=@"vault/issues/<id-lowercase>/04-comment-audit.md"
-
-# 4. Если комментария не было - создание нового:
-gh issue comment <N> --repo <owner>/<repo> --body-file "vault/issues/<id-lowercase>/04-comment-audit.md"
+# 3. Если комментарий найден - обновление через PATCH, иначе создание нового:
+if ($commentId) {
+    gh api "repos/ArturSalamatin/Injector/issues/comments/$commentId" -X PATCH -F body=@"vault/issues/<id-lowercase>/04-comment-audit.md"
+} else {
+    gh issue comment <N> --repo ArturSalamatin/Injector --body-file "vault/issues/<id-lowercase>/04-comment-audit.md"
+}
+if ($LASTEXITCODE -ne 0) { throw "gh comment publish/update failed" }
 ```
 
 ### Управление меткой `needs-rework`
 ```powershell
-# При вердикте ❌ - выставить метку доработки
-gh issue edit <N> --repo <owner>/<repo> --add-label "needs-rework"
+# При вердикте ❌ - создать метку в репозитории (если отсутствует) и выставить её на тикет
+$hasRepoLabel = gh label list --repo ArturSalamatin/Injector --search "needs-rework" --json name | ConvertFrom-Json | Where-Object { $_.name -eq "needs-rework" }
+if (-not $hasRepoLabel) {
+    gh label create "needs-rework" --repo ArturSalamatin/Injector --color "b60205" --description "План требует доработки после аудита"
+}
+gh issue edit <N> --repo ArturSalamatin/Injector --add-label "needs-rework"
 
-# При вердикте ✅ или ⚠️ - снять метку доработки (если она была установлена)
-gh issue edit <N> --repo <owner>/<repo> --remove-label "needs-rework"
+# При вердикте ✅ или ⚠️ - снять метку доработки, только если она установлена на тикете
+$issueLabels = (gh issue view <N> --repo ArturSalamatin/Injector --json labels | ConvertFrom-Json).labels.name
+if ($issueLabels -contains "needs-rework") {
+    gh issue edit <N> --repo ArturSalamatin/Injector --remove-label "needs-rework"
+}
 ```
 
 ---

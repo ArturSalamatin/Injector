@@ -23,7 +23,7 @@
 3. **Математическая модель и литература:** сверить уравнения, знаки, единицы измерения и допущения с `.agents/project/models-and-notation.md`, `vault/atlas/` и `vault/knowledge/math/` / `literature/` (термогидродинамика пласта и ствола, закон Дарси, МКО на сопряжённой сетке, эффект Джоуля–Томсона $\varepsilon_I$, адиабатический нагрев $\eta_S$, формула Адамова, ЗКЦ).
 4. **Архитектурный гейт и Backward Compatibility:** по `.agents/project/architecture-map.md` явно зафиксировать: (а) какую базовую абстракцию/шаблон/концепт расширяет задача (`SomeWell`, `SomeFluidField`, `CollectorDataFactory`, `AbstractRefinerRadial`, `BCFunctorBase` и т.д.); (б) какие конкретные реализации взяты за образец; (в) какие фабрики и обёртки (`*SolverFactory`, `Wrapper`, `GasWrapper`, включая границы DLL/PIMPL и `InjectorUser/separators.json`) обновляются без копипаста и без включения `tests/includes/`; (г) соблюдение `cpp-style` (`cptr<const T>`, `std::conditional_t`, без `dynamic_cast`, `const_cast`, `using namespace` в `.hpp`) и обратную совместимость JSON/CSV при выключенной новой опции (для 8 крупных `.hpp` из `AGENTS.md` – поиск символа и чтение срезами $\le 100$ строк).
 5. **Снимаемые ограничения:** зафиксировать, какие старые допущения или обходные пути снимаются новой фичей (например, поддержка новых режимов скважины, учёт сжимаемости/трения).
-6. **Тестовое покрытие и `test_data`:** запланировать unit- и интеграционные тесты Catch2 в `tests/*_test.cpp` (с `#pragma region`); при добавлении новых JSON/CSV-сценариев в `tests/test_data/` явно запланировать обновление `tests/CMakeLists.txt` (`copy_shared_test_data` или `POST_BUILD`) и переконфигурацию `build_tests`.
+6. **Тестовое покрытие и `test_data`:** запланировать unit- и интеграционные тесты Catch2 в `tests/*_test.cpp` (с `#pragma region`); при добавлении новых JSON/CSV-сценариев в `tests/test_data/` явно запланировать обновление `tests/CMakeLists.txt` (`POST_BUILD` копирование в `$<TARGET_FILE_DIR:...>` обязательно, т.к. `WORKING_DIRECTORY` тестов указывает туда, а `copy_shared_test_data` копирует только в `${PROJECT_BINARY_DIR}`) и переконфигурацию `build_tests`. При правке `Wrapper.*` / `GasWrapper.*` запланировать smoke-прогон CLI (`LowCompressible.exe` / `GasProducer.exe`).
 
 ### 2.2. Фаза 2: Таблица спецификации компонентов (Таблица 2.2) и варианты
 Таблица 2.2 – ядро аналитической фазы плана `FEAT`:
@@ -46,28 +46,28 @@
 
 ## 3. Пайплайны 3 подтипов `FEAT` и комбинированных задач (Фаза 3)
 
-*(Если задача комбинированная и в одном плане последовательно затрагивает математическую постановку `reports/*.tex`, ядро `Injector/`, тесты `tests/` и глоссарий `vault/`, каждый шаг применяет профильные проверки своего слоя: `.tex` – 2 прохода `xelatex` из каталога файла + `text_check.py`/`check_tex.py`, C++ – `check_cpp_style.py --diff` + сборки/тесты в `Release` и `Debug`.)*
+*(Если задача комбинированная и в одном плане последовательно затрагивает математическую постановку `reports/*.tex` / `plans-2027/*.tex`, ядро `Injector/`, тесты `tests/` и глоссарий `vault/`, каждый шаг применяет профильные проверки своего слоя: `reports/*.tex` – 2 прохода `xelatex` из каталога файла + `text_check.py`/`check_tex.py`, `plans-2027/*.tex` – `plans-2027/build.ps1 -Documents main,work-plan,details` + `text_check.py`/`check_tex.py`, C++ – `check_cpp_style.py --diff --repo "<W>"` + сборки/тесты в `Release` и `Debug`.)*
 
 ### Подтип 1: Новый численный метод / солвер / граничное условие
-1. Baseline сборки (`cmake --build --preset release`, `--preset debug`, `build_tests`) и всех тестов `ctest` (`Release` и `Debug`), проверка подмодуля `deps/eigen`.
+1. Baseline сборки (`cmake --build` в `Release`/`Debug`, `build_tests`) и всех тестов `ctest` (`Release` и `Debug`), проверка подмодуля `deps/eigen`.
 2. Реализация шаблонного ядра в `Injector/` и опций JSON-конфигурации (с сохранением поведения по умолчанию).
-3. Unit-тесты Catch2 (`tests/*_test.cpp`, `#pragma region`, при новых `test_data/` – обновление `tests/CMakeLists.txt`) на простых/вырожденных сетках (1×1, однослойная задача).
+3. Unit-тесты Catch2 (`tests/*_test.cpp`, `#pragma region`, при новых `test_data/` – `POST_BUILD` в `tests/CMakeLists.txt`) на простых/вырожденных сетках (1×1, однослойная задача).
 4. Сравнение скорости сходимости (итерации Ньютона) и невязок с базовой версией.
-5. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests` (без новых предупреждений MSVC), последовательный `ctest` в `Release` и `Debug`.
+5. Проверка: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`, сборка `Release`, `Debug` и `build_tests` (без новых предупреждений MSVC), последовательный `ctest` в `Release` и `Debug`, сборка `docs` при изменении Doxygen.
 
 ### Подтип 2: Новая физическая модель / контроль скважины
 1. Baseline и заполнение Таблицы 2.2.
 2. Постановка задачи (допущения, уравнения, единицы СИ/промысловые, граничные условия на `West/East/South/North`, согласованные `\label` без сдвига существующих).
-3. Реализация в `Injector/` и при необходимости обновление `Wrapper.*` / `GasWrapper.*` и JSON-парсеров.
+3. Реализация в `Injector/` и при необходимости обновление `Wrapper.*` / `GasWrapper.*` и JSON-парсеров (плюс smoke-прогон CLI в `<W>\_work\`).
 4. Предельные переходы (вырождение в `LowCompressible` / `PointGas` / идеальный газ) и интегральный баланс массы/тепла.
 5. **Снятие ранее объявленных ограничений:** обновление тестов и заметок, опиравшихся на старое ограничение.
-6. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`, обновление `vault/atlas/`, `.agents/project/architecture-map.md` (если добавлена новая абстракция/реализация), `vault/knowledge/math/`, `vault/knowledge/glossary.md` и `reports/*.tex` (при правке `.tex` – `text_check.py`/`check_tex.py` и 2 прохода `xelatex` из каталога `.tex`).
+6. Проверка: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`, сборка `Release`, `Debug` и `build_tests`, последовательный `ctest` в `Release` и `Debug`, сборка `docs` при правке Doxygen, обновление `vault/atlas/`, `.agents/project/architecture-map.md` (если добавлена новая абстракция/реализация), `vault/knowledge/math/`, `vault/knowledge/glossary.md` и `reports/*.tex` / `plans-2027/*.tex` (с `text_check.py`/`check_tex.py` и `2x xelatex` для `reports/` или `plans-2027/build.ps1 -Documents main,work-plan,details` для `plans-2027/`).
 
 ### Подтип 3: Инфраструктура симулятора (CLI, JSON/CSV форматы, примеры)
 1. Анализ требований к формату входа/вывода (`LowCompressible/main.cpp`, `GasProducer/gas_main.cpp`, `InjectorUser/separators.json`, `tests/test_data/*.json`).
 2. Реализация с сохранением обратной совместимости существующих сценариев и границ DLL.
-3. Добавление тестов в `tests/` и при необходимости обновление `tests/CMakeLists.txt` (`copy_shared_test_data` / `POST_BUILD`).
-4. Проверка: `python .agents/scripts/check_cpp_style.py --diff`, `cmake --build --preset release`, `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`.
+3. Добавление тестов в `tests/` и при необходимости обновление `tests/CMakeLists.txt` (`POST_BUILD` в `$<TARGET_FILE_DIR:...>` + `copy_shared_test_data`), а также smoke-прогон `LowCompressible.exe` / `GasProducer.exe` в `<W>\_work\`.
+4. Проверка: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`, сборка `Release`, `Debug` и `build_tests`, последовательный `ctest` в `Release` и `Debug`.
 
 ---
 
@@ -98,5 +98,5 @@
 
 ## 5. Критерии завершения (`DoD`) и итоговый отчёт для `FEAT`
 
-**DoD:** реализованы все компоненты Таблицы 2.2; обратная совместимость подтверждена; добавлены тесты Catch2; пройден `python .agents/scripts/check_cpp_style.py --diff`; сборки `cmake --build --preset release`, `--preset debug` и `build_tests` (`Release` и `Debug`) без новых предупреждений MSVC; последовательный `ctest` (`Release` и `Debug`) зелёный; при правке `.tex` пройдены `text_check.py`/`check_tex.py` и чистая сборка; обновлены `CHANGELOG.md`, `vault/atlas/`, `vault/roadmap/планируемые фичи.md`, `текущие приоритеты.md` и GitHub Issue.  
+**DoD:** реализованы все компоненты Таблицы 2.2; обратная совместимость подтверждена; добавлены тесты Catch2 (с `POST_BUILD` для новых `test_data/`); пройден `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`; сборки `Release`, `Debug` и `build_tests` (`Release` и `Debug`) без новых предупреждений MSVC; последовательный `ctest` (`Release` и `Debug`) зелёный (и выполнен smoke-прогон CLI при правке обёрток); при правке `.tex` пройдены `text_check.py`/`check_tex.py` и чистая сборка (`2x xelatex` для `reports/`, `plans-2027/build.ps1 -Documents main,work-plan,details` для `plans-2027/`); при правке Doxygen проверена сборка `docs`; обновлены `CHANGELOG.md`, `vault/atlas/`, `vault/roadmap/планируемые фичи.md`, `текущие приоритеты.md` и GitHub Issue.  
 **В итоговом отчёте (`SKILL.md`) дополнительно указать:** подтип `FEAT`, список первоисточников, добавленные тесты и классы/методы.

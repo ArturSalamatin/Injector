@@ -47,28 +47,14 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
     lines = path.read_text(encoding="utf-8-sig").splitlines()
     initial_fm_end = _find_initial_frontmatter_end(lines)
 
-    # 1. Безусловная проверка повторного конкретного YAML frontmatter плана (не зависит от оград)
-    extra_fm: list[tuple[int, list[str]]] = []
-    scan_start = max(2, initial_fm_end + 1)
-    for idx in range(scan_start, len(lines) + 1):
-        if lines[idx - 1].strip() == "---":
-            matched_keys: list[str] = []
-            for j in range(idx, min(len(lines), idx + 15)):
-                cand = lines[j]
-                if cand.strip() == "---":
-                    break
-                if CONCRETE_PLAN_FM_RE.match(cand):
-                    matched_keys.append(cand)
-            if len(matched_keys) >= 2:
-                extra_fm.append((idx, matched_keys))
-
-    # 2. Структурные заголовки вне оград кода (со стеком вложенных оград)
+    # 1. Разбор оград кода (со стеком вложенных оград) и сбор заголовков вне оград
     h1_any_lines: list[int] = []
     h1_plan_lines: list[int] = []
     start_lines: list[int] = []
     step_ids: list[tuple[int, str]] = []
     h2_nums: list[tuple[int, str]] = []
-    fence_stack: list[tuple[int, str, int]] = []
+    fence_stack: list[tuple[int, str, int, int]] = []
+    closed_fenced_lines: set[int] = set()
 
     for idx, line in enumerate(lines, start=1):
         m_fence = FENCE_LINE_RE.match(line)
@@ -79,23 +65,19 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
             f_len = len(f_seq)
             f_info = m_fence.group(3).strip()
             if not fence_stack:
-                fence_stack.append((indent, f_char, f_len))
+                fence_stack.append((indent, f_char, f_len, idx))
                 continue
-            top_indent, top_char, top_len = fence_stack[-1]
-            if f_info and (indent > top_indent or f_len < top_len or f_char != top_char):
-                fence_stack.append((indent, f_char, f_len))
+            top_indent, top_char, top_len, open_idx = fence_stack[-1]
+            # Любая строка ограды с info-меткой (```yaml, ```text и т.п.) внутри блока – вложенное открытие
+            if f_info:
+                fence_stack.append((indent, f_char, f_len, idx))
                 continue
-            if not f_info and f_char == top_char and f_len >= top_len and indent == top_indent:
-                fence_stack.pop()
-                continue
-            if (
-                not f_info
-                and f_char == top_char
-                and f_len >= top_len
-                and indent <= top_indent
-                and len(fence_stack) == 1
+            if f_char == top_char and f_len >= top_len and (
+                indent == top_indent or (indent <= top_indent and len(fence_stack) == 1)
             ):
                 fence_stack.pop()
+                if not fence_stack:
+                    closed_fenced_lines.update(range(open_idx, idx + 1))
                 continue
             continue
 
@@ -116,6 +98,23 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
         m_h2 = H2_NUM_RE.match(line)
         if m_h2:
             h2_nums.append((idx, m_h2.group(1)))
+
+    # 2. Повторный конкретный YAML frontmatter плана (игнорируем только внутри закрытых оград кода)
+    extra_fm: list[tuple[int, list[str]]] = []
+    scan_start = max(2, initial_fm_end + 1)
+    for idx in range(scan_start, len(lines) + 1):
+        if idx in closed_fenced_lines:
+            continue
+        if lines[idx - 1].strip() == "---":
+            matched_keys: list[str] = []
+            for j in range(idx, min(len(lines), idx + 15)):
+                cand = lines[j]
+                if cand.strip() == "---":
+                    break
+                if CONCRETE_PLAN_FM_RE.match(cand):
+                    matched_keys.append(cand)
+            if len(matched_keys) >= 2:
+                extra_fm.append((idx, matched_keys))
 
     steps_only = [s for _, s in step_ids]
     dup_steps = sorted({s for s in steps_only if steps_only.count(s) > 1})
@@ -199,7 +198,7 @@ def _make_clean_plan(with_fences_and_hr: bool = False) -> str:
 
 
 def run_test_suite() -> int:
-    """Автономные тесты детектора (6 сценариев)."""
+    """Автономные тесты детектора (8 сценариев)."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
 
@@ -263,7 +262,37 @@ def run_test_suite() -> int:
         r6 = analyze_plan(p6)
         assert not r6["ok"] and any("DUPLICATE_H2" in e for e in r6["errors"]), f"Test 6 failed: {r6}"
 
-    print("check_plan_integrity --test-suite: 6/6 PASS")
+        # Тест 7: конкретный YAML frontmatter внутри закрытой ограды ```yaml не даёт ложного срабатывания
+        p7 = tmp_dir / "clean_yaml_in_fence.md"
+        yaml_example = (
+            "\n```yaml\n"
+            "---\n"
+            "tags: [план, BUG, тест]\n"
+            "date: 2026-12-17\n"
+            "issue: BUG-999\n"
+            "status: готов к реализации\n"
+            "---\n"
+            "```\n"
+        )
+        p7.write_text(clean_txt + yaml_example, encoding="utf-8")
+        r7 = analyze_plan(p7)
+        assert r7["ok"], f"Test 7 false positive: {r7}"
+
+        # Тест 8: вложенная ограда одинаковой длины (```markdown -> ```text) на отступе 0
+        p8 = tmp_dir / "clean_same_indent_nested.md"
+        nested_same = (
+            "\n```markdown\n"
+            "```text\n"
+            "### Шаг 2: Внутри вложенного блока\n"
+            "```\n"
+            "### Шаг 1: Всё ещё внутри внешнего markdown-блока\n"
+            "```\n"
+        )
+        p8.write_text(clean_txt + nested_same, encoding="utf-8")
+        r8 = analyze_plan(p8)
+        assert r8["ok"], f"Test 8 false positive: {r8}"
+
+    print("check_plan_integrity --test-suite: 8/8 PASS")
     return 0
 
 

@@ -30,11 +30,11 @@ $$\text{1. Источник (код/формула/единицы)} \to \text{2.
 - **Варианты исправления:** минимум два варианта (суть, влияние на публичные интерфейсы `Wrapper.h`/`GasWrapper.h` и архитектуру по `architecture-map.md`, совместимость с `reports/*.tex`, трудоёмкость). Если вариант меняет приоритеты проекта или публичное API, согласование с автором через `ask_question` обязательно.
 
 ### 2.3. Фаза 3: Этапность шагов
-1. Подготовка и Baseline (`python .agents/scripts/check_cpp_style.py --diff`, контрольная сборка `cmake --preset default; cmake --build --preset release` и при необходимости `--preset debug`, сборка `build_tests` + последовательный прогон `ctest --test-dir build_tests -C Release --output-on-failure` и `-C Debug`, а также воспроизводящий тест/проба).
-2. Исправление в точке возникновения (с соблюдением `cpp-style`).
-3. Пошаговое распространение по зависимым шаблонам, обёрткам и `reports/*.tex`/`plans-2027/*.tex`.
-4. Добавление регрессионного Catch2-теста в `tests/*_test.cpp` (`#pragma region`, при добавлении новых JSON/CSV в `tests/test_data/` – обновление `tests/CMakeLists.txt` и переконфигурация `cmake -B build_tests -S tests`; проверка в `Release` и `Debug` для `assert`/`throw`).
-5. Проверка стиля и сборок (`check_cpp_style.py --diff`, `cmake --build --preset release` и `--preset debug`, `build_tests`, последовательный `ctest` в `Release` и `Debug`, или 2 прохода `xelatex` из каталога `.tex` + `text_check.py`/`check_tex.py` при правке `.tex`).
+1. Подготовка и Baseline (`python .agents/scripts/check_cpp_style.py <целевые_файлы.hpp>`, контрольная сборка `cmake --preset default; cmake --build --preset release` и `--preset debug`, сборка `build_tests` + последовательный прогон `ctest --test-dir build_tests -C Release --output-on-failure` и `-C Debug`, а также воспроизводящий тест/проба).
+2. Исправление в точке возникновения (с соблюдением `cpp-style`; для сквозных багов вроде `BUG-002` по 11 заголовкам группировать правки по слоям зависимости в $\le 15$ компилируемых шагов либо декомпозировать через `/draft`).
+3. Пошаговое распространение по зависимым шаблонам, обёрткам (`Wrapper.h`/`GasWrapper.h`) и `reports/*.tex`/`plans-2027/*.tex`.
+4. Добавление регрессионного Catch2-теста в `tests/*_test.cpp` (`#pragma region`; при добавлении новых JSON/CSV в `tests/test_data/` – обязательное обновление `tests/CMakeLists.txt` с `POST_BUILD` в `$<TARGET_FILE_DIR:...>` и переконфигурация `build_tests`; проверка в `Release` и `Debug` для `assert`/`throw`).
+5. Проверка стиля и сборок (`check_cpp_style.py --diff --repo "<W>" --base <base>`, сборка и `ctest` в `Release` и `Debug`, при правке `Wrapper.*`/`GasWrapper.*`/`main.cpp`/`gas_main.cpp` – smoke-прогон `LowCompressible.exe`/`GasProducer.exe` в `<W>\_work\`, при правке `.tex` – 2 прохода `xelatex` для `reports/` или `plans-2027/build.ps1 -Documents main,work-plan,details` для `plans-2027/` + `text_check.py`/`check_tex.py`).
 6. Обновление `CHANGELOG.md` (под `## [Unreleased]`) и `vault/` (реестр, `vault/atlas/`, `vault/knowledge/debugging/`).
 
 ---
@@ -102,12 +102,12 @@ assert eps_ideal == 0 and ad_weight_ideal == 1, "Предел идеальног
 - [ ] **8. Расхождение с отчётом/статьёй:** при затрагивании опубликованного текста оформлена нейтральная оговорка (Архетип 5).
 - [ ] **9. Связь с параллельными задачами:** проверено отсутствие конфликтующих веток.
 - [ ] **10. Решения автора:** соблюдено правило решённого вопроса (`vault/knowledge/decisions/`).
-- [ ] **11. Сборка C++ / LaTeX:** `Release` и `Debug` без новых предупреждений MSVC, последовательный `ctest` (без `-j`); для `.tex` – чистая сборка `xelatex` / `build.ps1`.
+- [ ] **11. Сборка C++ / LaTeX:** `Release` и `Debug` без новых предупреждений MSVC, последовательный `ctest` (без `-j`), при правке `Wrapper.*`/`GasWrapper.*` – smoke-прогон CLI; для `reports/*.tex` – чистая сборка `xelatex`, для `plans-2027/*.tex` – `build.ps1 -Documents main,work-plan,details`.
 - [ ] **12. Автономия исполнителя:** исчерпывающие блоки «Было/Стало» для выполнения в worktree.
 
 ---
 
 ## 6. Критерии завершения (`DoD`) и итоговый отчёт для `BUG`
 
-**DoD:** ошибка устранена в точке возникновения; исправлены все зависимые места; пройден `python .agents/scripts/check_cpp_style.py --diff`; добавлен регрессионный unit-тест Catch2 (`tests/*_test.cpp`, `#pragma region`); сборка `cmake --build --preset release` и `build_tests` (`Release` и `Debug`) проходит без новых предупреждений MSVC; последовательный `ctest --test-dir build_tests -C Release --output-on-failure` (и `Debug`) зелёный; обновлены `CHANGELOG.md`, `vault/` (включая `knowledge/debugging/`) и GitHub Issue.  
+**DoD:** ошибка устранена в точке возникновения; исправлены все зависимые места; пройден `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>`; добавлен регрессионный unit-тест Catch2 (`tests/*_test.cpp`, `#pragma region`); сборка `Release` и `Debug` (`build` и `build_tests`) проходит без новых предупреждений MSVC; последовательный `ctest` (`Release` и `Debug`) зелёный (плюс smoke-прогон CLI при правке обёрток); обновлены `CHANGELOG.md`, `vault/` (включая `knowledge/debugging/`) и GitHub Issue.  
 **В итоговом отчёте (`SKILL.md`) дополнительно указать:** затронутые модули/`\label`, подтверждённый предел/инвариант, влияние на приоритеты проекта.

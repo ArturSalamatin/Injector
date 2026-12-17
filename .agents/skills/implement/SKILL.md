@@ -108,7 +108,7 @@ description: >-
 2. **Локальная компиляция и запуск тестов (строго последовательно!):**
    - Собрать и запустить целевые тесты из `<W>`:
      - C++: `cmake --build <W>\build --config Release`; `cmake --build <W>\build_tests --config Release`; `ctest --test-dir <W>\build_tests -C Release -R "<фильтр>" --output-on-failure` (никогда не использовать `ctest -j` или `--parallel`, так как тесты разделяют `test_data/` и выходы);
-     - LaTeX: `plans-2027/build.ps1` (LuaLaTeX) или `xelatex -interaction=nonstopmode` (в `reports/`);
+     - LaTeX: `powershell -NoProfile -ExecutionPolicy Bypass -File "<W>\plans-2027\build.ps1" -Documents main,work-plan,details` (LuaLaTeX) или 2 прохода `xelatex -interaction=nonstopmode` из каталога файла (в `reports/`), а также `text_check.py` / `check_tex.py`;
      - Python-скрипты/пробы: `python -m py_compile <файл.py>` и живой прогон.
    - При падении тестов или новых предупреждениях MSVC – устранить дефект до перехода к следующему шагу.
    - Если упал посторонний тест, проверить на точке ветвления: `git -C <W> switch --detach $(git -C <W> merge-base <base> HEAD)` → сборка и `ctest -R "<тест>"` → возврат `git -C <W> switch <branch>`.
@@ -136,7 +136,7 @@ description: >-
      ctest --test-dir <W>\build_tests -C Debug --output-on-failure
      ```
    - При > 5 тестах фильтровать вывод `| Select-Object -Last 30` или по `FAILED`.
-   - Сравнить с baseline число тестов, время, добавленные тесты, предупреждения MSVC (0 новых предупреждений вне `deps/eigen`/`Catch2`) и расхождения Debug vs Release.
+   - Сравнить с baseline число тестов, время, добавленные тесты, предупреждения MSVC (0 новых предупреждений вне `deps/eigen`/`Catch2`) и расхождения Debug vs Release; для C++ выполнить финальный контроль стиля по всей ветке: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>` (а при изменении `Wrapper.*`/`GasWrapper.*`/`main.cpp`/`gas_main.cpp` – smoke-прогон `LowCompressible.exe`/`GasProducer.exe` с выводом в `<W>\_work\`).
 2. **Визуальная верификация и результаты расчётов:**
    - Если план предусматривает CSV/графики/LaTeX-документы, убедиться в отработке бинарников (`LowCompressible`, `GasProducer`), Python-проб и сборке `reports/*.tex`/`plans-2027/`.
    - Нужные результаты из `<W>\_work\` перед `/merge` скопировать в `<КОРЕНЬ>\_work\`, так как игнорируемые файлы удаляются вместе с worktree.
@@ -153,7 +153,7 @@ description: >-
    - Внести запись о реализованных изменениях (если менялся код, тесты или формальные документы) в раздел `## [Unreleased]` файла `<W>/CHANGELOG.md`.
 3. **Обновление реестра roadmap и базы знаний:**
    - В `<W>/vault/roadmap/<категория>.md` обновить колонку `Статус` в табличной строке задачи на `✅ РЕАЛИЗОВАНО (не влит)` и при необходимости создать/обновить заметки в `vault/atlas/` или `vault/knowledge/debugging/`.
-   - Сформировать `vault/issues/<id-lowercase>/05-comment-done.md` и опубликовать в GitHub Issue через `gh issue comment --body-file`.
+   - Если `github:` в frontmatter плана не `null`, сформировать `vault/issues/<id-lowercase>/05-comment-done.md` и опубликовать в GitHub Issue через `gh issue comment --body-file` (при `github: null` шаг пропускается с пометкой в отчёте).
 4. **Финальный коммит задачи:**
    ```powershell
    git -C <W> add -- CHANGELOG.md <изменённые_файлы_vault>

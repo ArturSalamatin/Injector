@@ -10,9 +10,9 @@
 
 | Слой проекта | Целевые файлы | Команда сборки и профильной проверки | Базовая ветка `<base>` |
 |---|---|---|---|
-| **1. Ядро и бинарники (C++20)** | `Injector/`, `LowCompressible/`, `GasProducer/`, `InjectorUser/`, `CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake --preset default; cmake --build --preset release`; для `Debug`: `cmake --preset debug; cmake --build --preset debug` (без новых предупреждений MSVC) | текущая активная ветка |
-| **2. Тесты (Catch2 / CTest)** | `tests/*_test.cpp`, `tests/test_data/`, `tests/CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff`; `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (и для `Debug`: `--config Debug` / `-C Debug`, строго последовательно, без `-j`) | текущая активная ветка |
-| **3. Скрипты, пробы и LaTeX** | `vault/issues/<id-lowercase>/probes/*.py`, `reports/*.tex`, `plans-2027/*.tex` | `python -m py_compile <файл.py>`, живой прогон пробы; для `plans-2027/`: `plans-2027/build.ps1` + `text_check.py`/`check_tex.py`; для `reports/`: 2 прохода `xelatex -interaction=nonstopmode` из каталога `.tex` + `text_check.py`/`check_tex.py`/`verify_bib.py` | текущая активная ветка |
+| **1. Ядро и бинарники (C++20)** | `Injector/`, `LowCompressible/`, `GasProducer/`, `CMakeLists.txt`, `LowCompressible/CMakeLists.txt`, `GasProducer/CMakeLists.txt` (конфиги JSON: `InjectorUser/separators.json`) | Baseline на `<base>`: `python .agents/scripts/check_cpp_style.py <целевые_файлы>`; в worktree `<W>` перед коммитом: `python .agents/scripts/check_cpp_style.py --diff --repo "<W>"`, по всей ветке: `--diff --repo "<W>" --base <base>`; сборка: `cmake -S "<W>" -B "<W>\build" -G "Visual Studio 17 2022"; cmake --build "<W>\build" --config Release; cmake --build "<W>\build" --config Debug` (в корне на `<base>`: `cmake --preset default; cmake --build --preset release; cmake --build --preset debug` без повторного `cmake --preset debug`, т.к. `binaryDir` общий; 0 новых warning MSVC); при правке `Wrapper.*`/`GasWrapper.*`/`main.cpp`/`gas_main.cpp` – smoke-прогон `LowCompressible.exe`/`GasProducer.exe` на `injector_launch.json`/`gas_launch.json` с выводом в `_work/`; при правке Doxygen – `cmake --build "<W>\build" --target all-artifacts` | текущая активная ветка |
+| **2. Тесты (Catch2 / CTest)** | `tests/*_test.cpp`, `tests/test_data/`, `tests/CMakeLists.txt` | `python .agents/scripts/check_cpp_style.py --diff --repo "<W>"` (и `--base <base>` в финале); `cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src"`; `cmake --build "<W>\build_tests" --config Release`; `ctest --test-dir "<W>\build_tests" -C Release --output-on-failure` (и `--config Debug` / `-C Debug`, строго последовательно, без `-j`; при добавлении `test_data/` обязателен `POST_BUILD` в `$<TARGET_FILE_DIR:...>`!) | текущая активная ветка |
+| **3. Скрипты, пробы и LaTeX** | `vault/issues/<id-lowercase>/probes/*.py`, `reports/*.tex`, `reports/BeggsBrill/*.tex`, `plans-2027/*.tex` | `python -m py_compile <файл.py>`, живой прогон пробы; для `plans-2027/`: `powershell -NoProfile -ExecutionPolicy Bypass -File plans-2027/build.ps1 -Documents main,work-plan,details` + `text_check.py plans-2027/*.tex` + `check_tex.py plans-2027 --allow-unused-labels --allow-uncited-bib`; для `reports/`: 2 прохода `xelatex -interaction=nonstopmode` из каталога `.tex` + `text_check.py <файл.tex>` + `check_tex.py <файл.tex или каталог> --allow-unused-labels --allow-uncited-bib` (и `verify_bib.py biblio/external.bib` только при изменении/использовании `.bib`) | текущая активная ветка |
 | **4. База знаний Vault** | `vault/` (`00-home/`, `atlas/`, `knowledge/`, `roadmap/`, `knowledge/glossary.md`) | Проверка целей wiki-ссылок `[[…]]`, проверка дублей ID в `vault/roadmap/*.md` | текущая активная ветка |
 | **5. Инструменты и инфраструктура** | `.agents/`, `AGENTS.md` | Живой запуск модифицированного скрипта/хука (`pre_tool_guard.py`, `warn_on_compiler_warnings.py`, `check_cpp_style.py`) и регрессия против `<base>` (`git show <base>:<путь>`) | текущая активная ветка |
 
@@ -50,7 +50,7 @@
 *(Для «Переработки раздела» в DEBT сюда включается Таблица «Было – Стало» из `type-debt.md` для доказательства сохранения смысла).*
 
 **Проверка после шага:**
-- Профильная проверка: `<точные команды: check_cpp_style.py --diff (для C++) / cmake --build / ctest -R <фильтр> / py_compile / проба / проверка дублей ID + ожидаемый результат>`
+- Профильная проверка: `<точные команды: check_cpp_style.py --diff --repo "<W>" (или целевые пути) / cmake --build / ctest -R <фильтр> / smoke CLI / py_compile / проба / проверка дублей ID + ожидаемый результат>`
 - Регресс: `быстрый` | `полный` | `не нужен` – `<явное обоснование выбора>`
 - Инструменты / Математика / Vault: `<контракты architecture-map.md / размерности и пределы / сравнение stdout с <base> / цели [[…]]>`
 
@@ -61,7 +61,7 @@
 
 ### Правила поля «Регресс»:
 - **`быстрый`** – по умолчанию для локальных правок C++/скриптов без изменения общих заголовков `Injector/` и численных схем (сборка нужного таргета и запуск отфильтрованного Catch2-теста `ctest --test-dir build_tests -C Release -R "<тест>" --output-on-failure`).
-- **`полный`** (`cmake --build --preset release` + `cmake --build --preset debug` + при изменении `tests/CMakeLists.txt` или `tests/test_data/` переконфигурация `cmake -B build_tests -S tests -G "Visual Studio 17 2022"` + сборка `build_tests` и полный последовательный `ctest --test-dir build_tests` в `Release` и `Debug` без `-j`) – назначается, если шаг меняет уравнения, дискретизацию, матрицу Якоби, термодинамические коэффициенты (`JT_FieldFactory`), граничные условия скважин, `CMakeLists.txt` или общие структуры `Injector/` (проверка обоих конфигов обязательна для отлова `assert`/`NDEBUG`).
+- **`полный`** (`cmake --build "<W>\build" --config Release` + `--config Debug` + при изменении `tests/CMakeLists.txt` или `tests/test_data/` переконфигурация `build_tests` с `-DFETCHCONTENT_SOURCE_DIR_CATCH2="<КОРЕНЬ>\build_tests\_deps\catch2-src"` + сборка `build_tests` и полный последовательный `ctest --test-dir "<W>\build_tests"` в `Release` и `Debug` без `-j` + для `Wrapper.*`/`GasWrapper.*` smoke-прогон `LowCompressible.exe`/`GasProducer.exe`) – назначается, если шаг меняет уравнения, дискретизацию, матрицу Якоби, термодинамические коэффициенты (`JT_FieldFactory`), граничные условия скважин, `CMakeLists.txt` или общие структуры `Injector/` (проверка обоих конфигов обязательна для отлова `assert`/`NDEBUG`).
 - **`не нужен`** – назначается с явным обоснованием для шагов, меняющих только `vault/` или `.agents/` без затрагивания C++-кода и тестов.
 
 ---
@@ -76,10 +76,11 @@ issue: <ID задачи>
 github: <номер issue или null>
 branch: <bug|debt|tool|feat|res|val>/<id-lowercase>/<slug>
 base: <текущая активная ветка | plan-2027-stage | project-setup>
-# Профильные поля (по типу задачи):
-# sources: [<AuthorYear>, ...]        # для FEAT
-# tolerance: "<строка допуска>"       # для VAL
-# iteration: 1                        # для RES
+# Профильные и опциональные поля:
+# depends_on: [<ID-зависимости>, ...]   # если есть невлитые задачи из «Зависит от:»
+# sources: [<AuthorYear>, ...]           # для FEAT
+# tolerance: "<строка допуска>"          # для VAL
+# iteration: 1                           # для RES
 status: готов к реализации
 ---
 
@@ -132,14 +133,16 @@ status: готов к реализации
 
 ## Как начать работу по этому плану
 
-1. Прочитай этот план целиком и связанные заметки `vault/`.
-2. Учти, что неотслеживаемые материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`) лежат только в основном каталоге `d:\Lessons\Grants\2025\GPN\Injector\` и отсутствуют в worktree, а подмодуль `deps/eigen` нужно инициализировать в `<W>`.
-3. Ветку `<branch>` и изолированный worktree `.worktrees/<id-lowercase>` создаёт `/implement <ID>` от `<base>` (вручную ветку не создавать).
-4. Сними стартовый baseline в `<W>`:
-   - для бинарников (`LowCompressible`, `GasProducer`): `cmake --preset default; cmake --build --preset release` (и `--preset debug` для отладочного прогона);
-   - для C++-тестов (Слой 2): `cmake -B build_tests -S tests -G "Visual Studio 17 2022"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure` (а также `--config Debug` / `-C Debug` на финале и при проверке `assert`/`throw`, строго последовательно, без `-j`);
+1. Прочитай этот план целиком и связанные заметки `vault/`. Если во frontmatter указано `depends_on:`, убедись, что блокирующие ветки уже влиты в `<base>`, и при необходимости освежи блоки `Было:` по новому состоянию `<base>`.
+2. Учти, что неотслеживаемые материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`) лежат только в основном каталоге `d:\Lessons\Grants\2025\GPN\Injector\` и отсутствуют в worktree.
+3. Ветку `<branch>` и изолированный worktree `<W>` = `d:\Lessons\Grants\2025\GPN\Injector\.worktrees\<id-lowercase>` создаёт `/implement <ID>` от `<base>` (вручную ветку не создавать; все пути редактирования и сборки – строго внутри `<W>`, относительные пути и `<КОРЕНЬ>\build*` не использовать). При создании `<W>` инициализируй подмодуль `deps/eigen` (`git -C "<W>" submodule update --init --reference "d:\Lessons\Grants\2025\GPN\Injector\.git\modules\deps\eigen" deps/eigen`, а `.doxygen/awesome-css` – только при сборке `docs`).
+4. Сними стартовый baseline строго в `<W>`:
+   - для бинарников (`LowCompressible`, `GasProducer`):
+     `cmake -S "<W>" -B "<W>\build" -G "Visual Studio 17 2022"; cmake --build "<W>\build" --config Release; cmake --build "<W>\build" --config Debug`
+   - для C++-тестов (Слой 2, без сети за счёт локального кеша Catch2):
+     `cmake -S "<W>\tests" -B "<W>\build_tests" -G "Visual Studio 17 2022" -DFETCHCONTENT_SOURCE_DIR_CATCH2="d:\Lessons\Grants\2025\GPN\Injector\build_tests\_deps\catch2-src"; cmake --build "<W>\build_tests" --config Release; ctest --test-dir "<W>\build_tests" -C Release --output-on-failure` (а также `--config Debug` / `-C Debug` на финале и при проверке `assert`/`throw`, строго последовательно, без `-j`);
    - для `vault/` и инструментов без сборки C++: контрольный запуск скрипта/пробы и Grep;
-   - для `VAL`: соблюдай инвариант безопасности – пробы расчёта в `probes/` не ломают продуктивные заголовки `Injector/`.
+   - для `VAL` и `RES`: соблюдай инвариант безопасности – пробы расчёта в `<W>\vault\issues\<id-lowercase>\probes\` вызывают бинарники только из `<W>\build\...\Release\*.exe`, складывают временные выводы в `<W>\_work\` и не ломают продуктивные заголовки `Injector/`.
 5. Выполняй шаги последовательно от Шага 1 в `<W>`, коммитя явные списки файлов и отделяя `vault:` от `text:`/`fix:`/`feat:`/`docs:`.
 ```
 
@@ -182,24 +185,28 @@ status: готов к реализации
 
 Проводится автором плана непосредственно перед сохранением файла (при любых точечных правках плана действует запрет параллельных `edit_file` в один файл – строго 1 вызов на файл за ход):
 - **Раунд 1: Полнота.** Все выявленные в Фазе 1 места (звенья цепочки `BUG`, места долга `DEBT`/`TOOL`, строки Таблицы 2.2 и снимаемые ограничения `FEAT`, точки сценария и три исхода `VAL`, гипотезы H0/H1 и итерации `RES`), а также границы `In-scope`/`Out-of-scope`, отброшенные гипотезы и ограничения автора (из `00-draft.md` или восстановленные по диску при отсутствии черновика) распределены и отражены в плане ($\le 15$ шагов); для C++-задач проверено встраивание в существующие абстракции по `.agents/project/architecture-map.md`, учтены границы DLL/`tests/CMakeLists.txt`; все ⚠️ профильного чеклиста (`12`/`10`/`15`/`12`/`8`) закрыты; у каждого шага указаны проверка и `Регресс`; граф зависимостей ацикличен; учтены обязательные места повторов.
-- **Раунд 2: Корректность и целостность структуры.** Все файлы, `\label`, ключи `.bib`, заметки `[[<AuthorYear>]]`, гипотезы `1.2` из `00-draft.md` и файлы в `refs/` проверены на диске (`<base>`) (8 крупных заголовков из `AGENTS.md` читались срезами $\le 100$ строк); блоки «Было» дословно совпадают с актуальным содержимым (а для новых файлов указано `Новый файл: <путь>`); C++-блоки «Стало» проверены на соответствие `.agents/skills/cpp-style/SKILL.md` (и предусмотрен прогон `check_cpp_style.py --diff`); формулы в «Стало» выписаны целиком и сверены; числа baseline подтверждены живыми командами/пробами; файл плана проверен командой `python .agents/skills/audit-plan/scripts/check_plan_integrity.py "vault/plans/<id-lowercase> <slug>.md"` (`rc=0`, без дубля frontmatter, заголовка, секции старта и шагов).
+- **Раунд 2: Корректность и целостность структуры.** Все файлы, `\label`, ключи `.bib`, заметки `[[<AuthorYear>]]`, гипотезы `1.2` из `00-draft.md` и файлы в `refs/` проверены на диске (`<base>`) (8 крупных заголовков из `AGENTS.md` читались срезами $\le 100$ строк); блоки «Было» дословно совпадают с актуальным содержимым (а для новых файлов указано `Новый файл: <путь>`); C++-блоки «Стало» проверены на соответствие `.agents/skills/cpp-style/SKILL.md` (и предусмотрен прогон `check_cpp_style.py <целевые_файлы>` на baseline + `--diff --repo "<W>"` / `--base <base>` при реализации); формулы в «Стало» выписаны целиком и сверены; числа baseline подтверждены живыми командами/пробами; файл плана проверен командой `python .agents/skills/audit-plan/scripts/check_plan_integrity.py "vault/plans/<id-lowercase> <slug>.md"` (`rc=0`, без дубля frontmatter, заголовка, секции старта и шагов).
 - **Раунд 3: Автономность.** Каждый шаг выполним в чистом worktree без контекста диалога и не содержит «телеграфных» заглушек («по аналогии», «добавить тесты/проверки» без спецификации); указаны полные пути от корня, физическое/логическое «ПОЧЕМУ», страницы источников (или контракты `architecture-map.md`), точные команды и ожидания проверок, а также секция «## Как начать работу по этому плану».
 
 ---
 
 ## 7. Команды проверки уровней (PowerShell на Windows)
 
-### Слой 1 и 2 (C++20 сборка бинарников и тестов Catch2 / CTest):
+### Слой 1 и 2 (C++20 сборка бинарников, тестов Catch2 / CTest и стиль):
 ```powershell
+# Baseline на <base> в корневом каталоге:
+python .agents/scripts/check_cpp_style.py <целевые_файлы_или_маска>
 cmake --preset default
 cmake --build --preset release
-cmake --preset debug
 cmake --build --preset debug
 cmake -B build_tests -S tests -G "Visual Studio 17 2022"
 cmake --build build_tests --config Release
 ctest --test-dir build_tests -C Release --output-on-failure
 cmake --build build_tests --config Debug
 ctest --test-dir build_tests -C Debug --output-on-failure
+
+# Итоговая проверка всей ветки в worktree <W> перед финалом:
+python .agents/scripts/check_cpp_style.py --diff --repo "<W>" --base <base>
 ```
 
 ### Слой 3–5 (Python, пробы, LaTeX, Vault и инструменты):
@@ -207,7 +214,10 @@ ctest --test-dir build_tests -C Debug --output-on-failure
 python -m py_compile <файл.py>
 python vault/issues/<id-lowercase>/probes/<скрипт>.py
 python .agents/scripts/text_check.py reports/<файл>.tex
-python .agents/scripts/check_tex.py reports --allow-uncited-bib
+python .agents/scripts/text_check.py plans-2027/*.tex
+python .agents/scripts/check_tex.py reports/lc_formulation.tex --allow-unused-labels --allow-uncited-bib
+python .agents/scripts/check_tex.py plans-2027 --allow-unused-labels --allow-uncited-bib
+powershell -NoProfile -ExecutionPolicy Bypass -File plans-2027/build.ps1 -Documents main,work-plan,details
 Select-String -Path "vault/roadmap/*.md" -Pattern '^(?:\|\s*`?|###\s+)(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+' | ForEach-Object { [regex]::Match($_.Line, '(BUG|DEBT|FEAT|VAL|TOOL|RES)-\d+').Value } | Group-Object | Where-Object Count -gt 1
 python -c "import subprocess, pathlib; data = subprocess.check_output(['git', 'show', '<base>:<путь_к_скрипту>']); pathlib.Path('_work/YYYY-MM-DD_base_script.py').write_bytes(data)"
 ```
