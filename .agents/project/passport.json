@@ -1,0 +1,157 @@
+{
+  "project_meta": {
+    "name": "Injector",
+    "slug": "InjectorGPN",
+    "suffix": "-injector",
+    "target_path": "d:/Lessons/Grants/2025/GPN/Injector",
+    "archetype": "разработка-cpp",
+    "lifecycle_scope": "Active Development",
+    "base_branch": "project-setup",
+    "contract_language": "en",
+    "documentation_language": "ru",
+    "writing_primary_language": "en",
+    "target_journals": ["jfm", "pof"]
+  },
+  "stack_profile": {
+    "primary_languages": ["cpp", "python", "latex"],
+    "toolchain": {
+      "compiler": "MSVC (Visual Studio 17 2022)",
+      "standard": "C++20",
+      "build_system": "CMake",
+      "test_framework": "Catch2 v3.6.0",
+      "linters": ["check_cpp_style.py", "clang-format"]
+    },
+    "build_commands": {
+      "configure": "cmake --preset default",
+      "build": "cmake --build --preset release",
+      "test": "cmake -B build_tests -S tests -G \"Visual Studio 17 2022\"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure",
+      "paper_build": "xelatex -interaction=nonstopmode reports/gp_formulation.tex"
+    }
+  },
+  "domain_profile": {
+    "core_entities": [
+      "Injector",
+      "InjectorGPN",
+      "InjectorUser",
+      "LowCompressible",
+      "GasProducer",
+      "FullImplicitSolver",
+      "SplittingMethod",
+      "GeothermaFactory",
+      "WellSurfaceRateControl",
+      "GridNodeValues2D",
+      "FaceValuesContainer"
+    ],
+    "allowed_terms": [
+      "Injector",
+      "InjectorGPN",
+      "InjectorUser",
+      "LowCompressible",
+      "GasProducer",
+      "Eigen",
+      "Catch2",
+      "nlohmann_json",
+      "RFP",
+      "BHP",
+      "BHR",
+      "THP",
+      "WFP",
+      "ZKC",
+      "Joule-Thomson",
+      "Adamov",
+      "separators.json",
+      "injector_launch.json",
+      "gas_launch.json"
+    ],
+    "model_hierarchy": [
+      {"id": "LowCompressible", "name": "Weakly compressible single-phase liquid reservoir-wellbore model"},
+      {"id": "GasProducer", "name": "Real-gas compressible nonlinear Newton thermal-hydrodynamic model"}
+    ],
+    "notation_invariants": [
+      {"symbol": "P", "meaning": "Pressure", "unit": "Pa", "code_var": "pressure"},
+      {"symbol": "T", "meaning": "Temperature", "unit": "K", "code_var": "temperature"},
+      {"symbol": "Z(P,T)", "meaning": "Real-gas compressibility factor", "unit": "1", "code_var": "z_factor"}
+    ],
+    "glossary_seed_terms": [
+      {"ru": "коллектор", "en": "reservoir", "forbidden": "покрышка", "symbol": "–", "desc": "Многопластовая среда с чередованием проницаемых и непроницаемых слоёв"},
+      {"ru": "сопряжённая сетка", "en": "conjugate grid", "forbidden": "двойная сетка", "symbol": "nz x nr", "desc": "Согласованная r-z сетка скважины и пласта"}
+    ],
+    "scope_keywords": [
+      {"keyword": "multi-layer", "ru_desc": "многопластовый коллектор"},
+      {"keyword": "wellbore", "ru_desc": "ствол скважины и затрубная циркуляция (ZKC)"}
+    ]
+  },
+  "task_profile": {
+    "bug_focus": "C++20 / solver regressions, boundary condition errors, const_cast UB, pressure discrepancies",
+    "debt_focus": "CSV/JSON validation, depth-drop helpers unification, C++ header hygiene",
+    "feat_focus": "Inclined well (MD, z) solver extension, JSON trajectory parametrization, wellbore controls",
+    "val_focus": "Catch2 analytical/limit benchmarks and multi-layer well-reservoir comparison",
+    "tool_focus": "AGENTS.md, .agents/skills/*, .agents/hooks.json, check_cpp_style.py and verification scripts",
+    "res_focus": "GP vs LC rate/density discrepancy analysis and thermodynamic studies in vault/knowledge/"
+  },
+  "skill_packages_required": [
+    "task-management",
+    "literature",
+    "computational-audit",
+    "publication"
+  ],
+  "environment_profile": {
+    "os": "windows",
+    "shell": "powershell-5.1",
+    "cmake_preset": "default",
+    "fetchcontent_offline": {
+      "enabled": true,
+      "env_vars": ["FETCHCONTENT_SOURCE_DIR_JSON", "FETCHCONTENT_SOURCE_DIR_CATCH2"],
+      "note": "Pass local root FetchContent caches build/_deps/json-src and build_tests/_deps/catch2-src in worktrees"
+    },
+    "formatter_cmd": "python \"C:\\Program Files\\LLVM\\bin\\git-clang-format\" --diff",
+    "formatter_pitfalls": "Never invoke bare `git clang-format` on Windows (MS Store python3.exe alias fails with .bat spaces)",
+    "linter_cmd": "python .agents/scripts/check_cpp_style.py --diff --repo .",
+    "submodules": true,
+    "cli_smoke_protocol": {
+      "workdir": "_work/smoke_<lc|gp>",
+      "requires_eof_stdin": true,
+      "stdin_command_hint": "\"\" | .\\LowCompressible.exe",
+      "valid_fixtures": [
+        "LowCompressible/separators.json",
+        "GasProducer/separators.json",
+        "tests/test_data/separators.json"
+      ]
+    }
+  },
+  "vault_profile": {
+    "has_vault": true,
+    "priorities_path": "vault/00-home/текущие приоритеты.md",
+    "priorities_focus_heading": "В работе",
+    "priorities_completed_heading": "Завершено",
+    "glossary_path": "vault/knowledge/glossary.md",
+    "plans_dir": "vault/plans"
+  },
+  "enabled_modules": {
+    "planner_mode": "plan-task",
+    "mamo": false,
+    "mamo_layer_autocommit": false,
+    "cpp_review_code": true,
+    "matlab": false,
+    "latex": true,
+    "docx": true,
+    "literature": true
+  },
+  "preserve_invariants": [
+    {
+      "pattern": "separators.json",
+      "scope": ".agents/skills/implement/SKILL.md",
+      "reason": "Реальный smoke-конфиг LowCompressible/GasProducer"
+    },
+    {
+      "pattern": "FETCHCONTENT_SOURCE_DIR_CATCH2",
+      "scope": ".agents/skills/implement/SKILL.md",
+      "reason": "Офлайн-кэш FetchContent для worktree"
+    },
+    {
+      "pattern": "deps/eigen",
+      "scope": "AGENTS.md",
+      "reason": "Подмодуль Eigen в корне и worktree"
+    }
+  ]
+}

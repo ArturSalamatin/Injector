@@ -46,6 +46,7 @@ plans-2027/work-plan.synctex(busy)
 _work/
 .claude/settings.local.json
 .agents/update-backup/
+.agents/project/passport.local.json
 vault/.obsidian/workspace*
 .obsidian/workspace*
 __pycache__/
