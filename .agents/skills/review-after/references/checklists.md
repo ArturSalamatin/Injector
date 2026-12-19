@@ -67,8 +67,8 @@
    - Если работа найдена в `cited-references.md` – её строка немедленно удаляется.
 2. **Библиографическая база (`biblio/external.bib`):**
    - В файле `biblio/external.bib` присутствует запись соответствующего типа (`@article`, `@book`, `@incollection`, `@phdthesis`).
-   - Ключ цитирования (BibKey) в `.bib` строго совпадает с именем заметки (транслитерация в ASCII, без пробелов, например `delvalle2019`).
-   - Запись содержит валидный `doi` (при наличии) и полные выходные данные.
+   - Ключ цитирования (BibKey) в `.bib` строго совпадает с именем заметки (транслитерация в ASCII, без пробелов, например `smith2020`).
+   - Запись содержит валидный `doi` (при наличии) и полные выходные данные, проверенные через `python .agents/scripts/verify_bib.py biblio/external.bib --keys <BibKey>`.
 3. **Полнотекстовый архив (`full text/`):**
    - В каталоге `vault/knowledge/literature/full text/<Имя заметки>/` присутствуют файлы `text.txt` (с разделителями `=== стр. N ===`) и `meta.txt`.
    - Если папка отсутствует (старая заметка) – формируется предложение извлечь текст из PDF в `refs/`.
@@ -100,8 +100,10 @@
 
 ## 6. Автоматическая валидация реестров и связей
 
-Для экспресс-контроля целостности базы знаний запускается скрипт:
+Для контроля целостности, полноты и подлинности заметок базы знаний запускается связка канонических скриптов:
 ```powershell
-python .agents/skills/review-after/scripts/check_registries.py [--note "<Имя заметки>"]
+python .agents/scripts/check_registries.py [--note "<Имя заметки>"] [--strict]
+python .agents/scripts/validate_paper_match.py [--note "<Имя заметки>" | --all [--strict]]
+python .agents/scripts/verify_bib.py biblio/external.bib --keys <BibKey>
 ```
-Скрипт проверяет непересечение `index-literature.md` и `cited-references.md`, bib-покрытие в `external.bib` и отсутствие битых ссылок.
+Скрипт `check_registries.py` проверяет 6 инвариантов (с учётом `passport.json`: `check_em_dash_scope: "vault"` и `theory_dirs: ["knowledge/science", "knowledge/math", "knowledge/physics-to-code", "atlas"]`).

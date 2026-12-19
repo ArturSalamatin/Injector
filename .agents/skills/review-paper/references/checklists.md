@@ -71,13 +71,18 @@
 
 ## 5. Инструментарий извлечения текста из первоисточников
 
-### Автоматическое извлечение (рекомендуемое)
+### Автоматическое извлечение и аппаратная сверка (рекомендуемое)
 
-Автономный скрипт извлекает постраничный текст с маркерами `=== стр. N ===`, проверяет текстовый слой и создаёт `meta.txt`:
+Канонические скрипты в `.agents/scripts/` извлекают постраничный текст с маркерами `=== стр. N ===` (резерв `pypdf → pymupdf → pdfplumber`, очистка `\x00`) и проверяют реестры, подлинность текста и BibTeX:
 
 ```powershell
-python .agents/skills/review-paper/scripts/extract_text.py --pdf "refs/<файл>.pdf" --out-dir "vault/knowledge/literature/full text/<Имя заметки>" --note "vault/knowledge/literature/<Имя заметки>.md"
+python .agents/scripts/extract_text.py --pdf "refs/<файл>.pdf" --out-dir "vault/knowledge/literature/full text/<Имя заметки>" --note "vault/knowledge/literature/<Имя заметки>.md"
+python .agents/scripts/check_registries.py --note "<Имя заметки>"
+python .agents/scripts/validate_paper_match.py --note "<Имя заметки>"
+python .agents/scripts/verify_bib.py biblio/external.bib --keys <BibKey>
 ```
+
+*Политика PDF (`no-rename`):* файлы переименовывает пользователь вручную по фамилии основного автора и году до разбора. Навыки файлы не переименовывают – после `/review-after` выполняется только перемещение из `refs/incoming/` в `refs/` (`git mv`).
 
 ### Ручные резервные команды PowerShell / CLI
 

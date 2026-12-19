@@ -43,7 +43,7 @@ Large header files (> 600 lines; full 8-file list in `.agents/project/architectu
 2. Direct and concise: no pleasantries ("отличный вопрос!", "конечно!", "с удовольствием!"). Start directly with the substance.
 3. If the user appears to seek confirmation rather than objective truth, call it out.
 4. Provide testable verification methods: dimensional analysis, analytical/limit cases (e.g. ideal-gas limit $T\alpha_T = 1 \Rightarrow \varepsilon_I = 0$, $S_{\mathrm{ad}} = \phi\,\partial P/\partial t$), and Catch2 regression tests.
-5. Strictly use the en-dash `–` (U+2013) everywhere in the project (chat replies, vault notes and filenames, code comments, commit messages, docs). Never use the em-dash `—` (U+2014). In LaTeX, write `~--`.
+5. Strictly use the en-dash `–` (U+2013) everywhere in the project (chat replies, vault notes and filenames, code comments, commit messages, docs). Never use the em-dash (U+2014). In LaTeX, write `~--`.
 
 ### Anti-Hallucination Guardrails
 - If uncertain or data is missing, state "I do not know" directly; never extrapolate or guess.
@@ -114,9 +114,9 @@ Multi-step workflows are delegated to modular skills under `.agents/skills/<name
 ## Literature & Critical Review Protocol
 
 Primary sources (PDFs): `refs/` | Literature notes: `vault/knowledge/literature/` | Indexes: `index-literature.md` (extended notes) & `cited-references.md` (short context-only notes) | BibTeX: `biblio/external.bib`, `biblio/author.bib`.
-- Read full PDFs (extract pages via `.agents/skills/review-paper/scripts/extract_text.py` into `full text/`) and cite explicit equations, figures, tables, and page numbers. Never guess content from unreadable/un-OCR'd PDFs.
-- Maintain strict separation: extended notes belong solely in `index-literature.md`, short notes solely in `cited-references.md`; link related works via `## See also` / `## См. также`.
-- Operational skills: `/review-paper` and `/review-after` (including glossary proposals in `vault/knowledge/glossary.md`).
+- Extract full PDFs via `.agents/scripts/extract_text.py` (no renaming: user renames PDFs before review; `/review-after` only moves `refs/incoming/` → `refs/`). Cite equations, figures, tables, pages.
+- Strict separation: extended notes in `index-literature.md`, short in `cited-references.md`; link related works via `## See also`. Gates: `.agents/scripts/{check_registries,validate_paper_match}.py`.
+- Skills: `/review-paper`, `/review-after` (glossary proposals in `vault/knowledge/glossary.md`).
 
 ## Scientific Style & Text Verification
 
@@ -156,7 +156,8 @@ xelatex -interaction=nonstopmode reports/gp_formulation.tex
 Commits are executed by the user. Do not run `git add`, `git commit`, or `git push` without explicit instruction.
 Exceptions:
 - Planning workflows (`/plan-task` skill): commits only the task's `vault/` artifacts (`vault/plans/<id>*`, `vault/issues/<id>/`, `vault/roadmap/*.md`, `vault/00-home/index.md`) on the active base branch using explicit file paths.
-- Autonomous implementation workflows (`/implement` skill): committed automatically on the isolated task branch in `.worktrees/<id>`.
+- Autonomous implementation (`/implement`): auto-committed on task branch in `.worktrees/<id>`.
+- Literature audit (`/review-after`): auto-committed via explicit `git add --` when no open questions remain.
 - Branch merge workflows (`/merge` skill): merged strictly with `--no-ff` upon explicit user command ("мерж").
 
 When committing:
@@ -187,7 +188,7 @@ Six task registries in `vault/roadmap/` (single source of truth for IDs):
 
 ## Workspace Exclusions
 
-Local and generated artifacts excluded from git (`.gitignore`) and agent context (`.geminiignore`): `build/`, `build_tests/`, `build-vscode/`, `out/`, `bin/`, `.vs/`, `.vscode/`, `CMakeCache.txt`, `CMakeFiles/`, `*.exe`, `*.obj`, `*.pdb`, `*.ilk`, `*.lib`, `*.dll`, `*.exp`, LaTeX build files (`*.aux`, `*.log`, `*.synctex.gz`, `*.toc`, `*.out`, `*.bbl`, `*.blg`, `*.fls`, `*.fdb_latexmk`), `.worktrees/`, `_work/`, `.agents/update-backup/`, `vault/.obsidian/workspace*`.
+Excluded from git (`.gitignore`) and agent context (`.geminiignore`): C++/CMake build artifacts (`build*/`, `out/`, `bin/`, `.vs/`, `.vscode/`, `CMake*`, `*.obj`, `*.lib`, `*.exe`), LaTeX build files (`*.aux`, `*.log`, `*.synctex.gz`, `*.toc`, `*.out`, `*.bbl`), `.worktrees/`, `_work/`, `.agents/update-backup/`, `vault/.obsidian/workspace*`.
 
 ## When Uncertain
 

@@ -79,7 +79,21 @@
     "scope_keywords": [
       {"keyword": "multi-layer", "ru_desc": "многопластовый коллектор"},
       {"keyword": "wellbore", "ru_desc": "ствол скважины и затрубная циркуляция (ZKC)"}
-    ]
+    ],
+    "literature_grouping": "thematic",
+    "literature_policy": {
+      "require_bibtex": true,
+      "filename_dash_policy": "en-dash",
+      "check_em_dash_scope": "vault",
+      "pdf_naming_rule": "author_year_manual",
+      "pdf_skills_rename": false,
+      "pdf_move_after_review": true,
+      "incoming_dir": "refs/incoming",
+      "archive_dir": "refs",
+      "own_papers_paths": ["reports/", "plans-2027/"],
+      "theory_dirs": ["knowledge/science", "knowledge/math", "knowledge/physics-to-code", "atlas"],
+      "anchor_label": "Направление"
+    }
   },
   "task_profile": {
     "bug_focus": "C++20 / solver regressions, boundary condition errors, const_cast UB, pressure discrepancies",
