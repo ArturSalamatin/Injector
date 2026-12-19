@@ -1,0 +1,97 @@
+\begin{tikzpicture}
+\begin{semilogxaxis}[
+    name=leftcoeff,
+    width=7.1cm,
+    height=5.8cm,
+    xmin=0.3, xmax=1000,
+    ymin=-1.2, ymax=13.5,
+    xlabel={$N_{\mathrm{FR}}$, --},
+    ylabel={$C_+$, --},
+    xtick={1,10,100,1000},
+    xticklabels={$1$,$10$,$100$,$1000$},
+    ytick={0,3,6,9,12},
+    tick align=inside,
+    major tick length=3.5pt,
+    minor tick length=1.8pt,
+    xticklabel style={font=\small,black,yshift=-2pt},
+    yticklabel style={font=\small,black,xshift=-2pt},
+    axis line style={line width=0.8pt,black},
+    every tick/.style={black,line width=0.5pt},
+    label style={font=\normalsize,black},
+    axis background/.style={fill=white},
+    clip=true
+]
+    \addplot[black, dotted, line width=0.7pt, domain=0.3:1000, samples=2] {0};
+
+    \addplot[black, solid, line width=1.1pt, domain=-0.52288:0.39854, samples=50, smooth]
+        ({10^x}, {0.85*ln(0.011*(10^3.539)/(0.15^3.768*(10^x)^1.614))});
+    \addplot[black, solid, line width=1.1pt, domain=0.39854:2.26147, samples=60, smooth]
+        ({10^x}, {0.85*ln(2.96*(0.15^0.305)*(10^x)^0.0978/(10^0.4473))});
+    \addplot[black, solid, line width=1.1pt, domain=2.26147:3, samples=20]
+        ({10^x}, {0});
+    \draw[black, dotted, line width=0.65pt]
+        (axis cs:2.50344,7.9103) -- (axis cs:2.50344,-0.3686);
+
+    \addplot[black, dashed, line width=1.05pt, domain=-0.52288:-0.32910, samples=25, smooth]
+        ({10^x}, {0.70*ln(0.011*(10^3.539)/(0.30^3.768*(10^x)^1.614))});
+    \addplot[black, dashed, line width=1.05pt, domain=-0.32910:1.98913, samples=60, smooth]
+        ({10^x}, {0.70*ln(2.96*(0.30^0.305)*(10^x)^0.0978/(10^0.4473))});
+    \addplot[black, dashed, line width=1.05pt, domain=1.98913:3, samples=20]
+        ({10^x}, {0});
+    \draw[black, dotted, line width=0.65pt]
+        (axis cs:0.46870,6.5790) -- (axis cs:0.46870,-0.2703);
+
+    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=-0.52288:1.30975, samples=60, smooth]
+        ({10^x}, {0.40*ln(2.96*(0.60^0.305)*(10^x)^0.0978/(10^0.4473))});
+    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=1.30975:3, samples=20]
+        ({10^x}, {0});
+
+    \addplot[only marks, mark=*, mark size=2.0pt,
+        mark options={draw=black, fill=white, line width=0.75pt}]
+        coordinates {(2.50344,7.9103) (0.46870,6.5790)};
+
+    \node[anchor=north west, font=\small, black] at (rel axis cs:0.06, 0.94) {(a)};
+\end{semilogxaxis}
+
+\begin{semilogxaxis}[
+    at={(leftcoeff.south east)},
+    anchor=south west,
+    xshift=1.55cm,
+    width=7.1cm,
+    height=5.8cm,
+    xmin=0.3, xmax=1000,
+    ymin=-1.2, ymax=3.0,
+    xlabel={$N_{\mathrm{FR}}$, --},
+    ylabel={$C_-$, --},
+    xtick={1,10,100,1000},
+    xticklabels={$1$,$10$,$100$,$1000$},
+    ytick={-1,0,1,2,3},
+    tick align=inside,
+    major tick length=3.5pt,
+    minor tick length=1.8pt,
+    xticklabel style={font=\small,black,yshift=-2pt},
+    yticklabel style={font=\small,black,xshift=-2pt},
+    axis line style={line width=0.8pt,black},
+    every tick/.style={black,line width=0.5pt},
+    label style={font=\normalsize,black},
+    axis background/.style={fill=white},
+    clip=true
+]
+    \addplot[black, dotted, line width=0.7pt, domain=0.3:1000, samples=2] {0};
+
+    \addplot[black, solid, line width=1.1pt, domain=-0.52288:3, samples=100, smooth]
+        ({10^x}, {0.85*ln(4.7*(10^0.1244)/(0.15^0.3692*(10^x)^0.5056))});
+
+    \addplot[black, dashed, line width=1.05pt, domain=-0.52288:3, samples=100, smooth]
+        ({10^x}, {0.70*ln(4.7*(10^0.1244)/(0.30^0.3692*(10^x)^0.5056))});
+
+    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=-0.52288:3, samples=100, smooth]
+        ({10^x}, {0.40*ln(4.7*(10^0.1244)/(0.60^0.3692*(10^x)^0.5056))});
+
+    \addplot[only marks, mark=*, mark size=2.0pt,
+        mark options={draw=black, fill=white, line width=0.75pt}]
+        coordinates {(150.31,0) (90.61,0) (54.62,0)};
+
+    \node[anchor=north east, font=\small, black] at (rel axis cs:0.96, 0.94) {(b)};
+\end{semilogxaxis}
+\end{tikzpicture}

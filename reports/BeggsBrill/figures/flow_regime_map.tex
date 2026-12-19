@@ -1,0 +1,71 @@
+\begin{tikzpicture}
+\begin{loglogaxis}[
+    width=12.0cm,
+    height=7.8cm,
+    xmin=1e-3, xmax=1,
+    ymin=1e-2, ymax=1e3,
+    xlabel={$\lambda$, --},
+    ylabel={$N_{\mathrm{FR}}$, --},
+    xtick={1e-3,1e-2,1e-1,1},
+    xticklabels={$0.001$,$0.01$,$0.1$,$1$},
+    ytick={1e-2,1e-1,1,1e1,1e2,1e3},
+    yticklabels={$0.01$,$0.1$,$1$,$10$,$100$,$1000$},
+    tick align=inside,
+    major tick length=4pt,
+    minor tick length=2pt,
+    xticklabel style={font=\small,black,yshift=-3pt},
+    yticklabel style={font=\small,black,xshift=-2.5pt},
+    axis line style={line width=0.8pt,black},
+    every tick/.style={black,line width=0.5pt},
+    label style={font=\normalsize,black},
+    axis background/.style={fill=white},
+    clip=true
+]
+    \addplot[
+        black,
+        solid,
+        line width=1.1pt,
+        domain=-3:0,
+        samples=160,
+        smooth
+    ] (
+        {10^x},
+        {exp(-4.62 - 3.757*(x*ln(10)) - 0.481*(x*ln(10))^2 - 0.0207*(x*ln(10))^3)}
+    );
+
+    \addplot[
+        black,
+        dashed,
+        line width=1.1pt,
+        domain=-1.9102226:0,
+        samples=120,
+        smooth
+    ] (
+        {10^x},
+        {exp(1.061 - 4.602*(x*ln(10)) - 1.609*(x*ln(10))^2 - 0.179*(x*ln(10))^3 + 0.000635*(x*ln(10))^5)}
+    );
+
+    \addplot[
+        black,
+        dotted,
+        line width=0.85pt,
+        domain=-3:-1.9102226,
+        samples=80,
+        smooth
+    ] (
+        {10^x},
+        {exp(1.061 - 4.602*(x*ln(10)) - 1.609*(x*ln(10))^2 - 0.179*(x*ln(10))^3 + 0.000635*(x*ln(10))^5)}
+    );
+
+    \addplot[
+        only marks,
+        mark=*,
+        mark size=2.3pt,
+        mark options={draw=black,fill=white,line width=0.85pt}
+    ] coordinates {(0.01229638,78.321516)};
+
+    \node[font=\footnotesize,black] at (axis cs:0.018,0.45) {Разделённое};
+    \node[font=\footnotesize,black] at (axis cs:0.20,14) {Перемежающееся};
+    \node[font=\footnotesize,black] at (axis cs:0.032,420) {Распределённое};
+\end{loglogaxis}
+\end{tikzpicture}

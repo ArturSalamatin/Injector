@@ -1,0 +1,62 @@
+\begin{tikzpicture}
+\begin{axis}[
+    width=11.6cm,
+    height=7.2cm,
+    xmin=0, xmax=1,
+    ymin=0, ymax=1.15,
+    xlabel={$\lambda$, --},
+    ylabel={$H_o(0)$, --},
+    xtick={0,0.2,0.4,0.6,0.8,1.0},
+    ytick={0,0.2,0.4,0.6,0.8,1.0},
+    tick align=inside,
+    major tick length=4pt,
+    xticklabel style={font=\small,black,yshift=-2.5pt},
+    yticklabel style={font=\small,black,xshift=-2pt},
+    axis line style={line width=0.8pt,black},
+    every tick/.style={black,line width=0.5pt},
+    label style={font=\normalsize,black},
+    axis background/.style={fill=white},
+    clip=true
+]
+    \addplot[black, dotted, line width=0.8pt, domain=0:1, samples=2] {x};
+    \addplot[black, dotted, line width=0.8pt, domain=0:1, samples=2] {1};
+
+    \addplot[black, solid, line width=1.1pt, domain=0:0.62, samples=120, smooth]
+        {0.98 * x^0.4846 / (0.01^0.0868)};
+
+    \addplot[black, dashed, line width=1.05pt, domain=0:0.51009, samples=90, smooth]
+        {0.98 * x^0.4846 / (0.1^0.0868)};
+    \addplot[black, dashed, line width=1.05pt, domain=0.51009:1, samples=90, smooth]
+        {0.845 * x^0.5351 / (0.1^0.0173)};
+    \draw[black, dotted, line width=0.65pt]
+        (axis cs:0.51009,0.8636) -- (axis cs:0.51009,0.6134);
+
+    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=0:0.22342, samples=60, smooth]
+        {0.98 * x^0.4846 / (1^0.0868)};
+    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=0.22342:1, samples=120, smooth]
+        {0.845 * x^0.5351 / (1^0.0173)};
+    \draw[black, dotted, line width=0.65pt]
+        (axis cs:0.22342,0.4739) -- (axis cs:0.22342,0.3790);
+
+    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0:0.00845, samples=10]
+        {0.98 * x^0.4846 / (100^0.0868)};
+    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0.00845:0.29498, samples=60, smooth]
+        {0.845 * x^0.5351 / (100^0.0173)};
+    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0.29498:1, samples=110, smooth]
+        {1.065 * x^0.5824 / (100^0.0609)};
+    \draw[black, dotted, line width=0.65pt]
+        (axis cs:0.29498,0.4059) -- (axis cs:0.29498,0.3952);
+
+    \addplot[only marks, mark=*, mark size=2.1pt,
+        mark options={draw=black, fill=white, line width=0.75pt}]
+        coordinates {
+            (0.45695, 1.0000)
+            (0.51009, 0.8636)
+            (0.22342, 0.4739)
+            (0.29498, 0.4059)
+        };
+
+    \draw[->, black, line width=0.75pt, >=Latex]
+        (axis cs:0.35, 0.94) -- (axis cs:0.43, 0.43);
+\end{axis}
+\end{tikzpicture}
