@@ -19,7 +19,7 @@
 
 ## Находки
 
-- 🔴 **[Измерение 1A/3, шаги 1, 3]** Инверсия осей (`Z` и `R`) в описании `SplittingMethod::{SplitX, SplitY}` в `.agents/project/architecture-map.md` (Шаг 1) и `vault/atlas/Solvers — FullImplicit и SplittingMethod.md` (Шаг 3)
+- 🔴 **[Измерение 1A/3, шаги 1, 3]** Инверсия осей (`Z` и `R`) в описании `SplittingMethod::{SplitX, SplitY}` в `.agents/project/architecture-map.md` (Шаг 1) и `vault/atlas/Solvers – FullImplicit и SplittingMethod.md` (Шаг 3)
   > `1D трёхдиагональные матрицы вдоль Z (SplitX) и R (SplitY)` (Шаг 1); `SplitX (BaseSplit): 1D трёхдиагональные СЛАУ вдоль Z (ConvectionX)` / `SplitX.hpp | Расщепление вдоль первой координаты (Z)` / `SplitY.hpp | Расщепление вдоль второй координаты (R)` (Шаг 3)
   **Суть:** По реальному коду `Injector/Solver/SplittingMethod/SplitX.hpp#L3-L6, L33-L36, L53-L55, L75` класс `SplitX` («расщепление по первой координате») строит матрицы **вдоль второй координаты (`R`)** с использованием `face_vals_axes2` и `face_area_axes2` (по одной матрице на строку `Z`), а `SplitY.hpp#L3-L6, L32-L35, L52-L54, L74` строит матрицы **вдоль первой координаты (`Z`)** с использованием `face_vals_axes1` и `face_area_axes1` (по одной матрице на столбец `R`). Это также подтверждено `SplittingMethod/Solver.hpp#L291, L316, L364, L392` (`splitX` использует `get_heat_flow_in_axes2()`, `splitY` – `get_heat_flow_in_axes1()`).
   **Риск:** Ошибка из устаревшей заметки `vault/atlas/` 2026-04-22 закрепилась бы в новом контрактном справочнике `architecture-map.md`, вызвав перепутывание `axes1`/`axes2` при доработке или отладке ADI-решателя.

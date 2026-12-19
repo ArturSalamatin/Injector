@@ -10,7 +10,7 @@ date: 2026-04-30
 **Уравнение** (lc_formulation §3.1, gp_formulation §3.1):
 $$C_p^\mathrm{eff}\frac{\partial T}{\partial t} + \rho c_p\mathbf{v}\cdot\nabla T = \operatorname{div}(\lambda\nabla T) + \rho c_p\varepsilon_I(\mathbf{v}\cdot\nabla P) + \phi(1+\rho c_p\varepsilon_I)\frac{\partial P}{\partial t}$$
 
-Слагаемые правой части: теплопроводность + эффект Джоуля–Томсона (от $\nabla P$) + адиабатический (от $\partial P/\partial t$). Единица в коэффициенте при $\partial P/\partial t$ обязательна — адиабатический нагрев есть даже для идеального газа.
+Слагаемые правой части: теплопроводность + эффект Джоуля–Томсона (от $\nabla P$) + адиабатический (от $\partial P/\partial t$). Единица в коэффициенте при $\partial P/\partial t$ обязательна – адиабатический нагрев есть даже для идеального газа.
 
 ## Реализация: HeatSolver
 
@@ -32,7 +32,7 @@ $$C_p^\mathrm{eff}\frac{\partial T}{\partial t} + \rho c_p\mathbf{v}\cdot\nabla 
 
 Для **GasProducer** (`FieldGas`): $\varepsilon_I = (T\alpha_T - 1)/(\rho c_p)$, где $\alpha_T = 1/T - (1/Z)(\partial Z/\partial T)_P$ (gp_formulation §3.2). Эффект существен ($\approx 0.3$ К/МПа).
 
-Для модели `PointGas` (упрощённая): используется `EmptyJT` — заглушка, обнуляющая оба слагаемых. Выбор в compile-time через `std::conditional_t<is_same_v<Fluid, PointGas>, EmptyJT, JT<...>>`.
+Для модели `PointGas` (упрощённая): используется `EmptyJT` – заглушка, обнуляющая оба слагаемых. Выбор в compile-time через `std::conditional_t<is_same_v<Fluid, PointGas>, EmptyJT, JT<...>>`.
 
 ## Расчётная область для температуры
 

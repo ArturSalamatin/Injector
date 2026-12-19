@@ -90,10 +90,10 @@ def check_registries(repo_root: Path, target_note: str = ""):
 
         print(f"Инвариант 2 (bib-покрытие): OK ({len(expanded_notes)} расширенных заметок проверено)")
 
-    # 3. Проверка ссылок на science/*.md в References/Cited in + контроль среднего тире
-    em_dash_notes = list(lit_dir.glob("* \u2014 *.md"))
+    # 3. Проверка ссылок на science/*.md в References/Cited in + контроль среднего тире по всему vault/
+    em_dash_notes = list((repo_root / "vault").rglob("*\u2014*.md"))
     for bad in em_dash_notes:
-        errors.append(f"Файл заметки содержит длинное тире (U+2014) вместо среднего '–': {bad.name}")
+        errors.append(f"Файл заметки содержит длинное тире (U+2014) вместо среднего '–': {bad.relative_to(repo_root).as_posix()}")
 
     notes_to_check = [lit_dir / f"{Path(target_note).stem}.md"] if target_note else list(lit_dir.glob("* – *.md"))
     for f in notes_to_check:

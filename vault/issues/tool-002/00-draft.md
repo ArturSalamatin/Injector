@@ -48,10 +48,10 @@ related: [TOOL-001]
    - раздел 4 (`L48-L58`, `C++20 Template & Factory Mapping`): 7-строчная таблица соответствия «подсистема $\to$ файлы $\to$ ключевые типы» (`StructuredCylinderGrid2DAxisymmetric`, `CollectorDataFactory`, `SomeFluidField`, `SomeWell`, `FullImplicitSolver`, `TemperatureField`, `GridNodeValues2D`).
    - **Пробел:** отсутствуют сами контракты шаблонов/интерфейсов, перечень всех конкретных реализаций и правила подключения новых реализаций.
 3. `vault/atlas/` (7 заметок от `2026-04-22`):
-   - `Архитектура проекта — модульная FVM-библиотека на C++20.md` (57 строк): обзор слоёв `GasWrapper/Wrapper -> SolverManager -> Model -> Grids/Properties`.
-   - `Model — коллектор, скважина, тепло, гидродинамика, фазы.md` (141 строка): краткие списки `SomeFluidField` (3 подкласса), 3 специализации `CollectorDataFactory`, `TemperatureField`, 4 контроля газа и 3 контроля жидкости.
-   - `Solvers — FullImplicit и SplittingMethod.md` (78 строк): краткое описание `FullImplicit::Solver`, упоминание `SimpleIterationSolver.hpp` и `WellRateControlSolver.hpp`, схема `SplittingMethod::Solver` (`BaseSplit`, `SplitX`, `SplitY`) и `GeneralBC`.
-   - Прочие заметки в `vault/atlas/`: `Grids — 1D и 2D структурированные сетки.md`, `Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`, `Структура директорий и ключевые модули.md`.
+   - `Архитектура проекта – модульная FVM-библиотека на C++20.md` (57 строк): обзор слоёв `GasWrapper/Wrapper -> SolverManager -> Model -> Grids/Properties`.
+   - `Model – коллектор, скважина, тепло, гидродинамика, фазы.md` (141 строка): краткие списки `SomeFluidField` (3 подкласса), 3 специализации `CollectorDataFactory`, `TemperatureField`, 4 контроля газа и 3 контроля жидкости.
+   - `Solvers – FullImplicit и SplittingMethod.md` (78 строк): краткое описание `FullImplicit::Solver`, упоминание `SimpleIterationSolver.hpp` и `WellRateControlSolver.hpp`, схема `SplittingMethod::Solver` (`BaseSplit`, `SplitX`, `SplitY`) и `GeneralBC`.
+   - Прочие заметки в `vault/atlas/`: `Grids – 1D и 2D структурированные сетки.md`, `Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`, `Структура директорий и ключевые модули.md`.
    - **Пробел:** обзорны, датированы `2026-04-22`, не содержат точных контрактов расширения (`BCFunctorBase`, `EmptyConvectionField`, `EmptyJT`, `SomeRatesFactory`, `GridRefiner`, `History`, `EquationView`, `NonlinearTemporalTerm`/`NonlinearLaplaceTerm`), а также не описывают связку с `GasWrapper.cpp` / `Wrapper.cpp` (включая временную зависимость от `tests/includes/`, зафиксированную в `DEBT-003`).
 
 #### Б. Проверенные в сессии шаблоны, базы, теги и конкретные реализации `Injector/`
@@ -120,7 +120,7 @@ related: [TOOL-001]
    - `Injector/History/InjectorRegimes.hpp`, `TemporalGrid.hpp`, `ZeroRatesFactory.hpp`;
    - `Injector/Model/ExtrudedCasingFactory.hpp`, `InjectorUser/` (что находится в этом каталоге).
 2. **Остаточные чужие следы в остальных справочниках:** Grep по `type-feat.md`, `type-res.md`, `type-val.md`, `common.md`, `audit-plan/` с более широким набором ключевых слов («диссертац», «автореферат», «защита», «положения», «глава») – проверить на этапе планирования, чтобы за один проход вычистить все артефакты из всех файлов `plan-task` и `audit-plan`.
-3. **Заметки `vault/atlas/` кроме трёх прочитанных:** проверить актуальность `Grids — 1D и 2D структурированные сетки.md`, `Структура директорий и ключевые модули.md`, `Стек технологий — ...md` и `GasWrapper`/`Wrapper` заметок (упомянутых в ссылках).
+3. **Заметки `vault/atlas/` кроме трёх прочитанных:** проверить актуальность `Grids – 1D и 2D структурированные сетки.md`, `Структура директорий и ключевые модули.md`, `Стек технологий — ...md` и `GasWrapper`/`Wrapper` заметок (упомянутых в ссылках).
 
 ## 2. Варианты, отброшенные гипотезы и решения автора
 | Вариант | Устройство | Плюсы и минусы | Итог |

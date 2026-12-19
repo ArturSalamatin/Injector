@@ -3,7 +3,7 @@ tags: [session, output, cmake, gasproducer, lowcompressible]
 date: 2026-04-25
 ---
 
-# 2026-04-25 — well_temperature output и CMake post-build
+# 2026-04-25 – well_temperature output и CMake post-build
 
 ## Что сделано
 
@@ -11,8 +11,8 @@ date: 2026-04-25
 
 В `GasProducer/GasWrapper.cpp` были закомментированы два блока вывода:
 
-- `output/well_temperature.csv` — температура вдоль скважины
-- `output/cement_temperature.csv` — температура цемента
+- `output/well_temperature.csv` – температура вдоль скважины
+- `output/cement_temperature.csv` – температура цемента
 
 Оба блока раскомментированы. Код идентичен аналогичному в `LowCompressible/Wrapper.cpp`.
 
@@ -25,8 +25,8 @@ date: 2026-04-25
 **Причина:** копирование бинарников было прописано через `install()`, а не через `add_custom_command(POST_BUILD)`.
 
 **Решение:** добавлен `POST_BUILD` в оба CMakeLists:
-- `GasProducer/CMakeLists.txt` — копирует `GasProducer.exe` и `GasProducerGPN.dll`
-- `LowCompressible/CMakeLists.txt` — копирует `LowCompressible.exe` и `LowCompressibleGPN.dll`
+- `GasProducer/CMakeLists.txt` – копирует `GasProducer.exe` и `GasProducerGPN.dll`
+- `LowCompressible/CMakeLists.txt` – копирует `LowCompressible.exe` и `LowCompressibleGPN.dll`
 
 ### 3. Верификация
 
@@ -45,6 +45,6 @@ well_temperature.csv, z_grid.csv
 
 ## Файлы изменены
 
-- `GasProducer/GasWrapper.cpp` — раскомментированы блоки well_temperature и cement_temperature
-- `GasProducer/CMakeLists.txt` — добавлен POST_BUILD для бинарников
-- `LowCompressible/CMakeLists.txt` — добавлен POST_BUILD для бинарников
+- `GasProducer/GasWrapper.cpp` – раскомментированы блоки well_temperature и cement_temperature
+- `GasProducer/CMakeLists.txt` – добавлен POST_BUILD для бинарников
+- `LowCompressible/CMakeLists.txt` – добавлен POST_BUILD для бинарников

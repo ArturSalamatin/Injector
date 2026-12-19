@@ -67,6 +67,6 @@ using cMapGridNodeValues2D = Eigen::Map<const GridNodeValues2D>;
 ## Связанные заметки
 
 - Контрактная карта: `.agents/project/architecture-map.md`
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[JSON-конфигурация – структура gas_launch.json]]

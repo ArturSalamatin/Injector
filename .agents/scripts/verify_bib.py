@@ -90,7 +90,7 @@ def clean_latex(s: str) -> str:
     s = re.sub(r'[{}\$"\\]', '', s)
 
     # Схлопываем дефисы и пробелы
-    s = re.sub(r'[–—−]', '-', s)
+    s = re.sub(r'[\u2013\u2014\u2212]', '-', s)
     s = re.sub(r'\s+', ' ', s)
     return s.strip()
 

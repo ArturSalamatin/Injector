@@ -3,7 +3,7 @@ tags: [integration, config, json]
 date: 2026-04-22
 ---
 
-# JSON-конфигурация — структура gas_launch.json
+# JSON-конфигурация – структура gas_launch.json
 
 Главный конфиг для `GasProducer`. Находится в `tests/test_data/gas_launch.json`.
 
@@ -33,7 +33,7 @@ date: 2026-04-22
 
 ## Секция `fluid`
 
-Для газа — пути к CSV-таблицам:
+Для газа – пути к CSV-таблицам:
 ```json
 "fluid": {
   "density_path": "input/density.csv",
@@ -46,14 +46,14 @@ date: 2026-04-22
 }
 ```
 
-Для жидкости — скалярные значения (`density`, `viscosity`, `heat_conductivity`, `joule_thomson`…).
+Для жидкости – скалярные значения (`density`, `viscosity`, `heat_conductivity`, `joule_thomson`…).
 
 ## Секция `collector` (массивы длиной 18)
 
 ```json
 "collector": {
   "thickness": [...],              // толщины слоёв, м
-  "is_perforated": [...],          // 0/1 — перфорирован ли слой
+  "is_perforated": [...],          // 0/1 – перфорирован ли слой
   "porosity": [...],               // безразмерная
   "permeability": [...],           // м²
   "external_pressure": [...],      // пластовое давление, атм
@@ -85,7 +85,7 @@ date: 2026-04-22
 
 ## Секция `completion`
 
-Описывает НКТ, затруб, обсадку, цемент — вложенные объекты с полями `inner_radius`, `radial_thickness`, `heat_conductivity`, `density`, `specific_heat_capacity`, `depth_interval`.
+Описывает НКТ, затруб, обсадку, цемент – вложенные объекты с полями `inner_radius`, `radial_thickness`, `heat_conductivity`, `density`, `specific_heat_capacity`, `depth_interval`.
 
 ## Секция `history`
 
@@ -106,7 +106,7 @@ date: 2026-04-22
 
 ## Связанные заметки
 
-- [[GasWrapper — интерфейс газового симулятора]]
-- [[Wrapper — интерфейс жидкостного симулятора]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[Управление скважиной — RFP и другие стратегии]]
+- [[GasWrapper – интерфейс газового симулятора]]
+- [[Wrapper – интерфейс жидкостного симулятора]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[Управление скважиной – RFP и другие стратегии]]

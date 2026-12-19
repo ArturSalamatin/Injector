@@ -3,27 +3,27 @@ tags: [pattern, testing, catch2]
 date: 2026-04-22
 ---
 
-# Тесты — структура и соглашения Catch2
+# Тесты – структура и соглашения Catch2
 
 ## Организация файлов
 
 ```
 tests/
 ├── includes/          ← вспомогательные .hpp (make_*, run_*)
-│   ├── make_gas.hpp          — создать флюид (газ)
-│   ├── make_water.hpp        — создать флюид (вода)
-│   ├── make_grid2D.hpp       — создать 2D сетку
-│   ├── make_well.hpp         — создать скважину
-│   ├── make_history.hpp      — создать историю
-│   ├── make_gas_test_context.hpp  — полный газовый контекст
-│   ├── make_heat_test_context.hpp — контекст с теплом
-│   ├── run_gas_test.hpp       — запустить газовый тест
-│   ├── run_heat_test.hpp      — запустить тепловой тест
+│   ├── make_gas.hpp          – создать флюид (газ)
+│   ├── make_water.hpp        – создать флюид (вода)
+│   ├── make_grid2D.hpp       – создать 2D сетку
+│   ├── make_well.hpp         – создать скважину
+│   ├── make_history.hpp      – создать историю
+│   ├── make_gas_test_context.hpp  – полный газовый контекст
+│   ├── make_heat_test_context.hpp – контекст с теплом
+│   ├── run_gas_test.hpp       – запустить газовый тест
+│   ├── run_heat_test.hpp      – запустить тепловой тест
 │   └── ... (20+ утилит)
 └── test_data/
-    ├── gas_launch.json        — полный конфиг газа
-    ├── injector_launch.json   — полный конфиг жидкости
-    └── input/*.csv            — таблицы свойств
+    ├── gas_launch.json        – полный конфиг газа
+    ├── injector_launch.json   – полный конфиг жидкости
+    └── input/*.csv            – таблицы свойств
 ```
 
 ## Соглашение: `#pragma region`
@@ -68,5 +68,5 @@ add_catch2_test(hydrodynamicsolver_test)
 
 ## Связанные заметки
 
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[JSON-конфигурация – структура gas_launch.json]]

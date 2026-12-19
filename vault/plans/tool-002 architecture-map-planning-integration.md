@@ -99,7 +99,7 @@ audit:
 - [x] **4. Предупреждения MSVC:** ✅ – код C++ не меняется.
 - [x] **5. Последовательный `ctest`:** ✅ – при упоминании `ctest` в обновляемых инструкциях `plan-task` / `audit-plan` строго сохраняется запрет `-j` / `--parallel`.
 - [x] **6. Подмодули:** ✅ – `deps/eigen` не затрагивается.
-- [x] **7. Границы решений автора:** ✅ – проверены `vault/knowledge/decisions/` (`Заголовочная библиотека — только hpp без cpp.md`, `Выбор FullImplicit против SplittingMethod.md`, `Lagged convection для температуры.md`, `JT_FieldFactory explicit template fix.md`, `2026-04-30-adamov-feasibility-check.md`, `rfp-well-pressure-profile.md`, `doxygen-style-rules.md`). Все 7 решений сохранены и отражены в `architecture-map.md`.
+- [x] **7. Границы решений автора:** ✅ – проверены `vault/knowledge/decisions/` (`Заголовочная библиотека – только hpp без cpp.md`, `Выбор FullImplicit против SplittingMethod.md`, `Lagged convection для температуры.md`, `JT_FieldFactory explicit template fix.md`, `2026-04-30-adamov-feasibility-check.md`, `rfp-well-pressure-profile.md`, `doxygen-style-rules.md`). Все 7 решений сохранены и отражены в `architecture-map.md`.
 - [x] **8. Регрессия инструментов:** ⚠️ – правка `plan-task` и `audit-plan` не должна сломать формат `check_plan_integrity.py` (например, шаблон frontmatter в `common.md` или разбор `audit:` в `audit-plan`). *Мера купирования:* при правке `common.md` сохранить все обязательные секции скелета (`# План задачи`, `## Как начать работу по этому плану`, `### Шаг N:`), а на Шаге 9 проверить целостность собственного плана через `check_plan_integrity.py`.
 - [x] **9. Конфликты с другими задачами:** ✅ – активных worktree нет, в `vault/roadmap/` открытые `BUG-002` и `DEBT-002`–`DEBT-007` не меняют `.agents/` и `vault/atlas/`.
 - [x] **10. Соответствие уровня сборки:** ✅ – для всех 9 шагов явно выставлено `Регресс: не нужен`.
@@ -366,9 +366,9 @@ Key architectural invariants (physics/notation in `.agents/project/models-and-no
 
 **Цель:** Устранить фактические ошибки относительно текущего кода, убрать длинные тире (`\u2014`) и привязать три основные обзорные заметки `vault/atlas/` к `.agents/project/architecture-map.md`.  
 **Файлы:**
-- `vault/atlas/Архитектура проекта — модульная FVM-библиотека на C++20.md`
-- `vault/atlas/Model — коллектор, скважина, тепло, гидродинамика, фазы.md`
-- `vault/atlas/Solvers — FullImplicit и SplittingMethod.md`  
+- `vault/atlas/Архитектура проекта – модульная FVM-библиотека на C++20.md`
+- `vault/atlas/Model – коллектор, скважина, тепло, гидродинамика, фазы.md`
+- `vault/atlas/Solvers – FullImplicit и SplittingMethod.md`  
 **Охват / Место / Label:** Все разделы указанных трёх заметок (`date: 2026-04-22` $\to$ `updated: 2026-12-16`).
 
 **Контекст:**
@@ -387,7 +387,7 @@ Key architectural invariants (physics/notation in `.agents/project/models-and-no
 
 **Изменения:**
 
-Файл 1: `vault/atlas/Архитектура проекта — модульная FVM-библиотека на C++20.md`
+Файл 1: `vault/atlas/Архитектура проекта – модульная FVM-библиотека на C++20.md`
 Было:
 ````markdown
 ---
@@ -395,7 +395,7 @@ tags: [atlas, architecture, overview]
 date: 2026-04-22
 ---
 
-# Архитектура проекта — модульная FVM-библиотека на C++20
+# Архитектура проекта – модульная FVM-библиотека на C++20
 
 InjectorGPN — заголовочная шаблонная библиотека для численного моделирования фильтрации флюидов и теплопереноса в пласте. Компоновка: `Injector/` — ядро, `GasProducer/` и `LowCompressible/` — исполняемые модули.
 
@@ -440,13 +440,13 @@ cmake/          ← Catch2.cmake, JSON_lib.cmake, AddTest.cmake
 
 ## Связанные заметки
 
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
 - [[Структура директорий и ключевые модули]]
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[GasWrapper — интерфейс газового симулятора]]
-- [[Wrapper — интерфейс жидкостного симулятора]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[GasWrapper – интерфейс газового симулятора]]
+- [[Wrapper – интерфейс жидкостного симулятора]]
 ````
 Стало:
 ````markdown
@@ -508,16 +508,16 @@ cmake/           ← Catch2.cmake, JSON_lib.cmake, AddTest.cmake
 
 - Машинно-ориентированная карта контрактов: `.agents/project/architecture-map.md`
 - Физические модели и знаковые соглашения: `.agents/project/models-and-notation.md`
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
 - [[Структура директорий и ключевые модули]]
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[GasWrapper — интерфейс газового симулятора]]
-- [[Wrapper — интерфейс жидкостного симулятора]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[GasWrapper – интерфейс газового симулятора]]
+- [[Wrapper – интерфейс жидкостного симулятора]]
 ````
 
-Файл 2: `vault/atlas/Model — коллектор, скважина, тепло, гидродинамика, фазы.md`
+Файл 2: `vault/atlas/Model – коллектор, скважина, тепло, гидродинамика, фазы.md`
 Было:
 ````markdown
 ---
@@ -525,7 +525,7 @@ tags: [atlas, model, physics]
 date: 2026-04-22
 ---
 
-# Model — коллектор, скважина, тепло, гидродинамика, фазы
+# Model – коллектор, скважина, тепло, гидродинамика, фазы
 
 ## Физическая модель
 
@@ -598,7 +598,7 @@ using JT_t = std::conditional_t<
     FullJT>;          // FieldGas: полный расчёт
 ```
 
-→ [[std conditional_t — выбор типа во время компиляции]]
+→ [[std conditional_t – выбор типа во время компиляции]]
 
 ---
 
@@ -656,11 +656,11 @@ struct AdiabaticExpansion : SomeProperty { };
 
 ## Связанные заметки
 
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
-- [[Управление скважиной — RFP и другие стратегии]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]
+- [[Управление скважиной – RFP и другие стратегии]]
+- [[JSON-конфигурация – структура gas_launch.json]]
 ````
 Стало:
 ````markdown
@@ -751,7 +751,7 @@ using JT_t = std::conditional_t<
 ```
 В `CompressibleGasTempSolverFactory::create_solver_ptr` диспетчеризация выполняется через `if constexpr`. Полностью неявный шаг решается в `Heat::FullImplicit::FullImplicitSolver` (`NonlinearTemporalTerm`, `NonlinearLaplaceTerm`, `NonlinearConvectionTerm`) с динамическим выбором ГУ восточной границы (`HeatBC::set_bc_type`).
 
-→ [[std conditional_t — выбор типа во время компиляции]]
+→ [[std conditional_t – выбор типа во время компиляции]]
 
 ---
 
@@ -805,14 +805,14 @@ using JT_t = std::conditional_t<
 
 - Контрактная карта: `.agents/project/architecture-map.md`
 - Физика и знаки: `.agents/project/models-and-notation.md`
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
-- [[Управление скважиной — RFP и другие стратегии]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]
+- [[Управление скважиной – RFP и другие стратегии]]
+- [[JSON-конфигурация – структура gas_launch.json]]
 ````
 
-Файл 3: `vault/atlas/Solvers — FullImplicit и SplittingMethod.md`
+Файл 3: `vault/atlas/Solvers – FullImplicit и SplittingMethod.md`
 Было:
 ````markdown
 ---
@@ -820,7 +820,7 @@ tags: [atlas, solver, numerical-methods]
 date: 2026-04-22
 ---
 
-# Solvers — FullImplicit и SplittingMethod
+# Solvers – FullImplicit и SplittingMethod
 
 ## FullImplicit::Solver
 
@@ -891,8 +891,8 @@ struct Solver;
 ## Связанные заметки
 
 - [[Выбор FullImplicit против SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
 ````
 Стало:
 ````markdown
@@ -976,12 +976,12 @@ struct Solver;
 
 - Контрактная карта: `.agents/project/architecture-map.md`
 - [[Выбор FullImplicit против SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
 ````
 
 **Проверка после шага:**
-- Профильная проверка: `python -c "import re; files=['vault/atlas/Архитектура проекта — модульная FVM-библиотека на C++20.md','vault/atlas/Model — коллектор, скважина, тепло, гидродинамика, фазы.md','vault/atlas/Solvers — FullImplicit и SplittingMethod.md']; print(sum(re.sub(r'\[\[[^\]]+\]\]','',open(p,encoding='utf-8').read()).count('\u2014') for p in files))"` -> `0` (вне `[[...]]` wiki-ссылок).
+- Профильная проверка: `python -c "import re; files=['vault/atlas/Архитектура проекта – модульная FVM-библиотека на C++20.md','vault/atlas/Model – коллектор, скважина, тепло, гидродинамика, фазы.md','vault/atlas/Solvers – FullImplicit и SplittingMethod.md']; print(sum(re.sub(r'\[\[[^\]]+\]\]','',open(p,encoding='utf-8').read()).count('\u2014') for p in files))"` -> `0` (вне `[[...]]` wiki-ссылок).
 - Регресс: `не нужен` – меняются только заметки `vault/atlas/`.
 - Инструменты / Математика / Vault: формула тепла в `Model` совпадает с `.agents/project/models-and-notation.md#L35`, границы `South`/`North` в `Solvers` совпадают с `models-and-notation.md#L27-L28`.
 
@@ -995,9 +995,9 @@ struct Solver;
 
 **Цель:** Привести `Grids`, `Структура директорий` и `Стек технологий` в точное соответствие коду, убрать все длинные тире (`\u2014`) и добавить ссылки на `.agents/project/architecture-map.md`.  
 **Файлы:**
-- `vault/atlas/Grids — 1D и 2D структурированные сетки.md`
+- `vault/atlas/Grids – 1D и 2D структурированные сетки.md`
 - `vault/atlas/Структура директорий и ключевые модули.md`
-- `vault/atlas/Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`  
+- `vault/atlas/Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`  
 **Охват / Место / Label:** Все разделы указанных трёх заметок.
 
 **Контекст:**
@@ -1012,7 +1012,7 @@ struct Solver;
 
 **Изменения:**
 
-Файл 1: `vault/atlas/Grids — 1D и 2D структурированные сетки.md`
+Файл 1: `vault/atlas/Grids – 1D и 2D структурированные сетки.md`
 Было:
 ````markdown
 ---
@@ -1020,7 +1020,7 @@ tags: [atlas, grids, discretization]
 date: 2026-04-22
 ---
 
-# Grids — 1D и 2D структурированные сетки
+# Grids – 1D и 2D структурированные сетки
 
 ## Типы сеток
 
@@ -1080,9 +1080,9 @@ using FaceValuesContainer = Eigen::Array<RealType, -1, -1>;  // значения
 
 ## Связанные заметки
 
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[JSON-конфигурация – структура gas_launch.json]]
 ````
 Стало:
 ````markdown
@@ -1155,9 +1155,9 @@ using cMapGridNodeValues2D = Eigen::Map<const GridNodeValues2D>;
 ## Связанные заметки
 
 - Контрактная карта: `.agents/project/architecture-map.md`
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[JSON-конфигурация – структура gas_launch.json]]
 ````
 
 Файл 2: `vault/atlas/Структура директорий и ключевые модули.md`
@@ -1232,10 +1232,10 @@ Injector/
 
 ## Связанные заметки
 
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Grids — 1D и 2D структурированные сетки]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Grids – 1D и 2D структурированные сетки]]
 ````
 Стало:
 ````markdown
@@ -1316,13 +1316,13 @@ InjectorUser/                ← separators.json (без C++-исходнико�
 ## Связанные заметки
 
 - Контрактная карта: `.agents/project/architecture-map.md`
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Grids — 1D и 2D структурированные сетки]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Grids – 1D и 2D структурированные сетки]]
 ````
 
-Файл 3: `vault/atlas/Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`
+Файл 3: `vault/atlas/Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP.md`
 Было:
 ````markdown
 ---
@@ -1330,7 +1330,7 @@ tags: [atlas, stack, dependencies]
 date: 2026-04-22
 ---
 
-# Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP
+# Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP
 
 ## Основные зависимости
 
@@ -1375,8 +1375,8 @@ cmake/
 
 ## Связанные заметки
 
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Заголовочная библиотека — только hpp без cpp]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Заголовочная библиотека – только hpp без cpp]]
 ````
 Стало:
 ````markdown
@@ -1433,8 +1433,8 @@ cmake/
 ## Связанные заметки
 
 - Контрактная карта: `.agents/project/architecture-map.md`
-- [[Архитектура проекта — модульная FVM-библиотека на C++20]]
-- [[Заголовочная библиотека — только hpp без cpp]]
+- [[Архитектура проекта – модульная FVM-библиотека на C++20]]
+- [[Заголовочная библиотека – только hpp без cpp]]
 ````
 
 **Проверка после шага:**

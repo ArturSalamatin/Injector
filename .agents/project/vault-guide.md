@@ -53,5 +53,5 @@ vault/
 
 - **Frontmatter:** Every new note must begin with YAML frontmatter containing `tags: [...]` and `date: YYYY-MM-DD`.
 - **Assertion-based naming:** File names state a concrete claim or finding rather than a generic topic (`Баг RFP – пластовая плотность вместо rho_s.md`, not `rfp.md`).
-- **Wikilinks & typography:** Connect related math, physics-to-code, decision, and debugging notes with `[[wikilinks]]`. Strictly use the en-dash `–` (U+2013); never use em-dash `—` (U+2014).
+- **Wikilinks & typography:** Connect related math, physics-to-code, decision, and debugging notes with `[[wikilinks]]`. Strictly use the en-dash `–` (U+2013); never use em-dash `—` (U+2014) anywhere in note text or filenames.
 - **Task IDs:** Always check all 6 files in `vault/roadmap/` before assigning a new ID. Once an ID (`BUG-NNN`, `DEBT-NNN`, `FEAT-NNN`, `VAL-NNN`, `TOOL-NNN`, `RES-NNN`) is assigned to a branch or plan, it is immutable.

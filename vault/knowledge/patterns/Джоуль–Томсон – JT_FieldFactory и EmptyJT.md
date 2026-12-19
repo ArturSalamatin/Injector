@@ -3,11 +3,11 @@ tags: [pattern, physics, joule-thomson, heat]
 date: 2026-04-22
 ---
 
-# Джоуль–Томсон — JT_FieldFactory и EmptyJT
+# Джоуль–Томсон – JT_FieldFactory и EmptyJT
 
 ## Физика
 
-Эффект Джоуля–Томсона — изменение температуры газа при дросселировании (фильтрации через пористую среду):
+Эффект Джоуля–Томсона – изменение температуры газа при дросселировании (фильтрации через пористую среду):
 
 ```
 ΔT = α_JT · ΔP
@@ -47,20 +47,20 @@ struct JouleThomson : SomeProperty {
 ```cpp
 using JT_t = std::conditional_t<
     std::is_same_v<Fluid_t, PointGas>,
-    EmptyJT,   // жидкость или PointGas — JT игнорируется
-    FullJT>;   // газ FieldGas — полный расчёт
+    EmptyJT,   // жидкость или PointGas – JT игнорируется
+    FullJT>;   // газ FieldGas – полный расчёт
 ```
 
-- `EmptyJT` — заглушка (нулевой вклад), используется для `LowCompressible`
-- `FullJT` — полный расчёт, используется для `GasProducer` с `FieldGas`
+- `EmptyJT` – заглушка (нулевой вклад), используется для `LowCompressible`
+- `FullJT` – полный расчёт, используется для `GasProducer` с `FieldGas`
 
 ## Где используется
 
-`TemperatureField.hpp` — включает `JT_t` как член класса, вызывает на каждом `advance(tau)`.
+`TemperatureField.hpp` – включает `JT_t` как член класса, вызывает на каждом `advance(tau)`.
 
 ## Связанные заметки
 
-- [[std conditional_t — выбор типа во время компиляции]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[GasWrapper — интерфейс газового симулятора]]
+- [[std conditional_t – выбор типа во время компиляции]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[GasWrapper – интерфейс газового симулятора]]
 - [[Lagged convection для температуры]]

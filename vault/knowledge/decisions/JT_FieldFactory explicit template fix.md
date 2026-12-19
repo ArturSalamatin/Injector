@@ -20,11 +20,11 @@ static auto create_spatial(const RatesFactory_t &rates_factory)
 
 Аналогично для `create_temporal`.
 
-Также: `return JT_SpatialComponent{...}` → `return Field{...}` — template alias CTAD не работает в C++20.
+Также: `return JT_SpatialComponent{...}` → `return Field{...}` – template alias CTAD не работает в C++20.
 
 ## Причина
 
-MSVC 19.44 (VS 2022) не поддерживает abbreviated function templates (`const auto &`), когда deduction порождает несколько независимых template параметров — компилятор выдаёт C2100 (`_This=int`).
+MSVC 19.44 (VS 2022) не поддерживает abbreviated function templates (`const auto &`), когда deduction порождает несколько независимых template параметров – компилятор выдаёт C2100 (`_This=int`).
 
 Template alias CTAD (`JT_SpatialComponent<Grid2D_t>`) не поддерживается в C++20, только в C++23.
 

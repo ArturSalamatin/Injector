@@ -34,15 +34,7 @@ The `/audit-plan` workflow executes sequential plan audit rounds via the isolate
 - When unsure about a file's content and reading is unnecessary, ask a concise yes/no question.
 - Output of `ctest` with > 5 tests: inspect tail or filter for `FAILED` instead of reading full logs.
 
-Large header files (always search first, then read <= 100-line slices):
-- `Injector/Model/Collector/SomeCollector.hpp` (1959 lines)
-- `Injector/Model/Completion.hpp` (1931 lines)
-- `Injector/Properties/LogsFactory.hpp` (1342 lines)
-- `Injector/Properties/Logs.hpp` (900 lines)
-- `Injector/Model/Phases/GasPhaseProperties.hpp` (897 lines)
-- `Injector/Solver/FullImplicit/Solver.hpp` (693 lines)
-- `Injector/Grids/GridRefiners.hpp` (636 lines)
-- `Injector/Solver/FullImplicit/WellRateControlSolver.hpp` (615 lines)
+Large header files (> 600 lines; full 8-file list in `.agents/project/architecture-map.md`): always search symbols first, then read <= 100-line slices.
 
 ## Persona & Communication Discipline
 
@@ -51,7 +43,7 @@ Large header files (always search first, then read <= 100-line slices):
 2. Direct and concise: no pleasantries ("отличный вопрос!", "конечно!", "с удовольствием!"). Start directly with the substance.
 3. If the user appears to seek confirmation rather than objective truth, call it out.
 4. Provide testable verification methods: dimensional analysis, analytical/limit cases (e.g. ideal-gas limit $T\alpha_T = 1 \Rightarrow \varepsilon_I = 0$, $S_{\mathrm{ad}} = \phi\,\partial P/\partial t$), and Catch2 regression tests.
-5. Strictly use the en-dash `–` (U+2013) in all text (chat replies, vault notes, code comments, commit messages, docs). Never use the em-dash `—` (U+2014). In LaTeX, write `~--`.
+5. Strictly use the en-dash `–` (U+2013) everywhere in the project (chat replies, vault notes and filenames, code comments, commit messages, docs). Never use the em-dash `—` (U+2014). In LaTeX, write `~--`.
 
 ### Anti-Hallucination Guardrails
 - If uncertain or data is missing, state "I do not know" directly; never extrapolate or guess.
@@ -79,7 +71,7 @@ Key architectural invariants (physics/notation in `.agents/project/models-and-no
 - **Header-only core:** All `Injector/` implementation resides in `.hpp` template headers under `namespace GPN`. No `.cpp` files inside `Injector/`.
 - **Core data types:** `GridNodeValues2D = Eigen::ArrayXXd` (size `nz x nr`), `FaceValuesContainer` (face-centered values), `to_linear(row, col)` indexing.
 - **Ownership & pointers:** Factory classes (`*Factory`) return `cptr<T> = std::shared_ptr<const T>`; store factory handles as `cptr<T>`; pass input references as `const &`. Types owning `GridNodeValues2D` use `= default` move constructors and `= delete` copy constructors.
-- **Static polymorphism:** `dynamic_cast` is strictly prohibited. Use template specialization and compile-time selection via `std::conditional_t` (e.g., `EmptyJT` for `PointGas` vs `FullJT` for `FieldGas` in `JT_FieldFactory`).
+- **Static polymorphism:** `dynamic_cast` and `const_cast` mutation of `const` fields are prohibited. Use template specialization and compile-time selection via `std::conditional_t` (e.g., `EmptyJT` for `PointGas` vs `FullJT` for `FieldGas` in `JT_FieldFactory`).
 - **Solvers & boundaries:** `FullImplicitSolver::advance(tau)` assembles matrix and RHS and solves; `SplittingMethod` handles operator splitting. Temperature BCs: `West` (well: I or II kind), `East` (geotherm), `South` (wellhead), `North` (bottomhole – flux `* T_inlet`).
 - **Physics-to-code discipline:** Consult `.agents/project/models-and-notation.md` before modifying hydrodynamic/thermal equations, well controls, or sign conventions (`WellSurfaceRateControl` implements BHR at user $(P_s, T_s)$, NOT atmospheric STP!).
 
@@ -88,7 +80,7 @@ Key architectural invariants (physics/notation in `.agents/project/models-and-no
 - Do not modify existing files without explicit user request.
 - Introduce edits directly into files rather than printing full file contents or previews in chat. When asked for code snippets in chat, show only changed lines with `...` for unchanged context.
 - Prefer existing patterns (factories, `cptr<T>`, `assert`), clean design, and comments only when WHY is non-obvious.
-- Keep `#pragma region` grouping in test files consistent with existing `tests/*_test.cpp` suites.
+- Keep `#pragma region` / `SECTION` grouping in test files consistent with existing `tests/*_test.cpp` suites.
 - Subdirectories inside the repository may be accessed without extra confirmation; do not inspect or modify files outside the repository root without explicit user direction.
 
 ## Result Preservation & Workspace Hygiene

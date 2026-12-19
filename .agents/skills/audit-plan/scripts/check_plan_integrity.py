@@ -11,7 +11,17 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+def find_repo_root(start: Path | None = None) -> Path:
+    cur = (start or Path(__file__)).resolve()
+    if cur.is_file():
+        cur = cur.parent
+    for cand in (cur, *cur.parents):
+        if (cand / ".git").exists() or ((cand / "AGENTS.md").is_file() and (cand / "vault").is_dir()):
+            return cand
+    return Path.cwd().resolve()
+
+
+REPO_ROOT = find_repo_root()
 
 # Конкретные нешаблонные ключи YAML frontmatter плана: исключают ложные срабатывания
 # на горизонтальные разделители `---` и примеры шаблонов 00-draft.md / review в блоках кода.

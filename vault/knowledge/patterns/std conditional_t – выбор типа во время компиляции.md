@@ -3,7 +3,7 @@ tags: [pattern, templates, metaprogramming]
 date: 2026-04-22
 ---
 
-# std::conditional_t — выбор типа во время компиляции
+# std::conditional_t – выбор типа во время компиляции
 
 ## Паттерн
 
@@ -11,7 +11,7 @@ date: 2026-04-22
 using Type = std::conditional_t<Condition, TypeIfTrue, TypeIfFalse>;
 ```
 
-В `InjectorGPN` используется для выбора реализации на основе типа флюида **на этапе компиляции** — без рантайм-ветвлений.
+В `InjectorGPN` используется для выбора реализации на основе типа флюида **на этапе компиляции** – без рантайм-ветвлений.
 
 ## Главный пример: выбор JT-реализации
 
@@ -24,8 +24,8 @@ using JT_t = std::conditional_t<
 >;
 ```
 
-- **PointGas**: `EmptyJT` — заглушка, возвращает нули, не читает таблиц
-- **FieldGas**: `FullJT` — вычисляет `α_JT · u · ∇P` на каждом шаге
+- **PointGas**: `EmptyJT` – заглушка, возвращает нули, не читает таблиц
+- **FieldGas**: `FullJT` – вычисляет `α_JT · u · ∇P` на каждом шаге
 
 ## Преимущества
 
@@ -36,9 +36,9 @@ using JT_t = std::conditional_t<
 ## Другие применения в проекте
 
 - Выбор решателя (compressible vs incompressible) через шаблонный параметр
-- Специализация `CollectorDataFactory<Fluid_t>` — разные `create()` для разных флюидов
+- Специализация `CollectorDataFactory<Fluid_t>` – разные `create()` для разных флюидов
 
 ## Связанные заметки
 
 - [[Шаблонная специализация вместо dynamic_cast]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]

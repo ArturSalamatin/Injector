@@ -3,7 +3,7 @@ tags: [session, lc, formulation, done]
 date: 2026-04-28
 ---
 
-# Сессия 2026-04-28 — lc_formulation.tex завершён
+# Сессия 2026-04-28 – lc_formulation.tex завершён
 
 ## Результат
 
@@ -41,4 +41,4 @@ date: 2026-04-28
 
 ## Следующий шаг
 
-Написать `gp_formulation.tex` — документ GasProducer (по файлу Газ_20260411.docx).
+Написать `gp_formulation.tex` – документ GasProducer (по файлу Газ_20260411.docx).

@@ -3,7 +3,7 @@ tags: [session, tooling, claude-code]
 date: 2026-04-25
 ---
 
-# 2026-04-25 — Настройка permissions Claude Code
+# 2026-04-25 – Настройка permissions Claude Code
 
 ## Что сделано
 

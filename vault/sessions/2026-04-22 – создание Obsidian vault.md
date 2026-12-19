@@ -3,7 +3,7 @@ tags: [session, vault-setup]
 date: 2026-04-22
 ---
 
-# 2026-04-22 — Создание Obsidian vault
+# 2026-04-22 – Создание Obsidian vault
 
 ## Задача
 
@@ -17,7 +17,7 @@ date: 2026-04-22
 
 ## Ключевые открытия
 
-1. Проект — чисто шаблонная header-only библиотека (Injector/). Только GasWrapper.cpp и Wrapper.cpp — точки инстанциирования.
+1. Проект – чисто шаблонная header-only библиотека (Injector/). Только GasWrapper.cpp и Wrapper.cpp – точки инстанциирования.
 2. Центральный паттерн: `Factory → cptr<const T>`. Нет `dynamic_cast`, нет виртуальных функций, только шаблоны.
 3. JT-эффект выбирается через `std::conditional_t<is_same_v<Fluid_t, PointGas>, EmptyJT, FullJT>` на этапе компиляции.
 4. Два незавершённых дела из памяти: отладка расхождения P у GP vs LC, и корректное (не баг) расхождение расходов.

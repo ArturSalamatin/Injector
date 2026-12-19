@@ -3,7 +3,7 @@ tags: [integration, api, liquid, wrapper]
 date: 2026-04-22
 ---
 
-# Wrapper — интерфейс жидкостного симулятора
+# Wrapper – интерфейс жидкостного симулятора
 
 ## Расположение
 
@@ -26,13 +26,13 @@ simulator.run();
 
 ## Точка входа (исполняемый файл)
 
-`LowCompressible/main.cpp` — считывает `injector_launch.json`, создаёт `Wrapper`, запускает.
+`LowCompressible/main.cpp` – считывает `injector_launch.json`, создаёт `Wrapper`, запускает.
 
 ## Конфигурация
 
-`LowCompressible/separators.json` — шаблон конфигурации.
+`LowCompressible/separators.json` – шаблон конфигурации.
 
-→ [[JSON-конфигурация — структура gas_launch.json]] (аналогичная структура)
+→ [[JSON-конфигурация – структура gas_launch.json]] (аналогичная структура)
 
 ## Физическая модель
 
@@ -52,6 +52,6 @@ simulator.run();
 
 ## Связанные заметки
 
-- [[GasWrapper — интерфейс газового симулятора]]
+- [[GasWrapper – интерфейс газового симулятора]]
 - [[Расхождение расходов GP vs LC объясняется разными плотностями]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]

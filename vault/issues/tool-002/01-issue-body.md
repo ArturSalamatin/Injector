@@ -81,5 +81,5 @@
 
 - Черновик: `vault/issues/tool-002/00-draft.md`
 - Реестр: `vault/roadmap/инструменты проекта.md`
-- Атлас: `vault/atlas/Архитектура проекта — модульная FVM-библиотека на C++20.md`, `vault/atlas/Model — коллектор, скважина, тепло, гидродинамика, фазы.md`, `vault/atlas/Solvers — FullImplicit и SplittingMethod.md`, `vault/atlas/Grids — 1D и 2D структурированные сетки.md`, `vault/atlas/Структура директорий и ключевые модули.md`
+- Атлас: `vault/atlas/Архитектура проекта – модульная FVM-библиотека на C++20.md`, `vault/atlas/Model – коллектор, скважина, тепло, гидродинамика, фазы.md`, `vault/atlas/Solvers – FullImplicit и SplittingMethod.md`, `vault/atlas/Grids – 1D и 2D структурированные сетки.md`, `vault/atlas/Структура директорий и ключевые модули.md`
 - Архитектура и стиль: `.agents/project/models-and-notation.md`, `.agents/skills/cpp-style/SKILL.md`

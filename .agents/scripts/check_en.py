@@ -28,6 +28,7 @@
 """
 import argparse
 import bisect
+import json
 import pathlib
 import re
 import sys
@@ -48,6 +49,8 @@ ap.add_argument("--overlap", action="append", default=[],
                 help="FILE[:A-B] -- текст другой работы для сверки цепочек")
 ap.add_argument("--skip-glossary-rw", action="store_true",
                 help="не проверять термины глоссария в разделе related_work / обзоре литературы (термины чужих работ)")
+ap.add_argument("--scope-keywords", default="",
+                help="Список ограничений модели word:описание через запятую (иначе читается из .agents/project/passport.json)")
 args = ap.parse_args()
 
 TEX = pathlib.Path(args.tex_dir).resolve()
@@ -681,11 +684,29 @@ if m:
                      % (vm.group(0), ", ".join(req_words)))
 
     # TOOL-026: Триада соответствия «Заголовок -- Аннотация»
-    m_title = re.search(r"\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", root_code)
-    if m_title:
-        title_clean = clean(m_title.group(1)).lower()
-        abs_clean = clean(abstract_text).lower()
-        SCOPE_KEYWORDS = [
+    def _load_scope_keywords():
+        kws = []
+        if args.scope_keywords.strip():
+            for chunk in args.scope_keywords.split(","):
+                if ":" in chunk:
+                    w, desc = chunk.split(":", 1)
+                    if w.strip():
+                        kws.append((w.strip().lower(), desc.strip()))
+            return kws
+        for p in [TEX] + list(TEX.parents):
+            pp = p / ".agents" / "project" / "passport.json"
+            if pp.is_file():
+                try:
+                    data = json.loads(pp.read_text(encoding="utf-8"))
+                    for item in data.get("domain_profile", {}).get("scope_keywords", []):
+                        if isinstance(item, dict) and item.get("keyword"):
+                            kws.append((str(item["keyword"]).strip().lower(), str(item.get("ru_desc", ""))))
+                except Exception:
+                    pass
+                break
+        if kws:
+            return kws
+        return [
             ("axisymmetric", "осесимметричная цилиндрическая постановка"),
             ("multi-layer", "многопластовый коллектор"),
             ("weakly compressible", "слабосжимаемая жидкость (LC)"),
@@ -694,6 +715,12 @@ if m:
             ("conjugate", "сопряжённая тепловая область"),
             ("inclined", "наклонная траектория скважины"),
         ]
+
+    m_title = re.search(r"\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", root_code)
+    SCOPE_KEYWORDS = _load_scope_keywords()
+    if m_title and SCOPE_KEYWORDS:
+        title_clean = clean(m_title.group(1)).lower()
+        abs_clean = clean(abstract_text).lower()
         for skw, skw_desc in SCOPE_KEYWORDS:
             in_title = bool(re.search(r"\b" + skw + r"\b", title_clean))
             in_abs = bool(re.search(r"\b" + skw + r"\b", abs_clean))

@@ -3,7 +3,7 @@ tags: [session, docs, doxygen, latex, cmake]
 date: 2026-04-23
 ---
 
-# 2026-04-23 — Настройка генерации PDF документации
+# 2026-04-23 – Настройка генерации PDF документации
 
 ## Задача
 
@@ -16,7 +16,7 @@ date: 2026-04-23
 
 Таргет `docs` полностью настроен. Финальный коммит на ветке `doc/97/pdf-documentation-file`: `7bb6a553`
 
-PDF: `build/bin/InjectorGPN_docs.pdf` — 3.36 МБ, только Class Documentation.
+PDF: `build/bin/InjectorGPN_docs.pdf` – 3.36 МБ, только Class Documentation.
 
 ## Что сделано
 
@@ -27,7 +27,7 @@ PDF: `build/bin/InjectorGPN_docs.pdf` — 3.36 МБ, только Class Document
 
 ### `.doxygen/patch_and_compile.ps1`
 Воспроизводит логику `build_docs.ps1`:
-1. Патчит `refman.tex` — оставляет только `\chapter{Class Documentation}`
+1. Патчит `refman.tex` – оставляет только `\chapter{Class Documentation}`
 2. Стрипает `\doxysubsection{Detailed Description}`, `{Constructor}`, `{Member}` из `class_*.tex` / `struct_*.tex`
 3. Удаляет устаревшие diagram PDF
 4. Запускает `pdflatex` ×3
@@ -49,7 +49,7 @@ PDF: `build/bin/InjectorGPN_docs.pdf` — 3.36 МБ, только Class Document
 
 ## Оставшиеся warnings (не критичные)
 
-- `LaTeX warning: Label 'doc-constructors' multiply defined` — стандартная особенность Doxygen, не влияет на PDF
+- `LaTeX warning: Label 'doc-constructors' multiply defined` – стандартная особенность Doxygen, не влияет на PDF
 
 ## Инцидент: удаление CMakeLists.txt
 

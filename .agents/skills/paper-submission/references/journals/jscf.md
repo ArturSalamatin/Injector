@@ -39,6 +39,6 @@
 *(Items recorded here override general language and formatting rules during `/review-manuscript` and `/review-manuscript-en`. Do not flag agreed conventions as defects.)*
 
 - **Agreed terminology / notation exceptions:**
-  - Standard SFE terminology per `vault/knowledge/glossary.md` (supercritical fluid extraction, overall extraction curve, shrinking-core model, broken and intact cells).
+  - Standard SFE terminology per `vault/knowledge/glossary.md` (supercritical fluid extraction, overall extraction curve, shrinking-core model, broken and intact cells). <!-- allow-domain-example -->
 - **Agreed formatting conventions:**
   - Typography: only en-dash `–` (U+2013, `--` or `~--` in LaTeX); never em-dash (U+2014 or `---`).

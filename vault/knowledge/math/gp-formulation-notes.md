@@ -3,7 +3,7 @@ tags: [math, gp, formulation, conventions]
 date: 2026-04-30
 ---
 
-# GasProducer — математическая постановка (итог)
+# GasProducer – математическая постановка (итог)
 
 Документ: `reports/gp_formulation.tex` (22 стр., xelatex, Times New Roman 14pt).
 Статус: **готов**, передаётся заказчику.
@@ -30,7 +30,7 @@ date: 2026-04-30
 
 $$\phi\,\frac{\partial\rho}{\partial t} - \frac{1}{r}\frac{\partial}{\partial r}\!\left(r\,\frac{\rho k}{\mu}\frac{\partial P}{\partial r}\right) = 0$$
 
-Нелинейно: $\rho = \rho(P,T)$, $\mu = \mu(P,T)$. Решается методом Ньютона. Пористость $\phi$ — постоянная (сжимаемость скелета пренебрежима по сравнению со сжимаемостью газа).
+Нелинейно: $\rho = \rho(P,T)$, $\mu = \mu(P,T)$. Решается методом Ньютона. Пористость $\phi$ – постоянная (сжимаемость скелета пренебрежима по сравнению со сжимаемостью газа).
 
 ### Матрица Якоби (для пласта $i$, трёхдиагональная)
 
@@ -49,24 +49,24 @@ $$J_{j,j\pm1}^{(i)} = -\frac{2\pi h_i}{\ln(r_{j\pm1}/r_j)}A_{j\pm1/2,i}, \quad A
 
 | Контроль | ГУ | Примечание |
 |---|---|---|
-| **RFP** | II рода: $\dot{m}_i = w_i Q_s \rho_s$ | $\rho_s$ — константа, Якоби не модифицируется |
+| **RFP** | II рода: $\dot{m}_i = w_i Q_s \rho_s$ | $\rho_s$ – константа, Якоби не модифицируется |
 | **BHP** | III рода (Дюпюи): $Q_{\mathrm{res},i} = \frac{2\pi h_i}{\ln(r_1/r_w)}\frac{\rho_{1,i}k_i}{\mu_{1,i}}(P_\mathrm{well}-P_{1,i})$ | $P_\mathrm{well}$ известно |
 | **BHR** | III рода + доп. неизвестная $P_\bh$: $\sum Q_{s,i} = Q_s$ | $Q_{s,i} = Q_{\mathrm{res},i}\,\rho_{1,i}/\rho_s$ |
 | **THP** | Формула Адамова: $P_\bh^2 = P_\wh^2 e^{2aL} + b Q_s^2$ | $a = \rho_m g/p_m$; $b = 8f\rho_s^2 p_m/(D^5\pi^2\rho_m)$ |
 
-### Формула Адамова — параметры
+### Формула Адамова – параметры
 
 Скважина вертикальная. Из `gas_launch.json`, узел `well`:
 - `friction_factor` = $f$ ≈ 0.015
-- `rho_m` = $\rho_m$ — плотность в характерной точке ствола
-- `p_m` = $p_m$ — давление в той же точке
+- `rho_m` = $\rho_m$ – плотность в характерной точке ствола
+- `p_m` = $p_m$ – давление в той же точке
 - `tube_diameter` = $D$
 
-$L = z_\bh - z$ — расстояние от текущей точки до точки привязки.
+$L = z_\bh - z$ – расстояние от текущей точки до точки привязки.
 
 ### BHR: условия пользователя
 
-$Q_s$ — расход при $(P_s, T_s)$, задаваемых пользователем раз и навсегда на всю историю расчёта (не стандартные атмосферные условия).
+$Q_s$ – расход при $(P_s, T_s)$, задаваемых пользователем раз и навсегда на всю историю расчёта (не стандартные атмосферные условия).
 
 ### WFP
 
@@ -80,7 +80,7 @@ $$\dot{m}_\mathrm{well}(z) = \sum_{z_i \geq z} \dot{m}_i + \sum_\mathrm{ЗКЦ}\
 
 $$C_p^\mathrm{eff}\,\frac{\partial T}{\partial t} + \rho c_p\,\mathbf{v}\cdot\nabla T = \operatorname{div}(\lambda\nabla T) + \rho c_p\varepsilon_I(\mathbf{v}\cdot\nabla P) + \phi(1 + \rho c_p\varepsilon_I)\frac{\partial P}{\partial t}$$
 
-Где $1 + \rho c_p\varepsilon_I = \rho c_p\eta_S$. Единица в коэффициенте при $\partial P/\partial t$ обязательна — она соответствует адиабатическому нагреву даже идеального газа.
+Где $1 + \rho c_p\varepsilon_I = \rho c_p\eta_S$. Единица в коэффициенте при $\partial P/\partial t$ обязательна – она соответствует адиабатическому нагреву даже идеального газа.
 
 ### Термодинамические коэффициенты для газа
 
@@ -105,6 +105,6 @@ $$\eta_S = \frac{\alpha_T T}{\rho c_p}, \quad \varepsilon_I = \frac{\alpha_T T -
 
 ## Файлы
 
-- `reports/gp_formulation.tex` — основной документ (xelatex)
-- `reports/gp_formulation.pdf` — PDF, 22 страницы
-- `build/bin/GasProducer/gas_launch.json` — пример входных данных
+- `reports/gp_formulation.tex` – основной документ (xelatex)
+- `reports/gp_formulation.pdf` – PDF, 22 страницы
+- `build/bin/GasProducer/gas_launch.json` – пример входных данных

@@ -56,10 +56,10 @@ cmake/           ← Catch2.cmake, JSON_lib.cmake, AddTest.cmake
 
 - Машинно-ориентированная карта контрактов: `.agents/project/architecture-map.md`
 - Физические модели и знаковые соглашения: `.agents/project/models-and-notation.md`
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
 - [[Структура директорий и ключевые модули]]
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Model — коллектор, скважина, тепло, гидродинамика, фазы]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[GasWrapper — интерфейс газового симулятора]]
-- [[Wrapper — интерфейс жидкостного симулятора]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Model – коллектор, скважина, тепло, гидродинамика, фазы]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[GasWrapper – интерфейс газового симулятора]]
+- [[Wrapper – интерфейс жидкостного симулятора]]

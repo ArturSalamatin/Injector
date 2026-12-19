@@ -3,14 +3,14 @@ tags: [pattern, smart-pointers, types]
 date: 2026-04-22
 ---
 
-# cptr и ptr — псевдонимы умных указателей
+# cptr и ptr – псевдонимы умных указателей
 
 ## Определение
 
 ```cpp
 // Injector/Grids/Defines.h
 template<typename T>
-using cptr = std::shared_ptr<const T>;   // "const pointer" — владение + const
+using cptr = std::shared_ptr<const T>;   // "const pointer" – владение + const
 
 template<typename T>
 using ptr = std::shared_ptr<T>;          // изменяемый указатель
@@ -29,7 +29,7 @@ using ptr = std::shared_ptr<T>;          // изменяемый указате�
 
 `cptr<Grid2D>` = "у меня есть сетка, я её не изменяю, но она не удалится пока я жив".
 
-Применяется при передаче `cptr` от фабрики в конструктор — гарантирует `const`-correctness для зависимостей.
+Применяется при передаче `cptr` от фабрики в конструктор – гарантирует `const`-correctness для зависимостей.
 
 ## Пример
 
@@ -57,5 +57,5 @@ private:
 
 ## Связанные заметки
 
-- [[Фабричный паттерн — единственный способ создания объектов]]
-- [[Стек технологий — C++20, Eigen, Catch2, nlohmann_json, OpenMP]]
+- [[Фабричный паттерн – единственный способ создания объектов]]
+- [[Стек технологий – C++20, Eigen, Catch2, nlohmann_json, OpenMP]]

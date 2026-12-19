@@ -3,7 +3,7 @@ tags: [session, build, tests, fix]
 date: 2026-04-23
 ---
 
-# 2026-04-23 — Чистая сборка, тесты, GasProducer, LowCompressible
+# 2026-04-23 – Чистая сборка, тесты, GasProducer, LowCompressible
 
 ## Задача
 
@@ -14,19 +14,19 @@ date: 2026-04-23
 ## Результат
 
 - Все **33 теста** проходят
-- **GasProducer.exe** — работает, 18 CSV, данные физически корректны
-- **LowCompressible.exe** — работает, 20 CSV, данные физически корректны
-- Коммит: `db257f99` — `fix: build errors, test diagonal formulas, tolerances after HeatSolver boundary update`
+- **GasProducer.exe** – работает, 18 CSV, данные физически корректны
+- **LowCompressible.exe** – работает, 20 CSV, данные физически корректны
+- Коммит: `db257f99` – `fix: build errors, test diagonal formulas, tolerances after HeatSolver boundary update`
 
 ## Исправленные ошибки
 
 ### 1. MSVC abbreviated templates (C2100)
-`JT_FieldFactory.hpp` — `const auto &rates_factory` → `template<typename RatesFactory_t>`  
+`JT_FieldFactory.hpp` – `const auto &rates_factory` → `template<typename RatesFactory_t>`  
 Причина: MSVC C++20 не поддерживает abbreviated templates при deduction нескольких типов.  
 → [[decision: JT_FieldFactory explicit template fix]]
 
 ### 2. Template alias CTAD (C2641)
-`JT_FieldFactory.hpp` — `JT_SpatialComponent{...}` → `Field{...}`  
+`JT_FieldFactory.hpp` – `JT_SpatialComponent{...}` → `Field{...}`  
 Причина: CTAD с template alias не работает в C++20 (только C++23).
 
 ### 3. Недостающий аргумент `overall_temperature`
@@ -34,10 +34,10 @@ date: 2026-04-23
 Причина: `CompressibleRatesFactory` получил новый параметр в ветке GasSimulatorRelease, call-sites не обновлены.
 
 ### 4. Отсутствующие ключи в JSON
-`tests/test_data/gasflow_test_data.json` — добавлены `joule_thomson_path`, `adiabatic_factor_path`
+`tests/test_data/gasflow_test_data.json` – добавлены `joule_thomson_path`, `adiabatic_factor_path`
 
 ### 5. Граничные члены в формуле диагонали матрицы температур
-5 тест-файлов (6 мест) — добавлены три условия:
+5 тест-файлов (6 мест) – добавлены три условия:
 ```cpp
 if (row == 0ll)  diag += q1_pos(0ll, col);
 if (row == sz1)  diag -= q1_neg(sz1 + 1ll, col);
@@ -47,7 +47,7 @@ if (col == 0ll)  diag += q2_pos(row, 0ll);
 → [[debugging: HeatSolver boundary convection diagonal]]
 
 ### 6. Точность допуска
-`gas_field_SurfacePressure_control_test.cpp` стр. 303, 306 — `exact_tol=1e-12` → `tol=1e-8`  
+`gas_field_SurfacePressure_control_test.cpp` стр. 303, 306 – `exact_tol=1e-12` → `tol=1e-8`  
 Причина: floating-point даёт ~2e-10 относительную погрешность.
 
 ## Физичность результатов
@@ -59,7 +59,7 @@ if (col == 0ll)  diag += q2_pos(row, 0ll);
 
 **LowCompressible.exe** (RFP-режим):
 - Расход: 2.315×10⁻³ м³/с, стабильный ✓
-- Забойное давление: NaN — запроектировано (`WellReservoirFlowProfileControl` не решает давление в RFP-режиме) ✓
+- Забойное давление: NaN – запроектировано (`WellReservoirFlowProfileControl` не решает давление в RFP-режиме) ✓
 
 ## Для запуска exe
 

@@ -49,16 +49,36 @@ def auto_detect_tex_dir(code_dir: Path) -> Path | None:
     return None
 
 
+SKIP_DIRS = {"build", "build_tests", "build-vscode", ".worktrees", ".git", "__pycache__", "third_party", "_deps", "out"}
+
+
+def find_repo_root(start: Path | None = None) -> Path:
+    """Находит корень репозитория по .git или паре AGENTS.md + vault/."""
+    cur = (start or Path(__file__)).resolve()
+    if cur.is_file():
+        cur = cur.parent
+    for cand in (cur, *cur.parents):
+        if (cand / ".git").exists() or ((cand / "AGENTS.md").is_file() and (cand / "vault").is_dir()):
+            return cand
+    return Path.cwd().resolve()
+
+
+def _iter_ext(code_dir: Path, exts: tuple[str, ...]) -> List[Path]:
+    res: List[Path] = []
+    for p in code_dir.rglob("*"):
+        if not p.is_file() or any(sd in p.parts for sd in SKIP_DIRS):
+            continue
+        if p.suffix.lower() in exts:
+            res.append(p)
+    return sorted(res)
+
+
 def run_level1_syntax(code_dir: Path) -> Tuple[bool, List[str]]:
     """Уровень 1: Компиляция py_compile (.py), статический аудит C++ (.hpp/.cpp/.h) и тире."""
     messages = []
     has_error = False
-    py_files = sorted(code_dir.glob("**/*.py"))
-    cpp_files = sorted(
-        list(code_dir.glob("**/*.hpp"))
-        + list(code_dir.glob("**/*.cpp"))
-        + list(code_dir.glob("**/*.h"))
-    )
+    py_files = _iter_ext(code_dir, (".py",))
+    cpp_files = _iter_ext(code_dir, (".hpp", ".cpp", ".h"))
 
     if not py_files and not cpp_files:
         return True, ["Не найдено файлов .py или C++ (.hpp/.cpp/.h) для проверки"]
@@ -103,7 +123,7 @@ def run_level1_syntax(code_dir: Path) -> Tuple[bool, List[str]]:
                 messages.append(f"  [WARN] Ошибка чтения {fpath.name}: {e}")
 
         messages.append(f"  [OK] Проверено C++ файлов: {len(cpp_files)}")
-        cpp_style_script = Path(__file__).resolve().parents[3] / "scripts" / "check_cpp_style.py"
+        cpp_style_script = find_repo_root() / ".agents" / "scripts" / "check_cpp_style.py"
         if cpp_style_script.is_file():
             cmd = [sys.executable, str(cpp_style_script), *[str(p) for p in cpp_files]]
             res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)

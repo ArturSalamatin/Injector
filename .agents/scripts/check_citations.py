@@ -3,7 +3,7 @@
 
 Проверяет:
 1. Ценз первоисточника по базе знаний Vault:
-   - Собственные публикации автора (biblio/author.bib) -> [AUTHOR];
+   - Собственные публикации автора (biblio/author.bib, vault/knowledge/science/src_*.md) -> [AUTHOR];
    - Внешние работы с расширенной заметкой (vault/knowledge/literature/index-literature.md,
      status: расширенная) -> [EXPANDED];
    - Внешние работы с краткой заметкой (status: краткая, cited-references.md) -> [BRIEF] (БЛОК);
@@ -714,14 +714,14 @@ def main():
     args = parser.parse_args()
 
     # Locate project root (look for biblio/ and vault/)
-    project_root = pathlib.Path(__file__).resolve().parent.parent
-    if not ((project_root / "biblio").is_dir() and (project_root / "vault").is_dir()):
-        cur = pathlib.Path.cwd().resolve()
-        while cur.parent != cur:
-            if (cur / "biblio").is_dir() and (cur / "vault").is_dir():
-                project_root = cur
-                break
-            cur = cur.parent
+    def _find_project_root() -> pathlib.Path:
+        for base in (pathlib.Path(__file__).resolve().parent, pathlib.Path.cwd().resolve()):
+            for cur in (base, *base.parents):
+                if (cur / "biblio").is_dir() and (cur / "vault").is_dir():
+                    return cur
+        return pathlib.Path.cwd().resolve()
+
+    project_root = _find_project_root()
 
     if args.md:
         md_target = pathlib.Path(args.md).resolve()

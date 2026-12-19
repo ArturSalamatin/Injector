@@ -14,11 +14,11 @@ $$\beta\,\frac{\partial P}{\partial t} - \frac{1}{r}\frac{\partial}{\partial r}\
 Класс `CollectorDataFactory<PhasePropertiesJT, Grid2D>` собирает коэффициенты:
 - $\beta = \phi c_t$ → поле `beta` (произведение пористости и полной сжимаемости)
 - $k/\mu$ → `mobility_axes2` (подвижность на радиальных гранях)
-- Поток через грань $r_{j+1/2}$: $F = 2\pi h_i / \ln(r_{j+1}/r_j) \cdot (k/\mu) \cdot \Delta P$ — знаменатель логарифм, а не линейный шаг (lc_formulation §4.2)
+- Поток через грань $r_{j+1/2}$: $F = 2\pi h_i / \ln(r_{j+1}/r_j) \cdot (k/\mu) \cdot \Delta P$ – знаменатель логарифм, а не линейный шаг (lc_formulation §4.2)
 
-Решатель: `Injector/Solver/FullImplicit/Solver.hpp` — `FullImplicit::Solver::advance(tau)`. Собирает трёхдиагональную СЛАУ по каждому пласту, решает `Eigen::SparseLU`.
+Решатель: `Injector/Solver/FullImplicit/Solver.hpp` – `FullImplicit::Solver::advance(tau)`. Собирает трёхдиагональную СЛАУ по каждому пласту, решает `Eigen::SparseLU`.
 
-Уравнение линейное — один проход, без итераций.
+Уравнение линейное – один проход, без итераций.
 
 ---
 
@@ -27,19 +27,19 @@ $$\beta\,\frac{\partial P}{\partial t} - \frac{1}{r}\frac{\partial}{\partial r}\
 **Уравнение** (gp_formulation, ур. 18–19):
 $$\phi\,\frac{\partial\rho}{\partial t} - \frac{1}{r}\frac{\partial}{\partial r}\!\left(r\,\frac{\rho k}{\mu}\frac{\partial P}{\partial r}\right) = 0$$
 
-Нелинейность: $\rho = \rho(P,T)$, $\mu = \mu(P,T)$ — табличные функции.
+Нелинейность: $\rho = \rho(P,T)$, $\mu = \mu(P,T)$ – табличные функции.
 
 **Реализация:** `Injector/Model/Collector/GasCollector.hpp`
 Класс `CollectorDataFactory<FieldGas, Grid2D>`:
 - Массовая подвижность $A = \rho k/\mu$ → `laplace_factor_axes2` на гранях (интерполируется по средним $P$, $T$ соседних ячеек)
 - Невязка $F_{ij}$ → `Injector/Solver/FullImplicit/SimpleIterationSolver.hpp`
 
-Решатель: `SimpleIterationSolver` — итерации Ньютона. На каждой итерации:
+Решатель: `SimpleIterationSolver` – итерации Ньютона. На каждой итерации:
 1. Вычислить невязку $\mathbf{F}(\mathbf{P}^{(k)})$
-2. Собрать матрицу Якоби $J$ (трёхдиагональная, элементы — gp_formulation §4.2.2)
+2. Собрать матрицу Якоби $J$ (трёхдиагональная, элементы – gp_formulation §4.2.2)
 3. Решить $J\,\delta\mathbf{P} = -\mathbf{F}$, обновить $\mathbf{P}$
 
-Производная плотности $\partial\rho/\partial P = 1/(ZRT) - P(\partial Z/\partial P)/(Z^2RT)$ — вычисляется аналитически через таблицу $Z(P,T)$.
+Производная плотности $\partial\rho/\partial P = 1/(ZRT) - P(\partial Z/\partial P)/(Z^2RT)$ – вычисляется аналитически через таблицу $Z(P,T)$.
 
 ---
 

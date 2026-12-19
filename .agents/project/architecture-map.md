@@ -7,6 +7,16 @@
 - Правила стиля и шаблонов C++20: `.agents/skills/cpp-style/SKILL.md` (`templates-and-ownership.md`, `eigen-and-numerics.md`, `errors-and-boundaries.md`)
 - Зафиксированные архитектурные решения: `vault/knowledge/decisions/`
 
+Крупные заголовочные файлы (всегда сначала искать символ, затем читать срезами $\le 100$ строк):
+- `Injector/Model/Collector/SomeCollector.hpp` (1959 строк)
+- `Injector/Model/Completion.hpp` (1931 строка)
+- `Injector/Properties/LogsFactory.hpp` (1342 строки)
+- `Injector/Properties/Logs.hpp` (900 строк)
+- `Injector/Model/Phases/GasPhaseProperties.hpp` (897 строк)
+- `Injector/Solver/FullImplicit/Solver.hpp` (693 строки)
+- `Injector/Grids/GridRefiners.hpp` (636 строк)
+- `Injector/Solver/FullImplicit/WellRateControlSolver.hpp` (615 строк)
+
 ---
 
 ## 1. Слои и поток сборки модели

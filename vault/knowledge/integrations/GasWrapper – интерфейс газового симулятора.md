@@ -3,7 +3,7 @@ tags: [integration, api, gas, wrapper]
 date: 2026-04-22
 ---
 
-# GasWrapper — интерфейс газового симулятора
+# GasWrapper – интерфейс газового симулятора
 
 ## Расположение
 
@@ -27,11 +27,11 @@ auto results = simulator.get_results();
 
 ## Точка входа (исполняемый файл)
 
-`GasProducer/gas_main.cpp` — считывает `gas_launch.json`, создаёт `GasWrapper`, запускает.
+`GasProducer/gas_main.cpp` – считывает `gas_launch.json`, создаёт `GasWrapper`, запускает.
 
 ## Конфигурация
 
-→ [[JSON-конфигурация — структура gas_launch.json]]
+→ [[JSON-конфигурация – структура gas_launch.json]]
 
 ## Входные CSV-таблицы
 
@@ -45,7 +45,7 @@ auto results = simulator.get_results();
 | `input/joule_thomson.csv` | Коэффициент JT μ_JT(P) [K/bar] |
 | `input/adiabatic_factor.csv` | Адиабатический коэффициент γ(P) |
 
-Формат CSV: два столбца — `P [атм] | Значение`.
+Формат CSV: два столбца – `P [атм] | Значение`.
 
 ## Отличия от LowCompressible
 
@@ -55,7 +55,7 @@ auto results = simulator.get_results();
 
 ## Связанные заметки
 
-- [[Wrapper — интерфейс жидкостного симулятора]]
-- [[JSON-конфигурация — структура gas_launch.json]]
-- [[Управление скважиной — RFP и другие стратегии]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
+- [[Wrapper – интерфейс жидкостного симулятора]]
+- [[JSON-конфигурация – структура gas_launch.json]]
+- [[Управление скважиной – RFP и другие стратегии]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]

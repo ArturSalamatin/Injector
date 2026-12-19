@@ -36,7 +36,7 @@
 - Безличный оборот вместо прямого называния результата:  
   *Плохо:* `It was obtained that the yield decreases.` $\to$ *Хорошо:* `The yield decreases.` или `The calculations show that the yield decreases.`
 - Вводная конструкция, откладывающая смысл в хвост:  
-  *Плохо:* `It should be noted that the bed is polydisperse.` $\to$ *Хорошо:* `The bed is polydisperse.`
+  *Плохо:* `It should be noted that the medium is heterogeneous.` $\to$ *Хорошо:* `The medium is heterogeneous.`
 
 ### Таблица типичных калек научного стиля
 
@@ -83,7 +83,7 @@
 - **Определенный артикль `the`:** ставится при единственности объекта в контексте, ссылке на ранее упомянутый объект или уточнении `of`-оборотом: `the yield of extract`, `the solution of Eq. (1)`. Также обязателен при превосходных степенях и порядковых числительных (`the first stage`).
 - **Нулевой артикль:**
   - Родовое множественное число: `Particles are approximated by spheres` (частицы вообще, а не конкретная выборка).
-  - Неисчисляемые субстанции и понятия: `supercritical carbon dioxide`, `diffusion`, `momentum transfer`.
+  - Неисчисляемые субстанции и понятия: `fluid viscosity`, `diffusion`, `momentum transfer`.
   - Названия методов и дисциплин: `asymptotic analysis`, `linear stability theory` (но: `the asymptotic solution`).
   - Объекты с собственным номером: `Table 2`, `Section 3`, `Eq. (4)`, `run 12`.
 - **Типичные ошибки русскоязычных авторов:**

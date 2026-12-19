@@ -7,7 +7,7 @@ date: 2026-04-22
 
 ## Решение
 
-В проекте реализованы оба метода. По умолчанию для давления используется **FullImplicit**, для температуры — также FullImplicit.
+В проекте реализованы оба метода. По умолчанию для давления используется **FullImplicit**, для температуры – также FullImplicit.
 
 ## Сравнение
 
@@ -29,5 +29,5 @@ date: 2026-04-22
 
 ## Связанные заметки
 
-- [[Solvers — FullImplicit и SplittingMethod]]
+- [[Solvers – FullImplicit и SplittingMethod]]
 - [[Lagged convection для температуры]]

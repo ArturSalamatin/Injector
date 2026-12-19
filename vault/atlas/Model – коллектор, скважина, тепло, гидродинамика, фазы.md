@@ -85,7 +85,7 @@ using JT_t = std::conditional_t<
 ```
 В `CompressibleGasTempSolverFactory::create_solver_ptr` диспетчеризация выполняется через `if constexpr`. Полностью неявный шаг решается в `Heat::FullImplicit::FullImplicitSolver` (`NonlinearTemporalTerm`, `NonlinearLaplaceTerm`, `NonlinearConvectionTerm`) с динамическим выбором ГУ восточной границы (`HeatBC::set_bc_type`).
 
-→ [[std conditional_t — выбор типа во время компиляции]]
+→ [[std conditional_t – выбор типа во время компиляции]]
 
 ---
 
@@ -139,8 +139,8 @@ using JT_t = std::conditional_t<
 
 - Контрактная карта: `.agents/project/architecture-map.md`
 - Физика и знаки: `.agents/project/models-and-notation.md`
-- [[Solvers — FullImplicit и SplittingMethod]]
-- [[Grids — 1D и 2D структурированные сетки]]
-- [[Джоуль–Томсон — JT_FieldFactory и EmptyJT]]
-- [[Управление скважиной — RFP и другие стратегии]]
-- [[JSON-конфигурация — структура gas_launch.json]]
+- [[Solvers – FullImplicit и SplittingMethod]]
+- [[Grids – 1D и 2D структурированные сетки]]
+- [[Джоуль–Томсон – JT_FieldFactory и EmptyJT]]
+- [[Управление скважиной – RFP и другие стратегии]]
+- [[JSON-конфигурация – структура gas_launch.json]]
