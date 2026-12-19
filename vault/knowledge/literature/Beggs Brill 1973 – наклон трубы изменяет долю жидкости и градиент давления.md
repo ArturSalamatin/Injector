@@ -1,31 +1,36 @@
 ---
 author: "Beggs H. D., Brill J. P."
 year: 1973
+title: "A Study of Two-Phase Flow in Inclined Pipes"
 journal: "Journal of Petroleum Technology"
 pages: "607–617"
+doi: "10.2118/4007-PA"
 tags: [literature, двухфазное-течение, трубопроводы]
 date: 2026-11-30
 status: расширенная
+topic: "5. Многофазное течение в стволе скважины и трубопроводах"
+read: 1–11 of 11
 source: "refs/Beggs Brill 1973 – A Study of Two-Phase Flow in Inclined Pipes.pdf"
 ---
 
 # Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления
 
-**Полная ссылка.** Beggs H. D., Brill J. P. A Study of Two-Phase Flow in Inclined Pipes. *Journal of Petroleum Technology*, May 1973, 607–617. SPE 4007.
+**Beggs H. D., Brill J. P.** A Study of Two-Phase Flow in Inclined Pipes. *Journal of Petroleum Technology*, May 1973, 607–617. SPE 4007. DOI: 10.2118/4007-PA.
 
-## Задача
+Empirical correlations for liquid holdup and two-phase friction factor in inclined pipes at all angles from $-90^\circ$ to $+90^\circ$, derived from 584 air–water experiments.
 
-Авторы исследовали влияние наклона трубы на объёмную долю жидкости и градиент давления при совместном течении газа и жидкости. Метод предназначен для расчёта трубопроводов с восходящими и нисходящими участками и наклонных скважин.
+## Problem
 
-## Метод
+The authors investigated the effect of pipe inclination angle on liquid holdup and pressure gradient during concurrent gas–liquid two-phase flow. The method targets pipelines with uphill and downhill segments as well as inclined/directional wells.
 
-Проведены 584 опыта с воздухом и водой в гладких прозрачных трубах длиной 90 футов, приблизительно 27.4 м. Диаметры составляли 1 и 1.5 дюйма, то есть 25.4 и 38.1 мм. Среднее абсолютное давление изменялось от 35 до 95 psia. Угол относительно горизонта изменялся от −90° до +90°.
+- **Stationary conditions within individual runs:** smooth transparent pipes of length 90 ft (~27.4 m), internal diameters 1 in. and 1.5 in. (25.4 and 38.1 mm), air–water working fluids, steady-state flow established prior to pressure-drop and trapped-volume measurements (holdup measurements repeated at least ten times and averaged).
+- **Between-run parameter variations (584 runs):** mean absolute pressure varied from 35 to 95 psia; inclination angle $\theta$ from horizontal varied from $-90^\circ$ to $+90^\circ$; gas and liquid flow rates varied across segregated, intermittent, and distributed horizontal flow patterns.
 
-После установления стационарного течения измеряли перепады давления. Объёмную долю жидкости определяли быстрым одновременным перекрытием участка трубы и измерением объёма запертой жидкости. Измерение повторяли не менее десяти раз и усредняли.
+## Method
 
-Объёмная доля жидкости в трубе $H_L=V_L/V$ отличается от доли жидкости в суммарном объёмном расходе $\lambda=q_L/(q_L+q_g)$. Здесь расходы определены при местных условиях. Различие связано с неодинаковыми скоростями фаз. Плотность смеси для гравитационного слагаемого определяется через фактическую долю жидкости: $\rho_{tp}=\rho_L H_L+\rho_g(1-H_L)$. Обозначения приведены по статье.
+Liquid holdup $H_L = V_L/V$ differs from the no-slip input liquid fraction $\lambda = q_L/(q_L + q_g)$ (at local conditions) because of phase slippage. Mixture density in the hydrostatic term uses actual holdup: $\rho_{tp} = \rho_L H_L + \rho_g(1 - H_L)$.
 
-Уравнение градиента давления учитывает изменение высоты, трение и ускорение потока. Для записи уравнения (1) статьи в СИ введём координату $s$ вдоль трубы по направлению течения. Угол $\theta$ отсчитывается от горизонта: восходящему потоку соответствует $\theta>0$. Тогда
+Writing Eq. (1) in SI units with coordinate $s$ along the flow direction and angle $\theta$ measured from horizontal ($\theta > 0$ for uphill flow):
 
 $$
 \boxed{-\frac{dp}{ds}=
@@ -33,13 +38,11 @@ $$
 {1-\rho_{tp}v_m v_{sg}/p}},
 $$
 
-где $d$ – диаметр трубы, $p$ – абсолютное давление, $v_m=(q_L+q_g)/A_p$ – суммарная приведённая скорость, $v_{sg}=q_g/A_p$ – приведённая скорость газа. Площадь сечения трубы обозначена $A_p$. Плотность при условии одинаковых скоростей фаз $\rho_{ns}=\rho_L\lambda+\rho_g(1-\lambda)$ отличается от фактической плотности $\rho_{tp}$. Коэффициент $f_{tp}$ записан в соглашении Дарси. В исходной системе единиц статьи присутствует переводной коэффициент $g_c$, который при записи в СИ опущен.
+where $d$ is pipe diameter, $p$ is absolute pressure, $v_m = (q_L + q_g)/A_p$ is mixture superficial velocity, $v_{sg} = q_g/A_p$ is superficial gas velocity, $A_p$ is pipe cross-sectional area, $\rho_{ns} = \rho_L\lambda + \rho_g(1-\lambda)$ is no-slip density, and $f_{tp}$ is the Darcy friction factor. The unit conversion factor $g_c$ present in the original paper is omitted in SI form. A positive numerator indicates pressure drop along $s$ when the denominator is positive; downhill gravity is negative and can exceed friction in magnitude. The denominator accounts for acceleration due to gas expansion.
 
-Положительный числитель означает падение давления по направлению $s$ при положительном знаменателе. На спуске гравитационное слагаемое отрицательно и может превысить положительный вклад трения по модулю. Знаменатель учитывает ускорение при расширении газа. Авторы получили эмпирические зависимости для двух неизвестных величин: $H_L$ и $f_{tp}$.
+First, the horizontal flow pattern group (segregated, intermittent, or distributed) is selected using $\lambda$ and Froude number (Fig. 4, selection map Fig. 6, boundaries Eqs. (9)–(10)). This horizontal classification selects the correlation formula rather than describing actual inclined flow structure.
 
-Сначала по расходной доле жидкости и числу Фруда выбирается группа режимов для горизонтальной трубы: разделённое, перемежающееся или распределённое течение. Группы показаны на рис. 4, карта выбора корреляции – на рис. 6, её границы заданы уравнениями (9)–(10). Для выбранной группы алгоритм вычисляет горизонтальную долю жидкости и вводит поправку на наклон. Горизонтальная классификация выбирает формулу корреляции и не заменяет описание фактической структуры наклонного течения.
-
-Безразмерные параметры в табл. 1 статьи
+Dimensionless parameters from Table 1:
 
 $$
 N_{FR}=\frac{v_m^2}{gd},\qquad
@@ -47,28 +50,28 @@ N_{Lv}=v_{sL}\left(\frac{\rho_L}{g\sigma}\right)^{1/4},
 \qquad v_{sL}=\frac{q_L}{A_p},
 $$
 
-где $\sigma$ – поверхностное натяжение жидкости. Горизонтальная доля жидкости в уравнениях (19)–(21) имеет вид $H_L(0)=a\lambda^b/N_{FR}^c$ со следующими коэффициентами:
+where $\sigma$ is liquid surface tension. Horizontal holdup in Eqs. (19)–(21) follows $H_L(0) = a\lambda^b/N_{FR}^c$:
 
-| Группа горизонтального течения | $a$ | $b$ | $c$ |
+| Horizontal flow group | $a$ | $b$ | $c$ |
 |---|---|---|---|
-| Разделённое | 0.98 | 0.4846 | 0.0868 |
-| Перемежающееся | 0.845 | 0.5351 | 0.0173 |
-| Распределённое | 1.065 | 0.5824 | 0.0609 |
+| Segregated | 0.98 | 0.4846 | 0.0868 |
+| Intermittent | 0.845 | 0.5351 | 0.0173 |
+| Distributed | 1.065 | 0.5824 | 0.0609 |
 
-Для восходящего течения коэффициент поправки по уравнениям (22)–(24)
+For uphill flow, the inclination correction coefficient in Eqs. (22)–(24) is:
 
 $$
 C_+=(1-\lambda)
 \begin{cases}
 \displaystyle\ln\!\left(\frac{0.011N_{Lv}^{3.539}}
-{\lambda^{3.768}N_{FR}^{1.614}}\right),&\text{разделённое},\\
+{\lambda^{3.768}N_{FR}^{1.614}}\right),&\text{segregated},\\
 \displaystyle\ln\!\left(\frac{2.96\lambda^{0.305}N_{FR}^{0.0978}}
-{N_{Lv}^{0.4473}}\right),&\text{перемежающееся},\\
-0,&\text{распределённое}.
+{N_{Lv}^{0.4473}}\right),&\text{intermittent},\\
+0,&\text{distributed}.
 \end{cases}
 $$
 
-Для всех трёх групп нисходящего течения в уравнении (25) используется одна зависимость
+For all three groups in downhill flow, Eq. (25) applies:
 
 $$
 C_-=(1-\lambda)\ln\!\left(
@@ -76,7 +79,7 @@ C_-=(1-\lambda)\ln\!\left(
 \right).
 $$
 
-По уравнению (11) доля жидкости с учётом наклона
+Inclined holdup is given by Eq. (11):
 
 $$
 \boxed{H_L(\theta)=H_L(0)\left[
@@ -84,9 +87,9 @@ $$
 \right]},
 $$
 
-где $C=C_+$ на подъёме и $C=C_-$ на спуске. Угол и тригонометрические функции должны использовать согласованную угловую меру. В статье указаны ограничения $H_L(0)\ge\lambda$ и $0\le H_L(\theta)\le1$.
+with $C = C_+$ for uphill and $C = C_-$ for downhill flow, subject to $H_L(0) \ge \lambda$ and $0 \le H_L(\theta) \le 1$ (consistent angular units required).
 
-Коэффициент трения определяется относительно коэффициента $f_{ns}$ для условного течения фаз с одинаковой скоростью. По уравнению (16)
+The two-phase friction factor relative to the no-slip factor $f_{ns}$ (smooth Moody chart or Eq. (13)) is given by Eq. (16):
 
 $$
 \boxed{\frac{f_{tp}}{f_{ns}}=e^S},\qquad
@@ -94,66 +97,60 @@ y=\frac{\lambda}{[H_L(\theta)]^2},\qquad
 S=\frac{\ln y}{-0.0523+3.182\ln y-0.8725(\ln y)^2+0.01853(\ln y)^4}.
 $$
 
-Для $1<y<1.2$ авторы заменили выражение для $S$ зависимостью $S=\ln(2.2y-1.2)$, устраняющей особенность основной формулы внутри этого интервала. Коэффициент $f_{ns}$ определяется по диаграмме Муди для гладкой трубы или уравнению (13). Число Рейнольдса в уравнении (14) $N_{Re,ns}=\rho_{ns}v_m d/[\mu_L\lambda+\mu_g(1-\lambda)]$, где $\mu_L$, $\mu_g$ – динамические вязкости фаз.
+For $1 < y < 1.2$, the authors replace $S$ with $S = \ln(2.2y - 1.2)$ to avoid the singularity in that interval. The no-slip Reynolds number in Eq. (14) is $N_{Re,ns} = \rho_{ns}v_m d/[\mu_L\lambda + \mu_g(1-\lambda)]$, where $\mu_L, \mu_g$ are phase dynamic viscosities.
 
-После расчёта градиента давление вдоль трубы определяется последовательным расчётом малых участков по уравнению (17) либо интегрированием по уравнению (18). Свойства на участке оцениваются при средних давлении и температуре.
+Pressure along the pipe is marched over small increments via Eq. (17) or integrated via Eq. (18), evaluating properties at average segment pressure and temperature.
 
-## Результаты
+## Results
 
-На рис. 2–3 объёмная доля жидкости и нормированная поправка зависели от наклона немонотонно. Максимум наблюдался приблизительно при +50°, минимум – при −50° относительно горизонта. При изменении наклона изменяются скорости фаз, структура течения и контакт жидкости со стенкой. Поэтому одного геометрического множителя при гравитационном слагаемом недостаточно. На рис. 5 приведена зависимость горизонтальной доли жидкости от расходного состава при нескольких числах Фруда.
+- Figs. 2–3 show non-monotonic dependence of liquid holdup and normalized inclination factor on pipe angle, with a maximum near $+50^\circ$ and a minimum near $-50^\circ$ from horizontal. Because phase velocities, flow structure, and wall contact change with angle, a pure geometric $\sin\theta$ multiplier on gravity is insufficient. Fig. 5 plots $H_L(0)$ versus $\lambda$ for several Froude numbers.
+- Pressure recovery can occur on downhill segments. In pipelines with alternating uphill and downhill sections, hydrostatic contributions generally do not cancel because $H_L$ and $\rho_{tp}$ differ between uphill and downhill flow.
+- In Table 2 (all 584 runs), average relative error for liquid holdup was $-0.28\%$ with standard deviation $7.98\%$. For pressure gradient, average relative error was $+1.11\%$ with standard deviation $9.30\%$ ($6.45\%$ uphill, $11.89\%$ downhill). Error is defined as $(\text{calc} - \text{meas})/\text{meas} \times 100\%$. These statistics measure fit to the correlation's own air–water database rather than independent oil/gas field validation.
 
-На нисходящем участке возможно восстановление давления. В трубопроводе с подъёмом и спуском гравитационные вклады в общем случае не компенсируются: фактическая доля жидкости и плотность смеси на двух участках различаются.
+## Remarks
 
-В табл. 2 для всей совокупности 584 опытов средняя относительная ошибка доли жидкости составила −0.28%, стандартное отклонение относительных ошибок – 7.98%. Для градиента давления соответствующие значения составили +1.11% и 9.30%. Стандартное отклонение ошибок градиента давления было 6.45% для восходящих и 11.89% для нисходящих опытов. Ошибка определена как отношение разности расчётного и измеренного значений к измеренному значению, выраженное в процентах. Это статистика сопоставления с экспериментальной основой корреляций, а не независимая проверка на нефтегазовых промысловых данных.
+1. **Experimental scope and transferability:** the database is restricted to air–water mixtures, two small smooth pipe diameters (25.4 and 38.1 mm), and 35–95 psia. The authors explicitly note that validation on other fluids and larger diameters is required; dimensionless form alone does not guarantee extrapolation.
+2. **Regime transition discontinuity and model reduction artifacts:** the correlation can produce discontinuous jumps in $H_L$ across horizontal flow-pattern boundaries; the authors suggest introducing a transition zone. Implementations must distinguish original equations from later smoothing modifications.
+3. **Thermal balance omitted:** the appendix derives the mechanical energy balance only (Eqs. A-6 to A-11) and provides no energy equation, Joule–Thomson cooling, or solution-gas heat model. Temperature variation along the pipe is handled iteratively from an externally prescribed profile.
+4. **Acceleration-term assumptions:** in deriving Eqs. (A-6)–(A-11), variations in gas mass flux, molecular weight, compressibility factor $z$, and temperature in $\partial\rho_g/\partial s$ are neglected relative to pressure change; strong flashing or temperature gradients require separate verification.
+5. **Notation conflicts with project conventions:** $H_L$ denotes pipe liquid holdup, $\lambda$ denotes input liquid fraction, $S$ is an auxiliary friction function, and $s$ runs along the pipe axis (distinct from radial reservoir coordinate $r$, positive away from the wellbore).
 
-## Замечания
+## Relevance to Project
 
-Экспериментальная основа ограничена воздухом и водой, двумя небольшими диаметрами, гладкими стенками и указанным диапазоном давления. Авторы прямо указали необходимость проверки переноса на другие жидкости и большие диаметры. Безразмерная запись корреляций сама по себе такой проверки не заменяет.
+The correlations apply to separate wellbore/pipeline gas–liquid hydraulics modeling and do not define porous-medium phase mobilities or relative permeabilities. For thermal modeling of multi-layer wells, the paper supplies hydraulic pressure-drop closures, while reservoir and wellbore heat transfer require separate equations (current single-phase formulations: `reports/lc_formulation.tex`, `reports/gp_formulation.tex`, and [[gp-formulation-notes]]). Coupling wellbore and reservoir domains (`plans-2027/02-analysis.tex`, `reports/BeggsBrill/BeggsBrill_statement.tex`) requires consistent coordinate orientation, rates, and boundary pressures. Canonical project terminology is maintained in [[glossary]].
 
-В статье отмечена возможность скачка расчётной доли жидкости при смене группы режимов. Авторы обсудили введение переходной зоны как способ устранения этой проблемы. При воспроизведении метода необходимо различать исходные формулы статьи и последующие изменения алгоритма.
+- **Связь с направлением проекта:** Направление 5: уточняет – задаёт базовую эмпирическую корреляцию объёмной доли жидкости $H_L(\theta)$ и двухфазного коэффициента трения $f_{tp}$ для гидравлического расчёта наклонных участков ствола (`reports/BeggsBrill/BeggsBrill_statement.tex`, `plans-2027/02-analysis.tex`).
 
-Приложение содержит баланс механической энергии для вывода уравнения давления. Самостоятельного уравнения теплового баланса, модели эффекта Джоуля–Томсона или теплоты разгазирования статья не предлагает. При заданной зависимости температуры от расстояния авторы предусматривают итерационный расчёт.
+## Verification Pages
 
-В выводе инерционного слагаемого (A-6)–(A-11) изменением массового потока газа пренебрегли по сравнению с вкладом изменения его плотности. В производной плотности также отброшены вклады изменения молекулярной массы, коэффициента сверхсжимаемости и температуры по сравнению с вкладом давления. При интенсивном разгазировании или изменении температуры эти предпосылки требуют отдельной проверки.
+Journal pagination (first PDF page = p. 607).
 
-Обозначения статьи отличаются от принятых для пласта. Величина $H_L$ относится к объёму трубы, $\lambda$ означает расходную долю жидкости, а $S$ служит вспомогательной функцией корреляции трения. Координата $s$ направлена вдоль течения в трубе и не совпадает с радиальной координатой $r$, положительное направление которой в проекте задано от скважины.
-
-## Значение для проекта
-
-Корреляции могут рассматриваться при отдельном моделировании движения газожидкостной смеси по стволу скважины или трубопроводу. Для фильтрации через пористую среду они непосредственно не задают ни фазовые подвижности, ни относительные проницаемости. Этот вывод следует из различия рассматриваемых областей течения и способов замыкания моделей.
-
-Для задачи теплового расчёта многопластовой скважины статья даёт сведения о гидравлическом расчёте двухфазного течения в стволе и трубопроводе. Тепловые эффекты в пласте и стволе требуют самостоятельного описания (для текущих однофазных постановок см. `reports/lc_formulation.tex`, `reports/gp_formulation.tex` и [[gp-formulation-notes]]). При сопряжении со скважинной и пластовой задачами (см. `plans-2027/02-analysis.tex` и `reports/BeggsBrill/BeggsBrill_statement.tex`) необходимо согласовать направление координаты, расходы и давление на границе пласта и ствола. Каноническая терминология проекта приведена в [[glossary]].
-
-## Страницы проверки
-
-Нумерация журнальная. Первая страница PDF соответствует с. 607.
-
-| Проверенные сведения | Страницы |
+| Verified content | Pages |
 |---|---|
-| Задача, применение к скважинам и трубопроводам | 607–608 |
-| Уравнение давления, неизвестные корреляции | 608 |
-| Жидкости, диаметры, давление, число опытов и углы | 609 |
-| Измерение доли жидкости и процедура опытов | 610 |
-| Немонотонная зависимость от угла, нормировка | 610–611 |
-| Режимы, карта горизонтального течения, скачки между корреляциями | 611–612 |
-| Поправка на угол, коэффициент трения и ограничения | 613–614 |
-| Расчёт давления вдоль трубы | 614 |
-| Статистика ошибок, выводы | 614–615 |
-| Определения расходной и фактической долей, вывод механического баланса | 615–617 |
-| Полная библиография из 15 работ, сведения для кратких заметок | 616 |
+| Problem, wells and pipelines application | 607–608 |
+| Pressure gradient equation, unknown correlations | 608 |
+| Fluids, diameters, pressure, run count, angles | 609 |
+| Holdup measurement procedure | 610 |
+| Non-monotonic angle dependence, normalization | 610–611 |
+| Flow patterns, horizontal map, boundary jumps | 611–612 |
+| Angle correction, friction factor, limitations | 613–614 |
+| Pressure integration along pipe | 614 |
+| Error statistics, conclusions | 614–615 |
+| Holdup/input fraction definitions, mechanical balance | 615–617 |
+| Complete 15-reference bibliography | 616 |
 
-## Цитируется в
+## Cited in
 
-- `plans-2027/01-discussions.tex` – обсуждение выбора модели Беггса–Брилла для гидравлики ствола.
-- `plans-2027/02-analysis.tex` – анализ применимости, этапность перехода к многофазной гидравлике и ссылка на `BeggsBrill_statement.tex`.
-- `plans-2027/05-sources.tex` – библиографическая ссылка на документацию NeqSim (`PipeBeggsAndBrills`) и работу Beggs & Brill (1973).
-- `reports/BeggsBrill/BeggsBrill_statement.tex` – математическая постановка модели Беггса–Брилла для течения в трубе постоянного сечения.
+- `plans-2027/01-discussions.tex` – discussion of selecting Beggs–Brill for wellbore hydraulics.
+- `plans-2027/02-analysis.tex` – applicability analysis, phased transition to multiphase hydraulics, reference to `BeggsBrill_statement.tex`.
+- `plans-2027/05-sources.tex` – bibliographic link to NeqSim (`PipeBeggsAndBrills`) and Beggs & Brill (1973).
+- `reports/BeggsBrill/BeggsBrill_statement.tex` – mathematical formulation of the Beggs–Brill model for constant-diameter pipe flow.
 
-Упоминания корреляций Beggs–Robinson и Васкес–Беггс относятся к другим работам.
+References to Beggs–Robinson and Vasquez–Beggs correlations concern different publications.
 
-## Ссылается на
+## References
 
-Нумерация соответствует списку литературы статьи. Все связанные заметки составлены по контексту цитирования, без проверки первоисточников.
+Numbering matches the paper's reference list. All linked notes were compiled from citation context only.
 
 1. [[Baker 1957 – промысловые данные использованы для расчёта трубопроводов с подъёмами]]
 2. [[Beggs 1972 – опыты с наклонными трубами служат основой корреляций 1973 года]]
