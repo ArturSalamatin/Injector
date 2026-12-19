@@ -1,0 +1,140 @@
+\begin{tikzpicture}[
+    x=1cm,y=1cm,
+    >=Latex,
+    line cap=round,
+    line join=round,
+    font=\small
+]
+    \definecolor{formationfill}{RGB}{239,234,222}
+    \definecolor{flowcolor}{RGB}{30,95,145}
+    \definecolor{annulusfill}{RGB}{224,224,224}
+    \definecolor{packerfill}{RGB}{155,155,155}
+
+    \fill[formationfill] (0,0.85) rectangle (11.7,1.55);
+    \fill[formationfill] (0,2.45) rectangle (11.7,3.15);
+    \fill[pattern=north east lines,pattern color=black!13]
+        (0,0.85) rectangle (11.7,1.55);
+    \fill[pattern=north east lines,pattern color=black!13]
+        (0,2.45) rectangle (11.7,3.15);
+    \draw[black!45,line width=0.5pt]
+        (0,0.85)--(11.7,0.85) (0,1.55)--(11.7,1.55)
+        (0,2.45)--(11.7,2.45) (0,3.15)--(11.7,3.15);
+    \node[anchor=east,fill=formationfill,inner sep=3pt]
+        at (11.1,2.80) {Пласт 1};
+    \node[anchor=east,fill=formationfill,inner sep=3pt]
+        at (11.1,1.20) {Пласт 2};
+
+    % Geometry parameters: vertical x0=2.8, bend at y=5.6 (Rc=2.2, theta=50 deg)
+    \pgfmathsetmacro{\xzero}{2.8}
+    \pgfmathsetmacro{\ytop}{8.4}
+    \pgfmathsetmacro{\ybend}{5.6}
+    \pgfmathsetmacro{\rcurve}{2.2}
+    \pgfmathsetmacro{\thetaang}{50}
+    \pgfmathsetmacro{\wc}{0.34}
+    \pgfmathsetmacro{\wt}{0.16}
+    \pgfmathsetmacro{\ypackbot}{6.35}
+    \pgfmathsetmacro{\ypacktop}{6.70}
+    \pgfmathsetmacro{\xone}{\xzero+\rcurve*(1-cos(90-\thetaang))}
+    \pgfmathsetmacro{\yone}{\ybend-\rcurve*sin(90-\thetaang)}
+    \pgfmathsetmacro{\inclen}{5.15}
+
+    % Formation inflow arrows into inclined wellbore
+    \foreach \height in {1.20,2.80} {
+        \pgfmathsetmacro{\axisx}{\xone+(\yone-\height)/tan(\thetaang)}
+        \pgfmathsetmacro{\halfwidth}{\wc/sin(\thetaang)}
+        \draw[->,flowcolor,line width=1.2pt]
+            (0.65,\height)--({\axisx-\halfwidth-0.06},\height);
+        \draw[->,flowcolor,line width=1.2pt]
+            (8.95,\height)--({\axisx+\halfwidth+0.06},\height);
+    }
+
+    % Clear wellbore interior over formations
+    \fill[white]
+        ({\xzero-\wc},\ytop)
+        --({\xzero-\wc},\ybend)
+        arc[start angle=180,end angle={270-\thetaang},radius={\rcurve+\wc}]
+        --++({-\thetaang}:\inclen)
+        --++({90-\thetaang}:{2*\wc})
+        --++({180-\thetaang}:\inclen)
+        arc[start angle={270-\thetaang},end angle=180,radius={\rcurve-\wc}]
+        --({\xzero+\wc},\ytop)
+        --cycle;
+
+    % Sealed annulus above packer
+    \fill[annulusfill]
+        ({\xzero-\wc},\ypacktop) rectangle ({\xzero-\wt},\ytop);
+    \fill[annulusfill]
+        ({\xzero+\wt},\ypacktop) rectangle ({\xzero+\wc},\ytop);
+
+    % Outer casing walls
+    \draw[line width=1.1pt]
+        ({\xzero-\wc},\ytop)
+        --({\xzero-\wc},\ybend)
+        arc[start angle=180,end angle={270-\thetaang},radius={\rcurve+\wc}]
+        --++({-\thetaang}:\inclen);
+    \draw[line width=1.1pt]
+        ({\xzero+\wc},\ytop)
+        --({\xzero+\wc},\ybend)
+        arc[start angle=180,end angle={270-\thetaang},radius={\rcurve-\wc}]
+        --++({-\thetaang}:\inclen);
+
+    % Inner tubing (narrowed flow channel) above packer
+    \draw[line width=1.0pt]
+        ({\xzero-\wt},\ypackbot)--({\xzero-\wt},\ytop)
+        ({\xzero+\wt},\ypackbot)--({\xzero+\wt},\ytop);
+
+    % Packer sealing elements in annulus
+    \foreach \xleft/\xright in {{\xzero-\wc}/{\xzero-\wt}, {\xzero+\wt}/{\xzero+\wc}} {
+        \fill[packerfill] (\xleft,\ypackbot) rectangle (\xright,\ypacktop);
+        \draw[line width=0.8pt] (\xleft,\ypackbot) rectangle (\xright,\ypacktop);
+        \draw[line width=0.6pt] (\xleft,\ypackbot)--(\xright,\ypacktop)
+            (\xleft,\ypacktop)--(\xright,\ypackbot);
+    }
+
+    % Wellbore centerline coordinate ell (downward from wellhead)
+    \draw[->,densely dashed,line width=0.75pt]
+        (\xzero,\ytop)
+        --(\xzero,\ybend)
+        arc[start angle=180,end angle={270-\thetaang},radius=\rcurve]
+        --++({-\thetaang}:{\inclen+0.45})
+        node[below right] {$\ell$};
+
+    % Upward flow arrows: wide wellbore -> bend -> narrowed tubing
+    \draw[->,flowcolor,line width=1.6pt]
+        ({\xone+(\inclen-0.55)*cos(\thetaang)},{\yone-(\inclen-0.55)*sin(\thetaang)})
+        --(\xone,\yone)
+        arc[start angle={270-\thetaang},end angle=180,radius=\rcurve]
+        --(\xzero,{\ypackbot-0.15});
+    \draw[->,flowcolor,line width=1.15pt]
+        (\xzero,{\ypackbot+0.12})--(\xzero,{\ytop-0.25});
+
+    % Labels on vertical and inclined sections
+    \node[flowcolor,anchor=west] at (3.45,7.95) {Поток вверх};
+    \node[anchor=west] (tubinglbl) at (3.95,7.30) {Сужение трубы};
+    \draw[->,black!75,line width=0.55pt]
+        (tubinglbl.west)--({\xzero+\wt+0.03},7.30);
+    \node[anchor=west] (packerlbl) at (3.95,6.52) {Пакер};
+    \draw[->,black!75,line width=0.55pt]
+        (packerlbl.west)--({\xzero+\wc+0.04},6.52);
+
+    % Origin O and vertical depth axis z (downward)
+    \coordinate (O) at (\xzero,\ytop);
+    \fill (O) circle[radius=1.4pt];
+    \node[above right=2pt] at (O) {$O$};
+    \draw[densely dashed,black!55,line width=0.55pt]
+        (1.65,\ytop)--(O);
+    \draw[->,line width=0.85pt]
+        (1.65,\ytop)--(1.65,0.25) node[below] {$z$};
+
+    % Horizon and local inclination angle theta on inclined section
+    \draw[densely dashed,black!65,line width=0.6pt]
+        (\xone,\yone)--({\xone+2.5},\yone) node[above right] {Горизонт};
+    \draw[line width=0.75pt]
+        ({\xone+1.25},\yone) arc[start angle=0,end angle=-\thetaang,radius=1.25];
+    \node at ({\xone+1.00},{\yone-0.30}) {$\theta$};
+
+    % Gravity vector g
+    \draw[->,line width=1.2pt]
+        (8.6,7.8)--(8.6,6.65)
+        node[midway,right=5pt] {$\mathbf g$};
+\end{tikzpicture}

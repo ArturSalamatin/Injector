@@ -32,9 +32,15 @@ docs/
 *.toc
 *.vrb
 *.xdv
-reports/
+reports/*
 !reports/gp_formulation.tex
 !reports/lc_formulation.tex
+!reports/BeggsBrill/
+reports/BeggsBrill/*
+!reports/BeggsBrill/*.tex
+!reports/BeggsBrill/figures/
+reports/BeggsBrill/figures/*
+!reports/BeggsBrill/figures/*.tex
 *.aux
 *.out
 *.synctex.gz

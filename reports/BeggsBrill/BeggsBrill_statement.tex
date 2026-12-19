@@ -1,0 +1,1500 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{cmap}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,patterns}
+\usepackage[left=25mm,right=25mm,top=20mm,bottom=20mm]{geometry}
+
+\numberwithin{equation}{section}
+\DeclareMathOperator{\divergence}{div}
+
+\title{Постановка модели Беггса~-- Брилла}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Общая формулировка баланса импульса}
+\label{sec:momentum_general}
+
+Баланс импульса связывает изменение количества движения вещества с действующими
+на него внешними силами. Рассмотрим сплошную среду в инерциальной системе
+отсчёта. Масса сохраняется, а поверхностные силы описываются тензором
+напряжений. Ниже не задаётся определяющее соотношение для напряжений,
+поэтому вывод не ограничен конкретной моделью жидкости.
+
+Обозначим через $\mathbf x$ радиус-вектор точки, через $t$ время, через
+$\rho(\mathbf x,t)$ плотность, а через $\mathbf v(\mathbf x,t)$ скорость
+вещества. Вектор $\mathbf b(\mathbf x,t)$ задаёт массовую силу на единицу
+массы и измеряется в $\text{м}/\text{с}^2$. Например, для силы тяжести
+$\mathbf b=\mathbf g$. Тензор напряжений $\boldsymbol{\sigma}(\mathbf x,t)$
+измеряется в паскалях. На площадку с внешней единичной нормалью
+$\mathbf n$ со стороны окружающей среды действует сила на единицу площади
+\begin{equation}
+\label{eq:cauchy_traction}
+    \mathbf t(\mathbf n)=\boldsymbol{\sigma}\mathbf n.
+\end{equation}
+Используем декартовы компоненты: $t_i=\sigma_{ij}n_j$ и
+$(\divergence\boldsymbol{\sigma})_i=\partial\sigma_{ij}/\partial x_j$.
+По повторяющемуся индексу подразумевается суммирование от $1$ до $3$.
+Для перехода к дифференциальным уравнениям предполагаем достаточную
+гладкость полей и кусочную гладкость границ объёмов. При наличии разрывов
+исходной служит интегральная запись баланса.
+
+\subsection{Баланс для материального объёма}
+\label{ssec:momentum_material}
+
+Материальный объём $V_m(t)$ состоит из одних и тех же частиц среды.
+Через границу $\partial V_m(t)$ переноса массы нет, поскольку она
+движется вместе с веществом. Импульс выделенного вещества
+\begin{equation}
+\label{eq:material_momentum_definition}
+    \mathbf P_m(t)=\int_{V_m(t)}\rho\mathbf v\,dV.
+\end{equation}
+Согласно второму закону Ньютона, производная
+\eqref{eq:material_momentum_definition} по времени равна сумме массовых
+и поверхностных сил. С учётом \eqref{eq:cauchy_traction} интегральный баланс
+импульса принимает вид
+\begin{equation}
+\label{eq:material_momentum_integral}
+    \boxed{
+    \frac{d}{dt}\int_{V_m(t)}\rho\mathbf v\,dV
+    =\int_{V_m(t)}\rho\mathbf b\,dV
+    +\int_{\partial V_m(t)}\boldsymbol{\sigma}\mathbf n\,dS.
+    }
+\end{equation}
+Первый интеграл справа описывает объёмное распределение внешних сил,
+второй~-- действие среды за пределами выбранного объёма на его границу.
+
+Для вычисления производной в \eqref{eq:material_momentum_integral}
+используем теорему переноса для движущегося вместе с веществом объёма.
+Для произвольного гладкого скалярного поля $a(\mathbf x,t)$
+\begin{equation}
+\label{eq:material_transport}
+    \frac{d}{dt}\int_{V_m(t)}a\,dV
+    =\int_{V_m(t)}
+    \left[\frac{\partial a}{\partial t}
+    +\divergence(a\mathbf v)\right]dV.
+\end{equation}
+Для векторного поля используем ту же формулу покомпонентно.
+Подстановка $a=\rho$ и сохранение массы материального объёма дают
+\begin{equation}
+\label{eq:material_mass_integral}
+    0=\frac{d}{dt}\int_{V_m(t)}\rho\,dV
+    =\int_{V_m(t)}
+    \left[\frac{\partial\rho}{\partial t}
+    +\divergence(\rho\mathbf v)\right]dV.
+\end{equation}
+Поскольку материальный объём можно выбрать произвольно, подынтегральное
+выражение в \eqref{eq:material_mass_integral} равно нулю в каждой точке
+области гладкости. Получаем локальное уравнение неразрывности
+\begin{equation}
+\label{eq:mass_continuity}
+    \frac{\partial\rho}{\partial t}
+    +\divergence(\rho\mathbf v)=0.
+\end{equation}
+
+Теперь применим \eqref{eq:material_transport} к плотности импульса
+$\rho v_i$. Раскрывая производные произведений и используя
+\eqref{eq:mass_continuity}, получим
+\begin{align}
+\label{eq:material_momentum_transport}
+    \frac{d}{dt}\int_{V_m(t)}\rho v_i\,dV
+    &=\int_{V_m(t)}
+    \left[\frac{\partial(\rho v_i)}{\partial t}
+    +\frac{\partial(\rho v_i v_j)}{\partial x_j}\right]dV
+    \notag\\
+    &=\int_{V_m(t)}\left[
+    \rho\left(\frac{\partial v_i}{\partial t}
+    +v_j\frac{\partial v_i}{\partial x_j}\right)
+    +v_i\left(\frac{\partial\rho}{\partial t}
+    +\frac{\partial(\rho v_j)}{\partial x_j}\right)
+    \right]dV
+    \notag\\
+    &=\int_{V_m(t)}\rho\frac{Dv_i}{Dt}\,dV,
+\end{align}
+где материальная производная скорости
+\begin{equation}
+\label{eq:material_acceleration}
+    \frac{D\mathbf v}{Dt}
+    =\frac{\partial\mathbf v}{\partial t}
+    +(\mathbf v\cdot\nabla)\mathbf v
+\end{equation}
+задаёт ускорение частицы. Первое слагаемое в
+\eqref{eq:material_acceleration} описывает изменение скорости в фиксированной
+точке, второе~-- её изменение вследствие движения частицы в неоднородном
+поле скоростей.
+
+Поверхностный интеграл сил в \eqref{eq:material_momentum_integral}
+преобразуем по теореме Гаусса:
+\begin{equation}
+\label{eq:stress_gauss}
+    \int_{\partial V_m(t)}\boldsymbol{\sigma}\mathbf n\,dS
+    =\int_{V_m(t)}\divergence\boldsymbol{\sigma}\,dV.
+\end{equation}
+Подстановка \eqref{eq:material_momentum_transport} и
+\eqref{eq:stress_gauss} в \eqref{eq:material_momentum_integral} даёт
+\begin{equation}
+\label{eq:material_momentum_localization}
+    \int_{V_m(t)}
+    \left(\rho\frac{D\mathbf v}{Dt}
+    -\divergence\boldsymbol{\sigma}-\rho\mathbf b\right)dV=0.
+\end{equation}
+Из произвольности объёма в \eqref{eq:material_momentum_localization}
+следует дифференциальная форма баланса импульса, или уравнение движения Коши:
+\begin{equation}
+\label{eq:momentum_cauchy}
+    \boxed{
+    \rho\frac{D\mathbf v}{Dt}
+    =\divergence\boldsymbol{\sigma}+\rho\mathbf b.
+    }
+\end{equation}
+В \eqref{eq:momentum_cauchy} силы на единицу объёма определяют ускорение
+вещества. Для неподвижного объёма изменение импульса дополнительно связано
+с прохождением частиц через границу, что требует явного учёта его потока.
+
+\subsection{Баланс для неподвижного контрольного объёма}
+\label{ssec:momentum_control}
+
+Выберем неподвижный контрольный объём $V$, занимающий фиксированную область
+пространства. Положение и форма его границы $\partial V$ не изменяются
+со временем. Импульс вещества, находящегося внутри выбранной области
+в момент $t$,
+\begin{equation}
+\label{eq:control_momentum_definition}
+    \mathbf P_V(t)=\int_V\rho\mathbf v\,dV.
+\end{equation}
+Через поверхность $\partial V$ вещество входит в объём и выходит из него,
+перенося импульс. Величина $\mathbf v\cdot\mathbf n$ положительна при выходе
+и отрицательна при входе, а вектор потока импульса через единицу площади
+границы равен $\rho\mathbf v(\mathbf v\cdot\mathbf n)$.
+
+Изменение \eqref{eq:control_momentum_definition} обусловлено действием
+массовых и поверхностных сил, а также переносом вещества через границу.
+Суммарный поток импульса наружу входит в скорость его накопления
+со знаком минус. Интегральный баланс для выбранного неподвижного объёма
+имеет вид
+\begin{equation}
+\label{eq:control_momentum_integral}
+    \boxed{
+    \begin{aligned}
+    \frac{\partial}{\partial t}\int_V\rho\mathbf v\,dV
+    &=\int_V\rho\mathbf b\,dV
+    +\int_{\partial V}\boldsymbol{\sigma}\mathbf n\,dS\\
+    &\quad-\int_{\partial V}\rho\mathbf v
+    (\mathbf v\cdot\mathbf n)\,dS.
+    \end{aligned}
+    }
+\end{equation}
+Левая часть описывает накопление импульса внутри $V$. Справа первые
+два интеграла задают внешние силы, а последний учитывает отток и приток
+импульса с веществом. При стационарном течении импульс в области $V$ не
+изменяется, поэтому разность выходящего и входящего потоков импульса
+равна суммарной внешней силе.
+
+Для перехода к локальной записи введём тензор конвективного потока
+импульса $\rho\mathbf v\otimes\mathbf v$. По определению диадного
+произведения,
+\begin{equation}
+\label{eq:momentum_flux_tensor}
+    (\mathbf v\otimes\mathbf v)_{ij}=v_i v_j,
+    \qquad
+    (\rho\mathbf v\otimes\mathbf v)\mathbf n
+    =\rho\mathbf v(\mathbf v\cdot\mathbf n).
+\end{equation}
+По теореме Гаусса преобразуем оба поверхностных интеграла
+в \eqref{eq:control_momentum_integral} в объёмные:
+\begin{equation}
+\label{eq:momentum_flux_gauss}
+    \begin{aligned}
+    \int_{\partial V}\rho\mathbf v(\mathbf v\cdot\mathbf n)\,dS
+    &=\int_V\divergence(\rho\mathbf v\otimes\mathbf v)\,dV,\\
+    \int_{\partial V}\boldsymbol{\sigma}\mathbf n\,dS
+    &=\int_V\divergence\boldsymbol{\sigma}\,dV.
+    \end{aligned}
+\end{equation}
+Поскольку область $V$ неподвижна, перенесём производную по времени
+под знак объёмного интеграла. С учётом \eqref{eq:momentum_flux_gauss}
+баланс \eqref{eq:control_momentum_integral} принимает вид
+\begin{equation}
+\label{eq:control_momentum_localization}
+    \int_V\left[
+    \frac{\partial(\rho\mathbf v)}{\partial t}
+    +\divergence(\rho\mathbf v\otimes\mathbf v)
+    -\divergence\boldsymbol{\sigma}-\rho\mathbf b
+    \right]dV=0.
+\end{equation}
+Произвольность контрольного объёма в
+\eqref{eq:control_momentum_localization} даёт консервативную
+дифференциальную форму баланса импульса:
+\begin{equation}
+\label{eq:momentum_conservative}
+    \boxed{
+    \frac{\partial(\rho\mathbf v)}{\partial t}
+    +\divergence(\rho\mathbf v\otimes\mathbf v)
+    =\divergence\boldsymbol{\sigma}+\rho\mathbf b.
+    }
+\end{equation}
+
+Эквивалентность \eqref{eq:momentum_conservative} уравнению движения
+\eqref{eq:momentum_cauchy} следует из тождества
+\begin{equation}
+\label{eq:momentum_forms_identity}
+    \begin{aligned}
+    \frac{\partial(\rho\mathbf v)}{\partial t}
+    +\divergence(\rho\mathbf v\otimes\mathbf v)
+    &=\rho\frac{D\mathbf v}{Dt}\\
+    &\quad+\mathbf v\left[
+    \frac{\partial\rho}{\partial t}
+    +\divergence(\rho\mathbf v)\right].
+    \end{aligned}
+\end{equation}
+Выражение в квадратных скобках равно нулю по
+\eqref{eq:mass_continuity}. Обе дифференциальные формы описывают один
+закон сохранения в области гладкости полей. Консервативная запись
+\eqref{eq:momentum_conservative} сохраняет явное разделение накопления
+и пространственного переноса импульса, необходимое при интегрировании
+по неподвижным расчётным объёмам. Для замыкания модели к балансу массы
+и импульса требуется добавить определяющие соотношения для напряжений.
+
+\section{Баланс импульса в трубе переменного сечения}
+\label{sec:pipe_momentum}
+
+Применим \eqref{eq:control_momentum_integral} к неподвижному участку трубы.
+Площадь поперечного сечения, скорость, плотность и соотношение объёмов
+нефти и газа могут изменяться вдоль трубы, а режим течения~-- во времени.
+Через боковую границу в скважину поступает многофазная смесь из пластов.
+Её состав и скорости фаз могут отличаться от состава и скоростей фаз
+внутри трубы.
+
+\subsection{Геометрия и усреднение по сечению}
+\label{ssec:pipe_averaging}
+
+Рассмотрим участок неподвижной жёсткой круглой трубы
+переменного по длине диаметра $D(\ell)$ с радиусом $R(\ell)=D(\ell)/2$
+и боковым притоком через интервалы, сообщающиеся с пластами. Остальная
+часть стенки непроницаема. Координату $\ell$ (расстояние вдоль оси от устья) направим вдоль
+скважины вниз, к забою, как показано на рис.~\ref{fig:pipe_geometry}.
+Единичный вектор этого направления обозначим через $\mathbf e_\ell$.
+При добыче восходящий поток направлен против $\mathbf e_\ell$ ($v_\ell<0$),
+а при нагнетании или нисходящем перетоке течение идёт вдоль
+$\mathbf e_\ell$ ($v_\ell>0$). Площадь поперечного сечения
+$A(\ell)=\pi D(\ell)^2/4$ и длина его периметра $P(\ell)=\pi D(\ell)$
+зависят от $\ell$, а их отношение $P(\ell)/A(\ell)=4/D(\ell)$.
+Дифференциальные уравнения выведем на интервале гладкого изменения
+$D(\ell)$. При ступенчатых переходах диаметра баланс сохраняется в
+интегральной форме.
+Вертикальную координату $z(\ell)$ (глубину), согласованную с сеткой
+симулятора, также направим вниз: $z=0$ на устье, и глубина возрастает
+к забою. Угол $\theta$ отсчитываем вниз от горизонтали к положительному
+направлению оси $\ell$, поэтому $dz/d\ell=\sin\theta$.
+Из массовых сил учитываем силу тяжести. Поскольку вектор $\mathbf g$
+направлен вниз, в сторону возрастания $z$, проекция ускорения свободного
+падения на выбранное направление
+\begin{equation}
+\label{eq:pipe_gravity_projection}
+    g_\ell=g\frac{dz}{d\ell}=g\sin\theta.
+\end{equation}
+
+\begin{figure}[htbp]
+    \centering
+    \input{figures/pipe_geometry.tex}
+    \caption{Схема скважины с плавным переходом от вертикального участка
+    к наклонному, пересекающему два горизонтальных пласта. На вертикальном
+    участке установлен пакер, направляющий поток в трубу меньшего
+    диаметра. Координаты $z$ и $\ell$ возрастают вниз от устья к забою
+    в соответствии с сеткой симулятора. Угол $\theta$ отсчитан вниз от
+    горизонта, ускорение свободного падения $\mathbf g$ направлено
+    вертикально вниз, а восходящий поток при добыче идёт против оси
+    $\ell$ ($v_\ell<0$). Стрелки в пластах схематически показывают
+    питание скважины и не задают локальное направление входа.}
+    \label{fig:pipe_geometry}
+\end{figure}
+
+В поперечном сечении введём полярные координаты: расстояние $r$ от
+оси скважины и азимутальный угол $\varphi$ с единичным радиальным
+вектором $\mathbf e_r(\varphi)$, перпендикулярным $\mathbf e_\ell$.
+Приток из пласта при заданных $\ell$ и $t$ примем осесимметричным по
+углу $\varphi$ и направленным по радиусу внутрь скважины (без
+продольной и окружной составляющих скорости на входе):
+\begin{equation}
+\label{eq:pipe_radial_inflow_assumption}
+    \mathbf v_{\alpha,\mathrm{in}}
+    =v_{r,\alpha,\mathrm{in}}(\ell,t)\,\mathbf e_r(\varphi),
+    \qquad v_{r,\alpha,\mathrm{in}}<0,
+    \qquad \mathbf e_r\cdot\mathbf e_\ell=0,
+    \qquad \alpha\in\{o,g\}.
+\end{equation}
+Для наклонной скважины в горизонтальных пластах (рис.~\ref{fig:pipe_geometry})
+реальный приток может зависеть от угла $\varphi$, но в одномерной
+постановке его заменяют средним по периметру значением. При этом свойства
+и скорость поступающих фаз зависят от $\ell$ и $t$, а распределение
+фаз внутри трубы не обязано быть осесимметричным.
+
+В каждом сечении введём доли площади $H_o$ и $H_g$, занятые нефтью
+и газом. Для бесконечно тонкого слоя трубы они совпадают с объёмными
+долями фаз. Плотности $\rho_o$ и $\rho_g$ определим как средние
+по площади соответствующей фазы. Средняя плотность содержимого трубы
+\begin{equation}
+\label{eq:pipe_mixture_density}
+    \bar\rho(\ell,t)=\frac{1}{A(\ell)}\int_{A(\ell)}\rho\,dA
+    =H_o\rho_o+H_g\rho_g,
+    \qquad H_o+H_g=1.
+\end{equation}
+Все величины в правой части \eqref{eq:pipe_mixture_density} могут
+зависеть от $\ell$ и $t$. Доля $H_g$ характеризует газ, находящийся
+внутри трубы, и в общем случае не равна доле газа в объёмном расходе.
+
+Для проекции скорости $v_\ell=\mathbf v\cdot\mathbf e_\ell$ определим
+среднюю плотность продольного импульса $\mathcal M$ и его конвективный
+поток через единицу площади сечения $\mathcal K$:
+\begin{equation}
+\label{eq:pipe_momentum_moments}
+    \mathcal M(\ell,t)=\frac{1}{A(\ell)}\int_{A(\ell)}\rho v_\ell\,dA,
+    \qquad
+    \mathcal K(\ell,t)=\frac{1}{A(\ell)}\int_{A(\ell)}\rho v_\ell^2\,dA.
+\end{equation}
+Интегралы охватывают обе фазы. Единицы измерения $\mathcal M$ и $\mathcal K$
+соответственно $\text{кг}/(\text{м}^2\cdot\text{с})$ и Па.
+Определения \eqref{eq:pipe_momentum_moments} сохраняют возможность
+разных скоростей нефти и газа и неоднородного распределения скорости
+по сечению. В частности, равенство $\mathcal K=\mathcal M^2/\bar\rho$
+заранее не предполагается.
+
+\subsection{Баланс для неподвижного участка трубы}
+\label{ssec:pipe_control_balance}
+
+Выберем неподвижный объём между сечениями $\ell_1$ и $\ell_2$.
+Внешние нормали на торцах $A_1=A(\ell_1)$ и $A_2=A(\ell_2)$ равны
+$-\mathbf e_\ell$ и $\mathbf e_\ell$ соответственно. Боковая граница
+включает непроницаемую часть стенки и участки притока из пластов. На
+непроницаемой части $\mathbf v\cdot\mathbf n=0$, а при поступлении
+вещества в трубу $\mathbf v\cdot\mathbf n<0$.
+Конвективный поток продольного импульса через оба торца
+\begin{equation}
+\label{eq:pipe_end_momentum_flux}
+    \int_{A_1\cup A_2}\rho v_\ell(\mathbf v\cdot\mathbf n)\,dS
+    =A(\ell_2)\mathcal K(\ell_2,t)-A(\ell_1)\mathcal K(\ell_1,t)
+    =[A\mathcal K]_{\ell_1}^{\ell_2},
+\end{equation}
+где $[f]_{\ell_1}^{\ell_2}=f(\ell_2,t)-f(\ell_1,t)$ задаёт разность
+значений на торцах.
+
+На боковой поверхности $r=R(\ell)$ при переменном диаметре внешняя
+единичная нормаль $\mathbf n$ имеет продольную составляющую, а элемент
+площади поверхности $dS$ отличается от элемента длины дуги периметра
+$d\gamma=R(\ell)\,d\varphi$ на метрический множитель стенки:
+\begin{equation}
+\label{eq:pipe_lateral_geometry}
+    \mathbf n=\frac{\mathbf e_r-R'(\ell)\mathbf e_\ell}
+    {\sqrt{1+[R'(\ell)]^2}},
+    \qquad
+    dS=\sqrt{1+[R'(\ell)]^2}\,d\gamma\,d\ell,
+\end{equation}
+где $R'(\ell)=dR/d\ell$. Умножение величин \eqref{eq:pipe_lateral_geometry}
+сокращает корень и даёт $\mathbf n\,dS=\bigl(\mathbf e_r-R'(\ell)\mathbf e_\ell\bigr)\,d\gamma\,d\ell$.
+При чисто радиальном притоке \eqref{eq:pipe_radial_inflow_assumption}
+свойство $\mathbf e_r\cdot\mathbf e_\ell=0$ приводит к точному равенству
+$(\mathbf v_{\alpha,\mathrm{in}}\cdot\mathbf n)\,dS=v_{r,\alpha,\mathrm{in}}\,d\gamma\,d\ell$.
+
+Для учёта бокового притока обозначим через $\Gamma_\alpha(\ell,t)$
+часть периметра сечения, через которую проходит фаза $\alpha\in\{o,g\}$.
+Введём поступления массы $\mathcal S_{m,\alpha}$ и продольного импульса
+$\mathcal S_{I,\alpha}$ этой фазы на единицу объёма трубы и единицу
+времени:
+\begin{equation}
+\label{eq:pipe_lateral_phase_sources}
+    \begin{aligned}
+    \mathcal S_{m,\alpha}
+    &=-\frac{1}{A(\ell)}\int_{\Gamma_\alpha}
+    \rho(\mathbf v\cdot\mathbf n)\sqrt{1+[R'(\ell)]^2}\,d\gamma
+    =-\frac{1}{A(\ell)}\int_{\Gamma_\alpha}
+    \rho v_{r,\alpha,\mathrm{in}}\,d\gamma,\\
+    \mathcal S_{I,\alpha}
+    &=-\frac{1}{A(\ell)}\int_{\Gamma_\alpha}
+    \rho v_\ell(\mathbf v\cdot\mathbf n)\sqrt{1+[R'(\ell)]^2}\,d\gamma=0.
+    \end{aligned}
+\end{equation}
+Здесь $\rho$ и $\mathbf v$ под интегралами относятся к поступающей фазе
+на боковой границе. Минус в \eqref{eq:pipe_lateral_phase_sources}
+соответствует положительному источнику массы при притоке. Для каждой
+фазы по отдельности $\mathcal S_{I,\alpha}=0$, так как по условию
+\eqref{eq:pipe_radial_inflow_assumption} продольная составляющая скорости
+на входе отсутствует ($v_\ell=0$). Единицы измерения $\mathcal S_{m,\alpha}$
+и $\mathcal S_{I,\alpha}$ соответственно $\text{кг}/(\text{м}^3\cdot\text{с})$
+и $\text{Н}/\text{м}^3$.
+
+Массовые притоки фаз складываются: суммарный источник массы смеси
+$\mathcal S_m=\mathcal S_{m,o}+\mathcal S_{m,g}$ положителен на участках
+притока ($\mathcal S_m>0$) и равен нулю вне их. Суммарный источник
+продольного импульса $\mathcal S_I=\mathcal S_{I,o}+\mathcal S_{I,g}=0$
+является суммой двух нулей, а поперечные составляющие входящего импульса
+взаимно гасятся по периметру вследствие осевой симметрии притока
+($\int_0^{2\pi}\mathbf e_r(\varphi)\,d\varphi=\mathbf 0$). Поскольку
+через боковую границу продольный импульс с массой не вносится
+($\mathcal S_I=0$), конвективный поток через всю границу $\partial V$
+сводится к разности потоков на торцах \eqref{eq:pipe_end_momentum_flux}.
+
+Отсутствие конвективного источника продольного импульса не исключает
+действия напряжений на боковой границе.
+Силы на торцах выразим через среднее продольное нормальное напряжение
+$\Sigma$, а действие боковой границы~-- через продольную силу на единицу
+длины трубы $f_{\mathrm{lat}}$:
+\begin{equation}
+\label{eq:pipe_section_wall_stress}
+    \begin{aligned}
+    \Sigma(\ell,t)&=\frac{1}{A(\ell)}\int_{A(\ell)}
+    \mathbf e_\ell\cdot\boldsymbol{\sigma}\mathbf e_\ell\,dA,\\
+    f_{\mathrm{lat}}(\ell,t)&=\int_{\partial A(\ell)}
+    (\mathbf e_\ell\cdot\boldsymbol{\sigma}\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}\,d\gamma.
+    \end{aligned}
+\end{equation}
+Нормаль $\mathbf n$ направлена наружу из контрольного объёма.
+Интеграл для $f_{\mathrm{lat}}$ охватывает всю боковую границу, включая
+участки притока. На непроницаемой части он описывает действие стенки.
+Знак $f_{\mathrm{lat}}$ задаёт направление результирующей продольной
+силы, действующей на содержимое трубы через боковую границу.
+Если эта сила направлена против положительной оси, то $f_{\mathrm{lat}}<0$.
+Межфазные силы при суммировании балансов нефти и газа сокращаются
+как внутренние силы. Поверхностным натяжением на границе фаз пренебрегаем.
+
+Продольная проекция \eqref{eq:control_momentum_integral} для выбранного
+участка с учётом \eqref{eq:pipe_end_momentum_flux}, условия $\mathcal S_I=0$
+и \eqref{eq:pipe_section_wall_stress} даёт интегральный баланс
+\begin{equation}
+\label{eq:pipe_momentum_integral}
+    \boxed{
+    \begin{aligned}
+    \frac{\partial}{\partial t}
+    \int_{\ell_1}^{\ell_2}A\mathcal M\,d\ell
+    &+[A\mathcal K]_{\ell_1}^{\ell_2}
+    =[A\Sigma]_{\ell_1}^{\ell_2}\\
+    &\quad+\int_{\ell_1}^{\ell_2}f_{\mathrm{lat}}\,d\ell
+    +\int_{\ell_1}^{\ell_2}A\bar\rho g_\ell\,d\ell.
+    \end{aligned}
+    }
+\end{equation}
+Слева в \eqref{eq:pipe_momentum_integral} стоят накопление и разность
+потоков импульса через торцы. Справа учтены силы на торцах и боковой
+границе и сила тяжести. Отдельного источника продольного импульса
+из пластов при принятом радиальном притоке нет.
+Межфазный переход может изменять массы отдельных фаз, но не создаёт
+внешнего источника суммарного импульса.
+
+Представим разности значений в \eqref{eq:pipe_momentum_integral}
+как интегралы производных по $\ell$. На интервале гладкого изменения
+$A(\ell)$ при независимых от времени пределах интегрирования получим
+\begin{equation}
+\label{eq:pipe_momentum_localization}
+    \int_{\ell_1}^{\ell_2}\left[
+    \frac{\partial(A\mathcal M)}{\partial t}
+    +\frac{\partial(A\mathcal K)}{\partial\ell}
+    -\frac{\partial(A\Sigma)}{\partial\ell}
+    -f_{\mathrm{lat}}-A\bar\rho g_\ell
+    \right]d\ell=0.
+\end{equation}
+Баланс \eqref{eq:pipe_momentum_localization} справедлив для любого
+неподвижного участка гладкости. Отсюда следует одномерное
+дифференциальное уравнение
+\begin{equation}
+\label{eq:pipe_momentum_stress}
+    \frac{\partial(A\mathcal M)}{\partial t}
+    +\frac{\partial(A\mathcal K)}{\partial\ell}
+    =\frac{\partial(A\Sigma)}{\partial\ell}
+    +f_{\mathrm{lat}}+A\bar\rho g_\ell.
+\end{equation}
+
+Для жидкости разделим напряжения на давление и добавочные напряжения:
+$\boldsymbol{\sigma}=-p\mathbf I+\boldsymbol{\tau}$, где $\boldsymbol{\tau}$~--
+неизотропная часть напряжений (вязких и, при осреднении по времени,
+турбулентных), исчезающая в покое.
+Для нормальных напряжений на поперечном сечении получаем
+\begin{equation}
+\label{eq:pipe_axial_stress_split}
+    \Sigma=-\bar p+\bar\tau_{\ell\ell},
+    \qquad
+    \bar p=\frac{1}{A(\ell)}\int_{A(\ell)}p\,dA,
+    \qquad
+    \bar\tau_{\ell\ell}=\frac{1}{A(\ell)}\int_{A(\ell)}
+    \mathbf e_\ell\cdot\boldsymbol{\tau}\mathbf e_\ell\,dA.
+\end{equation}
+На боковой границе переменного радиуса $R(\ell)$ проекция внешней нормали
+\eqref{eq:pipe_lateral_geometry} на ось $\ell$ с учётом
+$\mathbf e_\ell\cdot\mathbf e_r=0$ и тождества
+$dA/d\ell=2\pi R(\ell)R'(\ell)=P(\ell)R'(\ell)$ даёт
+\begin{equation}
+\label{eq:pipe_lateral_normal_projection}
+    (\mathbf e_\ell\cdot\mathbf n)\sqrt{1+[R'(\ell)]^2}
+    =-R'(\ell)=-\frac{1}{P(\ell)}\frac{dA}{d\ell}.
+\end{equation}
+Подстановка $\boldsymbol{\sigma}=-p\mathbf I+\boldsymbol{\tau}$ в
+подынтегральное выражение для $f_{\mathrm{lat}}$ в
+\eqref{eq:pipe_section_wall_stress} с учётом
+\eqref{eq:pipe_lateral_normal_projection} приводит к разложению
+\begin{equation}
+\label{eq:pipe_lateral_integrand_split}
+    \begin{aligned}
+    (\mathbf e_\ell\cdot\boldsymbol{\sigma}\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}
+    &=-p(\mathbf e_\ell\cdot\mathbf n)\sqrt{1+[R'(\ell)]^2}
+    +(\mathbf e_\ell\cdot\boldsymbol{\tau}\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}\\
+    &=\frac{p}{P(\ell)}\frac{dA}{d\ell}
+    +(\mathbf e_\ell\cdot\boldsymbol{\tau}\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}.
+    \end{aligned}
+\end{equation}
+При интегрировании по периметру $\partial A(\ell)$ координата $\ell$
+фиксирована, поэтому $P(\ell)$ и $dA/d\ell$ выносятся за знак интеграла,
+а сила $f_{\mathrm{lat}}$ распадается на осевую составляющую давления
+стенки и касательное напряжение трения:
+\begin{equation}
+\label{eq:pipe_lateral_stress_split}
+    f_{\mathrm{lat}}=p_w\frac{dA}{d\ell}+P\tau_w,
+\end{equation}
+где средние по периметру давление на стенке $p_w$ и продольное напряжение
+$\tau_w$ заданы интегралами
+\begin{equation}
+\label{eq:pipe_wall_pressure_shear}
+    p_w(\ell,t)=\frac{1}{P(\ell)}\int_{\partial A(\ell)}p\,d\gamma,
+    \qquad
+    \tau_w(\ell,t)=\frac{1}{P(\ell)}\int_{\partial A(\ell)}
+    (\mathbf e_\ell\cdot\boldsymbol{\tau}\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}\,d\gamma.
+\end{equation}
+При объединении торцевых и боковых слагаемых давления выполняется
+тождество $-\partial(A\bar p)/\partial\ell+p_w\,dA/d\ell=-A\,\partial\bar p/\partial\ell+(p_w-\bar p)\,dA/d\ell$.
+Подстановка \eqref{eq:pipe_gravity_projection}, \eqref{eq:pipe_axial_stress_split}
+и \eqref{eq:pipe_lateral_stress_split} в \eqref{eq:pipe_momentum_stress}
+даёт баланс с явным выделением давления:
+\begin{equation}
+\label{eq:pipe_momentum_pressure}
+    \boxed{
+    \begin{aligned}
+    \frac{\partial(A\mathcal M)}{\partial t}
+    +\frac{\partial(A\mathcal K)}{\partial\ell}
+    &=-A\frac{\partial\bar p}{\partial\ell}
+    +(p_w-\bar p)\frac{dA}{d\ell}
+    +\frac{\partial(A\bar\tau_{\ell\ell})}{\partial\ell}\\
+    &\quad+P\tau_w
+    +A\bar\rho g\frac{dz}{d\ell}.
+    \end{aligned}
+    }
+\end{equation}
+Продольные нормальные напряжения и действие боковой границы сохранены
+раздельно. Если давление в поперечном сечении однородно или линейно
+распределено по высоте круглой трубы, то $p_w=\bar p$, и слагаемое
+$(p_w-\bar p)\,dA/d\ell$ исчезает. При резких сужениях или расширениях
+разность $p_w-\bar p$ отражает местное сопротивление формы и требует
+замыкающей корреляции, как и закон трения $\tau_w$ с производной
+$\bar\tau_{\ell\ell}$.
+
+\subsection{Средняя скорость и влияние фазового состава}
+\label{ssec:pipe_mixture_velocity}
+
+Для записи \eqref{eq:pipe_momentum_pressure} через одну скорость
+определим среднюю по массе продольную скорость $v=\mathcal M/\bar\rho$.
+Тогда плотность импульса $\mathcal M=\bar\rho v$, а поток
+$\mathcal K$ можно разложить на перенос со средней скоростью
+и вклад отклонений от неё:
+\begin{equation}
+\label{eq:pipe_momentum_flux_split}
+    \mathcal K=\bar\rho v^2+\mathcal C,
+    \qquad
+    \mathcal C=\frac{1}{A(\ell)}\int_{A(\ell)}\rho(v_\ell-v)^2\,dA\geq0.
+\end{equation}
+Величина $\mathcal C$ измеряется в паскалях и учитывает
+неоднородность продольной скорости, включая различие скоростей фаз.
+
+Связь \eqref{eq:pipe_momentum_flux_split} с фазовым составом можно
+увидеть в приближении равномерной скорости внутри каждой фазы.
+Обозначим эти скорости через $v_o$ и $v_g$, а массы фаз на единицу
+объёма трубы через $\varrho_o=H_o\rho_o$ и $\varrho_g=H_g\rho_g$.
+Для двух фаз с ненулевыми объёмными долями
+\begin{equation}
+\label{eq:pipe_phase_velocity_moments}
+    \bar\rho=\varrho_o+\varrho_g,
+    \qquad
+    v=\frac{\varrho_o v_o+\varrho_g v_g}{\bar\rho},
+    \qquad
+    \mathcal K=\varrho_o v_o^2+\varrho_g v_g^2.
+\end{equation}
+Из \eqref{eq:pipe_phase_velocity_moments} следуют равенства
+$v_o-v=\varrho_g(v_o-v_g)/\bar\rho$ и
+$v_g-v=-\varrho_o(v_o-v_g)/\bar\rho$. Подстановка в
+\eqref{eq:pipe_momentum_flux_split} даёт
+\begin{equation}
+\label{eq:pipe_phase_slip_flux}
+    \mathcal C=\varrho_o(v_o-v)^2+\varrho_g(v_g-v)^2
+    =\frac{\varrho_o\varrho_g}{\bar\rho}(v_o-v_g)^2.
+\end{equation}
+Даже при равномерных скоростях внутри фаз замена
+$\mathcal K=\bar\rho v^2$ исключает вклад их относительного движения.
+Общая формула \eqref{eq:pipe_momentum_flux_split} дополнительно
+учитывает неоднородные профили скорости внутри каждой фазы.
+
+Межфазный переход перераспределяет массу между нефтью и газом внутри
+трубы, а боковой приток изменяет суммарную массу смеси.
+Интегральный баланс массы того же неподвижного участка
+\begin{equation}
+\label{eq:pipe_mass_integral}
+    \frac{\partial}{\partial t}
+    \int_{\ell_1}^{\ell_2}A\bar\rho\,d\ell
+    +[A\mathcal M]_{\ell_1}^{\ell_2}
+    =\int_{\ell_1}^{\ell_2}A\mathcal S_m\,d\ell.
+\end{equation}
+Переход к локальной форме на интервале гладкого изменения $A(\ell)$
+аналогичен \eqref{eq:pipe_momentum_localization} и даёт уравнение
+неразрывности смеси
+\begin{equation}
+\label{eq:pipe_mass_continuity}
+    \frac{\partial(A\bar\rho)}{\partial t}
+    +\frac{\partial(A\bar\rho v)}{\partial\ell}=A\mathcal S_m.
+\end{equation}
+С учётом \eqref{eq:pipe_momentum_flux_split} при $p_w=\bar p$
+консервативная форма \eqref{eq:pipe_momentum_pressure} принимает вид
+\begin{equation}
+\label{eq:pipe_momentum_mixture_conservative}
+    \boxed{
+    \begin{aligned}
+    \frac{\partial(A\bar\rho v)}{\partial t}
+    +\frac{\partial\bigl[A(\bar\rho v^2+\mathcal C)\bigr]}{\partial\ell}
+    &=-A\frac{\partial\bar p}{\partial\ell}
+    +\frac{\partial(A\bar\tau_{\ell\ell})}{\partial\ell}\\
+    &\quad+P\tau_w
+    +A\bar\rho g\frac{dz}{d\ell}.
+    \end{aligned}
+    }
+\end{equation}
+Производные в \eqref{eq:pipe_momentum_mixture_conservative} сохраняют
+изменения плотностей фаз, их объёмных долей, скорости и площади сечения
+во времени и пространстве.
+
+Чтобы выделить ускорение средней скорости, раскроем производные:
+\begin{equation}
+\label{eq:pipe_momentum_derivative_identity}
+    \begin{aligned}
+    \frac{\partial(A\bar\rho v)}{\partial t}
+    +\frac{\partial(A\bar\rho v^2)}{\partial\ell}
+    &=A\bar\rho\left(
+    \frac{\partial v}{\partial t}
+    +v\frac{\partial v}{\partial\ell}\right)\\
+    &\quad+v\left[
+    \frac{\partial(A\bar\rho)}{\partial t}
+    +\frac{\partial(A\bar\rho v)}{\partial\ell}\right].
+    \end{aligned}
+\end{equation}
+Выражение в квадратных скобках
+\eqref{eq:pipe_momentum_derivative_identity} равно $A\mathcal S_m$
+по \eqref{eq:pipe_mass_continuity}. Перенесём слагаемое
+$Av\mathcal S_m$ в правую часть и разделим уравнение на $A(\ell)>0$.
+Получим уравнение движения для средней по массе скорости:
+\begin{equation}
+\label{eq:pipe_momentum_mixture_acceleration}
+    \boxed{
+    \begin{aligned}
+    \bar\rho\left(
+    \frac{\partial v}{\partial t}
+    +v\frac{\partial v}{\partial\ell}\right)
+    &=-\frac{\partial\bar p}{\partial\ell}
+    +\frac{1}{A}\frac{\partial(A\bar\tau_{\ell\ell})}{\partial\ell}\\
+    &\quad+\frac{P}{A}\tau_w
+    +\bar\rho g\frac{dz}{d\ell}
+    -\frac{1}{A}\frac{\partial(A\mathcal C)}{\partial\ell}
+    -v\mathcal S_m.
+    \end{aligned}
+    }
+\end{equation}
+Исчезновение явных производных плотности и площади сечения в левой
+части \eqref{eq:pipe_momentum_mixture_acceleration} следует из сохранения
+массы \eqref{eq:pipe_mass_continuity} с учётом переменного диаметра и
+бокового притока, а не из предположения о постоянстве $\bar\rho$ или $A$.
+Переменная геометрия влияет на ускорение потока через уравнение
+неразрывности \eqref{eq:pipe_mass_continuity}, изменяет слагаемые с
+$\mathcal C$ и $\bar\tau_{\ell\ell}$ и задаёт переменный гидравлический
+коэффициент $P(\ell)/A(\ell)=4/D(\ell)$ в трении о стенку.
+
+Несмотря на отсутствие источника в консервативном балансе продольного
+импульса, в уравнении для средней скорости сохраняется слагаемое
+$-v\mathcal S_m$. Оно связано с присоединением массы, не имеющей
+продольной скорости при входе, и следует из
+\eqref{eq:pipe_mass_continuity}. Удаление этого слагаемого нарушило бы
+эквивалентность двух форм баланса при боковом притоке.
+
+При одинаковой продольной скорости во всём сечении
+$\mathcal C=0$ даже для переменных плотности, площади сечения и
+фазового состава. В состоянии покоя при отсутствии притока и
+добавочных напряжений \eqref{eq:pipe_momentum_mixture_acceleration} и
+для переменного диаметра даёт гидростатическое соотношение
+$\partial\bar p/\partial\ell=\bar\rho g\,dz/d\ell$, соответствующее росту
+давления с глубиной, так как давление на наклонную стенку учтено точно. На участках с $D(\ell)=\mathrm{const}$
+величина $A$ выносится из-под производных и сокращается, возвращая
+формулу для трубы постоянного сечения.
+
+Для дальнейшего расчёта требуется задать профиль диаметра $D(\ell)$ и
+определить давление, плотности фаз, их объёмные доли, поток $\mathcal C$
+и напряжения на боковой границе. При резких изменениях сечения
+замыкание дополняют местные потери и разность $p_w-\bar p$.
+Отдельно нужны поступления массы каждой фазы из пластов.
+Баланс импульса сам по себе не задаёт эти зависимости.
+
+При последующем добавлении температурной задачи необходимо учесть
+источник энергии поступающих фаз. Радиальная симметрия не обнуляет
+поток их энтальпии или кинетической энергии, поскольку это скалярные
+вклады. Их учёт требует состояния поступающей смеси, включая температуру
+и фазовый состав на границе с пластом.
+
+\section{Замыкание модели по подходу Беггса~-- Брилла и учёт скважинных эффектов}
+\label{sec:beggs_brill_closure}
+
+\subsection{Анализ масштабов и редукция общего баланса}
+\label{ssec:bb_scale_estimates}
+
+В рамках рассматриваемой двухфазной постановки в стволе скважины движутся
+нефть (индекс $o$) и газ (индекс $g$, $H_g=1-H_o$). Уравнения
+неразрывности \eqref{eq:pipe_mass_continuity} и движения
+\eqref{eq:pipe_momentum_mixture_acceleration} сами по себе не замыкают
+задачу, так как содержат продольные добавочные напряжения
+$\bar\tau_{\ell\ell}$, касательное напряжение стенки $\tau_w$, отклонение
+потока импульса $\mathcal C$, объёмную долю нефти $H_o$, плотности фаз и
+источник массы $\mathcal S_m$. Для построения расчётной модели в терминах
+текущей постановки сначала рассмотрим стационарный ($\partial/\partial t=0$)
+непроницаемый ($\mathcal S_m=0$) участок трубы постоянного диаметра
+$D(\ell)=D=\mathrm{const}$, где $A=\pi D^2/4=\mathrm{const}$, $P/A=4/D$
+и давление на стенке совпадает со средним по сечению ($p_w=\bar p$).
+Затем эти ограничения последовательно снимем для интервалов с боковым
+притоком, выделением растворённого газа и резкими изменениями сечения.
+
+Определим условия, при которых в \eqref{eq:pipe_momentum_mixture_acceleration}
+можно отбросить производную продольных добавочных напряжений
+$\partial\bar\tau_{\ell\ell}/\partial\ell$ относительно трения о стенку
+$(4/D)\tau_w$. Для этого выразим продольный градиент средней скорости $v$
+из стационарного уравнения неразрывности \eqref{eq:pipe_mass_continuity}:
+\begin{equation}
+\label{eq:bb_velocity_gradient_sources}
+    \frac{dv}{d\ell}
+    =\frac{\mathcal S_m}{\bar\rho}
+    -v\left(\frac{1}{A}\frac{dA}{d\ell}
+    +\frac{1}{\bar\rho}\frac{d\bar\rho}{d\ell}\right).
+\end{equation}
+При установившемся течении несжимаемой жидкости по глухому участку
+постоянного диаметра ($\mathcal S_m=0$, $dA/d\ell=0$, $d\bar\rho/d\ell=0$)
+из \eqref{eq:bb_velocity_gradient_sources} следует постоянство скорости
+($dv/d\ell=0$). В этом предельном случае продольное вязкое напряжение и
+продольный градиент турбулентных пульсаций равны нулю, так что
+$\partial\bar\tau_{\ell\ell}/\partial\ell=0$ выполняется точно.
+
+В реальной скважине, согласно \eqref{eq:bb_velocity_gradient_sources},
+скорость $v$ изменяется вдоль оси $\ell$ под действием трёх факторов:
+бокового притока или оттока ($\mathcal S_m\neq0$), переменного сечения
+($dA/d\ell\neq0$) и изменения средней плотности смеси $\bar\rho$ из
+\eqref{eq:pipe_mixture_density}. Плотность $\bar\rho$ изменяется даже в
+глухой трубе постоянного диаметра вследствие расширения газа при падении
+давления, выделения растворённого газа и перестройки объёмной доли
+$H_o(\ell)$ при смене расхода или угла $\theta(\ell)$. При
+нестационарной задаче к этим факторам добавляется накопление массы
+$\partial\bar\rho/\partial t$.
+
+Для течений с переменной скоростью введём продольный масштаб её
+изменения $L_\ell=|v|/|\partial v/\partial\ell|$. Тогда вязкая составляющая
+продольных напряжений имеет порядок
+$\bar\tau_{\ell\ell}\sim\mu\,\partial v/\partial\ell\sim\mu|v|/L_\ell$,
+где $\mu$~-- характерная вязкость смеси. Входящая в уравнение движения
+\eqref{eq:pipe_momentum_mixture_acceleration} производная этого
+напряжения содержит вторую производную скорости и имеет порядок
+$|\partial\bar\tau_{\ell\ell}/\partial\ell|\sim\mu|\partial^2 v/\partial\ell^2|\sim\mu|v|/L_\ell^2$.
+В ламинарном пределе вязкое касательное напряжение на стенке определяется
+радиальным градиентом продольной скорости у стенки: $\tau_w=\mu(\partial v_\ell/\partial r)|_{r=R}$.
+В силу условия прилипания на границе ($v_\ell|_{r=R}=0$) скорость
+спадает от величины порядка $|v|$ в ядре потока до нуля на расстоянии
+радиуса $R=D/2$. Это даёт оценку $|\tau_w|\sim\mu|v|/D$ (для
+параболического профиля Пуазейля в круглой трубе точно
+$|\tau_w|=8\mu|v|/D$), поэтому отношение продольного вязкого члена к
+трению $(4/D)|\tau_w|\sim\mu|v|/D^2$ имеет порядок $(D/L_\ell)^2$. При
+турбулентном режиме продольные нормальные рейнольдсовы напряжения имеют
+порядок $|\tau_w|$, так что их продольная производная
+$\sim|\tau_w|/L_\ell$ относится к слагаемому трения $(4/D)|\tau_w|$ как
+$D/(4L_\ell)$. Обе оценки сводят допустимость исключения
+$\bar\tau_{\ell\ell}$ к гидродинамическому критерию $L_\ell\gg D$,
+который требует не просто большой длины трубы, а медленного изменения
+скорости на длине порядка диаметра.
+
+Чтобы установить, когда критерий $L_\ell\gg D$ выполнен в скважине,
+оценим $D/L_\ell$ прямо из общих законов сохранения раздела
+\ref{sec:pipe_momentum}. На глухом участке постоянного диаметра
+($\mathcal S_m=0$, $dA/d\ell=0$) из \eqref{eq:bb_velocity_gradient_sources}
+следует $|dv/d\ell|/|v|=|d\bar\rho/d\ell|/\bar\rho$. Поскольку плотность
+нефти изменяется слабо, а плотность газа растёт пропорционально давлению
+$\bar p$, на участках без резкой смены наклона относительное изменение
+скорости не превышает относительного изменения давления:
+\begin{equation}
+\label{eq:bb_scale_inverse_L}
+    \frac{1}{L_\ell}
+    =\frac{1}{|v|}\left|\frac{dv}{d\ell}\right|
+    \lesssim\frac{1}{\bar p}\left|\frac{d\bar p}{d\ell}\right|.
+\end{equation}
+Запишем касательное трение о стенку через безразмерный коэффициент
+сопротивления Дарси $f$ в виде $|\tau_w|=(f/8)\bar\rho v^2$, что даёт
+$(4/D)|\tau_w|=f\bar\rho v^2/(2D)$. При изменении слагаемого проскальзывания
+фаз $\mathcal C\lesssim\bar\rho v^2$ на том же масштабе $L_\ell$ из общего
+стационарного баланса импульса \eqref{eq:pipe_momentum_mixture_acceleration}
+при $\mathcal S_m=0$ и $|dz/d\ell|\leq1$ следует оценка градиента
+давления
+\begin{equation}
+\label{eq:bb_scale_pressure_gradient_bound}
+    \left|\frac{d\bar p}{d\ell}\right|
+    \lesssim\bar\rho g
+    +\frac{f}{2D}\bar\rho v^2
+    +\bar\rho|v|\left|\frac{dv}{d\ell}\right|.
+\end{equation}
+Подставим \eqref{eq:bb_scale_pressure_gradient_bound} в
+\eqref{eq:bb_scale_inverse_L}, умножим на $D$ и выразим $D/L_\ell$ при
+условии $\bar\rho v^2/\bar p<1$:
+\begin{equation}
+\label{eq:bb_scale_D_over_L}
+    \frac{D}{L_\ell}
+    \lesssim\frac{1}{1-\bar\rho v^2/\bar p}\left(
+    \frac{\bar\rho g D}{\bar p}
+    +\frac{f}{2}\frac{\bar\rho v^2}{\bar p}
+    \right).
+\end{equation}
+Неравенство $D/L_\ell\ll1$ в \eqref{eq:bb_scale_D_over_L} обеспечено при
+выполнении трёх физических условий. Во-первых, давление $\bar p$ много
+больше гидростатического перепада на высоте одного диаметра трубы
+($\bar\rho g D/\bar p\ll1$). Во-вторых, произведение коэффициента трения
+на безразмерное отношение динамического напора к давлению мало
+($f\bar\rho v^2/\bar p\ll1$). В-третьих, поток далёк от критического
+запирания ($\bar\rho v^2/\bar p\ll1$), тогда как при
+$\bar\rho v^2/\bar p\to1$ знаменатель стремится к нулю, масштаб $L_\ell$
+сокращается до порядка $D$ и редукция теряет силу.
+
+При равновесном выделении растворённого газа из нефти изменение фазовых
+расходов определяется зависимостью газосодержания от $\bar p(\ell)$,
+поэтому масштаб изменения скорости сохраняет порядок
+$\bar p/|d\bar p/d\ell|\gg D$ везде, кроме гипотетической зоны резкого
+неравновесного вскипания. На перфорированном интервале длиной
+$L_{\mathrm{perf}}\gg D$ с распределённым притоком ($\mathcal S_m>0$)
+скорость в сформированном потоке нарастает по длине интервала с
+градиентом порядка $|v|/L_{\mathrm{perf}}$, что даёт
+$L_\ell\sim L_{\mathrm{perf}}\gg D$. Исключение составляет лишь короткий
+участок зарождения потока у нижней границы самого нижнего работающего
+пласта, где $v\to0$ при $\mathcal S_m>0$ и отношение
+$L_\ell=|v|/|\partial v/\partial\ell|$ формально стремится к нулю. В этой
+концевой зоне длиной порядка $D$ течение трёхмерно, однако из-за малой
+скорости её вклад в полный перепад давления по стволу мал. В коротких же
+зонах резкого изменения геометрии длиной $\Delta\ell_{\mathrm{loc}}\sim D$
+перестройка скорости происходит при конечном расходе ($L_\ell\sim D$),
+где нельзя отбрасывать ни $\bar\tau_{\ell\ell}$, ни разность $(p_w-\bar p)$.
+
+Таким образом, на гладких участках постоянного диаметра в докритическом
+режиме продольные добавочные напряжения $\bar\tau_{\ell\ell}$ можно
+исключить из \eqref{eq:pipe_momentum_mixture_acceleration}. После этого
+для замыкания постановки по методу Беггса и Брилла остаётся связать
+среднемассовые переменные с приведёнными скоростями фаз и учесть
+проскальзывание.
+
+\subsection{Приведённые переменные и учёт проскальзывания фаз}
+\label{ssec:bb_assumptions}
+
+Чтобы связать среднемассовые величины раздела~\ref{sec:pipe_momentum} с
+приведёнными переменными корреляций Беггса и Брилла, введём проекции локальных
+объёмных расходов нефти $q_o(\ell)$ и газа $q_g(\ell)$ при давлении
+$\bar p$ и температуре $T$ на ось $\ell$. При добыче восходящий поток
+направлен против оси $\ell$ ($q_o<0$, $q_g<0$), а при нагнетании или
+нисходящем перетоке расходы положительны. На участке рассмотрим
+прямоточное движение с совпадающими знаками $q_o$ и $q_g$ и определим
+проекции приведённых скоростей фаз и смеси:
+\begin{equation}
+\label{eq:bb_superficial_velocities}
+    v_{so}=\frac{q_o}{A},
+    \qquad
+    v_{sg}=\frac{q_g}{A},
+    \qquad
+    v_m=v_{so}+v_{sg}.
+\end{equation}
+Через модули $|v_{so}|$, $|v_{sg}|$ и $|v_m|$ выражают критерии
+подобия модели, а знаки величин \eqref{eq:bb_superficial_velocities}
+сохраняют направление течения вдоль оси $\ell$. В локальных параметрах
+потока заранее известны объёмные расходы $q_o$ и $q_g$, тогда как
+истинная доля нефти $H_o$ и фактические скорости фаз с учётом
+проскальзывания неизвестны и подлежат определению. Поэтому в качестве
+опорного масштаба при ненулевом суммарном расходе ($v_m\neq0$)
+вводят эталонную гомогенную смесь с теми же расходами, движущуюся без
+проскальзывания фаз (индекс $ns$ от англ. \emph{no-slip}~-- без
+проскальзывания). Её расходную долю нефти $\lambda$, плотность $\rho_{ns}$
+и вязкость $\mu_{ns}$ задают равенства:
+\begin{equation}
+\label{eq:bb_noslip_properties}
+    \lambda=\frac{v_{so}}{v_m}=\frac{q_o}{q_o+q_g}\in[0,1],
+    \qquad
+    \rho_{ns}=\rho_o\lambda+\rho_g(1-\lambda),
+    \qquad
+    \mu_{ns}=\mu_o\lambda+\mu_g(1-\lambda),
+\end{equation}
+где $\mu_o$ и $\mu_g$~-- динамические вязкости нефти и газа при местных
+условиях. С учётом \eqref{eq:bb_noslip_properties} массовые потоки
+фаз и смеси на единицу площади сечения трубы
+\begin{equation}
+\label{eq:bb_mass_fluxes}
+    G_o=\rho_o v_{so},
+    \qquad
+    G_g=\rho_g v_{sg},
+    \qquad
+    G_m=G_o+G_g=\rho_{ns}v_m.
+\end{equation}
+Относительно этого известного гомогенного состояния далее определяют
+отклонения, вызванные различием фазовых скоростей.
+
+В приближении равномерных фазовых скоростей \eqref{eq:pipe_phase_velocity_moments}
+приведённые скорости связаны со скоростями фаз равенствами $v_{so}=H_o v_o$
+и $v_{sg}=(1-H_o)v_g$. Сравнение массового потока $\mathcal M=\bar\rho v$
+с выражением $G_m$ в \eqref{eq:bb_mass_fluxes} устанавливает точную связь
+между среднемассовой скоростью $v$ из \eqref{eq:pipe_momentum_mixture_acceleration}
+и приведённой скоростью смеси $v_m$:
+\begin{equation}
+\label{eq:bb_v_vm_slip}
+    v=\frac{\rho_{ns}}{\bar\rho}\,v_m,
+    \qquad
+    v_o=\frac{\lambda}{H_o}v_m,
+    \qquad
+    v_g=\frac{1-\lambda}{1-H_o}v_m,
+\end{equation}
+где $\bar\rho=\rho_o H_o+\rho_g(1-H_o)$ задана формулой
+\eqref{eq:pipe_mixture_density}. Подстановка фазовых скоростей из
+\eqref{eq:bb_v_vm_slip} в выражение \eqref{eq:pipe_phase_slip_flux} даёт
+слагаемое проскальзывания в конвективном потоке импульса через параметры
+смеси:
+\begin{equation}
+\label{eq:bb_slip_C_explicit}
+    \mathcal C
+    =\frac{\rho_o\rho_g}{\bar\rho}\frac{(\lambda-H_o)^2}{H_o(1-H_o)}\,v_m^2,
+    \qquad
+    \mathcal K
+    =\bar\rho v^2+\mathcal C
+    =\left[\frac{\rho_o\lambda^2}{H_o}+\frac{\rho_g(1-\lambda)^2}{1-H_o}\right]v_m^2.
+\end{equation}
+В общем стационарном балансе \eqref{eq:pipe_momentum_mixture_acceleration}
+при $D=\mathrm{const}$, $\mathcal S_m=0$ и $\bar\tau_{\ell\ell}=0$ изменение
+конвективного потока импульса равно $d\mathcal K/d\ell=\bar\rho v\,dv/d\ell+d\mathcal C/d\ell$.
+Слагаемое $d\mathcal C/d\ell$ описывает перепад давления, связанный с
+изменением проскальзывания фаз вдоль трубы. При переходе к подходу Беггса
+и Брилла это явное слагаемое отбрасывают, а вместо уравнения импульса
+записывают односкоростной баланс механической энергии с плотностью
+$\bar\rho$ и скоростью $v_m$.
+
+При отсутствии проскальзывания фаз ($H_o=\lambda$) обе формулировки совпадают,
+поскольку $\mathcal C=0$, $\rho_{ns}=\bar\rho$ и $v=v_m$ (с точностью до
+неоднородности профилей скорости внутри фаз). При наличии проскальзывания
+($H_o\neq\lambda$) в длинной гладкой трубе без притока доля $H_o(\ell)$ и
+скорость $v_m(\ell)$ изменяются плавно. Тогда производная $d\mathcal C/d\ell$
+мала, а систематическое отличие от односкоростной записи $\bar\rho v_m\,dv_m/d\ell$
+поглощается эмпирическим коэффициентом двухфазного трения, восстановленным
+из перепадов давления на тех же трубах. Напротив, при интенсивном боковом
+притоке, смене режима течения или резком изменении диаметра величины
+$\lambda$, $H_o$ и $v_m$ перестраиваются на коротком участке. В таких
+зонах величина $\mathcal C$ изменяется быстро, вклад $d\mathcal C/d\ell$
+становится существенным, и согласованной остаётся консервативная форма
+\eqref{eq:pipe_momentum_mixture_conservative} с полным потоком
+$\mathcal K$ из \eqref{eq:bb_slip_C_explicit}.
+
+Наконец, приведём углы наклона к единому отсчёту. В подразделе
+\ref{ssec:pipe_averaging} угол $\theta\in[-\pi/2,\pi/2]$ отсчитан вниз
+от горизонтали к положительному направлению $\mathbf e_\ell$, поэтому
+$dz/d\ell=\sin\theta$. В корреляциях Беггса и Брилла угол наклона
+$\theta_{\mathrm{flow}}$ положителен для восходящего потока и отрицателен
+для нисходящего. Поскольку подъёму отвечает $v_m<0$, а спуску $v_m>0$,
+два угла связаны соотношением
+\begin{equation}
+\label{eq:bb_flow_angle}
+    \theta_{\mathrm{flow}}=-\,\mathrm{sgn}(v_m)\,\theta,
+    \qquad
+    \sin\theta_{\mathrm{flow}}=-\,\mathrm{sgn}(v_m)\frac{dz}{d\ell}.
+\end{equation}
+Для вертикальной добывающей скважины ($\theta=\pi/2$, $v_m<0$) формула
+\eqref{eq:bb_flow_angle} даёт $\theta_{\mathrm{flow}}=\pi/2$, а при
+нагнетании вниз по тому же стволу ($v_m>0$) значение $\theta_{\mathrm{flow}}=-\pi/2$.
+На горизонтальном участке ($\theta=0$) угол $\theta_{\mathrm{flow}}$ равен
+нулю независимо от направления движения.
+
+\subsection{Уравнение градиента давления на непроницаемом участке}
+\label{ssec:bb_pressure_gradient}
+
+На стационарном непроницаемом участке постоянного диаметра после
+перехода к механической энергии в приведённой скорости $v_m$ баланс
+\eqref{eq:pipe_momentum_mixture_acceleration} сводится к уравнению
+\begin{equation}
+\label{eq:bb_reduced_momentum}
+    \bar\rho v_m\frac{dv_m}{d\ell}
+    =-\frac{d\bar p}{d\ell}+\frac{4}{D}\tau_w+\bar\rho g\frac{dz}{d\ell}.
+\end{equation}
+Силу трения о стенку выразим через двухфазный коэффициент трения Дарси
+$f_{tp}$ (индекс $tp$ от англ. \emph{two-phase}~-- двухфазный) и
+расходную плотность $\rho_{ns}$. Такой выбор плотности отражает
+зависимость диссипации энергии на элементе трубы от свойств поступающей смеси:
+\begin{equation}
+\label{eq:bb_wall_friction_def}
+    \frac{4}{D}\tau_w=-\frac{f_{tp}\rho_{ns}}{2D}v_m|v_m|.
+\end{equation}
+Множитель $v_m|v_m|$ задаёт верный знак трения при смене направления
+течения. При подъёме смеси ($v_m<0$) напряжение $\tau_w>0$ направлено
+вниз вдоль оси $\ell$ и увеличивает градиент $d\bar p/d\ell$ сверх
+гидростатического уровня.
+
+Для замыкания инерционного члена в \eqref{eq:bb_reduced_momentum} запишем
+приведённую скорость как $v_m=G_o/\rho_o+G_g/\rho_g$. Ввиду малой
+сжимаемости нефти по сравнению с газом производной $d(G_o/\rho_o)/d\ell$
+пренебрегают относительно газового вклада, не удерживая расширение
+жидкой фазы в ускорительном слагаемом. На непроницаемом участке без
+межфазного перехода ($G_g=\mathrm{const}$) изменение массового потока
+газа отсутствует, что даёт
+\begin{equation}
+\label{eq:bb_vm_derivative_gas}
+    \frac{dv_m}{d\ell}\approx\frac{d}{d\ell}\left(\frac{G_g}{\rho_g}\right)
+    \approx-\frac{G_g}{\rho_g^2}\frac{d\rho_g}{d\ell}
+    =-\frac{v_{sg}}{\rho_g}\frac{d\rho_g}{d\ell}.
+\end{equation}
+Дифференцирование уравнения состояния реального газа $\rho_g=\bar pM/(ZRT)$
+приводит к тождеству
+\begin{equation}
+\label{eq:bb_gas_density_derivative}
+    \frac{1}{\rho_g}\frac{d\rho_g}{d\ell}
+    =\frac{1}{\bar p}\frac{d\bar p}{d\ell}
+    +\frac{1}{M}\frac{dM}{d\ell}
+    -\frac{1}{Z}\frac{dZ}{d\ell}
+    -\frac{1}{T}\frac{dT}{d\ell},
+\end{equation}
+где $M$~-- молярная масса газа, $Z(\bar p,T)$~-- коэффициент
+сверхсжимаемости, а $R$~-- универсальная газовая постоянная. В приближении
+Беггса и Брилла изменениями $M$, $Z$ и $T$ в \eqref{eq:bb_gas_density_derivative}
+пренебрегают по сравнению с $(1/\bar p)\,d\bar p/d\ell$, сводя
+расширение газа в ускорительном члене к изотермическому приближению
+идеального газа $(1/\rho_g)\,d\rho_g/d\ell\approx(1/\bar p)\,d\bar p/d\ell$. Подстановка
+этой оценки и \eqref{eq:bb_vm_derivative_gas} в левую часть
+\eqref{eq:bb_reduced_momentum} даёт
+\begin{equation}
+\label{eq:bb_acceleration_closure}
+    -\bar\rho v_m\frac{dv_m}{d\ell}
+    \approx\mathrm{Ek}\,\frac{d\bar p}{d\ell},
+    \qquad
+    \mathrm{Ek}=\frac{\bar\rho\,v_m\,v_{sg}}{\bar p}\geq0.
+\end{equation}
+Безразмерный ускорительный параметр $\mathrm{Ek}$ (от англ.
+\emph{kinetic energy}~-- кинетическая энергия потока) неотрицателен при
+прямоточном движении, поскольку знаки $v_m$ и $v_{sg}$ совпадают.
+
+Подставим \eqref{eq:bb_wall_friction_def} и \eqref{eq:bb_acceleration_closure}
+в \eqref{eq:bb_reduced_momentum} и выразим производную давления в
+координате $\ell$:
+\begin{equation}
+\label{eq:bb_pressure_gradient_ell}
+    \boxed{
+    \frac{d\bar p}{d\ell}
+    =\frac{\bar\rho g\dfrac{dz}{d\ell}
+    -\dfrac{f_{tp}\rho_{ns}}{2D}v_m|v_m|}{1-\mathrm{Ek}}
+    }.
+\end{equation}
+При введении координаты $s$ вдоль потока ($ds=\mathrm{sgn}(v_m)\,d\ell$)
+и замене $dz/d\ell$ по \eqref{eq:bb_flow_angle} уравнение
+\eqref{eq:bb_pressure_gradient_ell} переходит в каноническую форму Беггса
+и Брилла:
+\begin{equation}
+\label{eq:bb_pressure_gradient_s}
+    -\frac{d\bar p}{ds}
+    =\frac{\bar\rho g\sin\theta_{\mathrm{flow}}
+    +\dfrac{f_{tp}\rho_{ns}}{2D}v_m^2}{1-\mathrm{Ek}}.
+\end{equation}
+Уравнения \eqref{eq:bb_pressure_gradient_ell} и \eqref{eq:bb_pressure_gradient_s}
+применимы при $\mathrm{Ek}<1$, тогда как приближение $\mathrm{Ek}\to1$
+отвечает критическому режиму и потере устойчивости расчёта. В однофазном
+пределе нефти ($\lambda=H_o=1$, $v_{sg}=0$) параметр $\mathrm{Ek}$ равен
+нулю, а в состоянии покоя ($v_m=0$) уравнение
+\eqref{eq:bb_pressure_gradient_ell} возвращает гидростатический баланс
+$d\bar p/d\ell=\bar\rho g\,dz/d\ell$. При пошаговом интегрировании
+\eqref{eq:bb_pressure_gradient_ell} локальные плотности $\rho_o(\bar p,T)$
+и $\rho_g(\bar p,T)$ пересчитывают по внешним PVT-зависимостям, однако
+динамические вклады изменения $\rho_o$ и разгазирования в $\mathrm{Ek}$
+не входят.
+
+\subsection{Корреляция объёмной доли нефти}
+\label{ssec:bb_holdup}
+
+Для вычисления истинной плотности $\bar\rho=\rho_o H_o+\rho_g(1-H_o)$ в
+\eqref{eq:bb_pressure_gradient_ell} требуется объёмная доля нефти $H_o$.
+При $0<\lambda<1$ корреляция опирается на число Фруда $N_{\mathrm{FR}}$,
+отражающее отношение инерционных и гравитационных сил, а также на
+скоростное число нефти $N_{ov}$:
+\begin{equation}
+\label{eq:bb_dimensionless_numbers}
+    N_{\mathrm{FR}}=\frac{v_m^2}{gD},
+    \qquad
+    N_{ov}=|v_{so}|\left(\frac{\rho_o}{g\sigma}\right)^{1/4},
+\end{equation}
+где $\sigma$~-- межфазное натяжение на границе нефти и газа. Безразмерные
+группы \eqref{eq:bb_dimensionless_numbers} определяют выбор режима и
+формулы расчёта доли нефти. Через $X=\ln\lambda$ задаются граничные
+кривые карты режимов горизонтального потока:
+\begin{align}
+\label{eq:bb_L1_boundary}
+    L_1&=\exp\bigl(-4.62-3.757X-0.481X^2-0.0207X^3\bigr),\\
+\label{eq:bb_L2_boundary}
+    L_2&=\exp\bigl(1.061-4.602X-1.609X^2-0.179X^3
+    +0.635\cdot10^{-3}X^5\bigr).
+\end{align}
+Критерии \eqref{eq:bb_L1_boundary}--\eqref{eq:bb_L2_boundary} служат для
+выбора корреляционной группы и не описывают детальную структуру потока в
+наклонной трубе. При $N_{\mathrm{FR}}<L_1$ течение относят к
+разделённому типу, при $L_1<N_{\mathrm{FR}}<L_2$~-- к перемежающемуся,
+а при одновременном выполнении неравенств $N_{\mathrm{FR}}>L_1$ и
+$N_{\mathrm{FR}}>L_2$~-- к распределённому.
+
+Горизонтальную объёмную долю нефти задаёт степенная зависимость
+$H_o(0)=a\lambda^b/N_{\mathrm{FR}}^c$. Коэффициенты принимают значения
+$a=0.98$, $b=0.4846$ и $c=0.0868$ для разделённого течения, $a=0.845$,
+$b=0.5351$ и $c=0.0173$ для перемежающегося и $a=1.065$, $b=0.5824$ и
+$c=0.0609$ для распределённого. Влияние наклона учитывает поправочный
+множитель $\Psi$:
+\begin{equation}
+\label{eq:bb_inclination_holdup}
+    H_o(\theta_{\mathrm{flow}})=H_o(0)\,\Psi(\theta_{\mathrm{flow}}),
+    \qquad
+    \Psi(\theta_{\mathrm{flow}})=1+C\left(\sin\psi-\frac{1}{3}\sin^3\psi\right),
+    \qquad
+    \psi=1.8\,\theta_{\mathrm{flow}},
+\end{equation}
+где угловая мера в $\sin\psi$ согласована с мерой $\theta_{\mathrm{flow}}$.
+При $\theta_{\mathrm{flow}}=0$ множитель $\Psi$ равен единице и возвращает
+значение $H_o(0)$. Экстремумы поправки $\Psi$ достигаются при
+$\psi=\pm\pi/2$, то есть при углах потока $\theta_{\mathrm{flow}}=\pm50^\circ$.
+На подъёме до $+50^\circ$ сила тяжести тормозит нефть и повышает $H_o$,
+а при больших углах нефть перекрывает сечение и снижает проскальзывание
+фаз. На спуске ускорение плёнки до $-50^\circ$ уменьшает $H_o$, после
+чего переход к кольцевому течению усиливает торможение нефти о стенку.
+
+Коэффициент наклона $C$ в \eqref{eq:bb_inclination_holdup} зависит от знака
+$\theta_{\mathrm{flow}}$. Для восходящего потока ($\theta_{\mathrm{flow}}>0$)
+режим течения задаёт параметр $C_+$:
+\begin{equation}
+\label{eq:bb_C_plus}
+    C_+=(1-\lambda)
+    \begin{cases}
+    \ln\!\left(\dfrac{0.011\,N_{ov}^{3.539}}
+    {\lambda^{3.768}\,N_{\mathrm{FR}}^{1.614}}\right),
+    &\text{разделённое течение},\\[10pt]
+    \ln\!\left(\dfrac{2.96\,\lambda^{0.305}\,N_{\mathrm{FR}}^{0.0978}}
+    {N_{ov}^{0.4473}}\right),
+    &\text{перемежающееся течение},\\[8pt]
+    0,
+    &\text{распределённое течение}.
+    \end{cases}
+\end{equation}
+Для нисходящего течения ($\theta_{\mathrm{flow}}<0$) единый для всех
+режимов коэффициент $C_-$ определяется формулой
+\begin{equation}
+\label{eq:bb_C_minus}
+    C_-=(1-\lambda)\ln\!\left(
+    \frac{4.7\,N_{ov}^{0.1244}}
+    {\lambda^{0.3692}\,N_{\mathrm{FR}}^{0.5056}}\right).
+\end{equation}
+При вычислениях по \eqref{eq:bb_C_plus} и \eqref{eq:bb_C_minus} действуют
+физические ограничения $H_o(0)\geq\lambda$ и
+$0\leq H_o(\theta_{\mathrm{flow}})\leq1$, исключающие выход доли нефти
+за допустимые пределы. Смена формул на границах $L_1$ и $L_2$ создаёт
+разрывы в зависимости $H_o$ от расхода, которые при численном решении
+сглаживают введением переходной зоны между режимами.
+
+\subsection{Коэффициент двухфазного трения и границы экспериментальной основы}
+\label{ssec:bb_friction_limits}
+
+Двухфазный коэффициент трения $f_{tp}$ в уравнении
+\eqref{eq:bb_pressure_gradient_ell} находят через базовый коэффициент
+трения $f_{ns}$ для условной смеси с одинаковыми скоростями фаз.
+Число Рейнольдса такого потока
+\begin{equation}
+\label{eq:bb_reynolds_noslip}
+    N_{\mathrm{Re},ns}=\frac{\rho_{ns}|v_m|D}{\mu_{ns}}
+    =\frac{|G_m|D}{\mu_o\lambda+\mu_g(1-\lambda)}
+\end{equation}
+непрерывно переходит в однофазные числа Рейнольдса газа и нефти при
+$\lambda\to0$ и $\lambda\to1$. Для гладких труб Беггс и Брилл предложили
+явную аппроксимацию диаграммы Муди:
+\begin{equation}
+\label{eq:bb_friction_noslip}
+    f_{ns}=\left[2\log_{10}\!\left(
+    \frac{N_{\mathrm{Re},ns}}
+    {4.5223\log_{10}N_{\mathrm{Re},ns}-3.8215}
+    \right)\right]^{-2}.
+\end{equation}
+При учёте шероховатости стенки труб величину $f_{ns}$ вместо
+\eqref{eq:bb_friction_noslip} определяют по диаграмме Муди или формуле
+Колбрука~-- Уайта при числе \eqref{eq:bb_reynolds_noslip} и относительной
+шероховатости $\varepsilon/D$.
+
+Отношение $f_{tp}/f_{ns}$ связано с расходной и истинной долями нефти
+через параметр $y$:
+\begin{equation}
+\label{eq:bb_friction_ratio}
+    \frac{f_{tp}}{f_{ns}}=e^S,
+    \qquad
+    y=\frac{\lambda}{\bigl[H_o(\theta_{\mathrm{flow}})\bigr]^2}.
+\end{equation}
+Показатель $S$ в \eqref{eq:bb_friction_ratio} задан кусочной функцией,
+устраняющей особенность основной регрессионной дроби на интервале $1<y<1.2$:
+\begin{equation}
+\label{eq:bb_S_correlation}
+    S=
+    \begin{cases}
+    \ln(2.2y-1.2),
+    &1<y<1.2,\\[6pt]
+    \dfrac{\ln y}
+    {-0.0523+3.182\ln y-0.8725(\ln y)^2+0.01853(\ln y)^4},
+    &\text{в остальных случаях}.
+    \end{cases}
+\end{equation}
+При $\lambda\to0$ (чистый газ) и при $\lambda\to1$, $H_o\to1$ (чистая
+нефть) показатель $S$ в \eqref{eq:bb_S_correlation} стремится к нулю,
+так что $f_{tp}$ согласованно переходит в $f_{ns}$ и однофазный
+коэффициент Дарси.
+
+Эмпирические зависимости \eqref{eq:bb_L1_boundary}--\eqref{eq:bb_S_correlation}
+получены из 584 опытов со смесью воздуха и воды в гладких трубах
+диаметром $25.4$ и $38.1\text{ мм}$ при среднем давлении от $0.24$ до
+$0.66\text{ МПа}$. Перенос этого замыкания на скважинные условия требует дополнения
+уравнениями PVT-свойств нефти и газа и уравнением баланса энергии для
+профиля температуры $T(\ell)$. Кроме того, постановку необходимо
+развить в двух направлениях~-- для участков притока из пластов и для
+зон местных сопротивлений.
+
+\subsection{Учёт бокового притока и разгазирования}
+\label{ssec:bb_lateral_inflow}
+
+При сопряжении модели с пластами и с фазовыми переходами вдоль ствола
+постоянного диаметра $D$ фазовые массовые потоки $G_o(\ell)$ и $G_g(\ell)$
+изменяются по длине. На перфорированных интервалах действует суммарный
+источник массы $\mathcal S_m=\mathcal S_{m,o}+\mathcal S_{m,g}$, а при
+снижении давления ниже давления насыщения на любых участках ствола
+происходит выделение растворённого газа из нефти. Обозначим через
+$\dot m_{og}$ интенсивность этого межфазного перехода на единицу объёма
+трубы ($\text{кг}/(\text{м}^3\cdot\text{с})$, положительную при
+разгазировании). Из стационарного баланса массы
+\eqref{eq:pipe_mass_continuity} и покомпонентного сохранения массы фаз
+при $D=\mathrm{const}$ следуют дифференциальные уравнения
+\begin{equation}
+\label{eq:bb_inflow_mass_balances}
+    \frac{dG_o}{d\ell}=\mathcal S_{m,o}-\dot m_{og},
+    \qquad
+    \frac{dG_g}{d\ell}=\mathcal S_{m,g}+\dot m_{og},
+    \qquad
+    \frac{dG_m}{d\ell}=\mathcal S_m.
+\end{equation}
+Интегрирование \eqref{eq:bb_inflow_mass_balances} совместно с PVT-моделью
+флюида определяет локальные скорости $v_{so}(\ell)=G_o/\rho_o$,
+$v_{sg}(\ell)=G_g/\rho_g$, $v_m(\ell)$ и расходную долю $\lambda(\ell)$,
+по которым в каждой точке вычисляют $H_o$ и $f_{tp}$. Пренебрежение
+производной $dG_g/d\ell$ в \eqref{eq:bb_vm_derivative_gas}, принятое в
+исходной работе Беггса и Брилла для нерастворимой смеси в глухой трубе,
+нарушается как на интервалах притока, так и на глухих участках при
+интенсивном разгазировании.
+
+Для обобщения уравнения градиента давления на участки с притоком
+($\mathcal S_m>0$) и разгазированием ($\dot m_{og}\neq0$) сохраним в
+балансе импульса источник $-v\mathcal S_m$ из
+\eqref{eq:pipe_momentum_mixture_acceleration}, подставив в него
+$v=(\rho_{ns}/\bar\rho)v_m$ согласно \eqref{eq:bb_v_vm_slip}. В
+производной приведённой скорости $v_m=G_o/\rho_o+G_g/\rho_g$ учтём
+изменение массовых потоков \eqref{eq:bb_inflow_mass_balances} и сохраним
+оценку $d\rho_g/d\ell\approx(\rho_g/\bar p)\,d\bar p/d\ell$ при слабой
+сжимаемости нефти:
+\begin{equation}
+\label{eq:bb_vm_derivative_inflow}
+    \frac{dv_m}{d\ell}
+    \approx\frac{\mathcal S_{m,o}-\dot m_{og}}{\rho_o}
+    +\frac{\mathcal S_{m,g}+\dot m_{og}}{\rho_g}
+    -\frac{v_{sg}}{\bar p}\frac{d\bar p}{d\ell}.
+\end{equation}
+Подстановка \eqref{eq:bb_wall_friction_def}, \eqref{eq:bb_vm_derivative_inflow}
+и $v=(\rho_{ns}/\bar\rho)v_m$ в стационарное уравнение движения
+\eqref{eq:pipe_momentum_mixture_acceleration} с отброшенными
+$\bar\tau_{\ell\ell}$ и $\mathcal C$ приводит к обобщённому уравнению
+градиента давления:
+\begin{equation}
+\label{eq:bb_pressure_gradient_inflow}
+    \boxed{
+    \frac{d\bar p}{d\ell}
+    =\frac{\bar\rho g\dfrac{dz}{d\ell}
+    -\dfrac{f_{tp}\rho_{ns}}{2D}v_m|v_m|
+    -\bar\rho v_m\left[\dfrac{\mathcal S_{m,o}}{\rho_o}
+    +\dfrac{\mathcal S_{m,g}}{\rho_g}
+    +\dot m_{og}\left(\dfrac{1}{\rho_g}-\dfrac{1}{\rho_o}\right)\right]
+    -\dfrac{\rho_{ns}}{\bar\rho}v_m\mathcal S_m}
+    {1-\mathrm{Ek}}
+    }.
+\end{equation}
+На непроницаемом участке ($\mathcal S_{m,o}=\mathcal S_{m,g}=0$) уравнение
+\eqref{eq:bb_pressure_gradient_inflow} сохраняет динамический вклад
+разгазирования $-\bar\rho v_m\dot m_{og}(1/\rho_g-1/\rho_o)$ в числителе
+и переходит в \eqref{eq:bb_pressure_gradient_ell} при $\dot m_{og}=0$.
+В числителе \eqref{eq:bb_pressure_gradient_inflow} приток даёт два вклада
+одного знака при добыче ($v_m<0$, $\mathcal S_m>0$). Первый вклад
+описывает ускорение основного потока из-за роста объёмного расхода вдоль
+ствола, а второй~-- разгон поступающей из пласта массы от нулевой
+осевой скорости \eqref{eq:pipe_radial_inflow_assumption} до скорости
+потока $v$.
+В предельном случае однофазной несжимаемой нефти ($\rho_o=\bar\rho=\rho_{ns}=\mathrm{const}$,
+$\mathcal S_{m,g}=0$, $\dot m_{og}=0$, $\mathrm{Ek}=0$) сумма этих двух
+слагаемых в \eqref{eq:bb_pressure_gradient_inflow} равна $-2v_m\mathcal S_m$,
+что точно совпадает с производной конвективного потока импульса
+$d(\rho_o v^2)/d\ell=2\rho_o v\,dv/d\ell=2v\mathcal S_m$ из
+консервативного баланса \eqref{eq:pipe_momentum_mixture_conservative}.
+
+При реализации \eqref{eq:bb_pressure_gradient_inflow} в симуляторе
+необходимо учитывать два физических ограничения. Во-первых, условие
+нулевого входного импульса \eqref{eq:pipe_radial_inflow_assumption}
+выполнено только для притока ($\mathcal S_m>0$), тогда как при оттоке
+смеси из скважины в пласт ($\mathcal S_m<0$) уходящая масса уносит
+продольный импульс порядка $v\mathcal S_m$ и компенсирует слагаемое
+$-v\mathcal S_m$. Во-вторых, радиальный вдув через перфорационные
+отверстия возмущает пристенный пограничный слой и способен изменять
+эффективный коэффициент трения относительно гладкой трубы, а сильное
+изменение состава по длине перфорации усиливает вклад $d\mathcal C/d\ell$.
+В конечно-объёмных схемах при скачкообразном изменении притока и
+объёмной доли нефти предпочтительно интегрировать консервативный баланс
+\eqref{eq:pipe_momentum_mixture_conservative} с потоком $\mathcal K$ из
+\eqref{eq:bb_slip_C_explicit} либо выделять интервалы между пластами как
+непроницаемые участки с точечным пересчётом расходов на границах притока.
+
+\subsection{Задача учёта местных сопротивлений}
+\label{ssec:bb_local_losses}
+
+Исходная методика Беггса и Брилла построена для длинных прямых труб
+постоянного диаметра и не учитывает местные гидравлические сопротивления
+ни явно, ни в эффективном смысле. Между тем в реальной конструкции
+скважины присутствуют резкие переходы диаметра на пакере (рис.~\ref{fig:pipe_geometry}),
+муфтовые соединения колонны насосно-компрессорных труб, забойные клапаны
+и штуцеры. На плавных переходах сечения, где сохраняется условие
+$p_w=\bar p$, слагаемое $(p_w-\bar p)\,dA/d\ell$ в общем балансе
+\eqref{eq:pipe_momentum_pressure} обращается в нуль, и остаётся только
+обратимое изменение давления за счёт ускорения или замедления потока в
+переменной площади $A(\ell)$. Напротив, при резком изменении геометрии на
+длине $\Delta\ell_{\mathrm{loc}}\sim D$, как показано в подразделе
+\ref{ssec:bb_scale_estimates}, критерий $L_\ell\gg D$ нарушается: возникают
+отрыв потока и вихревая диссипация, так что теряют силу оба предположения
+$p_w=\bar p$ и $\bar\tau_{\ell\ell}=0$.
+
+Последовательный учёт изолированного местного сопротивления в координате
+$\ell_*$ опирается на интегральный баланс импульса
+\eqref{eq:pipe_momentum_integral} на коротком контрольном участке
+$[\ell_*^-,\ell_*^+]$ с сечениями $A_1=A(\ell_*^-)$ и $A_2=A(\ell_*^+)$.
+При $\Delta\ell_{\mathrm{loc}}\to0$ и сохранении массового расхода
+($A_1 G_{m,1}=A_2 G_{m,2}$) вкладом силы тяжести на длине элемента
+пренебрегают, а скачок давления определяется суммой обратимого
+изменения кинетической энергии и необратимых потерь. Рассмотрим резкое расширение от сечения $A_{\mathrm{up}}$ до
+$A_{\mathrm{dn}}>A_{\mathrm{up}}$ (индексы $\mathrm{up}$ и $\mathrm{dn}$
+от англ. \emph{upstream} и \emph{downstream}~-- до и после перехода по
+направлению потока). Если давление на торцевой ступеньке стенки принять
+равным давлению до расширения ($p_w\approx\bar p_{\mathrm{up}}$), то
+интегральный баланс \eqref{eq:pipe_momentum_integral} даёт скачок давления
+без эмпирических коэффициентов:
+\begin{equation}
+\label{eq:bb_borda_carnot_general}
+    \bar p_{\mathrm{dn}}-\bar p_{\mathrm{up}}
+    =\frac{A_{\mathrm{up}}}{A_{\mathrm{dn}}}\mathcal K_{\mathrm{up}}
+    -\mathcal K_{\mathrm{dn}}.
+\end{equation}
+В однофазном несжимаемом пределе ($\mathcal K=\rho_o v^2$,
+$A_{\mathrm{up}}v_{\mathrm{up}}=A_{\mathrm{dn}}v_{\mathrm{dn}}$) формула
+\eqref{eq:bb_borda_carnot_general} переходит в классическое соотношение
+Борда~-- Карно
+$\bar p_{\mathrm{dn}}-\bar p_{\mathrm{up}}=\tfrac{1}{2}\rho_o(v_{\mathrm{up}}^2-v_{\mathrm{dn}}^2)-\tfrac{1}{2}\rho_o(v_{\mathrm{up}}-v_{\mathrm{dn}})^2$,
+в котором второе слагаемое описывает необратимую потерю энергии.
+
+Для произвольных местных сопротивлений (сужений, клапанов, пакеров и
+колен), где распределение давления на стенке $p_w$ неизвестно и форма
+вида \eqref{eq:bb_borda_carnot_general} неприменима, условие сопряжения
+на границе $\ell_*$ задают параметрически через коэффициент местного
+сопротивления $\zeta_{\mathrm{loc}}\geq0$:
+\begin{equation}
+\label{eq:bb_local_loss_jump}
+    \bar p(\ell_*^+)-\bar p(\ell_*^-)
+    =\Delta\bar p_{\mathrm{rev}}
+    -\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\,
+    \frac{\rho_{\mathrm{ref}}}{2}\,v_{m,\mathrm{ref}}|v_{m,\mathrm{ref}}|.
+\end{equation}
+Здесь $v_{m,\mathrm{ref}}$ и $\rho_{\mathrm{ref}}$~-- приведённая
+скорость смеси и плотность, отнесённые к расчётному сечению
+$A_{\mathrm{ref}}$ элемента (в гомогенном приближении
+$\rho_{\mathrm{ref}}=\rho_{ns}$). Величина $\Phi_{\mathrm{loc}}^2$
+задаёт двухфазный поправочный множитель местного сопротивления (равный
+единице в гомогенной модели), а $\Delta\bar p_{\mathrm{rev}}$~--
+обратимый конвективный перепад давления при смене площади сечения. При
+$A_1=A_2$ обратимый член $\Delta\bar p_{\mathrm{rev}}$ равен нулю, а
+знак $v_{m,\mathrm{ref}}|v_{m,\mathrm{ref}}|$ в \eqref{eq:bb_local_loss_jump}
+гарантирует падение давления по направлению течения как при добыче
+($v_{m,\mathrm{ref}}<0$), так и при нагнетании ($v_{m,\mathrm{ref}}>0$).
+
+При моделировании часто повторяющихся однотипных элементов с шагом
+$\Delta\ell_{\mathrm{rep}}$ (муфтовых стыков НКТ, регулярных сужений
+или поясов перфорации) допустима доработка дифференциального уравнения
+\eqref{eq:bb_pressure_gradient_ell} в эффективном смысле. Осреднение
+необратимых потерь \eqref{eq:bb_local_loss_jump} по длине $\Delta\ell_{\mathrm{rep}}$
+сводит их к эффективному коэффициенту трения
+\begin{equation}
+\label{eq:bb_effective_friction}
+    f_{\mathrm{eff}}
+    =f_{tp}+\frac{D}{\Delta\ell_{\mathrm{rep}}}\,
+    \zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\,
+    \frac{\rho_{\mathrm{ref}}}{\rho_{ns}},
+\end{equation}
+который подставляется вместо $f_{tp}$ в уравнение градиента давления
+\eqref{eq:bb_pressure_gradient_ell}. Изолированные крупные препятствия и
+ступени диаметра, такие как пакеры и забойные клапаны, напротив,
+нельзя размазывать по длине с помощью \eqref{eq:bb_effective_friction}:
+их следует задавать как точечные условия скачка \eqref{eq:bb_local_loss_jump}
+на границах расчётных участков постоянного диаметра.
+
+Необходимость явного учёта одиночного местного сопротивления на участке
+длиной $L$ определяется отношением необратимого местного скачка
+\eqref{eq:bb_local_loss_jump} к потерям на трение по длине
+$\Delta p_f=f_{tp}(L/D)\rho_{ns}v_m^2/2$. Для элемента без смены сечения
+($A_{\mathrm{ref}}=A$, $\rho_{\mathrm{ref}}=\rho_{ns}$) это отношение
+имеет порядок
+\begin{equation}
+\label{eq:bb_local_loss_ratio}
+    \frac{\Delta p_{\mathrm{loc}}}{\Delta p_f}
+    =\frac{\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\,D}{f_{tp}\,L}.
+\end{equation}
+Местные потери пренебрежимо малы по сравнению с распределённым трением
+при выполнении критерия $\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\ll f_{tp}L/D$.
+На однородных интервалах длиной свыше $100\text{ м}$ безразмерная длина
+$L/D\gtrsim10^3$, а произведение $f_{tp}L/D$ превышает $20$. В этих
+условиях одиночный элемент с коэффициентом
+$\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\sim1$ вносит не более $5\%$
+в фрикционный перепад давления и ещё меньшую долю в полный перепад, в
+котором доминирует гидростатический столб $\bar\rho g\,\Delta z$. Такая
+поправка укладывается в пределы неопределённости шероховатости стенки
+$\varepsilon/D$ и статистического разброса эмпирического коэффициента
+$f_{tp}$, поэтому в базовой модели длинной трубы одиночные
+слабодросселирующие сопротивления допустимо опускать.
+
+Оценка \eqref{eq:bb_local_loss_ratio} одновременно ограничивает область
+применимости этого упрощения тремя случаями. Во-первых, для
+дросселирующих узлов с большим сопротивлением ($\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2\gtrsim f_{tp}L/D$),
+таких как забойные штуцеры, регуляторы притока и прикрытые клапаны,
+условие малости нарушается при любой длине колонны. Во-вторых, вклад
+повторяющихся стыков с шагом $\Delta\ell_{\mathrm{rep}}\ll L$ согласно
+\eqref{eq:bb_effective_friction} равен
+$(\zeta_{\mathrm{loc}}\,\Phi_{\mathrm{loc}}^2 D)/(f_{tp}\Delta\ell_{\mathrm{rep}})$
+и не убывает с увеличением $L$. Для частых муфт с малым $\zeta_{\mathrm{loc}}$
+эту добавку включают в эффективную шероховатость трубы. В-третьих, на
+коротких межпластовых интервалах многопластовой скважины, где расстояние
+между соседними пластами меньше $100\text{ м}$, скачок давления на
+межпластовом оборудовании изменяет распределение депрессий и притоков.
+Кроме того, смена диаметра $D$ на пакере в любом случае требует
+разбиения ствола на отдельные расчётные участки с условиями сопряжения
+\eqref{eq:bb_local_loss_jump}.
+
+\end{document}
