@@ -2,7 +2,6 @@
     x=1cm, y=1cm,
     line cap=round,
     line join=round,
-    >=Latex,
     font=\footnotesize
 ]
     \tikzset{
@@ -22,7 +21,6 @@
         \fill[liq] (0,0) rectangle (\pw, 0.30);
         \draw[iface] (0,0.30) -- (\pw,0.30);
         \draw[pipe] (0,0) -- (\pw,0) (0,\ph) -- (\pw,\ph);
-        \draw[->, line width=0.55pt] (0.25, 0.54) -- (0.85, 0.54);
         \node[below=2pt] at (2.2, 0) {слоистое};
     \end{scope}
 
@@ -32,7 +30,6 @@
             -- (\pw,0) -- cycle;
         \draw[iface] plot[domain=0:\pw, samples=60] (\x, {0.30 + 0.06*sin(360*\x/1.1)});
         \draw[pipe] (0,0) -- (\pw,0) (0,\ph) -- (\pw,\ph);
-        \draw[->, line width=0.55pt] (0.25, 0.57) -- (0.85, 0.57);
         \node[below=2pt] at (2.2, 0) {волновое};
     \end{scope}
 
@@ -41,7 +38,6 @@
         \fill[liq] (0,{\ph-0.14}) rectangle (\pw, \ph);
         \draw[iface] (0,0.14) -- (\pw,0.14) (0,{\ph-0.14}) -- (\pw,{\ph-0.14});
         \draw[pipe] (0,0) -- (\pw,0) (0,\ph) -- (\pw,\ph);
-        \draw[->, line width=0.55pt] (0.25, {0.5*\ph}) -- (0.85, {0.5*\ph});
         \node[below=2pt] at (2.2, 0) {кольцевое};
     \end{scope}
 
@@ -80,7 +76,6 @@
                 -- ({\sx+\sw}, 0.14) -- cycle;
         }
         \draw[pipe] (0,0) -- (\pw,0) (0,\ph) -- (\pw,\ph);
-        \draw[->, line width=0.55pt] (1.05, 0.42) -- (1.62, 0.42);
         \node[below=2pt] at (2.2, 0) {снарядное};
     \end{scope}
 
@@ -109,7 +104,6 @@
             \fill[black] (\dx, \dy) circle[radius=0.032];
         }
         \draw[pipe] (0,0) -- (\pw,0) (0,\ph) -- (\pw,\ph);
-        \draw[->, line width=0.55pt] (0.28, 0.39) -- (0.85, 0.39);
         \node[below=2pt] at (2.2, 0) {дисперсное};
     \end{scope}
 \end{tikzpicture}

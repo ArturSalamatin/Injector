@@ -8,6 +8,8 @@
 \usetikzlibrary{arrows.meta,patterns}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usepgfplotslibrary{external}
+\tikzexternalize[prefix=figures/cache/,up to date check=md5]
 \usepackage[left=25mm,right=25mm,top=20mm,bottom=20mm]{geometry}
 
 \numberwithin{equation}{section}
@@ -304,6 +306,7 @@ $D(\ell)$. При ступенчатых переходах диаметра б�
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{pipe_geometry}
     \input{figures/pipe_geometry.tex}
     \caption{Схема скважины с плавным переходом от вертикального участка
     к наклонному, пересекающему два горизонтальных пласта. На вертикальном
@@ -1150,53 +1153,76 @@ $d\bar p/d\ell=\bar\rho g\,dz/d\ell$. При пошаговом интегрир
 Критерии \eqref{eq:bb_L1_boundary}--\eqref{eq:bb_L2_boundary} служат для
 выбора корреляционной группы и не описывают детальную структуру потока в
 наклонной трубе. Каждая группа объединяет несколько физических структур
-горизонтального течения (рис.~\ref{fig:bb_flow_patterns}). При
-$N_{\mathrm{FR}}<L_1$ течение относят к
-разделённому типу, при $L_1<N_{\mathrm{FR}}<L_2$~-- к перемежающемуся,
-а при одновременном выполнении неравенств $N_{\mathrm{FR}}>L_1$ и
-$N_{\mathrm{FR}}>L_2$~-- к распределённому
-(рис.~\ref{fig:bb_flow_regime_map}). Кривые $L_1$ и $L_2$ пересекаются
-в точке $(\lambda^*,N_{\mathrm{FR}}^*)\approx(0.0123,\,78.3)$. При
-$\lambda<\lambda^*$ выполняется неравенство $L_2<L_1$, поэтому область
-перемежающегося течения вырождается, и границей между разделённым и
-распределённым типами остаётся $L_1$. На графике выбран диапазон
-$\lambda\in[10^{-3},1]$, поскольку при $\lambda<10^{-3}$ слагаемое
-пятой степени в \eqref{eq:bb_L2_boundary} даёт нефизический подъём
-$L_2$ выше $L_1$ с ложным перемежающимся карманом на интервале
-$\lambda\in(1.4\cdot10^{-4},\,8.5\cdot10^{-4})$.
+горизонтального течения (рис.~\ref{fig:bb_flow_patterns}). При этом
+внутренние границы между отдельными структурами внутри группы в
+корреляции не вводятся, поскольку все структуры одной группы
+используют одни и те же расчётные коэффициенты. По положению точки
+$(\lambda,N_{\mathrm{FR}})$ относительно кривых $L_1$ и $L_2$
+определим три непересекающиеся расчётные области $\mathrm{I}$
+(разделённое течение), $\mathrm{II}$ (перемежающееся) и
+$\mathrm{III}$ (распределённое) функцией режима
+\begin{equation}
+\label{eq:bb_flow_regimes}
+    \mathcal R(\lambda,N_{\mathrm{FR}})=
+    \begin{cases}
+    \mathrm{I},
+    &N_{\mathrm{FR}}<L_1(\lambda),\\[3pt]
+    \mathrm{II},
+    &L_1(\lambda)\leq N_{\mathrm{FR}}<L_2(\lambda),\\[3pt]
+    \mathrm{III},
+    &N_{\mathrm{FR}}\geq\max\bigl(L_1(\lambda),\,L_2(\lambda)\bigr),
+    \end{cases}
+\end{equation}
+изображённой на рис.~\ref{fig:bb_flow_regime_map}. Кривые $L_1$ и $L_2$
+пересекаются при $(\lambda^*,N_{\mathrm{FR}}^*)\approx(0.0123,\,78.3)$. При
+$\lambda<\lambda^*$ выполняется неравенство $L_2<L_1$, поэтому условие
+области $\mathrm{II}$ не выполняется, и границей между областями
+$\mathrm{I}$ и $\mathrm{III}$ остаётся $L_1$.
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{flow_patterns_schematic}
     \input{figures/flow_patterns_schematic.tex}
     \caption{Схема физических структур горизонтального газожидкостного
     потока, объединённых в три расчётные группы корреляции: разделённую
     (слоистое, волновое и кольцевое), перемежающуюся (пробковое и
     снарядное) и распределённую (пузырьковое и дисперсное). Штриховкой
-    показана нефть, белым полем~-- газ, стрелками~-- направление
-    движения потока.}
+    показана нефть, белым полем~-- газ.}
     \label{fig:bb_flow_patterns}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{flow_regime_map}
     \input{figures/flow_regime_map.tex}
     \caption{Карта режимов горизонтального потока по критериям
     \eqref{eq:bb_L1_boundary}--\eqref{eq:bb_L2_boundary} в
     логарифмических координатах $(\lambda,\,N_{\mathrm{FR}})$ на
     диапазоне $\lambda\in[10^{-3},1]$, $N_{\mathrm{FR}}\in[10^{-2},10^3]$.
-    Сплошная линия задаёт границу $L_1$, штриховая~-- действующую
-    границу $L_2$ при $\lambda\geq\lambda^*$ (где $L_2>L_1$),
-    пунктирная~-- неактивную ветвь $L_2<L_1$ внутри области
-    разделённого течения. Светлый маркер отмечает точку пересечения
+    Сплошная линия задаёт границу $L_1$, штриховая~-- границу $L_2$
+    при $\lambda\geq\lambda^*$ (где $L_2\geq L_1$). Штрихпунктирные
+    кривые нанесены по оцифрованным границам оригинального графика
+    Fig.~6 работы Beggs и Brill (1973). Светлый маркер отмечает точку
+    пересечения аналитических кривых
     $(\lambda^*,N_{\mathrm{FR}}^*)\approx(0.0123,\,78.3)$.}
     \label{fig:bb_flow_regime_map}
 \end{figure}
 
-Горизонтальную объёмную долю нефти задаёт степенная зависимость
-$H_o(0)=a\lambda^b/N_{\mathrm{FR}}^c$. Коэффициенты принимают значения
-$a=0.98$, $b=0.4846$ и $c=0.0868$ для разделённого течения, $a=0.845$,
-$b=0.5351$ и $c=0.0173$ для перемежающегося и $a=1.065$, $b=0.5824$ и
-$c=0.0609$ для распределённого. Поведение этой кусочной зависимости
+Горизонтальную объёмную долю нефти $H_o(0)$ задаёт кусочная степенная
+зависимость по областям \eqref{eq:bb_flow_regimes}:
+\begin{equation}
+\label{eq:bb_Ho0_piecewise}
+    H_o(0)=
+    \begin{cases}
+    \dfrac{0.98\,\lambda^{0.4846}}{N_{\mathrm{FR}}^{0.0868}},
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{I},\\[10pt]
+    \dfrac{0.845\,\lambda^{0.5351}}{N_{\mathrm{FR}}^{0.0173}},
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{II},\\[10pt]
+    \dfrac{1.065\,\lambda^{0.5824}}{N_{\mathrm{FR}}^{0.0609}},
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{III}.
+    \end{cases}
+\end{equation}
+Поведение этой кусочной зависимости
 показано на рис.~\ref{fig:bb_horizontal_holdup} без применения
 ограничивающих условий. При пересечении границ $L_1$ и $L_2$ возникают
 скачки $H_o(0)$, при больших $\lambda$ формулы опускаются ниже линии
@@ -1205,6 +1231,7 @@ $N_{\mathrm{FR}}$ и больших $\lambda$ превышают единицу.
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{horizontal_holdup_profiles}
     \input{figures/horizontal_holdup_profiles.tex}
     \caption{Горизонтальная объёмная доля нефти $H_o(0)$ по исходной
     степенной формуле в зависимости от расходной доли $\lambda$ без
@@ -1251,6 +1278,7 @@ $\Psi$ равен единице и возвращает значение $H_o(0
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{inclination_correction}
     \input{figures/inclination_correction.tex}
     \caption{Угловая зависимость поправки наклона из
     \eqref{eq:bb_inclination_holdup} на интервале
@@ -1275,12 +1303,12 @@ $\theta_{\mathrm{flow}}$. Для восходящего потока ($\theta_{\
     \begin{cases}
     \ln\!\left(\dfrac{0.011\,N_{ov}^{3.539}}
     {\lambda^{3.768}\,N_{\mathrm{FR}}^{1.614}}\right),
-    &\text{разделённое течение},\\[10pt]
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{I},\\[10pt]
     \ln\!\left(\dfrac{2.96\,\lambda^{0.305}\,N_{\mathrm{FR}}^{0.0978}}
     {N_{ov}^{0.4473}}\right),
-    &\text{перемежающееся течение},\\[8pt]
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{II},\\[8pt]
     0,
-    &\text{распределённое течение}.
+    &\mathcal R(\lambda,N_{\mathrm{FR}})=\mathrm{III}.
     \end{cases}
 \end{equation}
 Для нисходящего течения ($\theta_{\mathrm{flow}}<0$) единый для всех
@@ -1307,6 +1335,7 @@ $0\leq H_o(\theta_{\mathrm{flow}})\leq1$, исключающие выход до
 
 \begin{figure}[htbp]
     \centering
+    \tikzsetnextfilename{slope_coefficients}
     \input{figures/slope_coefficients.tex}
     \caption{Коэффициенты наклона $C_+$ по \eqref{eq:bb_C_plus}~(a) и
     $C_-$ по \eqref{eq:bb_C_minus}~(b) в зависимости от числа Фруда
@@ -1321,6 +1350,70 @@ $0\leq H_o(\theta_{\mathrm{flow}})\leq1$, исключающие выход до
     скачков на панели~(a) и нули коэффициента $C_-$
     ($N_{\mathrm{FR}}\approx150$, $91$ и $55$) на панели~(b).}
     \label{fig:bb_slope_coefficients}
+\end{figure}
+
+Для вертикальных и слабо наклонных добывающих скважин удобно ввести
+зенитный угол $\alpha_z=90^\circ-\theta_{\mathrm{flow}}\in[0^\circ,30^\circ]$,
+где $\alpha_z=0^\circ$ отвечает вертикальному восходящему потоку
+($\theta_{\mathrm{flow}}=+90^\circ$), а $\alpha_z=30^\circ$~--
+отклонению до $\theta_{\mathrm{flow}}=+60^\circ$. При переходе от
+$\alpha_z=0^\circ$ к $\alpha_z=30^\circ$ гидростатический множитель
+$\sin\theta_{\mathrm{flow}}$ уменьшается на $13.4\%$ (с $1$ до
+$0.866$), тогда как угловая функция $g(\theta_{\mathrm{flow}})$
+увеличивается на $122\%$ (с $0.299$ до $0.664$, приближаясь к
+максимуму $2/3$ при $\alpha_z=40^\circ$). Чтобы избежать независимого
+задания $N_{ov}$ и $N_{\mathrm{FR}}$ в трубе фиксированного диаметра
+$D$, учтём связь $v_{so}=\lambda v_m=\lambda\sqrt{gDN_{\mathrm{FR}}}$,
+из которой следует
+\begin{equation}
+\label{eq:bb_Nov_ND}
+    N_{ov}=\lambda\,N_{\mathrm{FR}}^{1/2}\,N_D^{1/2},
+    \qquad
+    N_D=D\left(\frac{\rho_o g}{\sigma}\right)^{1/2},
+\end{equation}
+где $N_D$~-- безразмерный параметр диаметра (например, $N_D\approx40$
+соответствует $D\approx0.071$~м при $\rho_o=800$~кг/м$^3$ и
+$\sigma=0.025$~Н/м). На рис.~\ref{fig:bb_vertical_well_holdup}
+показано поведение $H_o(\theta_{\mathrm{flow}})$ с учётом
+\eqref{eq:bb_Nov_ND} и всех ограничений корреляции при $N_D=40$.
+Поскольку карта на рис.~\ref{fig:bb_flow_regime_map} относится к
+горизонтальному потоку, обозначения разделённого, перемежающегося и
+распределённого типов здесь задают лишь ветвь расчётных формул, а не
+фактическую структуру в вертикальном или слабо наклонном стволе. В
+частности, при восходящем течении с углом $\theta_{\mathrm{flow}}>3^\circ$
+слоистая и волновая структуры почти не наблюдаются, так как жидкость
+перекрывает сечение трубы. В разделённой ветви корреляции слабое
+искривление ствола заметно повышает $H_o$ и усиливает скачок на
+границе $L_1$, тогда как в перемежающейся ветви влияние угла
+умеренное, а в распределённой полностью отсутствует.
+
+\begin{figure}[htbp]
+    \centering
+    \tikzsetnextfilename{vertical_well_holdup}
+    \input{figures/vertical_well_holdup.tex}
+    \caption{Объёмная доля нефти $H_o$ для вертикальных и слабо
+    наклонных добывающих скважин ($\alpha_z\in[0^\circ,30^\circ]$,
+    $\theta_{\mathrm{flow}}=90^\circ-\alpha_z$) при согласованном
+    значении $N_{ov}$ по \eqref{eq:bb_Nov_ND} и $N_D=40$ с учётом
+    ограничений $H_o(0)\geq\lambda$ и $0\leq H_o\leq1$. На панели~(a)
+    приведена зависимость $H_o$ от $\lambda$ при $N_{\mathrm{FR}}=1$:
+    сплошная кривая~-- вертикальный ствол ($\alpha_z=0^\circ$),
+    штриховая~-- $\alpha_z=15^\circ$, штрихпунктирная~--
+    $\alpha_z=30^\circ$, частый пунктир~-- горизонтальная база
+    $H_o(0)$. Вертикальные пунктирные отрезки соединяют пределы при
+    скачке на $L_1$ ($\lambda\approx0.223$), светлые маркеры отмечают
+    левые пределы скачков (кривая $\alpha_z=30^\circ$ выходит на
+    $H_o=1$ при $\lambda\approx0.188$), а тонкие пунктирные прямые
+    задают $H_o=\lambda$ и $H_o=1$. На панели~(b) показана зависимость
+    $H_o$ от $\alpha_z$ для разных ветвей корреляции (по горизонтальной
+    карте рис.~\ref{fig:bb_flow_regime_map}): сплошная кривая~--
+    разделённая ветвь ($\lambda=0.10$, $N_{\mathrm{FR}}=1$),
+    штриховая~-- перемежающаяся ($\lambda=0.40$, $N_{\mathrm{FR}}=1$),
+    частый пунктир~-- перемежающаяся при повышенном расходе
+    ($\lambda=0.20$, $N_{\mathrm{FR}}=10$), штрихпунктирная~--
+    распределённая ($\lambda=0.40$, $N_{\mathrm{FR}}=100$). Светлые
+    маркеры выровнены при $\alpha_z=20^\circ$.}
+    \label{fig:bb_vertical_well_holdup}
 \end{figure}
 
 \subsection{Коэффициент двухфазного трения и границы экспериментальной основы}
