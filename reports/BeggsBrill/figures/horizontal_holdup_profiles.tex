@@ -1,62 +1,91 @@
 \begin{tikzpicture}
-\begin{axis}[
-    width=11.6cm,
-    height=7.2cm,
-    xmin=0, xmax=1,
-    ymin=0, ymax=1.15,
+\begin{loglogaxis}[
+    width=12.0cm,
+    height=7.8cm,
+    xmin=1e-3, xmax=1,
+    ymin=1e-2, ymax=1e3,
     xlabel={$\lambda$, --},
-    ylabel={$H_o(0)$, --},
-    xtick={0,0.2,0.4,0.6,0.8,1.0},
-    ytick={0,0.2,0.4,0.6,0.8,1.0},
+    ylabel={$N_{\mathrm{FR}}$, --},
+    xtick={1e-3,1e-2,1e-1,1},
+    xticklabels={$0.001$,$0.01$,$0.1$,$1$},
+    ytick={1e-2,1e-1,1,1e1,1e2,1e3},
+    yticklabels={$0.01$,$0.1$,$1$,$10$,$100$,$1000$},
     tick align=inside,
     major tick length=4pt,
-    xticklabel style={font=\small,black,yshift=-2.5pt},
-    yticklabel style={font=\small,black,xshift=-2pt},
+    minor tick length=2pt,
+    xticklabel style={font=\small,black,yshift=-3pt},
+    yticklabel style={font=\small,black,xshift=-2.5pt},
     axis line style={line width=0.8pt,black},
     every tick/.style={black,line width=0.5pt},
     label style={font=\normalsize,black},
     axis background/.style={fill=white},
     clip=true
 ]
-    \addplot[black, dotted, line width=0.8pt, domain=0:1, samples=2] {x};
-    \addplot[black, dotted, line width=0.8pt, domain=0:1, samples=2] {1};
+    \fill[pattern=north east lines, pattern color=black!28]
+        (axis cs:0.45695,0.01000) -- (axis cs:0.61791,0.05391)
+        -- (axis cs:0.65186,0.04511) -- (axis cs:0.68768,0.03764)
+        -- (axis cs:0.72547,0.03133) -- (axis cs:0.76533,0.02601)
+        -- (axis cs:0.80738,0.02154) -- (axis cs:0.85174,0.01778)
+        -- (axis cs:0.89854,0.01465) -- (axis cs:0.94792,0.01203)
+        -- (axis cs:1.00000,0.00985) -- (axis cs:1.00000,0.01000) -- cycle;
 
-    \addplot[black, solid, line width=1.1pt, domain=0:0.62, samples=120, smooth]
-        {0.98 * x^0.4846 / (0.01^0.0868)};
+    \addplot[
+        black,
+        dashed,
+        line width=1.0pt,
+        domain=-3:0,
+        samples=160,
+        smooth
+    ] (
+        {10^x},
+        {exp(-4.62 - 3.757*(x*ln(10)) - 0.481*(x*ln(10))^2 - 0.0207*(x*ln(10))^3)}
+    );
 
-    \addplot[black, dashed, line width=1.05pt, domain=0:0.51009, samples=90, smooth]
-        {0.98 * x^0.4846 / (0.1^0.0868)};
-    \addplot[black, dashed, line width=1.05pt, domain=0.51009:1, samples=90, smooth]
-        {0.845 * x^0.5351 / (0.1^0.0173)};
-    \draw[black, dotted, line width=0.65pt]
-        (axis cs:0.51009,0.8636) -- (axis cs:0.51009,0.6134);
+    \addplot[
+        black,
+        dashed,
+        line width=1.0pt,
+        domain=-1.9102226:0,
+        samples=120,
+        smooth
+    ] (
+        {10^x},
+        {exp(1.061 - 4.602*(x*ln(10)) - 1.609*(x*ln(10))^2 - 0.179*(x*ln(10))^3 + 0.000635*(x*ln(10))^5)}
+    );
 
-    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=0:0.22342, samples=60, smooth]
-        {0.98 * x^0.4846 / (1^0.0868)};
-    \addplot[black, dash pattern=on 5pt off 2pt on 1pt off 2pt, line width=1.05pt, domain=0.22342:1, samples=120, smooth]
-        {0.845 * x^0.5351 / (1^0.0173)};
-    \draw[black, dotted, line width=0.65pt]
-        (axis cs:0.22342,0.4739) -- (axis cs:0.22342,0.3790);
+    \addplot[black, dotted, line width=0.9pt] coordinates {(0.80229,0.0220) (0.62521,17.9215)};
+    \addplot[black, dotted, line width=0.9pt] coordinates {(0.98823,3.0504) (0.42461,1000.0)};
 
-    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0:0.00845, samples=10]
-        {0.98 * x^0.4846 / (100^0.0868)};
-    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0.00845:0.29498, samples=60, smooth]
-        {0.845 * x^0.5351 / (100^0.0173)};
-    \addplot[black, dash pattern=on 1.6pt off 1.6pt, line width=1.1pt, domain=0.29498:1, samples=110, smooth]
-        {1.065 * x^0.5824 / (100^0.0609)};
-    \draw[black, dotted, line width=0.65pt]
-        (axis cs:0.29498,0.4059) -- (axis cs:0.29498,0.3952);
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.001000,0.0138) (0.005137,127.8528)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.008476,99.8471) (0.010785,1000.0)};
 
-    \addplot[only marks, mark=*, mark size=2.1pt,
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.003947,0.0100) (0.018525,56.0640)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.021026,49.7877) (0.021510,100.7628)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.028335,117.1296) (0.035458,1000.0)};
+
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.016501,0.0100) (0.060014,13.5088)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.072884,9.8947) (0.080171,188.5641)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.098221,194.3863) (0.116570,1000.0)};
+
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.068976,0.0100) (0.174644,1.7884)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.245326,0.7921) (0.287221,103.9155)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.300383,97.3420) (0.383235,1000.0)};
+
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.159248,0.0100) (0.311495,0.4234)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.491368,0.1124) (0.583011,22.2801)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.531263,29.1746) (0.600000,93.3983) (0.600000,1000.0)};
+
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.288332,0.0100) (0.460766,0.1370)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.798454,0.0224) (0.800000,0.0238) (0.800000,7.4617)};
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.767606,8.7486) (0.800000,12.9902) (0.800000,1000.0)};
+
+    \addplot[black, solid, line width=0.95pt] coordinates {(0.456953,0.0100) (0.617907,0.0539)};
+
+    \addplot[only marks, mark=*, mark size=1.8pt,
         mark options={draw=black, fill=white, line width=0.75pt}]
-        coordinates {
-            (0.45695, 1.0000)
-            (0.51009, 0.8636)
-            (0.22342, 0.4739)
-            (0.29498, 0.4059)
-        };
+        coordinates {(0.600000,93.3983) (0.800000,12.9902) (0.800000,0.0238)};
 
-    \draw[->, black, line width=0.75pt, >=Latex]
-        (axis cs:0.35, 0.94) -- (axis cs:0.43, 0.43);
-\end{axis}
+    \draw[->, black, line width=0.8pt, >=Latex]
+        (axis cs:0.00115,0.035) -- (axis cs:0.68,0.035);
+\end{loglogaxis}
 \end{tikzpicture}
