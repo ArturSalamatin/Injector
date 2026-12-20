@@ -141,7 +141,7 @@ flowchart TD
 1. Запустить анализатор: `python .agents/scripts/check_tex.py <tex_root> [--allow-unused-labels]`.
 2. Открыть [references/formatting.md](./references/formatting.md).
 3. Проверить отсутствие пустых строк вокруг выключных формул, отсутствие `\noindent` перед словом «где», экранирование знака `%` (`\%`), чистоту от закомментированного кода.
-4. Проверить библиографию: единый стиль, валидация и обогащение через `python .agents/scripts/check_citations.py` (наличие рабочих DOI у всех источников, сверка томов/страниц с Crossref), отсутствие неразрешенных меток `[?]`.
+4. Проверить библиографию: единый стиль, ценз первоисточников по Vault через `python .agents/scripts/check_citations.py`, валидация рабочих DOI и сверка томов/страниц с Crossref через `python .agents/scripts/verify_bib.py biblio/external.bib --keys <keys> --dry-run`, отсутствие неразрешенных меток `[?]`.
 
 ### Фаза 9. Запись отчета, Resolution Matrix, мостик в Vault и `--fix`
 1. Сформировать полный отчет по шаблону [references/templates.md](./references/templates.md) и сохранить в `<review_dir>/review-YYYY-MM-DD[-<mode>][-cycle<N>].md`.

@@ -25,7 +25,7 @@
       "configure": "cmake --preset default",
       "build": "cmake --build --preset release",
       "test": "cmake -B build_tests -S tests -G \"Visual Studio 17 2022\"; cmake --build build_tests --config Release; ctest --test-dir build_tests -C Release --output-on-failure",
-      "paper_build": "xelatex -interaction=nonstopmode reports/gp_formulation.tex"
+      "paper_build": "Push-Location reports; xelatex -interaction=nonstopmode gp_formulation.tex; xelatex -interaction=nonstopmode gp_formulation.tex; Pop-Location"
     }
   },
   "domain_profile": {

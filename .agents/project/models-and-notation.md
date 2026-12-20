@@ -24,8 +24,8 @@ Reference supplement to `AGENTS.md` for `InjectorGPN`. Read before modifying sol
 Temperature boundary conditions (FVM grid orientation):
 - **West ($r = 0$ / wellbore):** boundary kind I or II depending on well configuration.
 - **East ($r = r_e$):** geotherm temperature profile.
-- **South (wellhead):** inlet condition (`flux * T_inlet`).
-- **North (bottomhole):** boundary flux condition (`flux * T_inlet`).
+- **South (wellhead):** wellhead boundary condition.
+- **North (bottomhole):** bottomhole inlet condition (`flux * T_inlet`).
 
 ---
 

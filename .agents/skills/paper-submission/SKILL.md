@@ -16,7 +16,7 @@ This skill provides a standardized, portable workflow for managing scientific ma
 
 - Directory structure & separation of working vs frozen files: [references/directory-layout.md](./references/directory-layout.md)
 - Git branch naming, kebab-case normalization, and lifecycle: [references/branch-conventions.md](./references/branch-conventions.md)
-- Target journal guidelines template & pre-configured profiles: [references/guidelines-template.md](./references/guidelines-template.md) and [references/journals/](./references/journals/) (`pof.md`, `jfm.md`, `jscf.md`, `iecr.md`)
+- Target journal guidelines template & pre-configured profiles: [references/guidelines-template.md](./references/guidelines-template.md) and [references/journals/](./references/journals/) (`pof.md`, `jfm.md` – selected per `project_meta.target_journals`)
 - Orchestrator prompt & living context memory template: [references/prompt-write-template.md](./references/prompt-write-template.md)
 - Pre-submission readiness checklist: [references/submission-checklist.md](./references/submission-checklist.md)
 - Multi-format figure export utility & starter template: [resources/fig_export.py](./resources/fig_export.py) and [resources/plot_template.py](./resources/plot_template.py)

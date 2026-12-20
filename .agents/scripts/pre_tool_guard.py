@@ -25,20 +25,52 @@ def check_command(cmd: str) -> str | None:
                 "(AGENTS.md, навык merge). Влитие веток выполняется строго с флагом --no-ff."
             )
 
-    # 2. Запрет массового добавления файлов через git add . / -A / --all
-    if re.search(r'(?:^|[;&|\s])git(?:\s+-[Cc]\s+\S+)*\s+add\s+(-A|--all|\.)\s*(?:$|[;&|\s])', cmd):
+    # 2. Запрет git stash (общее хранилище для всех worktree)
+    if re.search(r'(?:^|[;&|\s])git(?:\s+-[Cc]\s+\S+)*\s+stash\b', cmd):
         return (
-            "Команды 'git add .' и 'git add -A' в проекте запрещены (AGENTS.md). "
-            "Указывайте добавляемые файлы явно по имени."
+            "Команда 'git stash' в проекте запрещена (AGENTS.md): хранилище stash общее для всех worktree. "
+            "Работайте в ветке задачи."
         )
 
-    # 3. Запрет упоминания ИИ в сообщениях коммитов и PR
-    if re.search(r'(?:^|[;&|\s])(?:git(?:\s+-[Cc]\s+\S+)*\s+commit|gh\s+pr\s+(?:create|edit))\b', cmd):
-        if re.search(r'co-authored-by:|generated\s+(?:by|with)|🤖|(?:claude|gemini|chatgpt|openai|anthropic|codex)\b', cmd, re.IGNORECASE):
+    # 3. Запрет массового добавления файлов (git add ., -A, --all, -u, --update) и git commit -a/-am/--all
+    if re.search(
+        r'(?:^|[;&|\s])git(?:\s+-[Cc]\s+\S+)*\s+add\b(?:[^;&|]*\s)?(-A|--all|-u|--update|\.)(?=\s|$|[;&|])',
+        cmd,
+    ):
+        return (
+            "Массовое добавление файлов ('git add .', '-A', '--all', '-u', '--update') в проекте запрещено (AGENTS.md). "
+            "Указывайте добавляемые файлы явно по имени."
+        )
+    if re.search(r'(?:^|[;&|\s])git(?:\s+-[Cc]\s+\S+)*\s+commit\b(?:[^;&|]*\s)?(?:-[a-zA-Z]*a[a-zA-Z]*|--all)(?=\s|$|[;&|])', cmd):
+        return (
+            "Флаги 'git commit -a' / '-am' / '--all' в проекте запрещены (AGENTS.md). "
+            "Добавляйте изменённые файлы явно по имени."
+        )
+
+    # 4. Запрет упоминания ИИ в сообщениях коммитов, PR и Issues (включая файлы -F/--file)
+    ai_pat = (
+        r'co-authored-by:|generated\s+(?:by|with)|🤖|'
+        r'(?:claude|gemini|chatgpt|openai|anthropic|codex|cursor|copilot|windsurf|deepseek)\b'
+    )
+    if re.search(r'(?:^|[;&|\s])(?:git(?:\s+-[Cc]\s+\S+)*\s+commit|gh\s+(?:pr|issue)\s+(?:create|edit|comment))\b', cmd):
+        if re.search(ai_pat, cmd, re.IGNORECASE):
             return (
-                "В сообщениях коммитов и PR запрещено упоминать ИИ "
+                "В сообщениях коммитов, PR и Issues запрещено упоминать ИИ "
                 "(AGENTS.md, раздел «Commit Protocol & Attribution»). Уберите строки атрибуции и повторите."
             )
+        m_file = re.search(r'(?:-F|--file)(?:=|\s+)(?:"([^"]+)"|\'([^\']+)\'|(\S+))', cmd)
+        if m_file:
+            from pathlib import Path
+            msg_path = Path(m_file.group(1) or m_file.group(2) or m_file.group(3))
+            if msg_path.is_file():
+                try:
+                    if re.search(ai_pat, msg_path.read_text(encoding="utf-8", errors="ignore"), re.IGNORECASE):
+                        return (
+                            f"В файле сообщения '{msg_path}' найдено упоминание ИИ "
+                            "(AGENTS.md, раздел «Commit Protocol & Attribution»). Уберите строки атрибуции и повторите."
+                        )
+                except OSError:
+                    pass
 
     return None
 
@@ -79,7 +111,7 @@ def main() -> None:
 
     if reason:
         if "tool_input" in payload and "command" in payload.get("tool_input", {}):
-            # Протокол Claude Code
+            # Протокол Claude Code: exit 0 обязателен, чтобы hookSpecificOutput JSON был применён
             out = {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
@@ -87,14 +119,16 @@ def main() -> None:
                     "permissionDecisionReason": reason
                 }
             }
+            print(json.dumps(out, ensure_ascii=False))
+            sys.exit(0)
         else:
             # Протокол Antigravity / универсальный
             out = {
                 "decision": "deny",
                 "reason": reason
             }
-        print(json.dumps(out, ensure_ascii=False))
-        sys.exit(1)
+            print(json.dumps(out, ensure_ascii=False))
+            sys.exit(1)
     else:
         if "toolCall" in payload:
             out = {"decision": "allow"}

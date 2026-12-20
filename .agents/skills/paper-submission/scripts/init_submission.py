@@ -4,7 +4,7 @@
 
 Usage:
     python .agents/skills/paper-submission/scripts/init_submission.py \
-        --year 2026 --journal "jscf" [--topic "stability"] [--title "..."] \
+        --year 2027 --journal "<slug>" [--topic "topic"] [--title "..."] \
         [--lang en|ru] [--root .] [--checkout] [--no-branch]
 """
 import argparse
@@ -235,7 +235,7 @@ def ensure_git_branch(repo_root: Path, branch_name: str, checkout: bool) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Initialize a paper submission workspace.")
     parser.add_argument("--year", type=int, required=True, help="4-digit submission year (e.g. 2026)")
-    parser.add_argument("--journal", required=True, help="Journal abbreviation or slug (e.g. jscf, pof)")
+    parser.add_argument("--journal", required=True, help="Journal abbreviation or slug (e.g. jfm, pof)")
     parser.add_argument("--topic", default="", help="Optional topic suffix to disambiguate same-year submissions")
     parser.add_argument("--title", default="Working Title", help="Initial working title of the paper")
     parser.add_argument("--lang", choices=("en", "ru"), default="en", help="Manuscript language (default: en)")

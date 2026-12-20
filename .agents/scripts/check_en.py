@@ -38,7 +38,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 ap = argparse.ArgumentParser(description="Проверка английского текста LaTeX-рукописи")
-ap.add_argument("tex_dir", help="каталог с корневым .tex, например Draft_B3")
+ap.add_argument("tex_dir", nargs="?", help="каталог с корневым .tex, например reports")
 ap.add_argument("--glossary", help="глоссарий терминов (.md с таблицами)")
 ap.add_argument("--apa", action="store_true", help="в тексте только \\citet и \\citep (APA)")
 ap.add_argument("--abstract-words", type=int, help="предел числа слов аннотации")
@@ -51,7 +51,73 @@ ap.add_argument("--skip-glossary-rw", action="store_true",
                 help="не проверять термины глоссария в разделе related_work / обзоре литературы (термины чужих работ)")
 ap.add_argument("--scope-keywords", default="",
                 help="Список ограничений модели word:описание через запятую (иначе читается из .agents/project/passport.json)")
+ap.add_argument("--self-test", action="store_true",
+                help="Запустить автономную проверку загрузки passport.json/scope_keywords при произвольном cwd")
 args = ap.parse_args()
+
+
+def _load_scope_keywords_from_dir(tex_dir, raw_flag=""):
+    kws = []
+    if raw_flag.strip():
+        for chunk in raw_flag.split(","):
+            if ":" in chunk:
+                w, desc = chunk.split(":", 1)
+                if w.strip():
+                    kws.append((w.strip().lower(), desc.strip()))
+        return kws
+    for p in [tex_dir] + list(tex_dir.parents):
+        pp = p / ".agents" / "project" / "passport.json"
+        if pp.is_file():
+            try:
+                data = json.loads(pp.read_text(encoding="utf-8"))
+                for item in data.get("domain_profile", {}).get("scope_keywords", []):
+                    if isinstance(item, dict) and item.get("keyword"):
+                        kws.append((str(item["keyword"]).strip().lower(), str(item.get("ru_desc", ""))))
+            except Exception:
+                pass
+            break
+    if kws:
+        return kws
+    return [
+        ("axisymmetric", "осесимметричная цилиндрическая постановка"),
+        ("multi-layer", "многопластовый коллектор"),
+        ("weakly compressible", "слабосжимаемая жидкость (LC)"),
+        ("real gas", "реальный газ (GP)"),
+        ("non-isothermal", "неизотермическая постановка"),
+        ("conjugate", "сопряжённая тепловая область"),
+        ("inclined", "наклонная траектория скважины"),
+    ]
+
+
+if args.self_test:
+    import os
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        repo = pathlib.Path(td) / "repo"
+        sub = repo / "Submissions" / "2027" / "demo" / "Manuscript"
+        pp = repo / ".agents" / "project" / "passport.json"
+        sub.mkdir(parents=True)
+        pp.parent.mkdir(parents=True)
+        pp.write_text(
+            json.dumps({"domain_profile": {"scope_keywords": [{"keyword": "thin film", "ru_desc": "тонкая плёнка"}]}}),
+            encoding="utf-8",
+        )
+        other_cwd = pathlib.Path(td) / "other"
+        other_cwd.mkdir()
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(str(other_cwd))
+            got = _load_scope_keywords_from_dir(sub.resolve())
+        finally:
+            os.chdir(old_cwd)
+        assert got == [("thin film", "тонкая плёнка")], f"unexpected scope_keywords: {got}"
+        got_flag = _load_scope_keywords_from_dir(sub.resolve(), "cylindrical:цилиндр")
+        assert got_flag == [("cylindrical", "цилиндр")], f"unexpected flag scope_keywords: {got_flag}"
+    print("check_en --self-test: PASSED")
+    raise SystemExit(0)
+
+if not args.tex_dir:
+    ap.error("требуется tex_dir (или --self-test)")
 
 TEX = pathlib.Path(args.tex_dir).resolve()
 if not TEX.is_dir():
@@ -317,7 +383,7 @@ def load_glossary():
                 allowed.append(phrase_rx(part.strip()))
         for word in re.split(r"[,;]", cells[cols[1]]):
             word = word.strip()
-            if word and word not in ("–", "—", "-", "—") and re.search(r"[a-zA-Z]", word) and not CYR.search(word):
+            if word and word not in ("\u2013", "\u2014", "-") and re.search(r"[a-zA-Z]", word) and not CYR.search(word):
                 banned.append((phrase_rx(word), word, term))
     return banned, allowed, path
 
@@ -684,40 +750,8 @@ if m:
                      % (vm.group(0), ", ".join(req_words)))
 
     # TOOL-026: Триада соответствия «Заголовок -- Аннотация»
-    def _load_scope_keywords():
-        kws = []
-        if args.scope_keywords.strip():
-            for chunk in args.scope_keywords.split(","):
-                if ":" in chunk:
-                    w, desc = chunk.split(":", 1)
-                    if w.strip():
-                        kws.append((w.strip().lower(), desc.strip()))
-            return kws
-        for p in [TEX] + list(TEX.parents):
-            pp = p / ".agents" / "project" / "passport.json"
-            if pp.is_file():
-                try:
-                    data = json.loads(pp.read_text(encoding="utf-8"))
-                    for item in data.get("domain_profile", {}).get("scope_keywords", []):
-                        if isinstance(item, dict) and item.get("keyword"):
-                            kws.append((str(item["keyword"]).strip().lower(), str(item.get("ru_desc", ""))))
-                except Exception:
-                    pass
-                break
-        if kws:
-            return kws
-        return [
-            ("axisymmetric", "осесимметричная цилиндрическая постановка"),
-            ("multi-layer", "многопластовый коллектор"),
-            ("weakly compressible", "слабосжимаемая жидкость (LC)"),
-            ("real gas", "реальный газ (GP)"),
-            ("non-isothermal", "неизотермическая постановка"),
-            ("conjugate", "сопряжённая тепловая область"),
-            ("inclined", "наклонная траектория скважины"),
-        ]
-
     m_title = re.search(r"\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})+)\}", root_code)
-    SCOPE_KEYWORDS = _load_scope_keywords()
+    SCOPE_KEYWORDS = _load_scope_keywords_from_dir(TEX, args.scope_keywords)
     if m_title and SCOPE_KEYWORDS:
         title_clean = clean(m_title.group(1)).lower()
         abs_clean = clean(abstract_text).lower()

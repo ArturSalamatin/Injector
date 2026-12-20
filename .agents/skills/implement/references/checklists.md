@@ -34,7 +34,7 @@
 
 Перед переводом задачи в статус готовности к слиянию:
 - [ ] Выполнен полный регрессионный прогон всех тестов репозитория из `<W>`;
-- [ ] Для задач VAL/RES зафиксированы замеры и сохранён итог в `vault/issues/<id-lowercase>/probes/` и `vault/knowledge/validation/` (`VAL`) или `vault/knowledge/` (`RES`);
+- [ ] Для задач VAL/RES зафиксированы замеры и сохранён итог в `vault/issues/<id-lowercase>/probes/` и `vault/knowledge/validation/` (создать каталог при первом кейсе `VAL`) или `vault/knowledge/` (`RES`);
 - [ ] Статус плана в `<W>/vault/plans/<id>.md` изменён на `реализован`;
 - [ ] В `<W>/CHANGELOG.md` добавлена запись в блок `## [Unreleased]`;
 - [ ] В `<W>/vault/roadmap/<категория>.md` обновлена строка задачи;

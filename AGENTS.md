@@ -4,11 +4,11 @@ Cross-model agent contract for the `Injector` (`InjectorGPN`) repository. Read b
 
 ## Project Identity & Lifecycle Scope
 
-`InjectorGPN` is a C++20 header-only FVM library and simulator suite for coupled hydrodynamic and thermal processes in multi-layer reservoirs and wellbores (including cross-flow / ZKC, completion/cement, Joule–Thomson and adiabatic effects), with two main simulator targets:
+`InjectorGPN` is a C++20 header-only FVM library and simulator suite for coupled hydrodynamic/thermal processes in multi-layer reservoirs and wellbores (ZKC, completion/cement, Joule–Thomson, adiabatic effects), with two main targets:
 - **`LowCompressible` (`LowCompressibleGPN`):** weakly compressible single-phase liquid model (linear piezoconductivity, constant $\mu$ and $\rho_0$, controls RFP/BHP/BHR).
 - **`GasProducer` (`GasProducerGPN`):** real-gas compressible model (nonlinear Newton solver with $P = Z(P,T)\rho RT$, tabulated $Z,\mu,c_p,\varepsilon_I,\eta_S$, controls RFP/BHP/BHR/THP via Adamov formula).
 - **Lifecycle stage:** Active Development (core solver verification, 2027 roadmap planning in `plans-2027/`, mathematical formulations in `reports/`, 30+ Catch2 tests).
-- **Tech stack:** C++20 header-only (namespace `GPN`), Eigen (`deps/eigen` submodule), Catch2 v3.6.0, nlohmann_json, OpenMP, CMake, Visual Studio 17 2022 (MSVC), Doxygen + XeLaTeX/LuaLaTeX.
+- **Tech stack:** C++20 (`GPN`), Eigen (`deps/eigen`), Catch2 v3.6.0, nlohmann_json, OpenMP, CMake, VS 2022 (MSVC), Doxygen (`pdflatex`), LuaLaTeX/XeLaTeX.
 - **OS & Shell:** Windows, PowerShell 5.1 (`&&` and `||` are unavailable; separate chained commands with `;` and check `$LASTEXITCODE` or `$?`).
 - **Status & priorities:** `vault/00-home/текущие приоритеты.md`.
 - **Documentation language:** Russian (with English allowed for code/API/plans). **Contract language:** English.
@@ -143,8 +143,8 @@ cmake --build build --target all-artifacts
 # 4. Build plans-2027 LaTeX documents (LuaLaTeX, 3 passes)
 powershell -NoProfile -ExecutionPolicy Bypass -File plans-2027/build.ps1 -Documents main,work-plan,details
 
-# 5. Build reports/*.tex formulations (XeLaTeX, 2 passes)
-xelatex -interaction=nonstopmode reports/gp_formulation.tex
+# 5. Build reports/*.tex (XeLaTeX, 2 passes)
+Push-Location reports; xelatex -interaction=nonstopmode gp_formulation.tex; xelatex -interaction=nonstopmode gp_formulation.tex; Pop-Location
 ```
 
 - **Strict sequential test execution:** NEVER pass `-j`, `--parallel`, or `CTEST_PARALLEL_LEVEL` to `ctest` (tests share JSON/CSV files in `test_data/` and output paths).

@@ -125,9 +125,9 @@ status: review-completed
 | # | Статус | Адрес (файл:строка) | Тип дефекта | Было | Стало | Обоснование / Правило |
 |---|:---:|---|---|---|---|---|
 | 1 | [ ] | `sections/intro.tex:14` | Калька | In the work [12] it was shown | Author [12] showed | A.1 (Стиль научного текста) |
-| 2 | [ ] | `sections/model.tex:56` | Артикль | solvent enters bed | the solvent enters the bed | A.2 (Исчисляемое в ед. ч.) |
+| 2 | [ ] | `sections/model.tex:56` | Артикль | liquid enters channel | the liquid enters the channel | A.2 (Исчисляемое в ед. ч.) |
 | 3 | [ ] | `sections/results.tex:82` | Первое лицо | we calculate the flux | the flux was calculated | A.3 (Запрет we/our) |
-| 4 | [ ] | `sections/concl.tex:22` | Тире LaTeX | particle---fluid | particle--fluid | A.7 (Среднее тире) |
+| 4 | [ ] | `sections/conclusions.tex:22` | Тире LaTeX | input---output | input--output | A.7 (Среднее тире) |
 
 *Пояснение статусов:* `[ ]` – не исправлено; `[x]` – исправлено при запуске `--fix`; `[АВТОР]` – требует содержательного решения автора.
 

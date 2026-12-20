@@ -78,8 +78,6 @@ if(DOXYGEN_FOUND)
 
     find_program(PDFLATEX_EXECUTABLE pdflatex)
 
-    find_program(PDFLATEX_EXECUTABLE pdflatex)
-
     add_custom_target(docs
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/.doxygen/Doxyfile
         COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File

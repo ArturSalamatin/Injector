@@ -15,10 +15,7 @@
         {
             "name": "debug",
             "displayName": "VS2022 Debug (C++20)",
-            "inherits": "default",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
+            "inherits": "default"
         }
     ],
     "buildPresets": [

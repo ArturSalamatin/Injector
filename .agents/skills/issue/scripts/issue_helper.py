@@ -94,6 +94,23 @@ def cmd_next_id(args: argparse.Namespace) -> None:
     print(f"{prefix}-{next_num:03d}")
 
 
+def _import_gh_safe(repo_root: Path):
+    candidates = [repo_root / ".agents" / "scripts"]
+    for parent in Path(__file__).resolve().parents:
+        cand = parent / "scripts"
+        if (cand / "gh_safe.py").is_file():
+            candidates.append(cand)
+            break
+    for cand in candidates:
+        if (cand / "gh_safe.py").is_file():
+            if str(cand) not in sys.path:
+                sys.path.insert(0, str(cand))
+            break
+    import gh_safe
+
+    return gh_safe
+
+
 def cmd_check_duplicate(args: argparse.Namespace) -> None:
     repo_root = resolve_root(args)
     task_id = args.id.upper()
@@ -102,45 +119,23 @@ def cmd_check_duplicate(args: argparse.Namespace) -> None:
         print(json.dumps({"status": "no_remote", "found": False, "issues": []}, ensure_ascii=False))
         return
 
-    cmd = [
-        "gh",
-        "issue",
-        "list",
-        "--repo",
-        repo_name,
-        "--search",
-        task_id,
-        "--state",
-        "all",
-        "--limit",
-        "1000",
-        "--json",
-        "number,title,url,state",
-    ]
+    gh_safe = _import_gh_safe(repo_root)
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False, encoding="utf-8")
-    except FileNotFoundError:
+        issues = gh_safe.issue_list_data(
+            repo_name,
+            search=task_id,
+            state="all",
+            limit=1000,
+            gh_runner=lambda cmd: gh_safe.run_gh_cli(cmd, run_cmd=subprocess.run),
+        )
+    except gh_safe.GhSafeError as exc:
         print(
             json.dumps(
-                {"status": "error", "message": "Утилита gh не найдена в PATH.", "found": False, "issues": []},
+                {"status": "error", "message": str(exc), "found": False, "issues": []},
                 ensure_ascii=False,
             )
         )
         return
-
-    if proc.returncode != 0:
-        print(
-            json.dumps(
-                {"status": "error", "message": proc.stderr.strip(), "found": False, "issues": []},
-                ensure_ascii=False,
-            )
-        )
-        return
-
-    try:
-        issues = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        issues = None
 
     if not isinstance(issues, list) or any(
         not isinstance(issue, dict)
