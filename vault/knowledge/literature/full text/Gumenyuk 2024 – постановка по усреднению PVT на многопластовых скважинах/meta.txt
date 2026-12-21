@@ -1,0 +1,25 @@
+﻿source_file: refs/Combined Multilayer.pdf
+note: vault/knowledge/literature/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах.md
+extraction_date: 2026-12-21
+total_pages: 6
+read_pages: 1–6
+pdfinfo:
+Author:          Yuliya Gumenyuk
+Creator:         Microsoft® Word 2019
+Producer:        Microsoft® Word 2019
+CreationDate:    Wed Aug 28 11:03:20 2024 Russia TZ 2 Standard Time
+ModDate:         Wed Aug 28 11:03:20 2024 Russia TZ 2 Standard Time
+Custom Metadata: no
+Metadata Stream: yes
+Tagged:          yes
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           6
+Encrypted:       no
+Page size:       595.32 x 841.92 pts (A4)
+Page rot:        0
+File size:       296892 bytes
+Optimized:       no
+PDF version:     1.7

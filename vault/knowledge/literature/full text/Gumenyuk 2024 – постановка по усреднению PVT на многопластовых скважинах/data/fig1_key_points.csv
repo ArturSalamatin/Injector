@@ -1,0 +1,17 @@
+item,Q_liq_sm3_d,P_bara,note
+Operating Point (marker centroid),1138.71,92.87,Blue circle marker center
+Operating Point (Inflow x Outflow),1139.2,92.62,Intersection of digitized curves
+Cpl 1 IPR start,13.76,495.46,Leftmost plotted point
+Cpl 1 IPR end,1158.37,20.27,Rightmost plotted point
+Cpl IPR start (injection),-231.67,432.93,Negative rate (cross-flow/injection)
+Cpl IPR Q=0,0.0,199.29,Zero-rate pressure of Cpl at nodal depth
+Cpl IPR end,172.31,7.47,Rightmost plotted point
+Inflow top (vertical segment Q=0),0.0,433.63,Top of vertical blue line at Q=0
+Inflow kink (bottom of vertical segment),0.0,385.47,Where arrow 'P res' points
+Inflow end,1332.13,6.67,Rightmost plotted point
+Outflow start,0.72,189.18,Leftmost VLP point
+Outflow minimum,122.35,73.89,Minimum pressure on VLP
+Outflow end,1329.95,97.17,Rightmost VLP point
+Bubble point start,-1.45,231.94,Leftmost Pb point
+Bubble point max,734.84,252.86,Maximum Pb along nodal curve
+Bubble point end,1329.95,241.72,Rightmost Pb point
