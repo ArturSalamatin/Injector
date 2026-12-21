@@ -29,5 +29,6 @@ Establishes the error baseline showing why Moody's simple explicit correlation s
 ## Cited in
 
 - [[Haaland 1983 – explicit formulas for friction factor in turbulent pipe flow]]
+- [[Schulkes Rinde Utvik 1999 – pipe flow with radial inflow]]
 
 ## References

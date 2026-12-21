@@ -29,5 +29,6 @@ Provides independent experimental evidence linking protuberance spacing to equiv
 ## Cited in
 
 - [[Colebrook White 1937 – experiments with fluid-friction in roughened pipes]]
+- [[Schulkes Rinde Utvik 1999 – pipe flow with radial inflow]]
 
 ## References

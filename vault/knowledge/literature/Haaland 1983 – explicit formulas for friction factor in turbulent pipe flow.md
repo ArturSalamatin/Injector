@@ -132,7 +132,7 @@ Chapters: 5, 1.
 
 ## Cited in
 
-- (not yet cited in existing vault notes or `reports/*.tex`)
+- [[Schulkes Rinde Utvik 1999 – pipe flow with radial inflow]]
 
 ## References
 

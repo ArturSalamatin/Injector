@@ -1,0 +1,24 @@
+source_file: refs/schulkes1999.pdf
+note: vault/knowledge/literature/Schulkes Rinde Utvik 1999 – pipe flow with radial inflow.md
+extraction_date: 2026-12-21
+total_pages: 6
+read_pages: 1–6
+pdfinfo:
+Creator:         pdftk 1.12 - www.pdftk.com
+Producer:        itext-paulo (lowagie.com)[JDK1.1] - build 132; modified using iTextSharp 4.1.6 by 1T3XT
+CreationDate:    Fri Jun  8 16:15:09 2007 Russia TZ 2 Standard Time
+ModDate:         Thu Mar 28 01:51:21 2019 Russia TZ 2 Standard Time
+Custom Metadata: no
+Metadata Stream: yes
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            AcroForm
+JavaScript:      no
+Pages:           6
+Encrypted:       no
+Page size:       612 x 792 pts (letter)
+Page rot:        0
+File size:       775378 bytes
+Optimized:       no
+PDF version:     1.6
