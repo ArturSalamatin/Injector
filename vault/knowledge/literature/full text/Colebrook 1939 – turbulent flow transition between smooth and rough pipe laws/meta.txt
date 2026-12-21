@@ -1,0 +1,24 @@
+source_file: refs/colebrook1939.pdf
+note: vault/knowledge/literature/Colebrook 1939 – turbulent flow transition between smooth and rough pipe laws.md
+extraction_date: 2026-12-21
+total_pages: 29
+read_pages: 1–29
+pdfinfo:
+Creator:         Acrobat Capture 3.0
+Producer:        Adobe PDF Library 4.0; modified using iText 2.1.7 by 1T3XT
+CreationDate:    Sat Apr  7 01:25:49 2001 Russia TZ 2 Standard Time
+ModDate:         Sun Aug 17 18:27:49 2014 Russia TZ 2 Standard Time
+Custom Metadata: yes
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           29
+Encrypted:       no
+Page size:       396 x 568.8 pts
+Page rot:        0
+File size:       1260276 bytes
+Optimized:       no
+PDF version:     1.3

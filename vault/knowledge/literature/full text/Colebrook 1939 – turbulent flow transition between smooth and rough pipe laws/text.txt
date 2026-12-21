@@ -1,0 +1,1630 @@
+=== стр. 1 ===
+                COLEBROOKONTURBULENT                FLOW IN PIPES.                    133
+
+
+
+
+                                   Paper No. 5204.
+
+“ Turbulent Flow in Pipes, withparticular  reference to the
+Transition Region between the Smooth and Rough Pipe Laws.”
+   CYRIL FRANK      Ph.D., B.Sc. (Eng.), Assoc. M. Inst. C.E.
+             COL~BROOK,
+
+        (Ordered by the Council to be published with written.dkcusswn.)l
+
+                              TABLE O F CONTENTS.
+                                                                                     PAGE
+Introduction    .     .     .    .      .     .     .     . .  .            .    . 133
+Theory of turbulent flow inpipes        .     .     .     . . .             .    . 137
+A new theoretical formula for flow in the transition region    ..           .    . 139
+Relation between Prandtl-von-Karman and exponential formulas.               .    . 141
+Analysis of experimental data on smooth pipes       . . . .                 .    . 143
+Galvanized,cast-, and wrought-ironpipes       .     .     .  . .            .    . 145
+Old pipes .     .     .     .    .      .     .     .     . .  .            .    .    153
+Discussion and conclusions .     .      .     .     .     .  . .            .    .    154
+Appendix-Examplesillustratingthe       use of design-Tables .  .            .    .    155
+
+
+                                   INTRODUCTION.
+   The problem offlow in pipes is one which has until recently defied
+theoretical analysis, owing to its complexity and the absence of a rational
+basis for its solution. An outstanding contribution t o the knowledge of
+the subject was made more than half a century ago by Professor OsboTne
+Reynolds, who succeeded in finding a unifying principle which considerably
+simplified the analysis of his experimental results. His discovery that the
+                                                                                     PUd
+change from streamline to turbulent flow depended on the value of -
+                                                                                      P
+led later workers to thc corollary that the coefieient X in the well-known
+                      hlU2                                           PUd
+pipe-formula h = -- is afunction of the parameter -, which was
+                   2gd                                       P
+named after him the Reynolds number.
+   His discovery of this criterion led to the formulation of a more general
+
+         Correspondencc on this Paper can be accepted until the 15th     May, 1959, and
+w i l l he published in the Institution Journal for October 1939.-sEC.   INST. C.E.
+
+=== стр. 2 ===
+134           COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+“ Principle of Dynamical Similarity,” which determines the conditions
+
+for mechanical similarity in the motions in or around geometrically similar
+bodies.
+    Considerations of dynamical similarity may bereplaced by dimensional
+reasoning which leads to a grouping of the quantities involved in the
+problem into anumber       of non-dimensional parameters;this enables
+experimentalresults to be plotted in asystematic manner. Such con-
+siderations, however, have definite limitationssince the functional relation-
+ship between these groups and their relative importance cannot be deter-
+mined by dimensional reasoning.
+    It has been suggested as a result of experiments on lead and other
+smooth pipes that the resistance-coefficienth and the Reynolds number R
+could be expressed satisfactorily by an exponential ‘formula of the type
+
+                                 h = ARh
+
+By re-arrangement of this equation into the form
+
+
+
+
+i t is easy to show that for smooth pipes the sum of the indices of U and d
+must be 3 for all pipe-sizes and velocities. This equation is widely known
+and the argument is frequently put forward that the sum of the indices
+must equal 3 in any exponential formula designed to fit experimental
+results on a few pipes over a limited range of velocities of flow. Although
+this relation between the indices is true for smooth pipes, the value of n
+itself so depends on the Reynolds number that a single value cf n will only
+give approximatelycorrectresults         over alimited range of Reynolds
+numbers. When the roughness-factor is introduced the relation no longer
+holds : indeed, it will be shown in a later paragraph that, whatever the
+roughness, this sum always exceeds 3. F. C. Scobey attempts to justify
+by dimensional reasoning 1 his formula for riveted steel pipes in which the
+sum of the indices is 3, but his omission, from the argument, of the rough-
+ness-factor, which is particularly important in the case of riveted pipes,
+seriously affects the value of the formula.
+     In brief, it may be stated that the principle of dynamical similarity
+determines the non-dimensional parameters governing fluid motion, but
+fails to determine the functional relationship between them. This has led to
+a reconsideration of t,he fundamentals of the problem, and therecent success
+of L. Prandtl and von Karman in Germany, and of G. I. Taylor in Great
+Brihin, in expressing in mathematical form the mechanism of turbulence,
+
+     “ Riveted   Steel and Analogous Pipes.” Bulletin No. 150, Department of
+Agriculture, U.S.A., 1930.
+
+=== стр. 3 ===
+                 COLEBROOK ON TURBULENT
+                                    FLOW                      IN PIPES.               135
+linked with the experimental investigations of Nikuradse, have now pro-
+vided a fundamental basis for the analysis of the problem.
+    They developed a formula of the type
+
+
+
+
+and showed that thelower limit of integration y1 is a function of the wall-
+particle size k in the case of rough pipes in which the 00w obeys the
+  square resistance-law, and is dependent on the density p, the viscosity
+           ))
+
+
+p, and theshear stress at thewall T,in thecase of smooth pipes.
+    Substituting appropriate values of y1 in (1) the following resistance
+laws are obtained for
+       (a) flow in hydraulically smooth pipes :
+
+                            1                 R 4
+                          z     =       log-2.51
+                                                         . . . . . . . . (2)
+
+       (b) flow in rough pipes :
+
+                                                                . . . . . . (3)
+
+   The experimental results of Nikuradse show complete agreement with
+the above laws provided certain limiting conditions are satisfied. The
+                                                                                  PV*k t
+experiments show that the rough-pipe law is true for values of                    ~
+
+
+
+
+                                                                                      P
+exceeding 60, whilst for values less than 3 even rough pipes obey the smooth-
+pipe law as the excrescences then cease to contribute to the resistance.
+Between these values there is a transition from one law to the other.
+    The smooth, rough, and transition laws for Nikuradse's sand roughness
+in which the grains are of uniform size and closely packed together, are
+shown in Fig. l (p. 136) together with the transition curvefor a pipe having
+a roughness composed of isolated particles, the experiments on which are
+
+    t I.'=2/? and is called the     "   shear force " velocity, since it has the dimensions
+                 P
+of a velocity.
+   Theroughness Reynolds number                may be expanded into
+                                          P
+
+
+
+It will be seen that it is the product of three dimensionless numbers, the resistance-
+coefficient, the relative roughness, and the Reynolds number.
+
+=== стр. 4 ===
+136            COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+described in detail elsewhere.1 It is apparentthat with non-uniform
+roughness the transition zone extends over a range about 10 times as long
+                                             case of new commercial pipe8
+as that for uniform sand roughness, and in the
+in which the roughness is non-uniform the whole working range lies within
+the transition zone. The mean transition curves for galvanized-, cast-, and
+
+
+
+
+wrought-iron pipes, which were determined by an analysis of most of the
+available reliable data and described later in the Paper, are shown in
+Fig. 1 for comparison with that for the roughness V .
+      C. F. Colebrook and C. M. White,"Experiments         with Fluid-Friction in
+Roughened Pipes." Proc. Roy. Soc. (A), vol. 161 (1937), pp. 367,351. (See Rough.
+ness '' V " in this Paper.)
+
+=== стр. 5 ===
+                COLERROOK TURBULENT
+                           ON                     FLOW IN PIPES.               137
+    Any attempt to express mathematically the transition-function for
+uniform sand-roughness is rendered difficult owing to the fact that the   tur-
+bulent motion in the wake behind the grains is complicated by mutual
+interference, and the resistance mechanism is made up of viscous and
+mechanical forces which are difficult to separate.
+    In thecase of non-uniform roughness, however, the large isolated grains
+have a shielding effect on the smaller grains which considerably reduces
+their effectiveness so far as total resistance is concerned, so that the area
+of the pipe between the large excrescences may be regarded as behaving
+as a smooth surface witha coefficient of resistance dependent on the
+Reynolds number P-.V*d Since the local Reynolds number on the large
+                       P
+grains is comparatively large even a t fairly low mean velocities, the local
+grain co-efficient is practically constant over the entire transition range.
+            Y1                         k                                P
+In effect, - in (1) is a function of -, the relative roughness, and __
+            d                          d                              P V*d’
+and hasdefinite limiting values corresponding a t the one extreme to fully-
+rough-law flow-conditions in which viscous resistance is negligible, and at
+the other extremeto smooth-pipe conditions when the resistance mechanism
+is entirely molecular. The exact form of the function will depend on the
+distribution of the roughness-elements and is mathematically indeterminate,
+but it will be shown in the present Paper that it is possible to obtain a
+particular transition law which is similar to those obtained experimentally
+for commercial pipes by simply addingtogether 1 the lower limits of
+integration y1 which satisfy the rough- and smooth-pipe laws. The follow-
+ing general formula is then obtained :
+
+
+
+
+which is in exact agreement with theory a t extreme values of __ and
+                                                                         P
+gives results in the transition-zone which approximate very closely to the
+experimental values. It willbe seen in Pig. I that this transition-curve
+merges asymtotically into the smooth- and rough-law curves.
+
+
+
+                                 FLOWIN PIPES.
+                 THEORYOF TURBULENT
+    In turbulent motion it has been observed that thevelocity-distribution
+
+      This treatment of the lower limits of integration was suggested by Dr. C. M.
+White, and the Authordesires to place onrecord his indebtednessto Dr. White for his
+collaboration in the development of formula (4).
+
+=== стр. 6 ===
+138            COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+may be expressed by the relation
+                                &JP
+                                av.         -y-
+                                            2.5   . . . . . . . . .
+
+where U denotes the velocity a t a distance y from the wall of the pipe,
+r, the shear stress at the wall, and p, the density of the fluid.
+    On integration the equation (5) becomes
+                                           .-
+
+
+    Since U = 0 when y = y1 the effective hydraulic wall may be regarded
+as being displaced inwards from the actual wall by an amount yl. The
+hydraulic wall then represents a plane where the disturbances are theo-
+retically as great as the actualones at the wall.
+    The mean velocity U is numerically equal to the local velocity a t
+y = 0*113d*,and substitutingthis value of y in (6), the equation becomes
+
+                                                    d
+                                                            . . . . . .
+   Re-arranging (7) so as to introduce the resistance-coefficient into the
+equation,
+
+
+
+
+    Equation (8) may be regarded as a general formula applicable to all
+types of turbulent flow in pipes. The shift of the effective hydraulic wall
+y1 has, however, to be determined in order completely to determine the
+resistance-law. Since y1 depends on the conditions at the wall it must
+clearly be a function of (U)the roughness of the wall k, (b) the shear-stress
+T , ahd (c) the kinematic viscosity   of the fluid, v =P- .
+                                                        P
+                                                                  PV&
+   It has been observed experimentally that providing             __ exceeds
+                                                                    P
+about 60 the resistance is proportional t o the square of the velocity (that
+is, the resistance-coefficient is independent of the viscosity of the fluid),
+and in thiscase dimensional reasoning shows that the shift y1 can only be
+proportioned to k. Nikuradse, experimenting with pipes artscially
+roughened internally by a uniform layer of sand fmed to the walls, deter-
+
+   * For the proof of this expression, see “ The Reduction of Carrying Capacity of
+Pipes with Age,” by C. F. Colebrook and C. M. White. Journal Inst. C.E.,vol. 7
+(1937-38),p.99.(November1937.)
+
+=== стр. 7 ===
+              UOLEBROOK ON TURBULENT FLOW IN PIPES.                      139
+mined a value of
+                                         L
+                                  Y1   =g'
+where k denotes the diameter of the sand grains. Inserting this value of
+y1 in (S), the resistance-law for rough pipes becomes
+
+                                                                        (3)
+
+   In thecase of smooth pipes (or rough pipes when 'Y*k,,,.is     less than
+                                                          P
+3 when the roughness particles cease to shed eddies and contribute to the
+resistance), the resistance is due entirely to molecular or viscous mixing,
+and y1 must, by dimensional reasoning, be proportional t o -,CL which is the
+                                                           PV*
+only combination of 7, p, and p which has the same unit as a length.
+    Other experiments by Nikuradse show that for smooth pipes
+
+                                        P
+                                 y1 =-1 -
+                                       10 PV*
+which on insertion in (8) leads to theresistance-law for smooth pipes
+
+
+
+
+   When            exceeds 3, however, the resistance increases over that
+              U
+of a smooth 'pipeduetothe         shedding of eddies bythe      roughness-
+protuberances.
+
+
+                    ROR FLOW
+               FORMULA
+A NEW THEORETICAL          IN THE TRANSITION
+                                           REGION.
+   The value of y1 may be regarded as having two extremes which satisfy
+the smooth-law and fully rough-law conditions respectively, whilst in the
+transition range y1 exceeds both of these extreme values due toa combina-
+tion of mechanical and viscous mixing at thewalls.
+    Thus,
+
+                           Y1       L ). .
+                                = +PV*             .
+
+Putting (9) into non-dimensional form, the equation becomes
+
+=== стр. 8 ===
+140             COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+Analytically, equation (10) must take the form
+
+
+
+
+where a and ,!lare numerical constants tobe found by experiment.
+    For pipes having non-uniform roughness k may be regarded as being the
+roughness of a sanded surface giving the same resistance-coefficient as the
+non-uniformly roughened surface.
+                                          1      l
+    Nikuradse's values for M and ,!l are - and - respectively, and sub-
+                                         33     10
+stituting these numerical values in (11) and inserting the resulting value
+of y1 in (8) the resistance-law becomes
+                           1                    0.113d
+                          3 = log -k +-.-
+                                       1CL
+                                           33     10 p v *
+
+                               = -2log-                -+- lO'p17,d
+                                                0.113 3%
+                                                               __
+
+which may be rewritten as
+                              1
+                           ---2log(:+--)          k        2.51
+                           dX   -                37d     RdA        '   .   '   '
+
+
+
+      In order to represent (12) graphically it is convenient to separate the
+independent variable      '
+                          CL
+                             3
+                             from the remainder. Thus,
+
+                   _ -1        2log-
+                                    3.7d
+                                         = 2log
+                                                3.28
+                                      k                                             (13)
+                                                           P
+    This function is shown as a heavy line in Fig. 1. (p. 136). It will be
+noticed that the theory indicates aslight increase in resistance over that for
+                         P V*k
+purely rough-law flow at -- 60, butthis                           discrepancy against
+                                     P
+                                                                  pv k
+experiment is very small and diminishes with increasing values of 2.
+                                                                   CL
+The curve approaches the smooth- and rough-laws asymtoticallyin
+accordance with experimental observation.
+   The formula for flow in smooth pipes
+
+                                                                                     (2)
+
+=== стр. 9 ===
+              COLEBROOK ON TURBULENT FLOW IN PIPES.                    141
+
+is rather inconvenient for practical use since the resistance-coefficient
+appears on both sides of the equation. This difficulty is overcome by
+using the formula
+
+
+
+
+which is a mathematical approximation to the exact  formula (2) but gives
+numerical results within & $ per cent. over a range of Reynolds numbers
+of from 5,000 to 100,000,OOO.
+
+
+
+RELATION
+       BETWEEN PRANDTI~VON-KARMAN          FORMULAS.
+                              AND EXPONENTIAL
+
+   It is of interest to compare the results obtained by the modern rational
+method of analysis of the problem of fluid-flow with the earlier empirical
+formulas of the exponential type, The Prandtl-von-Karman rough pipe-
+      1               a
+law -- 08 3.7-may be converted to the exponential type
+    dj- 2 1           l;
+
+
+
+by taking logarithm and differentiating.    Thus
+
+
+
+
+Formula (17) may be extended into theusual form
+
+
+
+or
+
+
+
+   It is clear that the exponent, n, is itself a function of the resistance-
+coeficient, so that a single value will only give approximatelycorrect
+results over a limited range of d/k values. In order to illustrate the argu-
+ment, suppose it is necessary to develop exponential formulas to cover a
+
+=== стр. 10 ===
+142            COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+range of dlk = 10 to 40,000 so as to give results to within f 24 per cent.
+                                                           1            (1
+of the correct value. It will be found by plotting log - against log -
+                                                           2/h             X:
+that it is necessary to divide up therange into two components of dlk = 10
+to 200 and d/k = 200 to 40,000. The values of A and n then become
+              dlk = 10 to 200, A = 2.03, and n = 0.20
+              dlk = 200 to 40,000, A = 3.25, and n = 0.111
+    It is to be noted that thesum of the indices of U and d always exceeds
+3 in thecase of rough pipes by 1-74.\/ri.
+    An exponential formula of the type
+                             1
+                                 =ARn        . . . . . . . .
+may be developed from the Prandtl-von-Karman smooth-pipe law
+_1 -       Rdi
+   - 2 log -by taking logarithms and differentiating. The exponent
+dX         2.51
+
+                 log--
+n is given by d(       :A) , which becomes
+               d(log R )
+
+
+
+
+Thus
+
+
+
+
+Equation (20) on extension becomes
+
+
+
+or
+
+
+
+where m is given by (19). Here again it is seen that the exponent m is a
+function of the resistance-coefficient, but in this case the sum of the
+indices of U and d equal8 3 as predicted by dimensional analysis.
+    This development of the relationship between rational and exponential
+formulas shows quite clearly that single values of the exponent, n, can only
+give approximately correct results over a limited range of pipe-sixes, and
+
+=== стр. 11 ===
+                COLEBROOK ON TURBULENT FLOW IN PDES.                          143
+velocities and exponential formulas are not, therefore, capable of universal
+application.
+
+           ANALYSISOF EXPERIMENTAL         PIPES.
+                               DATAON SMOOTH
+    A number of commerical pipes may be regarded as hydraulically smooth,
+at least for all ordinary velocities of flow. Among these may be included
+good commercial drawn-brass pipes, lead, glass, or tin pipes, centrifugally-
+spun lined (with bitumen or concrete) cast-iron pipes, and concrete-lined
+pipes which have been deposited against oiled steel forms and carefully
+rubbed down to remove any imperfections.
+    The results of an analysis of much of the available experimental data
+are shown in Figs. 2 (p. l44), and are seen to be in close agreement with
+the Prandtl-von-Karman smooth-pipe law.
+    The data include the experimental results on only one brass pipe of
+0-5 inch diameter,obtained a t the National Physical Laboratory by
+Stanton and Pannell in 1915, although the results for a large number of
+brass pipes of other diameters tested by them also agree very closely with
+theory. The results on sixteen spun concrete-lined pipes and on six spun
+bitumastic-lined pipes ranging in size from 4inches to 60 inches in diameter
+are included. Of these, the laboratory tests by M. L. Enger on 4-inch,
+6-inch and 8-inch pipes were probably subject to the least experimental
+error, and the result.s exhibit only slight scatter from the theoretical law.
+I n analyzing the dat,a obtained by B. W. Bryan on the Stour Supply,
+Danbury to Herongate main, which included one hundred and ninety-two
+lobster-back bends of radius 3 4 4 and having a total change in direction
+                                         U2
+of 2,987 degrees, an allowance of 2 0 - was made in the calculations for
+                                      2g
+bends.
+     The results on the 216-inch diameter Ontario tunnel, the biggest of its
+kind in the world, are especially interesting, as particular care was taken
+in its construction and therange of test-velocities was large. The concrete
+used in the construction of the tunnel was deposited against oiled steel
+forms which resulted in a smooth and even surface. All defects were then
+removed andthe surface rubbed down withcarborundum                brick. I n
+analyzing the test-data1, it was found that an arithmetical error had been
+                                                        h1 1JZ
+made in calculating the resistance-coefficientsin h = --.
+                                                         2@
+     The correct values, which are considerably lower than those given by
+&obey, are shown in Table I (p. 145) together with the t’est-results from
+which they were computed.
+     Despite an appreciableexperimental scatterthe test-results are in
+very satisfactory agreement with theory.
+   1   F. C. Scobey, “ Concrete Pipes.” Department of Agriculture, U.S.A., Bulletin
+No. 852.
+
+=== стр. 12 ===
+144   COLEBROOKONTURBULENTFLOW   IN PIPES.
+
+=== стр. 13 ===
+               C'OLEBROOK ON TURBULENT FLOW IN PIPES.                                   I45
+                                      TABLEI.
+
+
+
+        I
+            1,018
+                     1 zGi! 1
+                     I
+
+                          4
+                                  I
+                                         in
+                                       1,000feet :per
+                                          feet,
+
+                                         0.108
+                                                        l
+                                                        I
+                                                             Reynolds
+                                                             number.
+
+
+                                                             5,550,000
+                                                                         l
+                                                                             Coemclent of
+                                                                              friction, X .
+
+
+                                                                               0.00782
+            2,036         8              0.448              11,100,000         0.00812
+            3,045        12              0.990              16,650,000         0.00798
+            4,063        16              1.701              22,2oo,oO0         0.00773
+        1   5,091
+                         20              2,397              27,700,000         040697
+
+
+
+
+             GALVANIZED,CAST- AND WROUGHT-IRON
+                                            PIPES.
+    In analyzing the dataon the various types of iron pipes it was necessary
+to determine boththe        mean hydraulic-roughness, k , andthe       mean
+transition law for each class. The problem is complicated by the fact that
+in practice there are variations of roughness due to non-uniformity in the
+method of manufacture so that ineach class there is considerable variation
+both in the size and type of roughness. It was necessary, therefore, to
+determine the transition law and roughness k for each individual pipe-a
+                                                with one or two exceptions
+t,ask which is rendered difficult by the fact that
+the experimental results donot cover a wide enough range and rarely reach
+square-law. However, the experiments on pipe V t indicate fairly rapid
+transition to the square-law at the higher values of                '
+                                                                    II
+                                                                       and,
+                                                                       9  thus
+with many of the test-results it is possible to extend them with very
+little error so as toreach square-law and enable the determination of the k
+values, and thuslocate the test-results in thetransition-range,
+     The experimental results for each class of pipe are plotted in Pigs. 3,
+                                   1
+5, and 7 (pp. 146 et s q . ) with - as ordinate against log RdX as abscissa.
+                                  dA
+This arrangement gives a sloping straight line for the smooth-law flow and
+a series of parallel horizontal lines in the square-law region which extends to
+the right of the dotted line representing the lower limit of rough-law flow.
+    The results may be brought to a single line in the rough-law region by
+                  3.7d     l                            P V& This has been
+plotting 2 log --      - --    as afunction of log
+                           di
+                                                              p-.
+
+
+
+
+                  X:                                       P
+carried out in Pigs. 4 , 6, and 8 (pp. 147 el seq.), and a mean transition curve
+drawn in for each class of pipe. The k-values determined for all pipes are
+shown in Pys. 9 (p. 152), and using the mean Ic-value for each class together
+with the corresponding mean transitioncurve, a number of transition curves
+have been drawn in Pigs. 3, 5, and 7 for direct comparison with the
+
+                              -f Footnote (l),p. 136.
+   10
+
+=== стр. 14 ===
+146   COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+=== стр. 15 ===
+COLEBROOK
+     “IJRRULENT
+      ON          FLOW IN PIPES.   147
+
+=== стр. 16 ===
+148                               FLOW
+               COLEBROOK ON TURBULENT                IN PIPES.
+
+test-results. It is seen that although some of the pipes do not agree very
+closely with the mean curves, some having too rapid transition andothers
+too slow, there appears to be sufficient positive evidence to justify the
+adoption of the given mean transition laws together withthe mean k-values.
+It is to be expected that these will enable the prediction of resistance-
+                                                          velocities beyond
+coefficients in pipes of sizes other thanthose tested and at
+the normal range with less uncertainty than with any existing empirical
+
+                                    Fig. 5.
+
+
+
+
+                                       l? ,/T
+            EXPERIMENTAL
+                      DATAON TAR-COATED      PIPES.
+                                     CAST-IRON
+
+formula. With regard to the experimental data itself, space prohibits a
+detailed description of all the data available, so remarks will be confined to
+a few observations with regard to the most accurate data.
+    The experiments made by F. Heywood on new galvanized-iron pipes
+of 2 inches and 4 inches diameter were carefully conducted and are most
+valuable, as therange of velocities waB very wide, being from 0.5 to 21 feet
+per second. Referring to Fig. 3 it will be noticed that the resistance-
+coefficient for the 2-inch pipe becomes constant a t high velocities, thus
+enabling the determination of k and the major portion of the transition
+curve.   At the lower values of -the 2-inch and 4-inch pipes diverge
+                                   P
+
+=== стр. 17 ===
+              COLEBROOK ON TURBULENT
+                                 FLOW             IN PIPES.           149
+in opposite directions from the mean curves, and the 2-inch pipe is some-
+what rougher than the 4-inch.
+   The remaining data on galvanized pipes was obtained by Saph and
+Schoder, but in thedetermination of the mean value of k for this class the
+
+
+
+
+Author has neglected pipe XVIII (0.85 inch in diameter) as the experi-
+menters makethe following statement concerning this pipe-" Pipe XVIII
+(0.85 inch in diameter) seems to be an exceptional pipe, but it has to be
+remembered that a slight silt-like deposit had occurred on the inner walls
+which was entirely sufficient to relieve the roughness."
+
+=== стр. 18 ===
+150            COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+   Very reliable data, used in the present analysis on tar-coated cast-iron
+pipes, was obtained by J. Freeman and H. Mills a t Lawrence, Massachus-
+setts on pipes of 4 inches, 8 inches, and 12 inches diameter, and another
+carefully made experiment was that on a 6-inch pipe described in the
+Report on “ Pipe Line Coefficients,” 1 in which the range of velocities was
+
+
+
+
+                                      I L \‘X
+                E XPERIMENTAL DATAON WROUGHT-IRON PIPES.
+
+
+15 to 1. Ot,her carefully conducted experiments include those on the
+Manchester, Thirlmere siphons (44 inches indiameter),           theSudbury
+conduit (48 inches in diameter), and the 61-inch diameter siphon experi-
+mented on by Fitzgerald.
+    Practically all of the available data on wrought-iron pipes were obtained
+by J. R. Freeman. Extreme care was exercised in making the experiments
+which covered a wide range of velocities. The pipes were considered to be
+fairly representative of ordinary lap-welded wrought-iron pipes used in the
+U.S.A. The remaining experiments by J. B. Francis and H. Smith, Jr.,
+indicate that their pipes were considerably smoother than those used by
+
+     Issued by a Committee of the New England Water Works Association in 193.5:
+Journal New England Water Works Aasoc., vol. 49 (1935).
+
+=== стр. 19 ===
+Fig. 8.
+
+
+
+
+          Y
+          2
+
+=== стр. 20 ===
+152                       COLEBROOK ON TURBULENT FLOW TN PIPES.
+
+Freeman, although Freeman’s results are remarkably consistent among
+themselves. Some experiments 1 on asphalted wrought-iron pipes are also
+
+
+
+
+            001
+
+
+
+           0.W6
+      W
+
+
+      -
+      $0034
+
+
+      X
+
+           0 002
+
+
+
+
+           0.001
+
+                                                     INCHES,
+                                             DIAMETER:
+
+                                          GALVANIZED-IRON PIPES.
+
+
+
+
+           0.006
+
+
+      2
+      U
+           0-004
+
+      r
+      a 0.002
+
+
+           0.00I
+                      0      10     20         30        40            50    60   70
+                                                     INCHES.
+                                             DIAMETER:
+                                         ASPHALTEDCAST-IRON    PIPES
+
+
+           0 004
+
+
+
+
+      vi o’w2
+      2
+      5:
+       ., 0 . 0 0 1
+      .!
+      k
+
+
+           0-006
+
+
+           0.004
+               0             2      4           6        8             1 0   I2   14
+                                                     INCHES.
+                                             DIAMETER:
+
+                                                       PIPES.
+                                            WROUGHT-IRON
+
+
+
+
+included, but these pipes appear to have a capacity averaging about 5 per
+cent. greater than that of uncoated pipes.
+
+     Pipes Nos. 302, 304, and 310 in “ The Flow of Water in Riveted Steel and
+Anagolous Pipes,” by F. C. Scobey (U.S. Dept. Agriculture-Tech. Bul. No. 50,
+Jan. 1930). Denoted in Fig. 9 of the present Paper by d.
+
+=== стр. 21 ===
+               COLEBROOK ON TURBULENT FLOW IN PIPES.                     153
+   The mean values of k are :
+       Galvanized-iron pipes     ,       . . . k = 0.006 inch.
+       Asphalted cast-iron pipes         . . . I% = 0.005 inch.
+       ‘Uncoated cast-iron pipes         . . . k = 0.01 inch.
+       Wrought-iron pipes . .            . . . k = 0.0017 inch.
+
+                                 OLD PIPES.
+    The deterioration of pipes with age has already been discussed a t solne
+length in a previous Paper 1 so only brief reference to thisproblem will be
+made here.
+   The hydraulic resistance of water-mains increases after themains have
+been in service for some time due togrowths or deposits upon the internal
+surfaces. By making various simplifying assumptions it has been possible
+to develop a formula 1 which gives the relation between the age of a pipe
+and its carrying capacity, which may be written as
+                     Q                    $10-0)      . . . . . .
+
+where Q denotes the discharge at theend of T years, Q. denotes the initial
+discharge, p. = Co/22/& (where CO is the initial Chezy coefficient) and a
+is the average rate of growth of roughness.
+    If in any district the growth-ratea is required this may be computed
+from the results of experimental observations by means of the equation
+                               3-7a
+                            a = -(lO*-
+                                  T
+                                              10-0)     . . .   . . (22)
+where p = C/22/89and C denotes the final Chezy coefficient.
+  The diameterof a proposed pipe may be determined from  the formula
+
+
+
+
+where i denotes the hydraulic gradientandkodenotesthe original roughness
+size, say 0.01 inch. Alternatively, the appended design-Tables 11-VI may
+be used to determine Chezy coefficientsand values of A C d m corresponding
+to various values of k and d. The roughness k is readily obtained from
+                               k = ko + uT,
+and u may be computed from experimental observation using formula (22).
+   Where no experimental data is available for calculating the growth-rate
+
+   1 C. F. Colebroolr and C. M. White, “The Reduction of Carrying Capacity of
+Pipes with Age.” Journal Inst. C.E., vol. 7 (1937-38), p. 99. (November1937).
+
+=== стр. 22 ===
+I54           COLEBROOK ON TURBULENT FLOW IN PIPES.
+
+CI this may be estimated for asphalted cast-iron pipes from the pH value of
+the water, using t.hc interpolation formula
+                            2 l o g a = 3.8 - p H       . . . . . . (24)
+which gives the growth-rate in inches per year.
+
+
+                               AND CONCLUSIONS.
+                      DISCUSSION
+    The present analysis of the problem offlow in commercial pipes has
+been based on the premise that transition from smooth-law to rough-law
+flow in commercial pipes takes place in a gradual manner, as shown in
+Fig. l (p. 136). By an extensionof the Prandtl-von-Karmanlaws for smooth
+and rough pipes, a theoretical transition law (12) has been developed by the
+Author, in collaboration with D r . C. M. White, which gives favourable sup-
+port to this assumption. A l t ~ T h ~ ~ i Z i i i iexperimental
+                                                       ble            data is so
+incomplete and limited in range that fully rough conditions were only
+reached in a few cases, a collection of data on old mains shown in Pig. 2
+of a previousPaper 1 proves conclusively that in thecase of non-uniformly
+roughened pipes (which include most commercial pipes), the resistance-
+coefficient falls with decreasing rapidity as thevelocity increases, and once
+having reached square-law it remains constant at all higher velocities.
+    The fact that there are considerable variations in the roughness and
+transition curves in each class of pipe must not be considered a defect in
+the method of analysis. Such variations are to be expected, since manu-
+facturing conditions are not identical in different plants. For design pur-
+poses a series of transition curves for each class is obviously impracticable,
+so mean curves corresponding to average conditions have been determined.
+The scatter of the k-values in Pig. 9 is too great t o be able to ascertain any
+possible dependence of k on pipe-size, so a single value for each class seems
+justified especially as pipes of all sizes in any particularclass are made by
+the same process. In thecase of built-up pipes, such as riveted steel pipes,
+a variation of k with pipe-size would be expected, and in a later Paper it
+will be shown that thisoccurs in thecase of a certain class of riveted pipe.
+    Where it is not possible to determine by experiment the transition curve
+for any particular type of pipe, the theoretical transition curve (12) may
+be used with verylittle error provided that theroughness can be determined,
+and this is not difficult since some reliable experimental data on a few
+pipes over at least a small range of velocities is usually available.
+    All formulas in the Paper are non-dimensional throughout and it is
+possible,therefore, to use the results inany system of units. Since the tran-
+sition curves are somewhat complex and are not, therefore, easy to use,
+five design-Tables (Tables 11-VI) based on these functions are included
+
+                              Footnote ( l ) ,p. 163.
+
+=== стр. 23 ===
+                    COLEBROOK ON TURBULENT FLOW IN PIPES.                             158
+
+    in order t o facilitatecalculations on the flow of water.The         Chezy
+    coefficient C in U = C 4 2 is given for various pipe-sizes, velocities, and
+    gradientsinEnglishunits       a t atemperature of 55" F., as calculations
+    involving the Chezy formula are easily and rapidly made by slide-rule.
+    Similar tables for gas, air and other fluids may be compiled by means of
+    the transition curve determined by the Author.
+
+        The work was carried out in the Civil Engineering Department of
+    the Imperial College of Science and Technology, London, and the Author
+    isindebted tothe generosity of the Clothworkers Company, who, in
+    supporting another researchof purely academic nature, indirectly inspired
+    the present work.
+
+       The Paper is accompanied by nine sheetsof drawings and five design-
+    Tables-from which the Figures in the text and thefollowing Appendixes
+    have been prepared.
+
+
+
+
+                                        APPENDIX.
+'   Examples illustrating the we of t h deaign-Tabks.
+    Problem ( I ) .
+       To find the discharge of a new asphalted cast-iron pipe, 48 inches diameter, with a
+    gradient of 1 in 6,000.
+       The dischargeis determinedfrom
+                                        Q = (AGdiijda
+    and from Table IV the value of A C d G corresponding to a gradient of the order
+    1 in 6,000 is
+                                    A C d m = 1,710.
+    Hence
+                                     Q = 1,710 X 4-63
+                                       = 22.1 cu8ecB.
+
+    Problem (2).
+        To find thc diameter of a new asphalted cast-iron pipe to discharge 10 cuseca with
+                       00.
+    a gradient of 1 in 4
+       The sizeof pipe is determined by the value of
+
+=== стр. 24 ===
+156             COLEBR.OOK ON TURBULENT FLOW IN PIPES.
+
+    From Table IV it is seen that a 21-inch diameter pipe hacrav;dueofACl/ii- ,008
+at.,zpproximately the given gradient.
+    The actual dischargeof this pipe at thegiven gradient is
+                          Q = 208 .d-=          10.4 cusecs
+
+Problem (3).
+   To find the diameter of an asphalted cast-iron pipewhich will discharge 36 cusecs
+30 years hence witha gradient of 1 in 100 and apH value of 7.2.
+   The required pipe must have a value   of
+
+
+
+and by interpolation in Table VI for a pH value of 7.2 it is seen that a 33-inch dia-
+meter pipe has a valueof A C d g = 365 approximately a t this pH value.
+
+=== стр. 25 ===
+                                                   TABLETT.-SMOOTH PIPES
+                                                                       : VALVESOF C IN U = G ~ ~ A Q               T A T VELOCITIES.
+                                                                                                   R =D( A C ~ ~ ~ VARIOUS
+                                                                                                                                          -
+                                               T
+7
+
+
+
+
+inrhes.
+
+-
+  D:
+                    ACdG                           C
+                                                       U=l
+
+
+
+                                                             l   c
+                                                                     U=1.5
+
+
+
+                                                                       1 -1-
+                                                                        A4cd/m
+                                                                                    I
+                                                                                         c
+                                                                                                U=Z
+
+                                                                                                  ACdG
+                                                                                                                l
+                                                                                                                -I     C
+                                                                                                                             0=3
+
+                                                                                                                                          -1     C
+                                                                                                                                                       u=5
+
+                                                                                                                                                         ACd\/m
+                                                                                                                                                                   _-
+                                                                                                                                                                            U=;                 u=10
+
+
+                                                                                                                                                                                                                 C                ACdm
+
+
+   1                  0.061                                                0.0713
+                                                                           94                         0474            99           0.078       105       0.0828                           114          0.09    119                 0.096F
+   2                  0.385                                             0.141           103           0.46           107.5         0.48        114       0.508                            122          0.545   1'X                 0.585
+   3                  1.11                                                                            1.32           112.5    l 1.38           l19       1.46       123      -    1.51    128          1.57    132..5              14ij                                  GR,\DIENT=
+   4
+   5
+                      2.37
+                      4.25    101       4.45                                                       5
+                                                                                                      2.8
+                                                                                                                    7
+
+                                                                                                                     1l 6
+                                                                                                                     119
+                                                                                                                                   2.93
+                                                                                                                                5.25
+                                                                                                                                               122
+                                                                                                                                               l25
+                                                                                                                                                         3.08
+                                                                                                                                                         5.5
+                                                                                                                                                                    126.5
+                                                                                                                                                                    129.5
+                                                                                                                                                                               3.19
+                                                                                                                                                                               5.7
+                                                                                                                                                                                          131
+                                                                                                                                                                                          134.5
+                                                                                                                                                                                                I      3.31
+                                                                                                                                                                                                       5.92
+                                                                                                                                                                                                               I36
+                                                                                                                                                                                                               139.5
+                                                                                                                                                                                                                                   3.53
+                                                                                                                                                                                                                                   6.3               148          6.5
+                                                                                                                                                                                                                                                                         --
+                                                                                                                                                                                                                                                                          1
+                                                                                                                                                                                                                                                                          l
+                                                                                                                                                                                                                        l
+                                                                                                                                                                                                                                            l
+   6                  6.87    103       7.15                                                       8.05              121        8.4            127.5     8.85       131.5      9.12       136.5        9.45    141.5              10.05              150        10.4
+
+
+                                                                      -l
+   7                 10.3     105      10.7                                                       1245               123       12.55           130       13.25      133.6     13.6        138       14.05      143                15.0               151.5      15.45
+   8
+   9
+                     14.6
+                     20
+                              106.5
+                              108
+                                       15.2
+                                       20.7
+                                                                                                  17.1
+                                                                                                  23.2
+                                                                                                                     125
+                                                                                                                     126
+                                                                                                                               17.8
+                                                                                                                               24.1
+                                                                                                                                               131
+                                                                                                                                               132.5
+                                                                                                                                                         -
+                                                                                                                                                         15.4
+                                                                                                                                                                    135.5
+                                                                                                                                                                    137
+                                                                                                                                                                              19.3
+                                                                                                                                                                              E6.2
+                                                                                                                                                                                          140
+                                                                                                                                                                                          141.5
+                                                                                                                                                                                                    20
+                                                                                                                                                                                                    27.1
+                                                                                                                                                                                                               145
+                                                                                                                                                                                                               146.5
+                                                                                                                                                                                                                                  21.3
+                                                                                                                                                                                                                                  28,s
+                                                                                                                                                                                                                                                     153
+                                                                                                                                                                                                                                                     155
+                                                                                                                                                                                                                                                                21.8
+                                                                                                                                                                                                                                                                29.7
+  10
+  11
+                     26.3
+                     33.6
+                              109.5    27.3                                                       30.5               127.5
+                                                                                                                     129
+                                                                                                                               31.8            134       13.4       138.5     !4.5        142.5     35.5       138               -
+                                                                                                                                                                                                                                 48.3
+                                                                                                                                                                                                                                                     156.5
+                                                                                                                                                                                                                                                     158
+                                                                                                                                                                                                                                                                39
+                                                                                                                                                                                                                                                                50
+                              l1 0.5   34.9                                             124       39.2                         40.7            135.5     12.8       139.5     14.1                             149
+  12
+  15
+           107.5
+           110.5
+                     42.2
+                     76
+                              112
+                              114.5
+                                       44
+                                       78.8                             85.3            127.5
+                                                                                                  49.1
+                                                                                                  87.7
+                                                                                                                     130
+                                                                                                                     132.5
+                                                                                                                               51.1
+                                                                                                                               91
+                                                                                                                                               136.5
+                                                                                                                                               139.5
+                                                                                                                                                         53.6
+                                                                                                                                                         16
+                                                                                                                                                                    140.5
+                                                                                                                                                                    143.3
+                                                                                                                                                                              i5.3
+                                                                                                                                                                              -
+                                                                                                                                                                                                               150
+                                                                                                                                                                                                               153.5
+                                                                                                                                                                                                                                 60.5
+                                                                                                                                                                                                                                 07.5
+                                                                                                                                                                                                                                                     159.5
+                                                                                                                                                                                                                                                     162
+                                                                                                                                                                                                                                                             l  62.7
+                                                                                                                                                                                                                                                            I ]L11.5
+  18       112.5    121.5                                                 136           130       40.5               135         146           141          152     146       57.5                     162     1 55                I72               161..j       17.4
+  21       114,:i      182                                                                                           136.5       217                                                                           l57..5              256               166          264
+  24
+  27
+           116         2.57
+                                                                          203
+                                                                          288
+                                                                          392
+                                                                                        131.5
+                                                                                        133.5
+                                                                                        l35
+                                                                                                       209
+                                                                                                       296
+                                                                                                       402
+                                                                                                                    --
+                                                                                                                     138.5
+                                                                                                                     140.5
+                                                                                                                                 307
+                                                                                                                                   419
+                                                                                                                                               143
+                                                                                                                                               145
+                                                                                                                                               146.5
+                                                                                                                                                            227
+                                                                                                                                                            322
+                                                                                                                                                            437
+                                                                                                                                                                    148
+                                                                                                                                                                    150
+                                                                                                                                                                    150.5
+                                                                                                                                                                                23.5
+                                                                                                                                                                                333
+                                                                                                                                                                                450       155.5        465
+                                                                                                                                                                                                               139.<5
+                                                                                                                                                                                                               161
+                                                                                                                                                                                                                                   362
+                                                                                                                                                                                                                                   492
+                                                                                                                                                                                                                                                     168
+                                                                                                                                                                                                                                                     170
+                                                                                                                                                                                                                                                                  373
+                                                                                                                                                                                                                                                                  507
+  30                                                                      515           l36            527           141           547         148          575     152            590    156.5      607       162                  642              170.5        661
+  33                                                                      660           137.5          678           142.5       703           149          73.5    153.5          757    158        780       163                  823              172          818    >R .\DIEXI'=
+  36
+  40
+                                                                          825
+                                                                         1085
+                                                                                        134.5
+                                                                                        140
+                                                                                                       848
+                                                                                                      1115
+                                                                                                                     143.5
+                                                                                                                     145
+                                                                                                                                 880
+                                                                                                                                1153
+                                                                                                                                               150
+                                                                                                                                               151.5
+                                                                                                                                                            920
+                                                                                                                                                          1206
+                                                                                                                                                                    154.5
+                                                                                                                                                                    156
+                                                                                                                                                                                   94.7
+                                                                                                                                                                                  1215
+                                                                                                                                                                                          159.5
+                                                                                                                                                                                          160.5
+                                                                                                                                                                                                     975
+                                                                                                                                                                                                    1280
+                                                                                                                                                                                                               164.5
+                                                                                                                                                                                                               165.5
+                                                                                                                                                                                                               7
+                                                                                                                                                                                                                                   1030
+                                                                                                                                                                                                                                   1350
+                                                                                                                                                                                                                                                     173
+                                                                                                                                                                                                                                                     174.9
+                                                                                                                                                                                                                                                                 I060
+                                                                                                                                                                                                                                                                 l390    --l
+                                                                                                                                                                                                                                                                          10
+  44                                                                     l390           141           142.5          146.5      1480           153        1545      157           1585    161.5     1630       167                 1720              176         1780
+  48                                                                     1740           142           1785           147.5      1855           154.5      1940      158.5         l990    163       2050       168                 2160              177        2220
+  54                                                                     2360           143.5         2420           149        2510           l56        2630      l60           2700    164.5     2780       169.5               2920              179        3020
+  60                                                                       JIOO         145           3180           150        3290           157        3440      161.5         3540    165.5     3630       171                 3830              180         3940
+  66
+  72
+                                                                           3940
+                                                                           4980
+                                                                                        146.5
+                                                                                        147.5
+                                                                                                      4090
+                                                                                                      5130
+                                                                                                                     151.5
+                                                                                                                     153
+                                                                                                                                4220
+                                                                                                                                5310
+                                                                                                                                               158
+                                                                                                                                               159.5
+                                                                                                                                                          4400
+                                                                                                                                                          5550
+                                                                                                                                                                    162
+                                                                                                                                                                    163.5
+                                                                                                                                                                                  4520
+                                                                                                                                                                                  5680
+                                                                                                                                                                                          167
+                                                                                                                                                                                          168
+                                                                                                                                                                                                    4660
+                                                                                                                                                                                                    5830
+                                                                                                                                                                                                               172
+                                                                                                                                                                                                               I73
+                                                                                                                                                                                                                                 - 4910
+                                                                                                                                                                                                                                   6I
+                                                                                                                                                                                                                                    U
+                                                                                                                                                                                                                                    ,;
+                                                                                                                                                                                                                                                     181.5
+                                                                                                                                                                                                                                                     I82-.5
+                                                                                                                                                                                                                                                                 5070
+                                                                                                                                                                                                                                                                 6340
+  78                                                                       6150         148.5         62S0           154        6.520          160.5      6800      164.5         6970    l69       7150       174                 7550              183.5       7770
+  84                                                                       7420         150           7620           154.5      7850           161        8200      165.5         8420    170       8650       175                 9100              1 83        9400
+
+                     1                                                                                         1                                                                 1                                                              1L
+          GRADIENT = -                                                            GRADIENT =                ~                                                       GRADIENT = -                                            GRADIEhT = -
+                        100,000                                                                             10,000                                                             1,000                                                   100
+
+
+
+
+                                                                                                                                                                                                                                                                         [TABLE111.
+
+=== стр. 26 ===
+-                                                                 TABLE111.-NEW                       PIPES: VALUESOF C m U = Cdgi AND Q = ( A C d n ) d i AT VARIOUS VELOCITIES.
+                                                                                       GALVAIVIZTD-’IRON
+
+ D:                                  --                       I                   -l
+                                                                                                                   T           u=3           I            u=5            U=7        U=lO   1         U=20      I       U=30       I
+inches
+                               c      ACdK         C                                           A C G                                                                 C
+                         --          --                      -l        -1-1
+
+
+
+                                     -1-
+                                                                                                                                                                               -I   -l-l
+ 0.5     0.00136   0.102       62     0.0086      64.5   l                                     04097                    73.5    1   0.0102   I    76
+
+
+ 2
+  1
+  1.5
+
+ 2.5
+         0.00546
+         0.01228
+         0.0218
+         04341
+                   0.1444
+                   0.1772
+                   0.2042
+                              70.5
+                             75
+                             79
+                   0.2282 I_ H:!
+                                      0.0555
+                                      0.163
+                                      0.352
+                                      0.638
+                                                  73
+                                                  78
+                                                  82
+                                                  84.5
+                                                         I                                     0,062
+                                                                                               0. I82
+                                                                                               0.39
+                                                                                               0.705
+                                                                                                                                                  ‘34.5
+
+ 3       0.0491    0.25      84                                                                1.14
+ 3.5     04668     0.27      86                                                                1.71
+ 4       0.0874    0.289     87.5                                                              2.44                                 2.55         103.5
+ 4.5     0.1 104   0.306     89
+                              92      3.01                                                     3.31
+ 5       0.1362    0.323     90.5     3.97        93.5                                         4.36
+ 5.5     0.165     0.339     92       5.13        94.5                                         5.62
+ 6
+ 7
+ 8
+ 9
+10
+         0.1965
+         0,267
+         0,349
+         0,442
+         0.546
+                   0-353
+                   0.382
+                   0.408
+                   0.433
+                   0,457
+                             93
+                             94.5
+                             96
+                             97.5
+                             99
+                                      6.45
+                                      9.62
+                                     13.6
+                                     18.7
+                                     24.7
+                                                  95.5
+                                                  97.5
+                                                  99.5
+                                                 100.5
+                                                 102
+                                                                                               7.05
+                                                                                              10.55
+                                                                                              15.0
+                                                                                              20.5
+                                                                                              7
+                                                                                              1
+                                                                                                                                                 111                                               117 11.8
+                                                                                                                                                                                                        16.8
+                                                                                                                                                                                                        22.9
+                                                                                                                                                                                                        30.0
+                                                                                                                                                                                                                   119
+                                                                                                                                                                                                                   120
+                                                                                                                                                                                                                   121.5
+                                                                                                                                                                                                                           11.9
+                                                                                                                                                                                                                           17
+                                                                                                                                                                                                                           23
+                                                                                                                                                                                                                           30.2
+                                                                                                                                                                                                                                  I-  GYADTT?\”l’=
+                                                                                                                                                                                                                                       1
+11
+12
+         0.66
+         0.786
+                   3,478
+                   3.50
+                            100
+                            101
+                                     31.5
+                                     39.6
+                                                 103
+                                                 104
+                                                                                              34.5
+                                                                                              43.5
+                                                                                                                       114                       117
+                                                                                                                                                 118.5
+                                                                                                                                                                                               38.8 123 38.5                      I
+                          l-                 I
+                                            1                                                          1                                                         1
+                         GRADIENT=       lo,ooo                                   GRADIENT = -
+                                                                                                      1000                                   GRADIENT =         ,m
+
+=== стр. 27 ===
+                                        IV-NEW ASPRALTEDCAST-IRONPIPES : VALUESOF C IN U = C ~ ~ ~ F AQI =T ( D
+-                                   TARLX                                                                     A C d m ) d ; AT T                   T V E L~O ~ ~ ~~ E S . ~           ~            ~         ~
+
+
+  D:        A:
+                                                u=1.0
+                                                            l
+                                                                    U = 1.5   1         u=2.0
+                                                                                                I
+                                                                                                               I
+                                                                                                                       u=m
+                                                                                                                                         -__.                 --
+                                                                                                                                                                                                             U = 30.0
+
+inrhes.   sqllnre
+           feert.                                                                                                                                                                                        c
+                                            C      ACd\/m       c                   c               c   ACdK       C     AC&i        c   ACl’\/m       C       ACV%            C                                  AC&i
+                                                                                                                                                              -~
+   3                                                                               99.5                                      I .25                           107.5
+                                                                                                                                                               1.31                        1.32        107..5       1.32
+   4                                                                              103                                        2.71                              2.78           111          2.7!1       111.5        2.80
+   5                                                                              106.5                                      4.87                                                          5.03        114.5        5.03
+   6                                                                              108.5                                      7.90                                             117          8.1 3       117          8.13
+   7                                                                              110.5                                  11.8                                                             12.2         119         12.2
+   8                                                                              112                                    16.7                                                 120.5       17.1         121         17.2
+   9                                                                              114                                    22.8                                                             23.4         123         23.6
+  10                                                                              115.5                                  30                                                               30.9         124.5       31
+  11                                                                              116.5                                  38.3                                                             39.6         125.5       39.6
+  12                                                                              118                                    48.2                                                             49.8         127         49.8
+  l5                                                                              121                                    86.7                                  88.5           130         X!I.T,       130         89.5
+  18                                                                              163                                     139                                    142          132.5         144        132.5        144
+  21                 181   116.5    1Mi                                           l25                                     208                                    212          134.5        214         134.5            214
+  24                255    118.5    263                                           127                                     294                                    300          136.5        303         136.5            303
+  27                347    120      358                                           128.5                                   400                                    407          137.5        410         138              416
+  30                458    121      470                                           130                                     524                                    4x15         139          540         139.5            542
+  33                587    122      602                                           131                                     672                                   F89           140.5        694         141              G96
+  36                735    123.5    756                                           I32                                     842                                   860           142          870         142              870
+  40                967    125      993                                           133.5                                  1105                                  l130           143         1136         143.5        1140
+  44                1240   126     I270                                           135                                    1415                                  1440           144.5        14-55       14.5         1460
+  48                I560   127.5   l605                                           136                                    l780                                  1820           146         1835         146          I835
+  54                2120   l29     21 80                                          137.5                                  241 5                                 2470           148         2490         147.5        2190
+  60                2780   130     2860                                           139                                    3180                                  32.50          149         3280         149.5        3290
+
+                                                                            1                                                                                            l
+                                                            GRADIENT = lo,ooO                                                                       GRADTEXT =-
+                                                                                                                                                                        100
+
+
+
+
+                                                                                                                                                                                                                              [TABLEV.
+
+=== стр. 28 ===
+                                                                                     TABLE                PWES: VALUESOF C IN U = Gdz AD
+                                                                                         V.-NEW WROUQHT-IRON                                                               Q = (ACdm)d/7AT VARIOUSVELOCTRES.
+
+  D :       A:          dGi :
+                                         U =0.5             U=0.7        1       U=l                  U=1.5                    U=2                  u=3       I        u=5           I       u=7
+                                                                                                                                                                                                            1       U=IO   I       U=15                 i
+                                                                                                                                                                                                                                                                  u=30
+
+inches   qnarr feet.   (feet)&.                                                                                                                                                                            -I
+                                     c                  c                                         C                     C        ACdK                                                                                                          c              c
+                                                                        -l                                             --
+ 0.5     0.001362      0.102        67.5      0.0094    70.5                           0.0103     77      0.0107        79.5      0.01l l    83                              0.012        88.5                                                94             95.5
+  1      0,0054fi      0.144c5      76        0.060     7'3                            0.065      85.5    0.0675                             91.5     0.072                0.075          97.5    0.077         !)9.5                        103            104.5
+  1.5    0,01228       0.1772       80.5      0.175     84                             0.19       91      0.197                              96.5                          0.218         102.5    0.222         105                          108.5          110
+  2      0.02182       0.204        84        0.374     87.5                           0.405      94.5    0.421                             100.5     0.448       104      04ti:I        106.5    0.47.5        109                          112.5          114
+  2.5    0.0341        0.228        87        0.677     90                             0.727      97.5    0.758        100         0.778    103       0.802       I07      0.833 '       109.5    0.852         111.5                        11.5.5         117
+  3      0.0491        0.25         89.5      1.10      92.5                           1.18      100      1.23         102         1.25     105.5     1.30        109.5    1.34          112                    114                          118            119.5
+  3.5    0.0668        0.27         91.5      1.64      94.5                           1.76      101.5    1.83         104         1.87     107.5     1.93        111      2.00          113.5    2.04          I16                          120            121.5
+  4      0.0874        0.289        93        2.35      96       2.42        99.5      2.51      103      2.60         105.5       2.66     109       2.75        113      2.85          115.5    2.92          118        I I20    I 3.03   122            123.5
+                                                                                                                                                                                                                                                            125
+  4.5    0.1104        0.306        94.5      3.20      98                             3.41      104.5    3.53         107         3.62     110.5                 114.5    3.87          117      3.96          119.5                        123.5
+  5      0.1332        0.323        96        4.20      99.5                           4.49      106      4.65         108.5       4.75     112                            5.08
+                                                                                                                                                                        118.5                     5.20          121                          123            126..i
+ 5.5     0.165         0.339        97        5.42     100.5                           5.78      107.5    6.00         110         6.15     113.5                          6.55          120      6.70          122.5                        126            128
+ 6       0.1965        0.353        98        6.82     101.5                           7.30      108.5    7.55         111         7.72     114.5                          8.23          121      8.40          123.5                        127.5          129
+ 7       0.267         0.383       100       10.2      103      10.5         106.5    10.85      110.5   11.3          113        11.5      116.5                         12.25          122.5   12.5           125                          1-09           130.5
+ 8       0.349         0.408       101.5     14.4      104.5    14.8                  15.4       112     15.9          114.5    , 16.3      l18                                                  17.6           126.5                        130.R          132.5
+
+
+                                                                                                                                                              j
+ 9       0.442         0.433       103       19.7      106      20.3         109.5    21.0       113.5   21.7          116        22.2      119.5                                                24.1           128.5                        132.5          134.5
+10       0,546         0.457       104.5     26.0      107.5    26.8                  27.7       1l 5    28.6          117.5      29.3      121                                                  31.8           130                          131            136
+11       0.66          0.478       105.5     33.2      109
+                                                        112.5   34.3                  35.4       116     36.6          119        37.5      122.5                                        128.5   40.5           131                          135            137
+12       0.786         0.5         106.5     41.7      110      43.1         113.5    44.5       117     45.8          120        47.0      123.5    48.4                                        50.8           132                          136            138
+
+                                                1                                                                  1                                                                 1                                                                 1
+                                  GRADIENT = -                                                  GRADIENT = -                                                      GRADIENT = -                                                               GRBDIENT = -
+                                                                                                                                                                                                                                                       10
+                                             10,000                                                        1,000                                                             100
+
+=== стр. 29 ===
+                                                       k=n.n75 inch.          k y 0 . 1 inch           k=0.15 inch                            k = @ 3 inrh      k-0.5 inch.      k=0.7.5 inch.       k = 1 4 inch.                                                      k-3.0inch.
+  D:        A:                                                                                                                           .-                                                                                                  -l
+inchcs. square fret.                                                                                                                           C      ACl/Z     C                 C                  C
+                                                       C                     C           ACdk          C                                                                                                     AC.\/m     C        ACd/na            G                    C       ACdK
+                                                                                                                                         .-                                                         -~ -~
+    3       0.0491     0.25      75.3          0.02   69.6          0.85     65.7         0.81        60       0.74               0.69        50.3      0.62   43.2     0.53    37.6         0.46   33.6        0.41   27.0           0.34      23.9    0.29           18.2          0.22
+    4       0.0873     0.288     79.3          2.0    73.7           1.86    69.6         1.76        64       1.61       60      1.51        54.4      1.37   47.2     1.19    41.6         1.05   37.6        0.95   31.9           0.8       274     0.7            22.3          0.56
+    5       0.13F      0.322     52.5          3.63   76.8           3.38    72.8         3.2         67.2     2.96                           57.5      2.53   50.3     2.21    44.7         1.96   40.7        1.79   3.i.l                    31 1.54 1.36           25.4           1.11
+    6       0.196      0.354     85            5.90   79.4           5.52    75.3          5.23       69.7     4.85       65.7    4.57        60        4.17   52.9     3.68    47.2         3.28   43.2        3.00   37.6           2.61      33.5    2.33           27.9           1.94
+     7      0.267      0.383     87.2          8.90   81.5           8.30    77.4          7.9        71.5     7.33       67.8    6.92        62.2      6.35   55       5.61    494          5.06   45.4        4.65   39.8           4.08     35.7     3.62           30.1          3.07
+     8      0.349      0.408     89           12.7    83.3          11.8     79.3         11.3        73.7    10.5        69.7    9.9         64.1      9.12   56.9     8.1     51.3         7.3    47.2        6.72   41.6           5.92      37.6    5.35           314           4.54
+    9       0.442      0,433                          85            16.3     80.8         15.5        75.3    14.4        71.2   13.6         65.7     12.6    58.5    11.2     52.9        10.1    48.8        9.35   43.2           8.30   39.2       7.50           33.6          6.45
+   10       0.545      0.457                          86.4          21.5     82.5         20.5        76.8    19.1        72.8   18.1         67.2     16.7    60      14.9     54.3        13.5    50.3    12.5       44.7          11.1      40.7    10.1            35.1          8.75
+   11       0.66       0.478                          87.8          27.6     83.8         26.4        78.2    24.7        74.2   23.4         68.5     21.6    61.3    19.4     55.7        17.6    51.7      16.3     46.1                            13.3            36.4         11.5
+   12       0.785      0.5                             89           3'4.9    85           33.2        79.3    31.1        56.3   29.5         69.7     27.3    62.5    24.5     56.9        22.3    52.9      20.7     47.2                            16.9            37.6         14.75
+   15       1.227      0.56                            92.1         63.3     88.2         60.7        82.5    56.8                            72.8     50.0    65.7    45.2     60          41.3    56        38.5     50.3                                    31.9    40.7         28.0
+   18
+   21
+   24
+            1.767
+            2.405
+            3.14
+                       0.613
+                       0.662
+                       0.707
+                                                       94.6
+                                                       96.7
+                                                       98.7
+                                                                      102
+                                                                      154
+                                                                      219
+                                                                             90.7
+                                                                             92.8
+                                                                             94.7
+                                                                                          98.0
+                                                                                           148
+                                                                                           210
+                                                                                                      85
+                                                                                                      87.1
+                                                                                                      89
+                                                                                                              92.0
+                                                                                                               139
+                                                                                                               19s       85       189
+                                                                                                                                              7R.4
+                                                                                                                                              77.5
+                                                                                                                                              79.3
+                                                                                                                                                       81.5
+                                                                                                                                                        123
+                                                                                                                                                        176
+                                                                                                                                                               68.2
+                                                                                                                                                               70.3
+                                                                                                                                                               72.2
+                                                                                                                                                                       74.0
+                                                                                                                                                                        112
+                                                                                                                                                                        160
+                                                                                                                                                                                62.5
+                                                                                                                                                                                62.7
+                                                                                                                                                                                66.7
+                                                                                                                                                                                            67.5
+                                                                                                                                                                                              103
+                                                                                                                                                                                              148
+                                                                                                                                                                                                    58.6
+                                                                                                                                                                                                    60.7
+                                                                                                                                                                                                    62.6
+                                                                                                                                                                                                              63.3
+                                                                                                                                                                                                              96.7
+                                                                                                                                                                                                                139
+                                                                                                                                                                                                                       52.9
+                                                                                                                                                                                                                       55
+                                                                                                                                                                                                                       5F.9
+                                                                                                                                                                                                                                     57.2
+                                                                                                                                                                                                                                     87.7    I    48.8
+                                                                                                                                                                                                                                                  51.1
+                                                                                                                                                                                                                                                               52.7
+                                                                                                                                                                                                                                                               81.5
+                                                                                                                                                                                                                                                                 117
+                                                                                                                                                                                                                                                                       43.2
+                                                                                                                                                                                                                                                                       45.3
+                                                                                                                                                                                                                                                                       47.2
+                                                                                                                                                                                                                                                                                    46.7
+                                                                                                                                                                                                                                                                                    72.2
+                                                                                                                                                                                                                                                                                      105
+   27       3.98       0.75 316 105.9                 100.2           299    96.3          287        90.6     270       86.7     258         81        241    73.7     220     68.2         203    64.2        191    68.6                                      I63   48.8           14.5
+   30       4.91       0.79     107.5          417    101.7          39.5    97.8          379        92.1     R37       88       341         82.5      320    75.3     292     69.7         271    65.7        255    60                                        217   50.3           195
+   33       5.94       0.83                           103            508     99            488        93.5      461      89.3     440         83.8      413    76.7     378     71           360    67          330    61.3           302    67.3                283   51.7           2.55
+   36       7.07       0.866                          104.4          640    100.2          614        94.7      580      90.6     555         85        520    77.8     477     72.2         442    68.2        418    62.6           383    58.5                358   52.9           324
+   40       8.73       0.912                          105.8          843    101.6          810        96.2     765       92.1     733         86.5      688    79.3     630     73.7         587    60.7        555    64.1           510    60                  477   54.3           432
+   44      10.56       0.955                          107           1080    103           1040        97.5     953       93.3     940         87.8      885    80.6     813     75           757    71          716    65.3           658    61.3                619   55.7           562
+   48
+   54
+           12.57
+           15.90
+                       1.0
+                       1.06
+                               114
+                               115.6     I    1432
+                                              1950
+                                                      108.3
+                                                      110
+                                                                    1360
+                                                                    1860
+                                                                            104.4
+                                                                            106
+                                                                                          1310
+                                                                                          17nn
+                                                                                                      98.6
+                                                                                                     100.4
+                                                                                                              1040
+                                                                                                              1700
+                                                                                                                         94.6
+                                                                                                                         96.2
+                                                                                                                                 l190
+                                                                                                                                 l624
+                                                                                                                                              89
+                                                                                                                                              90.7
+                                                                                                                                                       1120
+                                                                                                                                                       1530
+                                                                                                                                                               81.9
+                                                                                                                                                               83.5
+                                                                                                                                                                       1030
+                                                                                                                                                                       1410
+                                                                                                                                                                                76.2
+                                                                                                                                                                                77.8
+                                                                                                                                                                                             957
+                                                                                                                                                                                            1314
+                                                                                                                                                                                                    72.2
+                                                                                                                                                                                                    73.8
+                                                                                                                                                                                                                907
+                                                                                                                                                                                                               1245
+                                                                                                                                                                                                                       66.5
+                                                                                                                                                                                                                       68.3
+                                                                                                                                                                                                                                      837 62.5
+                                                                                                                                                                                                                                     l152    64.2
+                                                                                                                                                                                                                                                                 785
+                                                                                                                                                                                                                                                                1084
+                                                                                                                                                                                                                                                                       564
+                                                                                                                                                                                                                                                                       58.5
+                                                                                                                                                                                                                                                                                      715
+                                                                                                                                                                                                                                                                                      987
+
+
+                                         1
+   60      19.63       1.12                   2570    111.4         2450    107.4         2360       101.9    2240       97.7
+                                                                                                                      2150                    92.2     2030    85      1870     79.3        1745    75.3       1660    69.7          1532    65.7               1445   60            1320
+   66      23.76       1.17    118.5          3290    112.9         3 140   108.8         3020       103.2    2870       99      2750         93.5     2600    86.3    2400     80.7        2245    76.7      2130     71            1975    67                 1860   61.3          1705
+   72      28.27       1.225                  4150    114           3960                  3820       104.4    3620      low2     3480         94.8     3290    874     3040     81.9        2840    774       2700     72.3                                    2370    62.6         21 70
+   78      33.15       1.275   120.8          5120    115.          48S0    111.1         4710       105.5    4470      101.4    4300         95.8     4060    88.7    3760     83          3 520   79        3350     73.3                                    2940    63.7         2700
+   84      3848        1,325   121.8          6200    116           5900    lI2'l
+                                                                                     l    5710       10F.5    5430
+                                                                                                                      i 102.4    5220         96.8     4930    89.7    4570     84
+
+                                                                                                  pH* value of vater to give above vaIues of k aftor 30 years' grovt: n cast-. In pipes
+                                                                                                                                                                                            4270    80        4070     74.3                                    3580    64.7         3290
+
+
+                                        9.5                   9.1                   8.8                   8.4                 8.2                7.8                 7.4              7.0                  6.8                 6.4                       6.2                  5.5
+                                                                                                                                                                                  k" - 0405'
+                                                                                          * Based on 2 1og a = 3.8 - pH, There a denotes the growth-rate in inches per year =          30

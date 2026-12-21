@@ -171,3 +171,4 @@ Numbering matches the paper's reference list. All linked notes were compiled fro
 ## See also
 
 - [[Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах]] – методический документ заказчика по осреднению PVT и кривых притока многопластовых скважин (использует перепад давления по стволу между пластами и свойства смеси).
+- [[Colebrook 1939 – turbulent flow transition between smooth and rough pipe laws]] – базовый однофазный коэффициент трения Дарси в переходной области для шероховатых труб, применяемый вместо гладкой ветви $f_{ns}$ в `BeggsBrill_statement.tex` (раздел 3.5).
