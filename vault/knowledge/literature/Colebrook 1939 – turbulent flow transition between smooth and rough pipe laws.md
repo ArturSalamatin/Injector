@@ -194,6 +194,7 @@ Chapters: 5, 1.
 
 ## Cited in
 
+- [[Haaland 1983 – explicit formulas for friction factor in turbulent pipe flow]] (cited as Ref. 1, Eqs. (3) and (4))
 - `reports/BeggsBrill/BeggsBrill_statement.tex` (line 1501, Section 3.5) – mentioned verbally as «формулой Колбрука–Уайта» for rough tubing (formal `\cite{Colebrook1939}` pending `DEBT-010`).
 
 ## References

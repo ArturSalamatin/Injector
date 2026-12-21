@@ -1,0 +1,119 @@
+=== стр. 1 ===
+                                                                Simple and Explicit Formulas for
+                                     S. E. Haaland
+                   The Norwegian Institute of Technology,
+                                                                the Friction Factor in Turbulent
+                                    Trondheim, Norway.
+                                              Mem.ASME          Pipe Flow
+                                                                Explicit, but accurate formulas for the friction factor are given as a substitute for
+                                                                the more inconvenient implicit formulas which are at present considered to be the
+                                                                most accurate.
+
+
+
+
+                 For computation of pressure drop in turbulent pipe flow                more accurate than other formulas given in the literature. The
+              one needs expressions for the friction factor/as a function of            formula given by Techo et al. [2] is complicated and the stated
+              Reynolds number Re and the relative roughness K/D, where                  accuracy (0.1 percent as compared to (1)) is not the true ac-
+              K is the equivalent sandroughness, and D the diameter of the              curacy since (1) is also an empirical formula which certainly is
+              pipe. The most accurate and accepted formulas are: Prandtl's              not accurate to within 0.1 percent. Thus (4) seems to be the
+              formula for smooth pipes, and von Karman's formula for the                best one available.
+              fully rough regime, respectively, if being Darcy's friction                 The explicit formula (4) also have the advantage that it is
+              factor)                                                                   easily combined with (2) to form the following explicit
+                                                                                        universal formula for the friction factor in turbulent flows
+                      l
+                     Tf"                                                                                            6.9
+                                                                                                     - 1 . 8 log                                   (5)
+               and Colebrook and White's universal formula                                       v/:             iRe    ( — )
+                                                                                                                        \3.7Z>/
+                                               2.51      K                              where 10/9 »1.11. The relation (5) has the same nice limiting
+                               i - = -21og(                                   (3)       behavior as the Colebrook-White formula, that is, it reduces
+                                              .ReV/     3.7£>/                          to the smooth pipe formula (4) when K/D^O and the von
+               Equation (3) contains both (1) and (2) as limiting cases,                Karman relation (2) when Re —°°.
+               Colebrook [1]. That is, (3) reduces to (1) when the parameter              To establish the accuracy of (5), we have compared it with
+               t = Q.\\ ReV/ K/D<<\,        and reduces to (2) when       t>>\.         the Colebrook-White formula (3) and also with the explicit
+               According to [1], (3) gives results which are in good agreement          equation given by Moody [3]
+               with experimental data for commercial pipes.
+                  Unfortunately, the formulas (1) and (3) are implicit, that is,
+              / appears in two places in the transcendental equations, so                         /-»•-[-(-• %+£n                                     (6)
+               that either one solves the equations by iteration or one f i n d s /     The friction factor was computed for a number of points for
+               from a graph (Moody's diagram), none of which is con-                    (Re, K/D) in the range R: [4 • 103 < Re < 108, 0 < KID < 5
+               venient. Many explicit equations have been proposed in the               • 10 _ 2 ]. From these calculations one finds that (5) is in very
+               literature, but they all seem to suffer from some drawback,              good agreement with (3), it differs with less than ± 1.5
+              either they are simple but not accurate, or they are accurate             percent. Moody's equation (6) differ with (3) between about
+              but not simple. It is the aim of this note to present explicit            - 1 6 percent and +13 percent for the same range in (Re,
+               formulas for the friction factor which are both simple and               K/D), i.e.,R.
+              accurate.                                                                    There is another way of combining (4) with (2), that is,
+                  The Prandtl formula (1) can be appoximated by the explicit
+                                                                                                    1        ,     r/6.9\°-9        K 1
+              equation                                                                                     2 108               +                      (7)
+                                                                                                   v/=-            K Re")          3^J
+                                   . = 1.8 log (Re/6.9)                           (4)   but this formula has a maximum difference of nearly 3
+                                V/"                                                     percent in the range R compared to (3). This is twice as much
+              as was given by Colebrook [1] more than 40 years ago.                     as we get when using (5) so that (7) was discarded in favor of
+              Equation (4) approximates 3 (1) within 1 7percent in the                  (5).
+              Reynolds number range 5-10 < Re < 5-10 ; the difference                      A formula similar to (7) (with 6.97 instead of 6.9) has been
+              at Re = 108 is 1.3 percent. It is unfortunate that (4) has been           given by Swamee and Jain [4]. Note that the claim made that
+              largely overlooked by textbook authors, since it is simpler and           their formula is in error well within ± 1 percent is incorrect.
+                                                                                        For example, at Re = 5000 and KID = 0.01 the difference
+                Contributed by the Fluids Engineering Division for publication in the
+                                                                                        between their formula and (3) is 2.8 percent.
+              JOURNAL OF FLUIDS ENGINEERING. Manuscript received by the Fluids             A very recent paper by Barr [5] gives a formula for/which
+              Engineering Division, September 2, 1981.                                  is more than twice as accurate as (5) when compared to (3),
+
+              Journal of Fluids Engineering                                                                                 MARCH 1983, Vol. 105/89
+                                                                   Copyright © 1983 by ASME
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/18/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+
+=== стр. 2 ===
+                                                                                     of/obtained by using formula (5), formula (8) with n = 3,
+                                                                                     and the result of a completely abrupt transition, i.e.,
+                                                                                     respectively, formula (4) to the left and (2) to the right of the
+                                                                                     "transition" Re-number (defined as where these last two
+                                                                                     curves cross). It is seen that (8) with n = 3 gives values o f /
+                                                                                     which are much closer to the completely abrupt transition
+                                                                                     which is recommended by the American Gas Association [7]
+                                                                                     than (5). Thus the value n = 3 seems to be a reasonable choice
+                                                                                     for n in case of natural gas pipelines. In addition, the
+                            2-10'              ]06           Re          10'         numerical factor in the smooth pipe formula (1) was found [6]
+                                                                                     to be 2.8 rather than 2.51. If this is accepted, the factor 6.9
+                        Fig. 1   Comparison between formulas, - =10                  should be changed to 7.7 in (4) and (8) for pipes of very small
+                                                              D                      values of KID. Limitations of space prevents one from going
+              but it is considerably more complicated. Before simplicity is          further into these and other matters concerning natural gas
+              sacrificed for excessive accuracy, it is worth keeping in mind         pipelines here, see therefore [7] and [8] for further details.
+              that the Colebrook-White formula (3) itself may be 3-5                    It is hoped that the formulas presented herein will be of use
+              percent, if not more, in error as compared to experimental             to some of the large number of people, both practicing
+              data.                                                                  engineers, and students and teachers at educational in-
+                 Thus, formula (5) should make a very practical substitution         stitutions, who are required to make pipe flow calculations.
+              for (3) for the calculation of the friction factor for the
+              following reasons: (i) it is explicit, (ii) it reduces to the ap-      References
+              propriate limiting equations for the smooth regime and the               1 Colebrook, C. F., "Turbulent Flow in Pipes, With Particular Reference to
+              fully rough regime, (iii) it is in very good agreement with (3).       the Transition Region Between the Smooth and Rough Pipe Laws," / . Inst.
+                                                                                     Civ. Eng., London, Vol. 11, 1939, pp. 133-156.
+                 However, more recent experiments using very smooth pipes              2 Techo, R., Tickner, R. R., and James, R. E., "An Accurate Equation for
+              (as* in natural gas pipelines), Smith et al. [6], shows that the       the Computation of the Friction Factor for Smooth Pipes From the Reynolds
+              transition from the smooth to the rough regime is much more            Number," ASME Journal ofApplied Mechanics, Vol. 32, 1965, p. 443.
+              abrupt than is indicated by the Colebrook-White formula (3).             3 Moody, L. F., "An Approximate Formula for Pipe Friction Factors,"
+              In fact, the value one obtains by using either the smooth pipe         Mechanical Engineering, Vol. 69, 1947, pp. 1005-1006.
+                                                                                       4 Swamee, P. K., and Jain, A. K., "Explicit Equations for Pipe-Flow
+              formula (1) or the rough pipe formula (2), i.e., whichever             Problems," J. HydraulicDiv., Am. Soc. Civ. Eng., Vol. 102, HY5, 1976, pp.
+              formula that gives the largest value of / , was found to be a          657-664.
+              much better approximation than (3), [7], To accommodate                  5 Barr, D. I. H., "Solutions of the Colebrook-White Function for
+              these results, we suggest the generalized formula                      Resistance to Uniform Turbulent Flow," Proc. Instn. Civ. Engrs, Part 2, Vol.
+                                                                                     71, 1981, pp. 529-535.
+                                                         K                             6 Smith, R. V. et a l , "Flow of Natural Gas Through Experimental Pipe
+                       1         1.8,   r/6.9\"      /            V""!
+                                                                                     Lines and Transmission Lines," U.S. Bureau and Mines Monograph 9,
+                                                                                     American Gas Association, New York, 1956.
+              where the value n= 1 gives the previous formula (5), i.e., we            7 Uhl, A. E. et al., "Steady Flow in Gas Pipelines," Institute of Gas
+                                                                                     Technology Report No. 10, American Gas Association, New York, N.Y. 1965.
+              have a slow Colebrook-White type transition, whereas for                 8 Haaland, S. E., "Simple and Explicit Formulas for the Friction Factor in
+              larger values of n we have an increasingly abrupt transition.          Turbulent Pipe Flow, Including Natural Gas Pipelines," Report IFAG B-131,
+              In Fig. 1 we have plotted, for the case KID = 10~ 4 , the values       The Norwegian Institute of Technology, Trondheim, Norway, 1981.
+
+
+
+
+              90/Vol. 105, MARCH 1983                                                                                       Transactions of the ASME
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/18/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use

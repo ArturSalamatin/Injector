@@ -1,0 +1,25 @@
+source_file: refs/haaland1983.pdf
+note: vault/knowledge/literature/Haaland 1983 – explicit formulas for friction factor in turbulent pipe flow.md
+extraction_date: 2026-12-21
+total_pages: 2
+read_pages: 1–2
+pdfinfo:
+Title:           Simple and Explicit Formulas for the Friction Factor in Turbulent Pipe Flow
+Creator:         Aspose Ltd.
+Producer:        Aspose.Pdf for .NET 8.3.0
+CreationDate:    Wed Jul 16 18:27:01 2008 Russia TZ 2 Standard Time
+ModDate:         Mon Jan 18 18:51:00 2016 Russia TZ 2 Standard Time
+Custom Metadata: yes
+Metadata Stream: yes
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            AcroForm
+JavaScript:      no
+Pages:           2
+Encrypted:       no
+Page size:       611 x 792 pts
+Page rot:        0
+File size:       182960 bytes
+Optimized:       no
+PDF version:     1.6
