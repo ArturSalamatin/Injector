@@ -7,7 +7,7 @@ branch: feat/feat-007/beggs-brill-flow-regime
 base: project-setup
 priority: P2
 labels: [feature, code, tests]
-related: [FEAT-001]
+related: [FEAT-001, FEAT-008, FEAT-009, FEAT-010, FEAT-011, FEAT-012, VAL-002, RES-002]
 ---
 
 # Черновик FEAT-007: Функция определения режима течения по корреляциям Беггса–Брилла
@@ -30,7 +30,7 @@ related: [FEAT-001]
   - реализация расчёта $H_o(0)$, поправки наклона $\Psi(\theta_{\mathrm{flow}})$, коэффициентов $C_+$, $C_-$, двухфазного трения $f_{tp}$ и уравнения градиента давления (отдельные будущие задачи, опирающиеся на эту функцию);
   - сглаживание переходной зоны между режимами для численной дифференцируемости (не обсуждалось как требование к текущей функции дискретного режима; при необходимости оформляется отдельно).
 - **Связи с задачами (для `/issue` и `/plan-task`):**
-  - `Блокирует:` –
+  - `Блокирует:` `FEAT-008`, `FEAT-009`, `FEAT-010`
   - `Зависит от:` –
   - `Связано:` `FEAT-001` (общая архитектура наклонных скважин в `Injector/`), постановка `reports/BeggsBrill/BeggsBrill_statement.tex`.
 
@@ -38,15 +38,15 @@ related: [FEAT-001]
 
 ### 1.1. Подтверждено в сессии (файлы, строки, формулы, логи)
 - **Постановка в LaTeX:** `reports/BeggsBrill/BeggsBrill_statement.tex`, подраздел 3.4 `\label{ssec:bb_holdup}` (строка 1129):
-  - безразмерные группы (`\label{eq:bb_dimensionless_numbers}`, строка 1137):
+  - безразмерные группы (`\label{eq:bb_dimensionless_numbers}`, строка 1140):
     $$N_{\mathrm{FR}} = \frac{v_m^2}{gD}, \qquad N_{ov} = |v_{so}|\left(\frac{\rho_o}{g\sigma}\right)^{1/4};$$
-  - граничные кривые через $X = \ln\lambda$ (`\label{eq:bb_L1_boundary}`, строка 1147; `\label{eq:bb_L2_boundary}`, строка 1149):
+  - граничные кривые через $X = \ln\lambda$ (`\label{eq:bb_L1_boundary}`, строка 1150; `\label{eq:bb_L2_boundary}`, строка 1152):
     $$L_1(\lambda) = \exp\bigl(-4.62 - 3.757 X - 0.481 X^2 - 0.0207 X^3\bigr),$$
     $$L_2(\lambda) = \exp\bigl(1.061 - 4.602 X - 1.609 X^2 - 0.179 X^3 + 0.635\cdot10^{-3} X^5\bigr);$$
-  - функция режима (`\label{eq:bb_flow_regimes}`, строка 1165):
+  - функция режима (`\label{eq:bb_flow_regimes}`, строка 1168):
     $$\mathcal R(\lambda, N_{\mathrm{FR}}) = \begin{cases} \mathrm{I}, & N_{\mathrm{FR}} < L_1(\lambda), \\ \mathrm{II}, & L_1(\lambda) \leq N_{\mathrm{FR}} < L_2(\lambda), \\ \mathrm{III}, & N_{\mathrm{FR}} \geq \max\bigl(L_1(\lambda),\,L_2(\lambda)\bigr); \end{cases}$$
-  - горизонтальная объёмная доля нефти (`\label{eq:bb_Ho0_piecewise}`, строка 1214) и коэффициент восходящего наклона $C_+$ (`\label{eq:bb_C_plus}`, строка 1301) уже переведены на использование $\mathcal R(\lambda, N_{\mathrm{FR}}) = \mathrm{I},\,\mathrm{II},\,\mathrm{III}$;
-  - связанные рисунки: `fig:bb_flow_patterns` (строка 1191, `reports/BeggsBrill/figures/flow_patterns_schematic.tex`), `fig:bb_flow_regime_map` (строка 1208, `reports/BeggsBrill/figures/flow_regime_map.tex`), `fig:bb_horizontal_holdup` (строка 1248), `fig:bb_inclination_correction` (строка 1294), `fig:bb_slope_coefficients` (строка 1352), `fig:bb_vertical_well_holdup` (строка 1416).
+  - горизонтальная объёмная доля нефти (`\label{eq:bb_Ho0_piecewise}`, строка 1217) и коэффициент восходящего наклона $C_+$ (`\label{eq:bb_C_plus}`, строка 1312) уже переведены на использование $\mathcal R(\lambda, N_{\mathrm{FR}}) = \mathrm{I},\,\mathrm{II},\,\mathrm{III}$;
+  - связанные рисунки: `fig:bb_flow_patterns` (строка 1194, `reports/BeggsBrill/figures/flow_patterns_schematic.tex`), `fig:bb_flow_regime_map` (строка 1211, `reports/BeggsBrill/figures/flow_regime_map.tex`), `fig:bb_horizontal_holdup` (строка 1259), `fig:bb_inclination_correction` (строка 1305), `fig:bb_slope_coefficients` (строка 1364), `fig:bb_vertical_well_holdup` (строка 1428), `fig:bb_vertical_holdup_contours` (строка 1462).
 - **Сверка с первоисточником:** формулы (3.19)–(3.20) посимвольно совпадают с Eq. (9)–(10) статьи `refs/Beggs Brill 1973 – A Study of Two-Phase Flow in Inclined Pipes.pdf` (стр. 612, PDF стр. 6; извлечённый текст: `vault/knowledge/literature/full text/Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления/text.txt`). Заметка по постановке: `vault/knowledge/math/beggs-brill-statement-notes.md`.
 - **Численный анализ кривых $L_1(\lambda)$ и $L_2(\lambda)$ (Python, бисекция 60 итераций в сессии):**
   - Основная точка пересечения $L_1 = L_2$:
