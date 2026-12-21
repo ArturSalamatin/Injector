@@ -1,0 +1,25 @@
+source_file: refs/colebrook1937.pdf
+note: vault/knowledge/literature/Colebrook White 1937 – experiments with fluid-friction in roughened pipes.md
+extraction_date: 2026-12-21
+total_pages: 16
+read_pages: 1–16
+warnings: PDF обработан Adobe Acrobat Paper Capture
+pdfinfo:
+Creator:         page2pdf
+Producer:        Adobe Acrobat (64-bit) 26 Paper Capture Plug-in
+CreationDate:    Sun Jun 11 06:23:04 2006 Russia TZ 2 Standard Time
+ModDate:         Mon Dec 21 16:48:10 2026 Russia TZ 2 Standard Time
+Custom Metadata: no
+Metadata Stream: yes
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            AcroForm
+JavaScript:      no
+Pages:           16
+Encrypted:       no
+Page size:       457 x 740 pts
+Page rot:        90
+File size:       2223642 bytes
+Optimized:       no
+PDF version:     1.7

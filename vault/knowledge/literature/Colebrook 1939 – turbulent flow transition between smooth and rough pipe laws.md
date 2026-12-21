@@ -201,6 +201,8 @@ Chapters: 5, 1.
 
 - [[Colebrook White 1937 – experiments with fluid-friction in roughened pipes]]
 - [[Colebrook White 1937 – reduction of carrying capacity of pipes with age]]
+- [[Heywood 1924 – galvanized pipe friction experiments]]
+- [[Nikuradse 1933 – uniform sand roughness pipe friction experiments]]
 - [[Scobey 1930 – flow of water in riveted steel and analogous pipes]]
 - [[NEWWA 1935 – pipe line coefficients]]
 

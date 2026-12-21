@@ -1,0 +1,1237 @@
+=== стр. 1 ===
+                                                                      Downloaded from rspa.royalsocietypublishing.org
+                                                                                                                                >
+                                                                n
+
+
+
+
+                                                                                                                    ~o
+                                                                                                             0~
+                                                                                               trJ
+                                                                ~
+
+
+                                                                                           ~
+
+
+
+
+                                                                                                                        ~~
+
+
+
+                                                                                                                                                           mz:i>s:
+                                                                                                                                                                Ill ml"">
+                                                          -c
+
+
+
+
+                                                                                                     """'1
+
+
+
+
+                                                                                                                                                -m-<>
+                                                                                                                                                ZC'l-:t
+
+                                                                                                                                                                        '-I
+
+                                                                                                                                                                               z )>
+                                                              0 rTI
+                                                                           .,., rTI
+
+
+
+
+                                                                                                              nm
+
+
+
+
+                                                                                                                                                mz111'-I
+                                                                                                                                                     n_nm
+                                                                                                                  ~ ~
+
+
+
+
+                                                                                                                                            ~~~s:
+                                                                                  C
+
+
+
+
+                                                                                                                                                                                   n
+                                                                             -z
+
+
+
+                                                                                                                                                                                  r
+                                                                                                                                                                                   -
+                                                                                                                             r
+
+
+
+
+                                                                                                                                                                              -;ig
+                                                                                                                                                                                   Cl
+                                                                                                                                                                        m
+                          I ~lJs~~:tTICAL,
+
+
+
+
+                                                                                                       V)
+                            & ENGINEERING
+                                             SCIENCES
+
+
+
+
+                                                        Experiments with Fluid Friction in Roughened
+PROCEEDINGS THE ROYALA
+
+
+
+
+                                                        Pipes
+                     ft:.
+
+
+
+
+                                                        C. F. Colebrook and C. M. White
+                          Soc I ETY
+
+
+
+
+                                                        Proc. R. Soc. Lond. A 1937 161, 367-381
+                                                        doi: 10.1098/rspa.1937.0150
+                                                        References                             Article cited in:
+                                 ---0 F ---
+
+
+
+
+                                                                                               http://rspa.royalsocietypublishing.org/content/161/90
+                                                                                               6/367.citation#related-urls
+                                                        Email alerting service                 Receive free email alerts when new articles cite this article -
+                                                                                               sign up in the box at the top right-hand corner of the article or
+                                                                                               click here
+                                    11cAL,
+                            & ENGINEERING
+                          I ~lJs~~:t
+                                             SCIENCES
+PROCEEDINGS THE ROYALA
+                     ft:.SOC IE Ty
+                                 ---0 F ---
+
+
+
+
+                                                        To subscribe to Proc. R. Soc. Lond. A go to:
+                                                        http://rspa.royalsocietypublishing.org/subscriptions
+                                                                                      This journal is © 1937 The Royal Society
+
+=== стр. 2 ===
+                  Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+         Experiments with Fluid Friction in Roughened Pipes
+                         BY C. F. COLEBROOK AND C. M. WHITE
+
+                                     Imperial College, London
+
+          (Communicated by G. I. Taylor, J!'.R.S.-Received 15 February 1937)
+
+           Nikuradse (1933; Prandtl 1933), experimenting with pipes roughened
+        internally by a uniform layer of sand, found that such pipes were indis-
+        tinguishable from perfectly smooth ones, provided that the pressure
+        gradient was less than that given by
+
+                                                p~k = 4,
+                                                 µ
+        where~ = ,j(T0/p), To= shear stress at wall, p = density of fluid,µ= vis-
+
+-
+QLJ..
+I.U 0
+        cosity of fluid, k = diameter of roughness grains. With lesser flows neither
+        the resistance nor the distribution of velocity was measurably influenced
+        by the size of the roughness grains, and the observed resistance law was
+I.U     satisfactorily of the type required by the Karman-Prandtl theory for
+u       smooth surfaces. This law is usually expressed in the following form:
+
+~
+Q..
+                                       l             pUd
+                                      -✓ = 2log--.j;\.-0•8,
+                                        A             µ
+                                                                                                         (1)
+
+
+        where A is the coefficient of friction in the formula h = ;\ ;~;, and U = mean
+        velocity, d = pipe diameter, and the "2" and the "0· 8" are experimentally
+        determined coefficients relating to turbulence and boundary conditions
+        respectively.
+          Rewriting (I) to express the resistance coefficient /i'J2 as a function of
+
+        the Reynolds NumberpV*d, we get
+                             µ
+
+                                      To = !(21og 1·13p~d)-2 •                                            (2)
+                                    pU2    8           µ
+          With much greater pressure gradients, Nikuradse found that fully rough
+        conditions had developed provided
+
+                                                pV*k>60
+                                                 µ       '
+                                                 r 367 J
+
+
+
+
+                          The Royal Society is collaborating with JSTOR to digitize, preserve, and extend access to
+                        Proceedings of the Royal Society of London. Series A, Mathematical and Physical Sciences.           ®
+                                                                                                                 www.jstor.org
+
+=== стр. 3 ===
+                   Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+        368                 C. F. Colebrook and C. M. White
+        and the friction coefficient r 0 /pU 2 was then constant for any one pipe with
+        any given surface. The type of law required by the theory was found, viz.
+
+                                       T            I(       3·7d)-2                  (3)
+                                      pU2 = 8 2 logT                   '
+
+        in which the resistance is seen to be independent of viscosity which is in
+        effect replaced by grain size k.
+          Thus a pipe may be regarded as perfectly smooth when pVJ!, is less than 4,
+                                                                               µ
+        or completely rough when pV*k exceeds 60, and the appropriate resistance
+                                           µ
+        laws are given by (2) and (3) respectively. Between these values, however,
+
+-
+QLJ..
+I.U 0
+        i.e. within the range
+                                               4<pV*k < 60
+                                                   µ       '
+                                                                                  •
+
+
+I.U
+u       flow in Nikuradse's pipes is in a transitional state in which both viscosity
+
+~
+        and grain size influence the resistance. In this transition range the resistance
+        law is necessarily more complicated since both µ and k are involved.
+Q..        The two simpler particular cases (2) and (3), when generalized as
+
+                                     --2:Q__ = ~(21og~ll3d)-2                         (4)
+                                    pU2         8             Y1           ,
+
+        are seen as the result of integrating the equation
+
+
+
+
+        between the limits            y = Yv             u = 0,
+        and                           y = 0·225r,t u = U.
+        Here the lower limit y1 is the distance from the wall of an arbitrarily selected
+        point where the velocity is assumed zero. In equation (3) the lower limit
+        conforms with the experimental value
+
+                                                Y1 = a\k,
+
+        the velocity being taken as zero at a distance y1 equal to 1/33 of the grain
+        diameter, measured from the centre line of the grains inwards towards the
+
+          t The numerical factor 0·225 can be obtained by a simple integration across the
+        pipe and is practically independent of yifr when this is small. r =radius, d/2.
+
+=== стр. 4 ===
+                    Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+                Experiments with Fluid Friction in Roughened Pipes                        369
+        centre of the pipe. Similarly in eqn. (2) the lower limit measured in the same
+        manner is
+                                            Y1 = 0·1 p;*   -t
+          Within the transition range this lower limit, Yv varies gradually between
+        the values mentioned, and can be expressed in the form
+
+
+
+
+        which conveniently separates the variables y1 and k. Prandtl, however,
+        adopts the alternative form
+
+
+-
+QLJ..
+I.U 0
+                                    J  pu2 -2log~ = ¢(pV*k)
+                                       8r0      k      µ '
+
+        which by virtue of (4), which converts the left-hand side to 2log 0•225 k, is
+                                                                                          (4a)
+
+
+I.U
+u       disclosed as
+                                                                                     Y1
+
+
+~
+Q..
+        These functions relating to conditions in the immediate vicinity of the wall
+        can only be found satisfactorily by experiment.
+          Nikuradse's experimental results are represented by the full lines in fig. I
+        in which 8U 70 (i.e.;"\_) is plotted logarithmically against pUd.
+                  p 2                                                 µ
+           To the right, each pipe has a constant coefficient indicating that com-
+        pletely rough conditions have been reached, whereas to the left all curves
+        converge towards that for smooth surfaces. It appears that transition between
+        smooth and rough is always completed within the area shown shaded in
+        fig. I.
+           The manner in which each curve leaves the smooth law curve depends
+        very much upon the type of roughness. The full-line curves in fig. I were
+        obtained by Nikuradse for sand-roughened surfaces, but other surfaces
+        give results which are more of the type shown by curve B, which is for a 2 in.
+        galvanized pipe tested by Heywood (1924). Curve C for a 5 in. new wrought
+        iron pipet is similar and has been selected as typical of this surface. At the
+
+          t The values 1/33 and O· l are consistent with Nikuradse's final resistance results,
+        but differ slightly from the values he mentions as found from velocity distributions,
+        the differences being less than the uncertainty of measurement of the latter.
+          t J. R. Freeman as quoted by Mills (1923).
+
+=== стр. 5 ===
+                         Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+     370                              C. F. Colebrook and C. M. White
+  highest speeds both B and O seem to approach square law resistance and
+  it is possible with some certainty to assign definite values of r/k to these
+  pipes, using Nikuradse's constants as providing a basic standard of rough-
+  ness.
+     The data of fig. 1 become greatly simplified when plotted in fig. 2 in
+  which the ordinate is the left-hand side of equation (4a) plotted naturally,
+  while the abscissa is p T;k plotted logarithmically. The smooth law appears
+                          µ
+  as the sloping straight line to the left, and the square law as the horizontal
+  line to the right. Nikuradse's results become a single curve which, by its
+  form, indicates fairly rapid transition from one law to the other, but pipes
+  B and O definitely involve another parameter and curve over far more
+  gradually.
+
+~01r::iCl..
+00
+              O•O6 1 - ---1---1-_ , _.._,__._
+              0•05 l---l--t-
+              0·04 f--+7"'1'0ii:
+              O· 0 31"<,->"+-+-+--t-i-+-+
+
+
+
+
+                                                                pUd
+                                                Reynolds number -
+                                                                  µ
+ Frn. I-Resistance to flow through pipes. Curves A are for Nikuradse's sand
+ roughened pipes; B, Heywood 2 in. galvanized; and 0, Freeman 5 in. wrought iron.
+
+    Possibly part of this difference is due to differences in geometrical form
+ of the roughness protuberances, but the main cause is, no doubt, to be
+ found in a variation in size of individual protuberances. It is reasonable to
+ suppose that a grain only begins to contribute to the resistance when the
+ local speeds are high enough to cause the grain to shed eddies. Until then
+ its form drag is comparatively small and the tangential drag constitutes the
+ major part of the resistance. The tangential drag is not greatly influenced
+ by dimensions normal to the motion; so the unimportance of k at slow speeds
+ is understandable. Nikuradse's curves may be interpreted as showing that
+ a few grains shed eddies when pV*k = 4; and on the average perhaps half
+                                µ
+ the grains shed eddies when pV*k exceeds 10 approx.
+                              µ
+
+=== стр. 6 ===
+                          Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+                  Experiments with Fluid Friction in Roughened Pipes                                                                 371
+             To test this interpretation, experiments were made with sand grains
+          falling in still water. Various sizes of grain were used and it was found that
+          square law·drag (to be associated with the shedding of eddies) occurred
+          only when the grains exceeded 0·5 mm. in diameter. The falling speed was
+          then 5 cm./sec. approximately, and when the drag stress was estimated by
+          dividing half the effective weight of the grain by 7T: 2 , a value of pi,k = 14
+          was obtained, which is sufficiently near Nikuradse's value to support the
+          argument.
+
+                      "- ...
+                H ...
+                               "...
+-
+QLJ..
+I.U 0
+1,,1,,1
+                         I\
+                               !I
+                                    I'" '
+                                        &~
+                                        ~
+                                            Q'i,..
+                                             q-1i:,.Q~
+                                                     ~,sf)~
+                                                         ctQ
+                                                              -&
+                                                                     [!(i'_
+                                         oo2'J,.              ClJq     :J-,,.._
+u              0·4                           'QI                   .Q0i:i,.l'j,
+
+
+
+
+                                                                                                            -
+                                               ~'-.                           :t>olt I'--...
+
+
+~
+                                                   ti:"11..                       1·, 'lit '   --,.____              Rou6'hlaw
+                                                                                          J:t>o~
+                 0                                        ~I-.                                            1--
+                                                                                               °',;e
+Q..                                                            ~i--; ...             1-Jiku.r0J
+              - 0·4                                                  "'i,..              saJ-\d.01°"'
+
+              - 0·8                                                           ""
+                                    1          2                   5               10              20           50   100       200
+                                                                                  pV*k
+                                                                                   µ
+               FIG. 2-Deviations from "rough" law resistance as a function of pV*k.
+                                                                                                                           µ
+
+             With a roughness composed of grains of many different sizes the larger
+          grains come into action at lower speeds than the smaller. Transition from
+          smooth to rough should begin therefore at a speed determined by the size
+          of the largest grains. One might expect fl,lso that transition would be
+          complete at a speed determined by the smallest grains, but the experiments
+          did not confirm this.
+             The main object of the present experiments was to determine how the
+          nature of the roughness influenced the transition. The experiments were all
+          made with the same pipe, 5·35 cm. diameter and approximately 6 m. long,
+          using air. The pipe was split longitudinally in order to expose the inner
+          surface to which the necessary sand grains were fixed by bituminous paint
+          or by Chatterton's compound. The two halves were held together by metal
+          straps and the joints made air-tight with adhesive tape. The whole was then
+
+=== стр. 7 ===
+                 Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+372                           C. F. Colebrook and C. M. White
+mounted and aligned as accurately as possible on a stiff joist, as shown in
+the general arrangement fig. 3.
+  The test length was approximately 50 diameters, separated from the ends
+of the pipe by about 12 diameters downstream and 50 diameters upstream.
+A greater test length would have been desirable but preliminary trials
+showed that the entrance effects extended downstream rather farther than
+had been anticipated. It was considered advisable, therefore, to insert a
+diffusing baffie near the inlet in order to ensure development of the ultimate
+velocity distribution before reaching the test length, Four inter-connected
+pressure holes were used at each section, but the errors of individual holel'l
+as shown by tests of each one against its neighbour at the same section were
+fortunately quite negligible.
+
+                      l5c:f.-t-lad.
+                                       ·I               50d
+                                                                     ·!·           .50d~
+
+                                                                                            ----~ p
+                                           P.                         P,                       Po
+                                           -C.AUC.E          LE:NC.TH-                     NOZZLC
+
+
+         FAN
+         FI(;, 3-General arrangement of test pipe, metering nozzle, and fan.
+
+
+
+
+    b
+         ~
+         I
+         &<:l_
+        (NI
+
+
+
+        '->
+                  1· 00
+
+
+
+                  rnj
+                  0·92
+                     3·10 3
+                              111,,~~1· ~1~1 !'! 1 1
+                               4   5   6    7 8 9 104            2         3   4   5   6
+                                                                                           I
+                                                                                           7 8 9 10s
+
+                                                    pUd
+                                                        µ,
+                          Fm. 4-Calibration curve for metering nozzle.
+
+   The air was metered by a nozzle to "V.D.I. Normalduse" upstream profile
+cast in paraffin wax and fitted to the pipe inlet. This nozzle_was calibrated
+in situ, using the pipe in its smooth state as standard. The resulting calibra-
+tion curve, fig. 4 is of quite usual type, and is probably correct within 1 %,
+   Six different types of roughness were formed from various combinations
+of two sizes of sand grain, viz. 0·035 cm. diam. and 0·35 cm. diam. As shown
+in fig. 5, the whole surface was roughened for some of the experiments, while
+for others part of the surface was left smooth. The fine grains lay in a very
+uniform manner just touching each other; and fig. 5a shows a typical large
+grain and _its mounting. The six surfaces together fall into two systematic
+series: Nos. 0, I, II and III; and Nos. V, IV and III. In the first series the
+
+=== стр. 8 ===
+                      Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+                 Experiments with Fluid Friction in Roughened Pipes                373
+        area covered by large grains progressively increases; but in the second series,
+        the large grains remain constant while the area covered by small grains
+        increases.
+          The test results for the first series are shown together in fig. 6. Here
+        surface 0 is represented by the smooth law
+                                       870   = (21ogl·l3pV*d)- 2 ,                      (2)
+                                       pU2                    µ
+
+                ~ Typical 1a1'.'ge n'f'ain
+         W P S ~ i:X:              o
+                  a
+            I                                                                . . . I. . .
+                                                                             . • rI. .
+-
+QLJ..
+I.U 0      I
+            I
+
+            I                                                                . . . I. . .
+                                                                             . . •I . . •
+I.U
+u           I                                                                . .• •I• . .
+~
+           I                                                                 . . .I.• .
+Q..         I                                                                . . . I.• .
+           I                                                                 . . I .• .
+            I
+            I
+                                                                             . . ·r • .
+                                                                                 • I•
+
+           I                                                                 . . . I. .
+           I                                                                 . • . I. •• .
+           I                                                                      I
+        Smooth         Roughness I Roughness II Roughness III Roughness IV Roughness V
+                               Fm. 5-Surfaces used in the experiments.
+
+        assumed for the nozzle calibration. Surface I, uniform fine sand, is in-
+        distinguishable from smooth when Re is of the order of 6000, but, as the
+        speed increases, transition to rough law begins and is completed at
+        Re= 100,000. The effect of the addition of a few large grains to this surface
+        is clearly shown by tests with surface II. The resistance at high speeds is
+        increased by approximately 12 %, and this is the result of placing grains
+        ten times the size of the fine sand on approximately 2 % of the area. At low
+        speeds the effect is more marked, the resistance being increased by 20 % at
+        Re= 10,000. Transition is seen to be very gradual, certainly including the
+        whole of the turbulent range up to Re= 100,000. Surface III with twice as
+        many large grains also shows these characteristics but in greater degree.
+
+=== стр. 9 ===
+•RQCEEDINGS     THE ROYAL.A
+                         f/:i
+                              I ~lJs~~:tTICAL,                                                                                 PROCEEDINGS                                               THE ROYAL.A I ~H"Js~~:tTICAL,
+--- 0 F ---     SOCIETY
+                 ___
+                                &ENGINEERING
+                                SCIENCES                                                                                       --- 0 F ---                                               SOCIETY       &ENGINEERING
+                                                                                                                                                                                                       SCIENCES
+             0·06                         . ~••
+                                        ,..-.,.,_
+             0·05          ~-- ..._
+                               --·- ..,.. i"t1"
+                                                        - -
+                       I    •......._                                      r-- P..IQ,,
+                                                                                                                                                     ~_.,. ~-
+                                                                                                                                                                                         ~
+                                                                                                                                                                                             m
+                                                                                                       -                                                            .                -~
+             0·04
+                       I                                     r- ~ l==i:I:,
+                                                                                    ~
+                                                                                      "
+                                                                                                           -    ~
+                                                                                                                     ,-        -           - >-<P' .,...,-,
+                                                                                                                                                         fc,O''"°'" ,-
+                                                                                                                                                                              I
+                                                                                                                                                                                         -- I
+                                                                                                                                                                                             TI                 ~
+                                                                                                                                                                                                                ....:i
+                                                                                                                                                                                                                ~
+
+             0·03 ''   .
+                       I
+                                                                                                           ·~
+                                                                                                                          -
+                                                                                                                                         ,,-t_   la-a<
+
+                                                                                                                     r---
+                     ""-
+
+
+
+
+                                                                                                                                                                                                                          Downloaded from rspa.royalsocietypublishing.org
+         A                                                                                                                          ~            r--_
+             0·02                                                                                                                                                  1~ I""-
+                                                                                                                                                                              r-
+                                                                                                                                                                                   ~r---
+                                   < <t~
+                                          ~-~
+
+                                                   r"
+                                           .,.'?.                                                                                                                                                               9
+                                                                                                                                                                                                                ~
+              0·01                                                  I'-
+
+                 2·10 3                                  5                                  104'
+                                                                                                                pUd
+                                                                                                                 µ
+                                                                                                                    2
+
+
+                                                                                                               FIG. 6
+                                                                                                                                                     5                            10 5            2
+                                                                                                                                                                                                                i
+                                                                                                                                                                                                                0
+                                                                                                                                                                                                                0
+                                                                                                                                                                                                                :;;-
+
+
+             0· 06
+                                                                                                                                                                                                                g
+             0·05      ,,. ___
+                             .,,,          .
+                                                                "                       I                                                                      J I Il1                                          i:::i..
+                                                                                                                                                                                                                9
+                                                                                      -·'- ~               -                                          11'.~m
+                                                                                                                                                     ~~,
+             0·04      I
+
+                                        ----            ·~
+                                                                    ,._,_ ;;;;:::
+                                                                                                  '-
+                                                                                                                          r,                             ' -nz:
+                                                                                                                                                               - •..le+-+                    -v                 ~
+                                                                                                      -
+                                                                                                                               .
+                       I                                     i-                                                                      0
+                                                                                                                                                     _,.....
+                                                                                                                                   - "-I --
+                                                                                                                                                 ~
+                       I
+                                                                                                                                                                                                                ~.....
+                       I                                                            i....:::: ~
+             0· 03
+                                                                                                           ~
+                                                                                                                    ,-
+                       ~-                                                                                                                                                                                       &
+         A                                                                                                           1----r--                                                                                   Ct>
+                                                                                                                                                 r-_
+             O· 02
+                     -~❖)~~
+                            <_ "'
+                        .,,...,
+                                           ~....
+                                                                                                                                                                         r-
+                                                                                                                                                                              ~-     8I n o ~
+                                                                                                                                                                                                      ·---...
+                                                    ~
+             0·01
+                 2·10 3
+                                                    1    l'
+                                                         5
+                                                                    l'I.
+                                                                                            104
+                                                                                                  I
+                                                                                                                    2                                          5                  105-            2
+                                                                                                                                                                                                           -
+                                                                                                               pUd
+                                                                                                                 µ
+                                                                                                               FIG. 7
+
+=== стр. 10 ===
+                     Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+                Experiments with Fluid Friction in Roughened Pipes                    37 5
+            It is interesting to note that the action of the fine grains, if judged by the
+         rising part of the curves to the right of fig. 6, is, if anything, delayed by the
+         presence of the larger grains, the just noticeable displacement of the upper
+         curves in fig. 6 being to the right despite greater pressure gradients. No
+         doubt this is due to some shielding effect.
+            In the second series of surfaces, in which the large grains were constant and
+         the area of fine grains varied, the most interesting feature is that below
+         R = 20,000 it is impossible to distinguish between the three surfaces, the
+         test points lying perfectly upon a single curve as seen in fig. 7. The shielding
+         effect of the larger grains is here clearly demonstrated by comparison with
+          the uniform fine sand surface, the curve for which is shown dotted. The
+          Reynolds number at which the fine grains are just detectable is more than
+
+-
+CLL.
+IJ.I 0
+          three times greater when the large grains are present than when they are
+         absent. This is with approximately the same value of          -/J so the shielding
+                                                                          2,
+
+IJ.I
+u        effect is equally marked if expressed in terms ofpV*k.
+                                                             µ
+                                                                               •
+
+0           That the rising part of the curve is linked with the action of the finer
+~        closely spaced grains, is clearly demonstrated by curve
+0.       V of fig. 7. This is the only curve without the rise,
+         and the surface to which it relates is the oruy one
+         without appreciable area of closely spaced grains.
+            The latter surface, V, shows a rather unexpected
+         constancy of coefficient at the highest speed. Judged
+         by areas, 95 % of this pipe was smooth and likewise
+         80 % of the perimeter of the cross section, fig. 8. The
+                                                                   Frn. 8-Section of
+         wake from individual grains must spread out fanwise pipes Nos. III, IV
+         very rapidly, otherwise the lack ofinfluence of viscosity      and V.
+         over the 95 % of smooth area is inexplicable.
+            There is, howev:er, no reason to doubt the experiments; in fact the
+          numerical values for ~ at high speeds for surface V is in agreement with the
+          recent work of Schlichting (1936) who, by another experimental method
+          and using a surface studded with hemispherical rivet heads, obtained
+          values from which fig. 9 is computed.                           .
+            The square law values of A for all five surfaces are given in 'Table I together
+          with equivalent sand sizes, k 8 , computed on Nikuradse's basis, i.e.
+
+                                         r    l(   3·7d)-2
+                                        pJ2 = 8 2logks     •
+
+=== стр. 11 ===
+                     Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+         376                       C. F. Colebrook and C. M. White
+                        4· 0
+                                    ,I
+                               K
+                                             ~~
+
+
+
+
+                                                        -          r---.    )    ..,v
+                        0·1
+                               1         2                      4           5            6
+
+
+         Fm. 9-Coniparison of surfaces I and V with Schlichting's experiments. P = distance
+         between protuberances; k 2 = measured size of protuberances normal to wall;
+         le,= size computed from observed resistance using Nikuradse's constants; k 1 = dia-
+         meter of protuberance in plane of wall. (8) Hamburg sand; O spheres; c. cup-head
+
+-
+CLL.
+IJ.I 0
+         rivets; !':, surface I Aylesford sand; D sand-Nikuradse; • sand grains-spaced-
+         surface V.
+
+
+IJ.I           TABLE I-RESISTANCE COEFFICIENTS FOR VARIOUS SURFACES AT
+u                                                         pV.. k
+                          HIGH SPEEDS, I.E. WHEN-*- EXCEEDS 150
+0                                                           µ
+~                                                                    8r                      k,
+0.                   Description of surface                         pU2
+                                                                                k, cm.
+                                                                                             k
+              I. Uniform sand 0·035 cm. diam. in                   0·0369       0·048        1·36
+                   2 in. pipe
+             II. Uniform sand with large 0·35 cm.                  0·0425       0·073
+                   grains covering 2½ % of area
+            III. Uniform sand with large 0·35 cm.                  0·047        0·093
+                   grains covering 5 % of area
+            IV. 48 % area smooth, 47 % area uni-                   0·041        0·066
+                   formly covered fine grains, 5 %
+                   area covered large grains
+             V. 95 % area smooth, 5 % area covered                 0·034        0·038        0·11
+                   large grains
+            Hamburg sand k = 0· 135 cm. tested by                               0·222        1·64
+                   Schlichting
+            Cup-head rivets touching, 0·26 cm. rad.                             0·365        1·40
+                   tested by Schlichting
+            Polished spheres touching, 0·41 cm. diam.                           0·257        0·63
+                   tested by Schlichting
+            Cup-head rivets, 5 diam. apart, 0·26 cm.                            0·031        0·12
+                   rad. tested by Schlichting
+
+
+           When the transition curves for surfaces I to V are expressed as a function
+         of p~ks as in fig. 10, all are seen as a single systematic family of curves,
+               µ
+         each progressively showing less and less dip, together with earlier deviation
+
+=== стр. 12 ===
+                   Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+_; z
+cc
+u  -
+      "
+- a:
+~ ..... ~"'
+!5~~
+:i::-"z       Experiments with Fluid Friction in Roughened Pipes                  377
+~~~!!:!
+:::Efcil:;:
+                                         TABLE II
+
+
+
+<
+.-l
+
+~~
+                                        Roughness I
+
+                                  k, == 0·048 ont.   __!:_ == 55
+                                                     k,
+
+0 f--,
+~~
+~u
+l:Q
+      -
+f--, V'.)
+                     pUd
+                      µ
+                     5,900
+                     7,510
+                    10,700
+                    16,050
+                                  A==~
+                                    pU2
+                                    0·0363
+                                    0·0340
+                                    0·0316
+                                    0·0294
+                                                    pV*k,
+                                                 Lo g --
+                                                      µ
+                                                      0·559
+                                                      0·650
+                                                      0·787
+                                                      0·947
+                                                                       3·7d
+                                                                     2log---
+                                                                        k,
+                                                                       -0·03
+                                                                       -0·20
+                                                                       -0·41
+                                                                       -0·61
+                                                                             1
+                                                                            yA
+
+
+
+
+tJl                 22,800          0·0285            1·093            -0·70
+t.,                 36,000          0·0303            1·305            -0·53
+
+z                   53,000          0·0331            1·492            -0·28
+
+-
+Cu.
+                    67,700
+                    91,500
+                   136,000
+                                    0·0350
+                                    0·0369
+                                    0·0369
+                                                      1·610
+                                                      1·753
+                                                      1·925
+                                                                       -0·13
+                                                                         0
+                                                                         0·02
+~o
+u                                       Roughness II
+0
+~                                 k, == 0·073 om.    __!:_ == 36·3
+Q.                                                   k,
+                     3,580          0·0471             0·578              0·25
+                     5,580          0·0431             0·753              0·05
+                    10,400          0·0388             1·000            -0·22
+                    19,000          0·0353             1·241            -0·46
+_; z
+cc
+u  -
+      "             26,800          0·0344             1·385            -0·54
+- a:                32,600          0·0344             1·470            -0·54
+~....l~U,
+:::Ecczw            47,100          0·0366             1·642            -0·37
+wv-u
+:i::.:;;liz         68,500          0·0395             1·822            -0·17
+~>w!!:!             90,000          0·0411             1·949            -0·07
+:::Efcil:;:
+                   122,000          0·0425             2·088              0
+
+
+<
+.-l
+
+~~
+                                        Roughness III
+
+                                  k, == 0·093 om.    __!:_ == 28·5
+
+
+
+
+      -
+                                                     k,
+0 f--,
+~~                    3,700          0·0534            0·725              0·305
+                      5,070          0·0513            0·853              0·21
+~u                    7,060          0·0475            0·980              0·05
+l:o                  11,800          0·0431            1-182            -0·19
+f--, V'.)            18,300          0·0405            1·360            -0·34
+                     26,700          0·0390            1·515            -0·44
+tJl                  40,500          0·0397            1·700            -0·39
+t.,                  55,700          0·0422            1·851            -0·245
+ z
+-Cu.
+                     82,600          0·0443            2·033            -0·12
+                    127,500          0·0462            2·232            -0·02
+
+
+~o
+u
+0
+~
+
+=== стр. 13 ===
+           Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+378                  C. F. Colebrook and C. M. White
+                             TABLE II-(continued)
+
+                                     Roughness IV
+
+                             k,   = 0·066 <;m. !_
+                                               k,
+                                                  = 40·3
+               pUd                                pV*k•
+                                               Lo g              3·7d  1
+                                  A=~               --       2log---
+                µ                  pU2              µ             k,  yA
+                3,360             0·0545         0·538          0·67
+                4,880             0·0515         0·688          0·55
+                7,700             0·0467         0·864          0·32
+               15,650             0·0411         1·145          0·025
+               29,600             0·0379         1·403        -0·20
+               41,800             0·0373         1·550        -0·23
+               66,500             0·0381         1·756        -0·18
+               91 ,200            0·0345         1·902        -0·07
+              110,000             0·0402         1·987        -0·04
+              127,500             0·0408         2·053            0
+
+                                     Roughness V
+
+                              k, = 0·038 cm.      =
+                                                !_ 69·6
+                                                k,
+                5,100             0·0514          0·470         1·01
+                7,400             0·0475          0·614         0·83
+               10,750             0·0445          0·762         0·69
+               19,300             0·0402          0·994         0·42
+               30,600             0·0374          1-178         0·25
+               42,000             0·0359          1·307         0·14
+               63,500             0·0349          1·480         0·06
+               83,000             0·0345          1·595         0·04
+              116,000             0·0340          1-736       -0·005
+              127,200             0·0341          1-775       -0·005
+
+
+from the smooth law. Nikuradse's curve for uniform roughness, shown
+broken, is noticeably flatter than that for the present uniform surface I, due
+perhaps to the latter being more regular. Surface V, which is the other
+extreme, being smooth with large lumps, has a transition almost indis-
+tinguishable from that for galvanized iron pipes for which a typical curve
+is also shown in fig. 10.
+   The early part of transition is perhaps better shown as a function of
+P!*km as in fig. 11, which is similar to fig. 10 except that km, the maximum
+   µ
+size of grain, is now used instead of k8 the equivalent Nikuradse size. Again
+a family of curves ~s obtained, but now all appear to radiate from a single
+origin on the smooth curve at· p~krn = 5 approx., lending some support to
+                                        V
+the view that it is the large grains which control the beginning of transition.
+
+=== стр. 14 ===
+•ROCEEDINGS THE ROYAL ~ I PHYSICAL
+                          MATHEMATICAL,
+                                                                                                  PROCEEDINGS THE ROYAL.A I r:1H"Js~~:tTICAL,
+--OF--
+                          & ENGINEERING
+                                   SOCIETY                          .!m    SCIENCES               --- 0 F ---
+                                                                                                                            &ENGINEERING
+                                                                                                                                              SOCIETY                   SCIENCES
+                                                                                                  pV*k•
+                                                                                                    µ
+                                                                                                                                                           0       0
+                                       1!)
+                                       0                 ....        N                'll)        ....
+                                                                                                  0              0
+                                                                                                                 N
+                                                                                                                                 0
+                                                                                                                                 V)
+                                                                                                                                                           0
+                                                                                                                                                           .....
+                                                                                                                                                                   0
+                                                                                                                                                                   N
+         <!
+         g.
+                                                 "+,,.
+                                1·6
+                                                                                                                                                                               ~
+         (")
+         r'
+                                                ' ' i'-
+        ....:>(
+                                           " '\J. I I' {
+                                              ~
+                                                                '                                                                                                              ~
+
+
+
+
+                                                                                                                                                                                        Downloaded from rspa.royalsocietypublishing.org
+         ~                      1·2                                                                                                                                            ~
+                                                                          ~I /~ey~oo:d-2i'_ga1'vanbed                                                                          1·
+                                0·8                             ~, 17~0                                                                                                        &1"
+                  /S /r£                                                                                                                                                       ~
+                                                                                                                                                                               ""·
+                  ~
+                  t:-..,..~
+                  "!::l
+                  ~
+                      I
+                      I
+                                0·4
+                                                         rrmwtl 1111111111111
+                                       r---,--r----r--?m"J·······r~T~-r~01~~
+                                                                                                                                                                               S,
+                                                                                                                                                                               ~
+                                                                                                                                                                               ~
+                                                                                                                                                                               ""·
+                                                                                                                                                                               ~
+
+                                  0                                                                                                                                            ~
+                      tlO
+                    ..s                                                        ~1· l ~ l ~ L l - ~ ~
+                    <:<I                                                                                                                                                       ""·
+                                                                                                                                                                               a
+                                                                                                                                                                               ""·
+                                                                                                                                                                               0
+                                                                                                                                                                               ;;s
+                              -0·4
+                                                                                         ~-1~~~                                                                                ""·
+                                                                                                                                                                               ;;s
+                                                                                             "l_~Nikunidse-Uniform 'sand.
+                              -0 • 8
+
+
+                              -1 • 2
+                                                                                                 "J I
+                                                                                                      '{
+                                                                                                             j '--j-Surfade II       I   II   J   f   11
+
+                                                                                                                                                                               t
+                                                                                                                                                                               ~
+                                                                                                                                                                               ~
+
+
+
+
+                                                         0                   0·5                 1·0
+                                                                                                             "
+                                                                                                             ~
+                                                                                                                       1·5                            2·0              2·5
+                                                                                                                                                                               ~
+                                                                                                                                                                               '"ij
+                                                                                                                                                                               ~-
+                                                                                                                                                                               ~
+        "'...,                                                                                      pV-*k•
+                                                                                                 lo g   -
+                                                                                                         µ                                                                     (:I,!)
+                                                                                                                                                                               -l
+                                                                                                                                                                               ~
+                  FIG. 10--Deviations from "rough" law as function of pV*k•, where k, is equivalent grain size. The surfaces I to V are described
+                                                                                             µ
+                                             in fig. 5 and in Table I. O surface I;® surface II;() surface III; (D surface IV; 0 surface V.
+
+=== стр. 15 ===
+•ROCEEDINGS THE ROYAL ~ I PHYSICAL
+                          MATHEMATICAL,
+                                                                                 PROCEEDINGS THE ROYAL.A I r:1H"Js~~:tTICAL,
+--OF--
+                          & ENGINEERING
+                               SOCIETY             .!m       SCIENCES            --- 0 F ---                  SOCIETY
+                                                                                                           &ENGINEERING
+                                                                                                                                           SCIENCES
+
+
+                                                                                pV,/cm
+                                                                                  µ                                                              ~
+                                                                                                                          0         0
+                                                                                                      0         0         0         0            00
+                                                                                            0                                                    0
+                                                         0              0         0         0         0         0         0         0
+                                  N           V)         .-I            N        l.l)       .-I       N         1/)                 N
+                                                                                                                          '""'
+                              ~
+                                  ~
+
+
+
+
+                                                                                                                                                          Downloaded from rspa.royalsocietypublishing.org
+                             0 1 11"Pw         11    I       I   I   111    I   km-._l~--.-~~~~~~~~                                              p
+                                                                                                                                                 ~
+         !SI
+         1
+              1-
+          Q.. oo                                                                                                                                 C':2
+         -....._
+                                                                                                                                                 ~
+               >   I                                                                                                                             3
+             ~1.:-l·O                                                                                                                            0
+             ~,:,i                                                                                                                               P'r'
+              1<:-1                                                                                                                              l
+                                                                                                                                                 a
+                                                                                                                 I~
+                                                                                                                                                 ~
+                       -2·0                                                                                ~~m
+                                                                                ~                 ~       ~                                      ~,....
+                                                                                                                                                 et-
+                                                                                  r\.                                                            ('t)
+
+
+                                                                                        ~
+                       -3·   ol I I I 0·5I I I I I 1·0I I I I I 1·5I I I I N2·0 I I I I 2·5I I I I I 3·0I I 177 3·5I
+                                                                                   pV*km
+                                                                                1o g --
+                                                                                     µ
+                   Fm. 11-Deviations from "rough" law as function of pV*k"", where km is diameter oflargest grains. O-surface I; @surface II;
+                                                                           µ
+                                      () surface III; 8 surface IV; 0 surface V. (For descriptions see Table I and fig. 5.)
+
+=== стр. 16 ===
+                   Downloaded from rspa.royalsocietypublishing.org
+
+
+
+
+               Experiments with Fluid Friction in Roughened Pipes                 381
+           Accepting that transition begins at this value, the transition range for
+        surface V is between six and seven times as long as that for the uniform
+        surface I. Over much of this range the curve of resistance coefficient (fig. 7)
+        runs nearly parallel to the smooth law.
+           Such characteristics have been previously mentioned by other workers
+        (Hopf 1923), and it has been suggested, no doubt correctly in some cases,
+        that the cause is "wall waviness" as distinct from surface roughness, but
+        the present experiments show that such results may also be attributed to
+        surface roughness when this is of non-uniform type.
+           Altogether more than 200 test points were obtained and all are included
+        in the diagrams. Ten typical points for each surface are given in Table II.
+
+          The work was carried out in the Civil Engineering Dept. of the Imperial
+
+-
+QLJ..
+I.U 0
+        College of Science and Technology, and the authors are indebted to the
+        Clothworkers' Company whose generosity made the research possible.
+
+I.U
+u                                            SUMMARY
+
+
+~
+Q..
+          Nikuradse, experimenting with flow through uniformly roughened pipes,
+        found comparatively abrupt transition from "smooth" law at slow speeds
+        to "rough" law at high speeds. Other experimenters using surfaces of the
+        nature of cast iron, wrought iron or galvanized steel, have obtained results
+        which can only be explained by a much more gradual transition between
+        the two resistance laws. The present experiments show that with non-uniform
+        roughness, transition is gradual, and in extreme cases so gradual that the
+        whole working range lies within the transition zone. This closes the gap
+        between Nikuradse's artificial roughnesses, and those normally found in
+        pipes.
+
+                                           REFERENCES
+
+                  Heywood, F. 1924 Min. Proc. Instn Oiv. Engrs, 219, 174.
+                  Hopf 1923 Z. angew. Math. Mech. 3, No. 5, 329.
+                  Mills 1923 "Flow of Water in Pipes." (U.S.A.)
+                  Nikuradse, J. 1933 Forschungsh. Ver. dtsch. Ing. No. 361.
+                  Prandtl, L. 1933 Z. Ver. dtsch. Ing. 77, No. 5, 105.
+                  Schlichting, H. 1936 Werft, Reed. Hafen, 8, 99.
+
+
+
+
+                                                                               2c2
