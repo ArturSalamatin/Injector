@@ -1122,8 +1122,8 @@ $f_{tp}$ (индекс $tp$ от англ. \emph{two-phase}~-- двухфазн�
 $d\bar p/d\ell=\bar\rho g\,dz/d\ell$. При пошаговом интегрировании
 \eqref{eq:bb_pressure_gradient_ell} локальные плотности $\rho_o(\bar p,T)$
 и $\rho_g(\bar p,T)$ пересчитывают по внешним PVT-зависимостям, однако
-динамические вклады изменения $\rho_o$ и разгазирования в $\mathrm{Ek}$
-не входят.
+динамический вклад изменения $\rho_o$ в $\mathrm{Ek}$ не входит
+(межфазный переход в рассматриваемой модели не учитывается).
 
 \subsection{Корреляция объёмной доли нефти}
 \label{ssec:bb_holdup}
@@ -1543,86 +1543,129 @@ $0.66\text{ МПа}$. Перенос этого замыкания на сква
 развить в двух направлениях~-- для участков притока из пластов и для
 зон местных сопротивлений.
 
-\subsection{Учёт бокового притока и разгазирования}
+\subsection{Учёт бокового притока}
 \label{ssec:bb_lateral_inflow}
 
-При сопряжении модели с пластами и с фазовыми переходами вдоль ствола
-постоянного диаметра $D$ фазовые массовые потоки $G_o(\ell)$ и $G_g(\ell)$
-изменяются по длине. На перфорированных интервалах действует суммарный
-источник массы $\mathcal S_m=\mathcal S_{m,o}+\mathcal S_{m,g}$, а при
-снижении давления ниже давления насыщения на любых участках ствола
-происходит выделение растворённого газа из нефти. Обозначим через
-$\dot m_{og}$ интенсивность этого межфазного перехода на единицу объёма
-трубы ($\text{кг}/(\text{м}^3\cdot\text{с})$, положительную при
-разгазировании). Из стационарного баланса массы
-\eqref{eq:pipe_mass_continuity} и покомпонентного сохранения массы фаз
-при $D=\mathrm{const}$ следуют дифференциальные уравнения
+Напомним из \eqref{eq:bb_mass_fluxes}, что массовые потоки фаз и смеси
+на единицу площади поперечного сечения трубы определены как
+$G_o=\rho_o v_{so}$, $G_g=\rho_g v_{sg}$ и $G_m=G_o+G_g=\rho_{ns}v_m$
+($\text{кг}/(\text{м}^2\cdot\text{с})$). При сопряжении модели с пластами
+вдоль ствола постоянного диаметра $D$ ($A=\mathrm{const}>0$) эти потоки
+изменяются на перфорированных интервалах под действием фазовых источников
+массы $\mathcal S_{m,o}$, $\mathcal S_{m,g}$ из
+\eqref{eq:pipe_lateral_phase_sources} и суммарного источника
+$\mathcal S_m=\mathcal S_{m,o}+\mathcal S_{m,g}$. Для сохранения близости
+к исходной постановке Беггса и Брилла межфазный переход (разгазирование
+нефти внутри ствола) не учитывается: фазовые потоки изменяются только за
+счёт бокового притока и остаются постоянными на непроницаемых участках.
+
+Положим в уравнении неразрывности смеси \eqref{eq:pipe_mass_continuity}
+течение стационарным ($\partial/\partial t=0$) и вынесем постоянную
+площадь $A$ из-под производной по $\ell$; после сокращения на $A$ получим
+$d(\bar\rho v)/d\ell=\mathcal S_m$. Поскольку согласно
+\eqref{eq:bb_mass_fluxes} и \eqref{eq:bb_v_vm_slip} полный массовый поток
+равен $\bar\rho v=\rho_{ns}v_m=G_m$, отсюда непосредственно следует
+уравнение $dG_m/d\ell=\mathcal S_m$. Ввиду отсутствия межфазного перехода
+аналогичный стационарный баланс массы выполняется при $A=\mathrm{const}$
+для каждой фазы $\alpha\in\{o,g\}$ в отдельности с её массовым потоком
+$G_o=\rho_o H_o v_o=\rho_o v_{so}$, $G_g=\rho_g(1-H_o)v_g=\rho_g v_{sg}$
+и боковым источником $\mathcal S_{m,\alpha}$, что даёт систему
+дифференциальных уравнений
 \begin{equation}
 \label{eq:bb_inflow_mass_balances}
-    \frac{dG_o}{d\ell}=\mathcal S_{m,o}-\dot m_{og},
+    \frac{dG_o}{d\ell}=\mathcal S_{m,o},
     \qquad
-    \frac{dG_g}{d\ell}=\mathcal S_{m,g}+\dot m_{og},
+    \frac{dG_g}{d\ell}=\mathcal S_{m,g},
     \qquad
-    \frac{dG_m}{d\ell}=\mathcal S_m.
+    \frac{dG_m}{d\ell}=\mathcal S_m,
 \end{equation}
-Интегрирование \eqref{eq:bb_inflow_mass_balances} совместно с PVT-моделью
-флюида определяет локальные скорости $v_{so}(\ell)=G_o/\rho_o$,
+третье из которых является суммой двух первых.
+Интегрирование \eqref{eq:bb_inflow_mass_balances} совместно с
+зависимостями для плотностей $\rho_o$, $\rho_g$ и вязкостей $\mu_o$,
+$\mu_g$ определяет локальные скорости $v_{so}(\ell)=G_o/\rho_o$,
 $v_{sg}(\ell)=G_g/\rho_g$, $v_m(\ell)$ и расходную долю $\lambda(\ell)$,
-по которым в каждой точке вычисляют $H_o$ и $f_{tp}$. Пренебрежение
-производной $dG_g/d\ell$ в \eqref{eq:bb_vm_derivative_gas}, принятое в
-исходной работе Беггса и Брилла для нерастворимой смеси в глухой трубе,
-нарушается как на интервалах притока, так и на глухих участках при
-интенсивном разгазировании.
+по которым в каждой точке вычисляют $H_o$ и $f_{tp}$. Выделение
+свободного газа из нефти не учитывается ни при снижении давления вдоль
+ствола, ни при смешении с притоком из пластов (давление насыщения $p_b$
+в расчётах не используется); возможное изменение содержания растворённого
+газа в самой нефтяной фазе при смешении потоков отражается только через
+свойства $\rho_o$ и $\mu_o$ без перераспределения массы в свободную
+газовую фазу. Пренебрежение производной $dG_g/d\ell$ в
+\eqref{eq:bb_vm_derivative_gas}, принятое в исходной работе Беггса и
+Брилла для глухой трубы, нарушается только на интервалах притока
+($\mathcal S_{m,g}\neq0$), тогда как на непроницаемых участках
+уравнения \eqref{eq:bb_inflow_mass_balances} возвращаются к условиям
+$G_o=\mathrm{const}$ и $G_g=\mathrm{const}$.
 
-Для обобщения уравнения градиента давления на участки с притоком
-($\mathcal S_m>0$) и разгазированием ($\dot m_{og}\neq0$) сохраним в
-балансе импульса источник $-v\mathcal S_m$ из
-\eqref{eq:pipe_momentum_mixture_acceleration}, подставив в него
-$v=(\rho_{ns}/\bar\rho)v_m$ согласно \eqref{eq:bb_v_vm_slip}. В
-производной приведённой скорости $v_m=G_o/\rho_o+G_g/\rho_g$ учтём
-изменение массовых потоков \eqref{eq:bb_inflow_mass_balances} и сохраним
-оценку $d\rho_g/d\ell\approx(\rho_g/\bar p)\,d\bar p/d\ell$ при слабой
-сжимаемости нефти:
+На участке с притоком ($\mathcal S_m>0$) в правой части стационарного
+уравнения импульса \eqref{eq:pipe_momentum_mixture_acceleration}
+сохраняется источник $-v\mathcal S_m$, описывающий потерю импульса на
+разгон поступающей массы. По сравнению с упрощённым уравнением
+\eqref{eq:bb_reduced_momentum} для глухой трубы (где $\bar\tau_{\ell\ell}$
+и $\mathcal C$ уже отброшены) это добавляет одно слагаемое справа.
+Выражая среднемассовую скорость через приведённую скорость по
+\eqref{eq:bb_v_vm_slip}, $v=(\rho_{ns}/\bar\rho)v_m$, получаем
+\begin{equation*}
+    \bar\rho v_m\frac{dv_m}{d\ell}
+    =-\frac{d\bar p}{d\ell}+\frac{4}{D}\tau_w
+    +\bar\rho g\frac{dz}{d\ell}
+    -\frac{\rho_{ns}}{\bar\rho}v_m\mathcal S_m.
+\end{equation*}
+
+Теперь найдём производную $dv_m/d\ell$ в левой части.
+Продифференцируем $v_m=G_o/\rho_o+G_g/\rho_g$ по длине $\ell$:
+\begin{equation*}
+    \frac{dv_m}{d\ell}
+    =\frac{1}{\rho_o}\frac{dG_o}{d\ell}
+    -\frac{G_o}{\rho_o^2}\frac{d\rho_o}{d\ell}
+    +\frac{1}{\rho_g}\frac{dG_g}{d\ell}
+    -\frac{G_g}{\rho_g^2}\frac{d\rho_g}{d\ell}.
+\end{equation*}
+Подставим $dG_o/d\ell=\mathcal S_{m,o}$ и $dG_g/d\ell=\mathcal S_{m,g}$
+из \eqref{eq:bb_inflow_mass_balances}, пренебрежём малой сжимаемостью
+нефти ($d\rho_o/d\ell\approx0$) и, как в подразделе
+\ref{ssec:bb_pressure_gradient}, заменим газовую производную по
+\eqref{eq:bb_gas_density_derivative} оценкой
+$(1/\rho_g)\,d\rho_g/d\ell\approx(1/\bar p)\,d\bar p/d\ell$ с учётом
+$G_g/\rho_g=v_{sg}$. В результате получим
 \begin{equation}
 \label{eq:bb_vm_derivative_inflow}
     \frac{dv_m}{d\ell}
-    \approx\frac{\mathcal S_{m,o}-\dot m_{og}}{\rho_o}
-    +\frac{\mathcal S_{m,g}+\dot m_{og}}{\rho_g}
+    \approx\frac{\mathcal S_{m,o}}{\rho_o}
+    +\frac{\mathcal S_{m,g}}{\rho_g}
     -\frac{v_{sg}}{\bar p}\frac{d\bar p}{d\ell}.
 \end{equation}
-Подстановка \eqref{eq:bb_wall_friction_def}, \eqref{eq:bb_vm_derivative_inflow}
-и $v=(\rho_{ns}/\bar\rho)v_m$ в стационарное уравнение движения
-\eqref{eq:pipe_momentum_mixture_acceleration} с отброшенными
-$\bar\tau_{\ell\ell}$ и $\mathcal C$ приводит к обобщённому уравнению
-градиента давления:
+Подставим \eqref{eq:bb_vm_derivative_inflow} и выражение для трения
+\eqref{eq:bb_wall_friction_def} в уравнение импульса выше, соберём
+слагаемые с $d\bar p/d\ell$ с использованием числа
+$\mathrm{Ek}=\bar\rho v_m v_{sg}/\bar p$ из
+\eqref{eq:bb_acceleration_closure} и выразим градиент давления:
 \begin{equation}
 \label{eq:bb_pressure_gradient_inflow}
     \boxed{
     \frac{d\bar p}{d\ell}
     =\frac{\bar\rho g\dfrac{dz}{d\ell}
     -\dfrac{f_{tp}\rho_{ns}}{2D}v_m|v_m|
-    -\bar\rho v_m\left[\dfrac{\mathcal S_{m,o}}{\rho_o}
-    +\dfrac{\mathcal S_{m,g}}{\rho_g}
-    +\dot m_{og}\left(\dfrac{1}{\rho_g}-\dfrac{1}{\rho_o}\right)\right]
+    -\bar\rho v_m\left(\dfrac{\mathcal S_{m,o}}{\rho_o}
+    +\dfrac{\mathcal S_{m,g}}{\rho_g}\right)
     -\dfrac{\rho_{ns}}{\bar\rho}v_m\mathcal S_m}
     {1-\mathrm{Ek}}
     }.
 \end{equation}
 На непроницаемом участке ($\mathcal S_{m,o}=\mathcal S_{m,g}=0$) уравнение
-\eqref{eq:bb_pressure_gradient_inflow} сохраняет динамический вклад
-разгазирования $-\bar\rho v_m\dot m_{og}(1/\rho_g-1/\rho_o)$ в числителе
-и переходит в \eqref{eq:bb_pressure_gradient_ell} при $\dot m_{og}=0$.
-В числителе \eqref{eq:bb_pressure_gradient_inflow} приток даёт два вклада
-одного знака при добыче ($v_m<0$, $\mathcal S_m>0$). Первый вклад
-описывает ускорение основного потока из-за роста объёмного расхода вдоль
-ствола, а второй~-- разгон поступающей из пласта массы от нулевой
-осевой скорости \eqref{eq:pipe_radial_inflow_assumption} до скорости
-потока $v$.
+\eqref{eq:bb_pressure_gradient_inflow} непосредственно переходит в
+\eqref{eq:bb_pressure_gradient_ell}. В числителе
+\eqref{eq:bb_pressure_gradient_inflow} приток даёт два вклада одного
+знака при добыче ($v_m<0$, $\mathcal S_m>0$). Первый вклад описывает
+ускорение основного потока из-за роста объёмного расхода вдоль ствола,
+а второй~-- разгон поступающей из пласта массы от нулевой осевой
+скорости \eqref{eq:pipe_radial_inflow_assumption} до скорости потока $v$.
 В предельном случае однофазной несжимаемой нефти ($\rho_o=\bar\rho=\rho_{ns}=\mathrm{const}$,
-$\mathcal S_{m,g}=0$, $\dot m_{og}=0$, $\mathrm{Ek}=0$) сумма этих двух
-слагаемых в \eqref{eq:bb_pressure_gradient_inflow} равна $-2v_m\mathcal S_m$,
-что точно совпадает с производной конвективного потока импульса
-$d(\rho_o v^2)/d\ell=2\rho_o v\,dv/d\ell=2v\mathcal S_m$ из
+$\mathcal S_{m,g}=0$, $\mathrm{Ek}=0$) сумма этих двух слагаемых в
+правой части \eqref{eq:bb_pressure_gradient_inflow} равна
+$-2v_m\mathcal S_m$, что точно совпадает со слагаемым
+$-d(\rho_o v^2)/d\ell=-2\rho_o v\,dv/d\ell=-2v\mathcal S_m$,
+возникающим при переносе конвективного потока импульса из левой части
 консервативного баланса \eqref{eq:pipe_momentum_mixture_conservative}.
 
 При реализации \eqref{eq:bb_pressure_gradient_inflow} в симуляторе
@@ -1635,6 +1678,20 @@ $-v\mathcal S_m$. Во-вторых, радиальный вдув через п
 отверстия возмущает пристенный пограничный слой и способен изменять
 эффективный коэффициент трения относительно гладкой трубы, а сильное
 изменение состава по длине перфорации усиливает вклад $d\mathcal C/d\ell$.
+% src: Schulkes1999, p. 110 (Eqs. 6.5, 6.7, 6.9)
+В однофазном турбулентном течении при малом отношении скоростей ($v/u\ll1$)
+опыты Schulkes, Rinde и Utvik (1999) показывают, что радиальный приток
+переносит осевой импульс с эффективной скоростью $\lambda_{\mathrm{in}} u$
+($\lambda_{\mathrm{in}}\approx0.2\text{--}0.25$) и снижает эффективный
+коэффициент трения Дарси как $\tilde f=f[1-4\alpha\Phi_{\mathrm{perf}}(v/u)]$
+($\alpha=26.1\pm7.6$ для перфорированных труб; поправка существенна на
+интервалах длиной $L\lesssim30D$, где $\Phi_{\mathrm{perf}}$~-- доля площади
+перфорации). Обозначения $\lambda_{\mathrm{in}}$ и $\Phi_{\mathrm{perf}}$
+введены здесь вместо исходных $\lambda$ и $\Phi$, чтобы не смешивать их с
+расходной долей жидкости $\lambda$ и двухфазным множителем местных потерь
+$\Phi_{\mathrm{loc}}$ (подраздел~\ref{ssec:bb_local_losses}); на двухфазные
+течения и режим $v/u\gtrsim1$ эта оценка без отдельной проверки не
+переносится.
 В конечно-объёмных схемах при скачкообразном изменении притока и
 объёмной доли нефти предпочтительно интегрировать консервативный баланс
 \eqref{eq:pipe_momentum_mixture_conservative} с потоком $\mathcal K$ из
