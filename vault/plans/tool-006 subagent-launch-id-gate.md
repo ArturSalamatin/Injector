@@ -5,7 +5,8 @@ issue: TOOL-006
 github: 117
 branch: tool/tool-006/subagent-launch-id-gate
 base: project-setup
-status: готов к реализации
+status: в процессе
+worktree: .worktrees/tool-006
 audit:
   date: 2026-12-22
   round: 2
