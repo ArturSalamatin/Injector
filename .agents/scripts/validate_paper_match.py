@@ -249,6 +249,38 @@ def author_matches(surnames: list[str], p12_norm: str, last_norm: str) -> tuple[
     return False, "miss"
 
 
+def extract_pdfinfo_author(meta_text: str) -> str:
+    """Извлекает значение поля Author из секции pdfinfo файла meta.txt.
+
+    Парсинг включается строго после строки-заголовка 'pdfinfo:' (финальный блок
+    meta.txt в extract_text.py), чтобы исключить ложное совпадение со строками
+    'note:', 'source_file:' или 'warnings:'.
+    """
+    in_pdfinfo = False
+    for line in meta_text.splitlines():
+        if not in_pdfinfo:
+            if re.match(r"^\s*pdfinfo\s*:\s*$", line, re.IGNORECASE):
+                in_pdfinfo = True
+            continue
+        m = re.match(r"^\s*Author\s*:\s*(\S.*?)\s*$", line, re.IGNORECASE)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def meta_author_matches(surnames: list[str], meta_author: str) -> tuple[bool, str]:
+    """Проверяет точное совпадение фамилии первого автора с полем Author из pdfinfo."""
+    meta_author_norm = norm_text(meta_author)
+    if not meta_author_norm:
+        return False, "miss"
+
+    for s in surnames:
+        if re.search(rf"\b{re.escape(s)}\b", meta_author_norm):
+            return True, f"meta-author({s})"
+
+    return False, "miss"
+
+
 def is_ocr_meta(meta_text: str) -> bool:
     """Определяет по meta.txt, является ли документ сканом с OCR-слоем."""
     m_lower = meta_text.lower()
@@ -359,10 +391,20 @@ def validate_single_note(
         last_norm = norm_text(last_page_slice(full_text))
         matched, method = author_matches(surnames, p12_norm, last_norm)
         if not matched:
-            errors.append(
-                f"[FATAL HALLUCINATION_DETECTED]: First author surname ({'/'.join(surnames)}) "
-                f"not found in extracted PDF text for '{note_name}'. Execution aborted."
-            )
+            meta_author = extract_pdfinfo_author(meta_text)
+            meta_matched, meta_method = meta_author_matches(surnames, meta_author)
+            if meta_matched:
+                warnings.append(
+                    f"[WARN_AUTHOR_IN_META_ONLY] Заметка '{note_name}': фамилия первого автора "
+                    f"({meta_method}) найдена только в метаданных PDF (meta.txt, Author: '{meta_author}'), "
+                    f"но отсутствует в тексте text.txt (требуется проверка титульной страницы)"
+                )
+                info.append(f"Author match for '{note_name}': {meta_method}")
+            else:
+                errors.append(
+                    f"[FATAL HALLUCINATION_DETECTED]: First author surname ({'/'.join(surnames)}) "
+                    f"not found in extracted PDF text for '{note_name}'. Execution aborted."
+                )
         else:
             info.append(f"Author match for '{note_name}': {method}")
 
