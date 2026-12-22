@@ -5,7 +5,7 @@ issue: TOOL-005
 github: 114
 branch: tool/tool-005/review-skills-depth-coverage
 base: project-setup
-status: в процессе
+status: реализован
 worktree: .worktrees/tool-005
 audit:
   date: 2026-12-22
