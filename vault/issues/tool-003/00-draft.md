@@ -6,7 +6,7 @@ source: сессия 2026-12-21
 branch: tool/tool-003/scientific-style-marker-rule
 base: project-setup
 priority: P2
-labels: [tool, docs]
+labels: [tool, docs, tools]
 related: []
 ---
 
@@ -17,7 +17,7 @@ related: []
 - **Приоритет:** `P2`
 - **Базовая ветка (`base`):** `project-setup`
 - **Запланированная ветка:** `tool/tool-003/scientific-style-marker-rule`
-- **Метки GitHub:** `[tool, docs]`
+- **Метки GitHub:** `[tool, docs, tools]`
 
 ## 0. Контекст возникновения и границы задачи
 - **Триггер в сессии:** при построении панели (b) рис. 7 (`reports/BeggsBrill/figures/vertical_well_holdup.tex`) на четыре кривые, уже однозначно закодированные разными начертаниями линий (сплошная, штриховая, частый пунктир, штрихпунктирная) и хорошо разнесённые по вертикали, были формально добавлены светлые маркеры при $\theta_z = \pi/9$ ($20^\circ$) согласно буквальной формулировке правила «Оформление графиков и рисунков» в `.agents/skills/scientific-style/references/scientific-style.md`. Пользователь указал, что этот угол не имеет физического смысла и маркеры сбивают с толку; маркеры пришлось убрать.
@@ -72,3 +72,5 @@ related: []
 ## 4. Подводные камни, пограничные случаи и проверки для плана
 - Проверить, не противоречит ли обновлённое правило инструкциям в `/review-manuscript` (если там цитируется пункт 24).
 - Убедиться, что длина SKILL.md и справочника остаётся компактной и не ломает `text_check.py` / ссылки.
+
+**GitHub issue:** [#115](https://github.com/ArturSalamatin/Injector/issues/115)
