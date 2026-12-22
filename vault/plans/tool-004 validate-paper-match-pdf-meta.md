@@ -6,12 +6,24 @@ github: 116
 branch: tool/tool-004/validate-paper-match-pdf-meta
 base: project-setup
 status: готов к реализации
+audit:
+  date: 2026-12-22
+  round: 2
+  focus: реализуемость
+  found:
+    critical: 0
+    major: 0
+    minor: 0
+  auto-fixed: 0
+  manual-required: 0
+  verdict: ready
+  next-round: false
 ---
 
 # План задачи TOOL-004: Учёт метаданных PDF (`meta.txt`) при сверке автора в `validate_paper_match.py`
 
 **Ветка:** `tool/tool-004/validate-paper-match-pdf-meta`  
-**Базовая ветка:** `project-setup` (HEAD `88df61cb`)  
+**Базовая ветка:** `project-setup` (HEAD на момент аудита R1: `85984be2`, коммит плана поверх `88df61cb`; целевые файлы не менялись с `d35cf22c`, 2026-12-21)  
 **Тип / Подтип:** `TOOL` / Подтип 5 (Инструменты), Режим 2 (Инструментальный `TOOL` в коде/хуках/сборке – `.agents/scripts/*.py`)  
 **Источники / Эталон / Затронутые файлы:** [00-draft.md](../issues/tool-004/00-draft.md), GitHub Issue [#116](https://github.com/ArturSalamatin/Injector/issues/116), `.agents/scripts/validate_paper_match.py`, `.agents/scripts/test_validate_paper_match.py` (новый), `.agents/scripts/extract_text.py` (только чтение контракта формата `meta.txt`), `vault/knowledge/literature/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах.md`, `vault/knowledge/literature/full text/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах/meta.txt`.
 
@@ -51,7 +63,7 @@ status: готов к реализации
 
 ### 1.3. Проверка расхождений между черновиком `00-draft.md` и диском
 - В `00-draft.md` указано `author: 'Yuliya Gumenyuk'`. Фактический формат в `vault/knowledge/literature/full text/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах/meta.txt` (создаётся `.agents/scripts/extract_text.py` L166 через Poppler `pdfinfo`) – это секция `pdfinfo:`, содержащая строку `Author:          Yuliya Gumenyuk` (заглавная `A`, выравнивание пробелами, без кавычек).
-- В том же `meta.txt` строка 2 содержит `note: vault/knowledge/literature/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах.md`. Это подтверждает критическое ограничение безопасности: проверка вхождения фамилии по всему `meta_text` (как сделано для года в L395–L402) недопустима, так как дала бы ложное прохождение при любой подмене PDF.
+- В том же `meta.txt` строка 2 содержит `note: vault/knowledge/literature/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах.md`. Это подтверждает критическое ограничение безопасности: проверка вхождения фамилии по всему `meta_text` (как сделано для года в L394–L400) недопустима, так как дала бы ложное прохождение при любой подмене PDF.
 - Гипотеза о причине сбоя полностью подтверждена: сходство заглавия (`0.7273 >= 0.60`) и год (`2024` в `meta.txt`) уже проходят, единственная ошибка – Проверка 3.
 
 ---
@@ -81,8 +93,8 @@ status: готов к реализации
 ### 2.3. Разрешение открытых вопросов из GitHub Issue `#116`
 
 1. **Точное vs fuzzy-совпадение в `Author:`:** принято **точное совпадение `\b<surname>\b` после `norm_text(...)`** (без fuzzy). Обоснование: поле `Author:` в `pdfinfo` является цифровым текстовым полем, а не OCR-слоем; нечёткое сравнение повышает риск ложного допуска чужого документа (например, похожих фамилий), тогда как `norm_text` уже снимает диакритику, лигатуры, регистр и цифры аффилиаций.
-2. **Область парсинга в `meta.txt`:** строго **после строки-заголовка `^\s*pdfinfo\s*:\s*$`** (генерируется `extract_text.py` L166 как финальный блок файла). Внутри секции читается первая непустая строка `^\s*Author\s*:\s*(.+?)\s*$` (регистронезависимо, не совпадает с `AuthorEmail:` или `note:`).
-3. **Поведение `[WARN_AUTHOR_IN_META_ONLY]` в режиме `--strict`:** остаётся предупреждением (`warnings`), как и существующие `WARN_OCR_EQ_UNVERIFIED`, `WARN_DOI_MISSING_IN_FM`, `WARN_YEAR_NOT_FOUND`. Код `validate_paper_match.py` L536–L556 уже различает `errors` (делающие `--strict` ненулевым) и `warnings`; менять семантику `--strict` не требуется.
+2. **Область парсинга в `meta.txt`:** строго **после строки-заголовка `^\s*pdfinfo\s*:\s*$`** (генерируется `extract_text.py` L166 как финальный блок файла). Внутри секции читается первая непустая строка `^\s*Author\s*:\s*(\S.*?)\s*$` (регистронезависимо, не совпадает с `AuthorEmail:` или `note:` и не захватывает одиночный пробел при пустом `Author:`).
+3. **Поведение `[WARN_AUTHOR_IN_META_ONLY]` в режиме `--strict`:** остаётся предупреждением (`warnings`), как и существующие `WARN_OCR_EQ_UNVERIFIED`, `WARN_DOI_MISSING_IN_FM`, `WARN_YEAR_NOT_FOUND`. Код `validate_paper_match.py` L547–L559 уже различает `errors` (делающие `--strict` ненулевым) и `warnings`; менять семантику `--strict` не требуется.
 4. **Многословные и составные `Author:`:** `norm_text(meta_author)` преобразует `"Gumenyuk, Yuliya; Ivanov, Petr"`, `"Yuliya Gumenyuk"` и `"Johannes van der Waals"` в единую строку слов, по которой последовательно проверяются кандидаты `surnames` (уже отсортированы по убыванию длины). Примечание: если в `Author:` указано несколько авторов и совпал второй автор, это соответствует существующему поведению `author_matches` для `p12_norm` и `last_norm` (поиск `\b<surname>\b` по всему блоку).
 5. **Резервные backend'ы `extract_text.py` и устаревший ID `TOOL-043`:** остаются вне границ `TOOL-004` (вынесены в раздел 7).
 
@@ -97,7 +109,7 @@ status: готов к реализации
 | **Вариант 1 (выбран)** | Две малые чистые функции `extract_pdfinfo_author(meta_text)` и `meta_author_matches(surnames, meta_author)` + резервная ветка в Проверке 3 с `[WARN_AUTHOR_IN_META_ONLY]`, без fuzzy, строго после `pdfinfo:` + `pytest`-тесты | Высокая (~30 строк в скрипте, 0 изменений CLI/навыков) | Высокая (легко откатить или расширить отдельно на Python-fallback) | Высокая (`text.txt` остаётся первичным; предупреждение явно сигнализирует о проверке по метаданным) | Высокая (детерминированные unit-тесты + живой прогон + регрессия `<base>`) | **Принят** |
 | **Вариант 2** | Считать `Author:` из `meta.txt` равнозначным `text.txt` (без предупреждения) | Высокая | Высокая | Низкая (ослабляет контроль подлинности для журнальных статей: отсутствие автора на титульной странице остаётся незамеченным) | Средняя | Отклонён (перенесено из `#116`) |
 | **Вариант 3** | Добавить ручной CLI-флаг `--allow-meta-author` | Средняя (меняет CLI и вызовы в навыках) | Низкая (требует внешнего реестра исключений) | Средняя | Средняя (ломает автоматический `--all` для `Gumenyuk 2024`) | Отклонён (перенесено из `#116`) |
-| **Вариант 4** | Искать `surname in meta_text` по всему файлу `meta.txt` (по аналогии с проверкой года L395–L402) | Очень высокая | Высокая | Критически низкая (дыра безопасности: строка `note:` содержит фамилию заметки и подтверждает любой подменённый PDF) | Низкая | **Запрещён** |
+| **Вариант 4** | Искать `surname in meta_text` по всему файлу `meta.txt` (по аналогии с проверкой года L394–L400) | Очень высокая | Высокая | Критически низкая (дыра безопасности: строка `note:` содержит фамилию заметки и подтверждает любой подменённый PDF) | Низкая | **Запрещён** |
 
 ### 3.2. Зафиксированные решения (В1–В4)
 - **В1:** Используется Вариант 1 с точным совпадением `\b<surname>\b` после `norm_text(...)` и без fuzzy-сравнения.
@@ -134,26 +146,26 @@ status: готов к реализации
 
 **Цель:** Реализовать в `.agents/scripts/validate_paper_match.py` узкую резервную проверку фамилии первого автора по полю `Author:` в секции `pdfinfo:` файла `meta.txt` с выдачей `[WARN_AUTHOR_IN_META_ONLY]` при отсутствии совпадения в `text.txt`.  
 **Файлы:** `.agents/scripts/validate_paper_match.py`  
-**Охват / Место / Label:** новые функции `extract_pdfinfo_author` и `meta_author_matches` сразу после `author_matches` (L231); правка блока Проверки 3 в `validate_single_note` (L355–L368).
+**Охват / Место / Label:** новые функции `extract_pdfinfo_author` и `meta_author_matches` сразу после `author_matches` (L249, перед `is_ocr_meta` на L252); правка блока Проверки 3 в `validate_single_note` (L352–L367).
 
 **Контекст:**
-Сейчас `author_matches(surnames, p12_norm, last_norm)` проверяет только первые 2 страницы (точно и fuzzy для `len >= 6`) и последнюю страницу (точно). При промахе Проверка 3 (L355–L368) сразу добавляет `[FATAL HALLUCINATION_DETECTED]`, не обращаясь к `meta_text`, хотя `meta_text` уже загружается на L323–L328 и используется в Проверке 4 (год, L397). В документах без выходных данных на титульной странице (как внутренний регламент `Gumenyuk 2024`) фамилия автора записана только в секции `pdfinfo:` (`Author:          Yuliya Gumenyuk`). При этом строка 2 того же файла `meta.txt` содержит `note: vault/knowledge/literature/Gumenyuk 2024 – ...`, поэтому искать фамилию разрешено строго в значении поля `Author:` после заголовка `pdfinfo:`.
+Сейчас `author_matches(surnames, p12_norm, last_norm)` проверяет только первые 2 страницы (точно и fuzzy для `len >= 6`) и последнюю страницу (точно). При промахе Проверка 3 (L352–L367) сразу добавляет `[FATAL HALLUCINATION_DETECTED]`, не обращаясь к `meta_text`, хотя `meta_text` уже загружается на L323–L326 и используется в Проверке 4 (год, L397). В документах без выходных данных на титульной странице (как внутренний регламент `Gumenyuk 2024`) фамилия автора записана только в секции `pdfinfo:` (`Author:          Yuliya Gumenyuk`). При этом строка 2 того же файла `meta.txt` содержит `note: vault/knowledge/literature/Gumenyuk 2024 – ...`, поэтому искать фамилию разрешено строго в значении поля `Author:` после заголовка `pdfinfo:`.
 - Первоисточник / Эталон: `00-draft.md`, GitHub Issue `#116`, контракт формата `.agents/scripts/extract_text.py` (L155–L167).
 - Слот профиля: `TOOL` / Подтип 5 (Инструменты) / Режим 2 (`.agents/scripts/*.py`).
 - Связи: В1–В3 раздела 3.2; вызывающие навыки `review-paper` и `review-after` (CLI-интерфейс сохраняется).
 
 **Что сделать:**
 1. После функции `author_matches` (перед `def is_ocr_meta`) добавить две чистые функции:
-   - `extract_pdfinfo_author(meta_text: str) -> str`: включает чтение только после строки `^\s*pdfinfo\s*:\s*$` (регистронезависимо) и возвращает значение первой непустой строки `^\s*Author\s*:\s*(.+?)\s*$` (регистронезависимо); иначе возвращает `""`.
+   - `extract_pdfinfo_author(meta_text: str) -> str`: включает чтение только после строки `^\s*pdfinfo\s*:\s*$` (регистронезависимо) и возвращает значение первой непустой строки `^\s*Author\s*:\s*(\S.*?)\s*$` (регистронезависимо; `\S` исключает backtracking-захват пробела при пустом `Author:`); иначе возвращает `""`.
    - `meta_author_matches(surnames: list[str], meta_author: str) -> tuple[bool, str]`: нормализует `meta_author` через `norm_text(...)` и проверяет строгое совпадение `\b<surname>\b` по `surnames` (без fuzzy); возвращает `(True, f"meta-author({s})")` либо `(False, "miss")`.
-2. В `validate_single_note` (Проверка 3, L355–L368) при `not matched` вызвать `extract_pdfinfo_author(meta_text)` и `meta_author_matches(surnames, meta_author)`.
+2. В `validate_single_note` (Проверка 3, L352–L367) при `not matched` вызвать `extract_pdfinfo_author(meta_text)` и `meta_author_matches(surnames, meta_author)`.
    - Если `meta_matched` истинно: добавить `warnings.append(...)` с тегом `[WARN_AUTHOR_IN_META_ONLY]` (без добавления в `errors`) и `info.append(f"Author match for '{note_name}': {meta_method}")`.
    - Если `meta_matched` ложно: оставить дословное сообщение `[FATAL HALLUCINATION_DETECTED]`.
 3. Сохранить кодировку UTF-8 без BOM и переводы строк `CRLF` (как в исходном файле).
 
 **Изменения:**
 
-*Правка 1 (L228–L235):*
+*Правка 1 (L245–L252):*
 Было:
 ```python
     for s in surnames:
@@ -187,7 +199,7 @@ def extract_pdfinfo_author(meta_text: str) -> str:
             if re.match(r"^\s*pdfinfo\s*:\s*$", line, re.IGNORECASE):
                 in_pdfinfo = True
             continue
-        m = re.match(r"^\s*Author\s*:\s*(.+?)\s*$", line, re.IGNORECASE)
+        m = re.match(r"^\s*Author\s*:\s*(\S.*?)\s*$", line, re.IGNORECASE)
         if m:
             return m.group(1)
     return ""
@@ -209,7 +221,7 @@ def meta_author_matches(surnames: list[str], meta_author: str) -> tuple[bool, st
 def is_ocr_meta(meta_text: str) -> bool:
 ```
 
-*Правка 2 (L354–L369):*
+*Правка 2 (L352–L367):*
 Было:
 ```python
     # Проверка 3: Фамилия первого автора
@@ -449,6 +461,9 @@ def test_missing_meta_file_or_empty_author_still_fails(tmp_path: Path, meta_body
     errors, warnings, _ = vpm.validate_single_note(note_path, text_path, meta_path)
     assert any("[FATAL HALLUCINATION_DETECTED]" in e for e in errors)
     assert not any("[WARN_AUTHOR_IN_META_ONLY]" in w for w in warnings)
+    if meta_body is not None:
+        assert vpm.extract_pdfinfo_author(meta_body) == ""
+    assert vpm.extract_pdfinfo_author("pdfinfo:\nAuthor:   \nAuthor:   Real Name\n") == "Real Name"
 
 
 def test_meta_author_uses_exact_match_with_diacritics_and_particles(tmp_path: Path) -> None:
@@ -538,7 +553,7 @@ def test_real_gumenyuk_meta_extracts_author() -> None:
     meta_text = meta_path.read_text(encoding="utf-8-sig")
     assert vpm.extract_pdfinfo_author(meta_text) == "Yuliya Gumenyuk"
 ```
-*(Примечание: в `test_meta_author_uses_exact_match_with_diacritics_and_particles` `G\u00dcMENYUK` через NFKD нормализуется в `gumenyuk`, поэтому диакритический тест проверяет снятие умляута при точном совпадении букв.)*
+*(Примечание: в `test_meta_author_uses_exact_match_with_diacritics_and_particles` `G\u00dcMENYUK` через NFKD нормализуется в `gumenyuk`, поэтому диакритический тест проверяет снятие умляута при точном совпадении букв. Случай `van der Waals, Johannes` проверяет одиночный токен `meta-author(waals)`, поскольку существующая `extract_first_author_surnames` вне рамок `TOOL-004` распознаёт только односложные частицы `de/del/van/von/la/le/di/da` непосредственно перед последним токеном.)*
 
 **Проверка после шага:**
 - Профильная проверка:
@@ -549,7 +564,7 @@ def test_real_gumenyuk_meta_extracts_author() -> None:
 
 **Подводные камни:** п. 8 (тесты на самоподтверждение, чужого автора, пустой `Author:`, fuzzy-отказ и `--strict`).  
 **Зависимости:** Требует: Шаг 1. Блокирует: Шаг 3.  
-**Оценка:** ~190 строк, ~10 минут.
+**Оценка:** ~240 строк, ~10 минут.
 
 ---
 
@@ -633,7 +648,7 @@ def test_real_gumenyuk_meta_extracts_author() -> None:
   - `python .agents/scripts/check_registries.py --note "Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах"` → `EXIT=0`.
   - `python .agents/scripts/validate_paper_match.py --note "Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах"` → `EXIT=0`, `[WARN_AUTHOR_IN_META_ONLY]`.
 - Регресс: `не нужен` – правка 1 строки в `vault/`.
-- Инструменты / Математика / Vault: строка `**GitHub issue:** [#116](...)` в конце заметки и остальные разделы не затронуты.
+- Инструменты / Математика / Vault: остальные разделы заметки не затронуты (строка `**GitHub issue:** [#116](...)` в конце заметки на момент аудита R1 присутствует только как предсуществующая незакоммиченная правка в основном каталоге и отсутствует на закоммиченной `project-setup`).
 
 **Подводные камни:** п. 10 (`Регресс: не нужен`).  
 **Зависимости:** Требует: Шаг 3. Блокирует: нет.  
@@ -678,7 +693,7 @@ def test_real_gumenyuk_meta_extracts_author() -> None:
   - Размечены все 10 пунктов чеклиста `DEBT`/`TOOL` (раздел 4); единственный `⚠️` (п. 8) закрыт мерой купирования (негативные тесты + сверка с `<base>`).
   - Шагов `4 <= 15`, граф зависимостей ацикличен (1 → 2 → 3 → 4), у каждого шага указаны проверка и `Регресс: не нужен`.
 - **Раунд 2 (Корректность и целостность структуры):**
-  - Блоки `Было:` скопированы дословно с диска (`validate_paper_match.py` L228–L235, L354–L369; `Gumenyuk 2024` L25).
+  - Блоки `Было:` скопированы дословно с диска (`validate_paper_match.py` L245–L252, L352–L367; `Gumenyuk 2024` L25).
   - Шаг 2 содержит единый полный код `test_validate_paper_match.py` с `case_dir.mkdir(parents=True, exist_ok=True)` внутри `_write_case`.
   - Все числа Baseline подтверждены живыми вызовами инструментов (`EXIT=1`, `title_sim=0.7273`, `pytest 9.2.0`, 6 заметок, 2 `Author:` в `meta.txt`, `CRLF: 570`, `core.quotepath: false`).
   - Проверен тест `G\u00dcMENYUK` (`Ü` → NFKD `u` → `gumenyuk`).
