@@ -5,7 +5,7 @@ issue: TOOL-004
 github: 116
 branch: tool/tool-004/validate-paper-match-pdf-meta
 base: project-setup
-status: в процессе
+status: реализован
 worktree: .worktrees/tool-004
 audit:
   date: 2026-12-22

@@ -22,7 +22,7 @@ source: "refs/Combined Multilayer.pdf"
 > - Оцифрованные данные графиков (CSV) и описание калибровки: [data/README.md](full%20text/Gumenyuk%202024%20%E2%80%93%20%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%BA%D0%B0%20%D0%BF%D0%BE%20%D1%83%D1%81%D1%80%D0%B5%D0%B4%D0%BD%D0%B5%D0%BD%D0%B8%D1%8E%20PVT%20%D0%BD%D0%B0%20%D0%BC%D0%BD%D0%BE%D0%B3%D0%BE%D0%BF%D0%BB%D0%B0%D1%81%D1%82%D0%BE%D0%B2%D1%8B%D1%85%20%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0%D1%85/data/README.md)
 > - Извлечённые рисунки и проверочные оверлеи оцифровки: каталог `full text/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах/figures/`.
 > - В тексте PDF список литературы отсутствует; краткие заметки по методологическим источникам не создавались.
-> - Проверка `validate_paper_match.py`: ожидаемое ложное срабатывание `[FATAL HALLUCINATION_DETECTED]: First author surname (gumenyuk) not found in extracted PDF text`, так как `Yuliya Gumenyuk` присутствует только в метаданных PDF (`meta.txt`), но не в основном тексте (`text.txt`). Для доработки валидатора зарегистрирована задача `TOOL-004`.
+> - Проверка `validate_paper_match.py`: проходит с предупреждением `[WARN_AUTHOR_IN_META_ONLY]` (код `0`), так как `Yuliya Gumenyuk` указана в поле `Author:` секции `pdfinfo:` файла `meta.txt`, но отсутствует в теле `text.txt` (реализовано в `TOOL-004`, `#116`).
 
 ## Задача
 
