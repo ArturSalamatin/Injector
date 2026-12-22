@@ -25,6 +25,10 @@ article: "номер статьи (если вместо страниц)"
 doi: "10.xxxx/xxxxx"
 tags: [literature, <тематические-теги-через-запятую>]
 date: ГГГГ-ММ-ДД
+bibkey: AuthorYear
+source_type: experiment
+depth: full
+val_ready: partial
 status: расширенная
 chapters: [N, M]
 read: 1–N из N
@@ -38,15 +42,22 @@ read: 1–N из N
 
 ## Задача
 
-Постановка задачи, геометрия области/канала, физические допущения, граничные и начальные условия, система уравнений. Для экспериментальных работ – свойства рабочих сред и матрица опытов.
+Постановка задачи, геометрия области/канала, граничные и начальные условия, система уравнений. (Добавить пункты профильного вкладыша `source_type` из `checklists.md` §2.1).
+
+- **Явные допущения (заявлены авторами):** …
+- **Неявные допущения (не оговорены в тексте):** …
 
 ## Метод
 
-Подход к решению (аналитический, численный, асимптотический), ключевые уравнения с номерами из первоисточника, алгоритм идентификации параметров.
+Подход к решению (аналитический, численный, асимптотический), алгоритм идентификации параметров. Для каждой ключевой формулы заполнить карточку:
+
+| № (стр.) | Смысл символов | Размерность / единицы | Допущения и диапазон | Пределы / сингулярности |
+|---|---|---|---|---|
+| (N) (с. M) | … | … | … | … |
 
 ## Результаты
 
-Количественные данные, диапазоны условий и параметров, сопоставление с эталонами/экспериментом, ключевые зависимости и графики первоисточника.
+Количественные данные, диапазоны условий и параметров, сопоставление с эталонами/экспериментом. Каждое ключевое число помечать: `[из текста/таблицы]`, `[оценено по рис. N]`, `[пересчитано]` или `[неясно/противоречие]`.
 
 ## Параметры модели
 
@@ -56,9 +67,26 @@ read: 1–N из N
 |---|---|---|---|---|---|
 | | | | | | |
 
+- **Конфликты нотации и нормировки (`Notation conflicts`):** (перечислить коллизии с `glossary.md` и `models-and-notation.md` или `–`).
+
 ## Замечания
 
-Критический анализ: область применимости, допущения, тонкости масштабирования, несоответствия другим работам, физические ограничения.
+Критический анализ: область применимости, тонкости масштабирования, несоответствия другим работам, физические ограничения. Без хвалебных оценок.
+
+- **Внутренняя согласованность:** проверка размерностей, знаков, граничных условий, сверка «текст ↔ таблица ↔ график ↔ подпись», найденные опечатки первоисточника.
+- **Недостающие данные для воспроизведения (`Missing data / reproducibility for VAL-*`):** (свойства флюида, $P/T$, сырые табличные точки, погрешности, число прогонов).
+
+## Покрытие
+
+| Элемент | Диапазон / список в PDF | Статус (`разобрано / кратко / пропущено`) | Причина / примечание |
+|---|---|---|---|
+| Разделы | | | |
+| Уравнения | | | |
+| Таблицы | | | |
+| Рисунки | | | |
+| Приложения (`Appendix`) | | | |
+| Обозначения (`Nomenclature`) | | | |
+| Список литературы | | | |
 
 ## Значение для проекта
 
@@ -73,6 +101,10 @@ read: 1–N из N
 ## Ссылается на
 
 - [[ссылка на другую работу из vault]]
+
+## Исключённые ссылки
+
+- Автор Год – причина (`passing mention` / `tool/standard` / `companion thesis` / `no context`).
 
 ## См. также
 
@@ -101,6 +133,10 @@ article: "article number (if applicable)"
 doi: "10.xxxx/xxxxx"
 tags: [literature, <thematic-tags>]
 date: YYYY-MM-DD
+bibkey: AuthorYear
+source_type: experiment
+depth: full
+val_ready: partial
 status: расширенная
 chapters: [N, M]
 read: 1–N of N
@@ -114,15 +150,22 @@ Introductory sentence: context of the study, experimental or mathematical system
 
 ## Problem
 
-Mathematical and physical formulation, governing equations of fluid flow and heat transfer, wellbore/reservoir assumptions, boundary and initial conditions.
+Mathematical and physical formulation, governing equations of fluid flow and heat transfer, boundary and initial conditions. (Add required items from the `source_type` profile in `checklists.md` §2.1).
+
+- **Explicit assumptions (stated by authors):** …
+- **Implicit assumptions (unstated):** …
 
 ## Method
 
-Solution approach (analytical, numerical, asymptotic limit), key equations with exact equation numbers from the original paper, optimization or fitting algorithms.
+Solution approach (analytical, numerical, asymptotic limit), optimization or fitting algorithms. Key equation cards:
+
+| Eq. (p.) | Symbol meaning | Dimensions / units | Assumptions and valid range | Limits / singularities |
+|---|---|---|---|---|
+| (N) (p. M) | … | … | … | … |
 
 ## Results
 
-Quantitative findings, operating conditions, dimensionless parameter ranges, comparison with benchmark models or experiments.
+Quantitative findings, operating conditions, dimensionless parameter ranges, comparison with benchmark models or experiments. Tag key numbers as `[reported]`, `[visual estimate from Fig. N]`, `[derived]`, or `[unverified/ambiguous]`.
 
 ## Model Parameters
 
@@ -132,15 +175,36 @@ Quantitative findings, operating conditions, dimensionless parameter ranges, com
 |---|---|---|---|---|---|
 | | | | | | |
 
+- **Notation and normalization conflicts:** (list collisions with `glossary.md` and `models-and-notation.md`, or `–`).
+
 ## Remarks
 
-Critical analysis: model limitations, validity range, structural assumptions, consistency with physical and mathematical constraints.
+Critical analysis: model limitations, validity range, consistency with physical and mathematical constraints. No praise.
+
+- **Internal consistency and anomalies:** dimensional, sign, and BC checks; text ↔ table ↔ plot ↔ caption reconciliation; source errata.
+- **Missing data / reproducibility for VAL-*:** (unstated fluid properties, $P/T$, raw data tables, measurement uncertainty, run counts).
+
+## Coverage
+
+| Element | Range / list in PDF | Status (`covered / summarized / skipped`) | Reason / note |
+|---|---|---|---|
+| Sections | | | |
+| Equations | | | |
+| Tables | | | |
+| Figures | | | |
+| Appendix | | | |
+| Nomenclature | | | |
+| References | | | |
+
+## Excluded references
+
+- Author Year – reason (`passing mention` / `tool/standard` / `companion thesis` / `no context`).
 
 ## Relevance to Project
 
 Direct significance for project modules, tasks, and validation. Identification of usable experimental data, benchmarks for model validation, links to project notes (`vault/00-home/текущие приоритеты.md`, `vault/atlas/`, `.agents/project/models-and-notation.md`).
 
-- **Relation to Project Priority/Task N:** Направление N: подтверждает / уточняет / ставит под вопрос – <конкретный физический механизм, экспериментальные точки или уравнения с опорой на данные статьи>. *(Обязательное правило: формулировка привязки оформляется строго на русском языке).*
+- **Relation to Project Priority/Task N:** Направление N: <ровно один глагол: подтверждает | уточняет | ставит под вопрос> – <конкретный физический механизм, экспериментальные точки или уравнения с опорой на данные статьи>. *(Обязательное правило: строго на русском языке и строго один глагол).*
 
 Chapters: N, M.
 
@@ -318,6 +382,29 @@ chapters: [N]
 }
 ```
 
+### 4.5. Конференционный доклад (`@inproceedings`)
+```bibtex
+@inproceedings{AuthorYear,
+  author    = {Author, First and Author, Second},
+  title     = {{Title of the Conference Paper}},
+  booktitle = {{Proceedings / Conference Name}},
+  year      = {YYYY},
+  pages     = {firstpage--lastpage},
+  doi       = {10.xxxx/xxxxx}
+}
+```
+
+### 4.6. Технический отчёт / спецификация (`@techreport`)
+```bibtex
+@techreport{AuthorYear_Tag,
+  author      = {Author, First},
+  title       = {{Title of the Technical Report}},
+  institution = {Organization Name},
+  year        = {YYYY},
+  number      = {report number (if any)}
+}
+```
+
 ---
 
 ## 5. Шаблоны пополнения глоссария (`vault/knowledge/glossary.md`)
@@ -331,7 +418,7 @@ chapters: [N]
 
 ### 5.2. Устойчивый научный оборот (раздел «Устойчивые обороты»)
 ```markdown
-| <смысл на русском> | <английский оборот из статьи> | <калька/нежелательный оборот> | | <BibKey> с. <стр. PDF>; предложено |
+| <смысл на русском> | <английский оборот из статьи> | <калька/нежелательный оборот> | | <BibKey> с. <стр. PDF>; устойчивый оборот; предложено |
 ```
 
 ---
