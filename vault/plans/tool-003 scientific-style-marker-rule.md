@@ -6,7 +6,8 @@ github: 115
 branch: tool/tool-003/scientific-style-marker-rule
 base: project-setup
 status: реализован
-worktree: .worktrees/tool-003
+worktree: .worktrees/tool-003; удалён после влития
+merged: 6ac1cb3c (2026-12-22)
 audit:
   date: 2026-12-22
   round: 2
