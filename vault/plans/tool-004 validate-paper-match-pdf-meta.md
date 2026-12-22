@@ -6,7 +6,8 @@ github: 116
 branch: tool/tool-004/validate-paper-match-pdf-meta
 base: project-setup
 status: реализован
-worktree: .worktrees/tool-004
+worktree: .worktrees/tool-004; удалён после влития
+merged: b546234d (2026-12-22)
 audit:
   date: 2026-12-22
   round: 2
