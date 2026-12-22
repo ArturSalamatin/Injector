@@ -258,3 +258,5 @@ $$
 - [[исследования и эксперименты]] – реестр `RES` (`RES-003`).
 - [[планируемые фичи]] – реестр `FEAT` (`FEAT-014`, `FEAT-015`, `FEAT-012`, `FEAT-013`).
 - [[валидационные кейсы]] – реестр `VAL` (`VAL-003`).
+
+**GitHub issue:** [#116](https://github.com/ArturSalamatin/Injector/issues/116)
