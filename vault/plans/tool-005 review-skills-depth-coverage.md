@@ -6,6 +6,18 @@ github: 114
 branch: tool/tool-005/review-skills-depth-coverage
 base: project-setup
 status: готов к реализации
+audit:
+  date: 2026-12-22
+  round: 3
+  focus: инфраструктура
+  found:
+    critical: 0
+    major: 0
+    minor: 0
+  auto-fixed: 0
+  manual-required: 0
+  verdict: ready
+  next-round: false
 ---
 
 # План задачи TOOL-005: Повышение глубины и ширины охвата навыков `review-paper` и `review-after`
@@ -33,7 +45,7 @@ status: готов к реализации
   - правка `AGENTS.md` (текущий размер `17980` Б, лимит `<= 24000` Б);
   - автоматический разбор размерностей LaTeX-формул, оцифровка графиков из PDF и профили `standard` / `patent` / `software` / `dataset` (отложены до появления первых реальных источников).
 
-### 1.2. Подтверждённый живыми командами Baseline на `project-setup` (HEAD `82c4a46`)
+### 1.2. Подтверждённый живыми командами Baseline на `project-setup` (база кода/навыков `82c4a46`, коммит плана `f4bcb45`, последние правки целевых файлов `69de27a`)
 Источник замеров: проба `vault/issues/tool-005/probes/baseline_scan.py`, запуски `check_registries.py`, `validate_paper_match.py --all`, `git ls-files refs/`.
 
 - **Валидаторы до правок:**
@@ -56,8 +68,9 @@ status: готов к реализации
 
 - **Статус верификации гипотез `1.2` из черновика `00-draft.md`:**
   1. *Канонический формат `BibKey`:* **подтверждено на диске** – все 6 записей в `biblio/external.bib` имеют формат `AuthorYear` / `AuthorYear_Keyword` (PascalCase ASCII). Расхождение в `.agents/skills/review-after/references/checklists.md:L70` (`smith2020`) подлежит исправлению.
+  *(Примечание по `tables`/`figs`/`app` в таблице выше: исходный `baseline_scan.py` использовал якорь `^\s*` и не разбирал правую колонку `pdftotext -layout` – например, в `Schulkes 1999` реально есть `Table 1–3`, `Fig. 1–5`, `References` на стр. 5 и заголовок `APPENDIX` на стр. 6; в Шаге 2 добавлено разбиение строк по `\s{4,}`.)*
   2. *Порог OCR-эвристики на 6 PDF:* **подтверждено пробой `baseline_scan.py`** – условие `("paper capture" | "acrobat capture") OR iso_eq >= 5 OR trail_eq_no_op >= 2 OR ocr_noise_lines >= 5` срабатывает на **4 из 4** OCR/скан-PDF (`BeggsBrill1973`, `Colebrook1939`, `ColebrookWhite1937`, `Schulkes1999`) и даёт **0 ложных срабатываний** на чистых цифровых PDF (`Gumenyuk2024_PVT`, `Haaland1983`).
-  3. *Раздельная проверка терминов и оборотов в `glossary.md`:* **подтверждено на диске** – в `glossary.md` нет отдельных подзаголовков `## Термины` / `## Устойчивые обороты`, поэтому `check_note_coverage.py` считает строки с `<BibKey>` в общей таблице и выделяет обороты по метке `оборот|collocation` в столбце `Пояснение` (либо внутри секции `## Устойчивые обороты`, если она появится позже). Для русскоязычных заметок (например, `BeggsBrill1973`) отсутствие `<BibKey>` в глоссарии не считается предупреждением.
+  3. *Раздельная проверка терминов и оборотов в `glossary.md`:* **подтверждено на диске** – в `glossary.md` нет отдельных подзаголовков `## Термины` / `## Устойчивые обороты`, поэтому `check_note_coverage.py` считает строки с `<BibKey>` в общей таблице и выделяет обороты по метке `оборот|collocation` в столбце `Пояснение` (либо внутри секции `## Устойчивые обороты`, если она появится позже). Для заметок с русскими заголовками (`## Задача`/`## Метод`/`## Результаты`/`## Замечания`) отсутствие `<BibKey>` в глоссарии не считается предупреждением; заметка `Beggs Brill 1973` имеет русское имя файла, но английские заголовки (`## Problem`, `## Method`, …), поэтому получает неблокирующее `[WARN] [GLOSSARY_MISSING]` без `--strict`.
   4. *Отсутствие новых полей frontmatter в старых заметках:* **подтверждено на диске** – ни одна из 6 заметок не содержит `bibkey`, `source_type`, `depth`, `val_ready`. В `check_note_coverage.py` они проверяются как опциональные предупреждения (строгий режим только при `--strict`).
   5. *Чужие доменные остатки в навыках (подтверждено `Select-String`):*
      - `.agents/skills/review-paper/SKILL.md:L138` (`по кинетике, свойствам, пористости`);
@@ -79,7 +92,7 @@ status: готов к реализации
 | Чужие доменные остатки (`D_{eff}`, `k_f`, `изотерм`, `кинетич`, `porous bed`) в 5 файлах навыков | 7 мест | 0 |
 | Противоречий формата `BibKey` (`smith2020` vs `AuthorYear`) | 1 | 0 (единый `AuthorYear` / `AuthorYear_Keyword`) |
 | Профилей типов источников (`source_type`) в `review-paper` | 1 плоский шаблон | Модульное ядро + 6 базовых профилей + 2 кратких правила (`review`, `book`/`thesis`) |
-| Триггеров блокировки автокоммита в Фазе 9 `review-after` | 0 содержательных (только `< 6` заметок) | 4 жёстких триггера (`ставит под вопрос`, противоречия `VAL-*`/кода, конфликт нотации, `[ERROR]`/`suspect_pages`) |
+| Триггеров блокировки автокоммита в Фазе 9 `review-after` | 0 содержательных (только `< 6` заметок) | 5 стоп-триггеров (4 содержательных + `>= 6` заметок / неподтверждённые правки) |
 | Правок в `.agents/scripts/validate_paper_match.py` (конфликт с `TOOL-004`) | риск пересечения | **0 строк** |
 | Регрессионные `[FAIL]` на 6 существующих заметках без `--strict` | 0 | 0 |
 
@@ -279,12 +292,13 @@ SECTION_RE = re.compile(
 EQ_ISOLATED_RE = re.compile(r"^\s*\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
 EQ_TRAIL_RE = re.compile(r"\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
 TABLE_CAP_RE = re.compile(
-    r"(?im)^\s*(?:Table|Таблица|Tab\.)\s+([IVXLC]+|\d+)(?:\s*[:.\-\u2013\u2014]\s*|\s+)(.*)$"
+    r"(?im)^\s*(?:Table|Таблица|Tab\.)\s+([IVXLC]+|\d+)(?:(?:\s*[:.\-\u2013\u2014]\s*|\s+)(.*)|\s*)$"
 )
 FIG_CAP_RE = re.compile(
-    r"(?im)^\s*(?:Fig(?:ure)?\.?|Рис(?:унок)?\.?)\s+(\d+)(?:\s*[:.\-\u2013\u2014]\s*|\s+)(.*)$"
+    r"(?im)^\s*(?:Fig(?:ure)?\.?|Рис(?:унок)?\.?)\s+(\d+)(?:(?:\s*[:.\-\u2013\u2014]\s*|\s+)(.*)|\s*)$"
 )
-APPENDIX_RE = re.compile(r"(?im)\b(?:Appendix|Приложение)\b")
+COL_SPLIT_RE = re.compile(r"\s{4,}")
+APPENDIX_HDR_RE = re.compile(r"(?m)^\s*(?:APPENDIX|Appendix|Приложение|ПРИЛОЖЕНИЕ)(?:\s+[A-ZА-Я0-9](?!\w))?(?:\s*[:.\-\u2013\u2014]\s+(?!Eq\.)[^\n]{0,60}|\s+[A-ZА-Я][A-Za-zА-Яа-яЁё]{2,}[^\n.]{0,45})?\s*$")
 NOMEN_RE = re.compile(r"(?im)^\s*(?:Nomenclature|List\s+of\s+Symbols|Обозначения|Список\s+обозначений)\b")
 REF_HDR_RE = re.compile(r"(?im)^\s*(?:References|Bibliography|Список\s+литературы|Литература)\s*$")
 REF_ENTRY_NUM_RE = re.compile(r"(?m)^\s*(?:\[\d+\]|\d+\.)\s+[A-ZА-Я]")
@@ -350,16 +364,8 @@ def build_structure(full_text_dir: Path) -> dict:
     for pno, ptxt in pages:
         lines = ptxt.splitlines()
         page_noise = 0
-        if REF_HDR_RE.search(ptxt):
-            references_pages.append(pno)
-            in_references = True
-        if in_references:
-            ref_text_chunks.append(ptxt)
         if NOMEN_RE.search(ptxt):
             nomenclature_pages.append(pno)
-        if APPENDIX_RE.search(ptxt):
-            appendix_pages.append(pno)
-            mark(pno, "appendix")
 
         for line in lines:
             stripped = line.strip()
@@ -367,6 +373,33 @@ def build_structure(full_text_dir: Path) -> dict:
                 continue
             if OCR_NOISE_RE.search(line):
                 page_noise += 1
+
+            segments = [seg.strip() for seg in COL_SPLIT_RE.split(line) if seg.strip()]
+            for seg in segments:
+                if REF_HDR_RE.match(seg) and pno >= max(1, total_pages // 2):
+                    references_pages.append(pno)
+                    in_references = True
+                if APPENDIX_HDR_RE.match(seg):
+                    appendix_pages.append(pno)
+                    mark(pno, "appendix")
+                if NOMEN_RE.match(seg):
+                    nomenclature_pages.append(pno)
+
+                m_tab = TABLE_CAP_RE.match(seg)
+                if m_tab:
+                    tid = m_tab.group(1).upper() if m_tab.group(1).isalpha() else m_tab.group(1)
+                    if (tid, pno) not in seen_tab:
+                        seen_tab.add((tid, pno))
+                        tables.append({"id": tid, "page": pno, "caption": (m_tab.group(2) or "").strip()[:100]})
+                    mark(pno, "table")
+
+                m_fig = FIG_CAP_RE.match(seg)
+                if m_fig:
+                    fid = m_fig.group(1)
+                    if (fid, pno) not in seen_fig:
+                        seen_fig.add((fid, pno))
+                        figures.append({"id": fid, "page": pno, "caption": (m_fig.group(2) or "").strip()[:100]})
+                    mark(pno, "figure")
 
             m_sec = SECTION_RE.match(line)
             if m_sec and len(stripped) <= 90:
@@ -392,21 +425,8 @@ def build_structure(full_text_dir: Path) -> dict:
                             equations.append({"id": eq_id, "page": pno, "context": stripped[:100]})
                         mark(pno, "equation")
 
-            m_tab = TABLE_CAP_RE.match(line)
-            if m_tab:
-                tid = m_tab.group(1).upper() if m_tab.group(1).isalpha() else m_tab.group(1)
-                if (tid, pno) not in seen_tab:
-                    seen_tab.add((tid, pno))
-                    tables.append({"id": tid, "page": pno, "caption": m_tab.group(2).strip()[:100]})
-                mark(pno, "table")
-
-            m_fig = FIG_CAP_RE.match(line)
-            if m_fig:
-                fid = m_fig.group(1)
-                if (fid, pno) not in seen_fig:
-                    seen_fig.add((fid, pno))
-                    figures.append({"id": fid, "page": pno, "caption": m_fig.group(2).strip()[:100]})
-                mark(pno, "figure")
+        if in_references:
+            ref_text_chunks.append(ptxt)
 
         if page_noise >= 2:
             mark(pno, "ocr_noise")
@@ -416,7 +436,13 @@ def build_structure(full_text_dir: Path) -> dict:
             if pno in suspect_map or total_pages <= 15:
                 mark(pno, "pdf_ocr_warning")
 
-    ref_blob = "\n".join(ref_text_chunks)
+    ref_blob = "\n".join(
+        seg.strip()
+        for chunk in ref_text_chunks
+        for ln in chunk.splitlines()
+        for seg in COL_SPLIT_RE.split(ln)
+        if seg.strip()
+    )
     if ref_blob:
         num_hits = len(REF_ENTRY_NUM_RE.findall(ref_blob))
         yr_hits = len(REF_ENTRY_YEAR_RE.findall(ref_blob))
@@ -687,6 +713,37 @@ def collect_eq_mentions(body: str) -> set[str]:
         val = m.group(1) or m.group(2)
         if val:
             found.add(val)
+    # Разбор LaTeX \tag{...}, включая диапазоны вроде \tag{2.3–2.4} и \tag{A.2–A.3}
+    for m in re.finditer(r"\\tag\{([^}]+)\}", body):
+        raw_tag = m.group(1).strip()
+        mr = re.fullmatch(
+            r"([A-Z]\.\d+|[A-Z]?\d+(?:\.\d+)?)\s*[–\-]\s*([A-Z]\.\d+|[A-Z]?\d+(?:\.\d+)?)",
+            raw_tag,
+        )
+        if mr:
+            a, b = mr.group(1), mr.group(2)
+            if "." in a and "." in b and a.split(".")[0] == b.split(".")[0]:
+                prefix = a.split(".")[0]
+                try:
+                    lo, hi = int(a.split(".")[1]), int(b.split(".")[1])
+                    if 0 <= hi - lo <= 50:
+                        for k in range(lo, hi + 1):
+                            found.add(f"{prefix}.{k}")
+                        continue
+                except ValueError:
+                    pass
+            elif a.isdigit() and b.isdigit():
+                lo, hi = int(a), int(b)
+                if 0 <= hi - lo <= 50:
+                    for k in range(lo, hi + 1):
+                        found.add(str(k))
+                    continue
+            found.add(a)
+            found.add(b)
+        else:
+            for part in re.split(r"[,;\s]+", raw_tag):
+                if part:
+                    found.add(part)
     # Также учитывать явное перечисление номеров в блоке ## Coverage / ## Verification Pages
     for m in re.finditer(r"\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)", body):
         found.add(m.group(1))
@@ -778,11 +835,12 @@ def find_bibkey_in_bib(bib_path: Path, fm: dict[str, str]) -> str:
                     return m.group(1)
     author = fm.get("author", "")
     year = fm.get("year", "")
-    surname = re.findall(r"[A-Za-z]+", author)[0] if re.findall(r"[A-Za-z]+", author) else ""
-    if surname and year:
+    tokens = re.findall(r"[A-Za-z]{3,}", author)
+    if tokens and year:
         for m in re.finditer(r"(?m)^@\w+\{([^,\s]+),", bib_text):
             k = m.group(1)
-            if surname.lower() in k.lower() and year in k:
+            kl = k.lower()
+            if year in k and any(tok.lower() in kl for tok in tokens):
                 return k
     return ""
 
@@ -1014,7 +1072,7 @@ if __name__ == "__main__":
 6. В Фазе 9 разделить квоту для `glossary.md`: минимум 3 термина + 1–2 устойчивых оборота (`collocations`, если они присутствуют в статье).
 
 **Изменения:**
-Было (Фаза 1, п. 3):
+Было (Фаза 1, п. 3–4):
 ```markdown
 3. **Извлечение текста и метаданных на диск:**
    Извлечение текста с разделителями `=== стр. N ===` и генерация `meta.txt` (с очисткой `\x00`) производятся в одну команду скриптом:
@@ -1022,6 +1080,7 @@ if __name__ == "__main__":
    python .agents/scripts/extract_text.py --pdf "refs/<файл>.pdf" --out-dir "vault/knowledge/literature/full text/<Имя заметки>" --note "vault/knowledge/literature/<Имя заметки>.md"
    ```
    Скрипт автоматически валидирует непустоту текстового слоя (защита от сканов без OCR), сохраняет структуру страниц и формирует канонический `meta.txt`.
+4. **Сбор полных выходных данных:**
 ```
 Стало:
 ```markdown
@@ -1036,6 +1095,7 @@ if __name__ == "__main__":
    - Для публикаций объёмом $N \le 15$ стр. визуально просмотреть **все страницы** через `read_file` с `ContentLayers: ["page_image"]` и `MediaResolution: "high"`.
    - Для публикаций объёмом $N > 15$ стр. обязательно просмотреть минимум все страницы из списка `suspect_pages` (`inventory.md` / `structure.json`): страницы с формулами, таблицами, графиками, `Appendix` и признаками OCR-искажений.
    - Сверять знаки, коэффициенты, степени, индексы, подписи графиков и таблицы строго по изображению страницы, а не по сырому OCR-слою.
+5. **Сбор полных выходных данных:**
 ```
 
 *(Дополнительно в этом же шаге выполнить 4 локальные правки в Фазах 4–9:)*
@@ -1063,7 +1123,7 @@ if __name__ == "__main__":
    - **Параметры модели (`## Параметры модели` / `## Model Parameters`):** таблица параметров с сопоставлением с нотацией проекта и подразделом `Notation and normalization conflicts` (явное перечисление коллизий с `glossary.md` и `models-and-notation.md`, например $\lambda$, $\Phi$, $f_D$ vs $f_F$).
    - **Замечания (`## Замечания` / `## Remarks`):** критический анализ ограничений без комплиментов и похвалы; обязательные подблоки: (1) проверка внутренней согласованности (размерности, знаки, ГУ, сверка «текст ↔ таблица ↔ график ↔ подпись», опечатки первоисточника); (2) `Missing data / reproducibility for VAL-*` (несообщённые свойства флюида, $P/T$, сырые табличные точки, погрешности, число прогонов); (3) физическая природа смены режимов и артефакты редукции.
    - **Матрица покрытия (`## Покрытие` / `## Coverage`):** компактная таблица `Sections / Eqs. / Tables / Figs. / Appendix / Nomenclature / References` по `inventory.md` со статусами `разобрано / кратко упомянуто / пропущено (причина)`.
-   - **Значение для проекта (`## Значение для проекта` / `## Relevance to Project`):** связь с `LowCompressible`, `GasProducer`, `plans-2027/`, `VAL-*` и каноническая строка привязки с **строго одним глаголом** (`подтверждает` либо `уточняет` либо `ставит под вопрос`, без двойных связок) **строго на русском языке** даже в англоязычных карточках.
+   - **Значение для проекта (`## Значение для проекта` / `## Relevance to Project`):** связь с `LowCompressible`, `GasProducer`, `plans-2027/`, `VAL-*` и каноническая строка привязки со **строго одним глаголом** (`подтверждает` либо `уточняет` либо `ставит под вопрос`, без двойных связок) **строго на русском языке** даже в англоязычных карточках.
 ```
 
 Было (Фаза 5, п. 2):
@@ -1618,7 +1678,7 @@ Direct significance for project modules, tasks, and validation. Identification o
 Стало:
 ```markdown
 8. **Автоматический точечный коммит (строго при отсутствии открытых вопросов и триггеров блокировки):**
-   - Автокоммит допустим **только** если число новых кратких заметок $< 6$, все секции выверены, `check_note_coverage.py` не выявил `[ERROR]`, и **не сработал ни один** из 4 стоп-триггеров Фазы 9 (`ставит под вопрос`, внутренние противоречия для `VAL-*`/кода, конфликт терминов/обозначений с `glossary.md`/`models-and-notation.md`, непокрытые `suspect_pages`/OCR-ошибки). При любом срабатывании агент обязан остановиться в стоп-точке.
+   - Автокоммит допустим **только** если число новых кратких заметок $< 6$, все секции выверены, `check_note_coverage.py` не выявил `[ERROR]`, и **не сработал ни один** из 5 стоп-триггеров Фазы 9 (`ставит под вопрос`, внутренние противоречия для `VAL-*`/кода, конфликт терминов/обозначений с `glossary.md`/`models-and-notation.md`, `[ERROR]`/непокрытые `suspect_pages`/OCR-ошибки, либо `>= 6` заметок / неподтверждённые предложения). При любом срабатывании агент обязан остановиться в стоп-точке.
 ```
 
 Было (L62):
@@ -1916,7 +1976,7 @@ SKILL_FILES = [
     ROOT / ".agents/skills/review-after/SKILL.md",
     ROOT / ".agents/skills/review-after/references/checklists.md",
 ]
-FORBIDDEN_RE = re.compile(r"(?:D_\{eff\}|\bk_f\b|изотерм|кинетич|свободной\s+фракц|porous\s+bed|smith2020)", re.IGNORECASE)
+FORBIDDEN_RE = re.compile(r"(?:D_\{eff\}|\bk_f\b|изотерм(?:а|ы|е|у|ой|ами|ах)?\b|кинет|свободной\s+фракц|porous\s+bed|smith2020)", re.IGNORECASE)
 
 
 def test_ocr_detection() -> None:
@@ -1932,9 +1992,10 @@ def test_ocr_detection() -> None:
     for name, should_warn in expected_warn.items():
         d = ft / name
         meta = (d / "meta.txt").read_text(encoding="utf-8-sig")
+        raw_info = meta.split("pdfinfo:", 1)[1] if "pdfinfo:" in meta else meta
         text = (d / "text.txt").read_text(encoding="utf-8-sig")
         pages = re.split(r"(?m)^=== стр\. \d+ ===\s*$", text)[1:]
-        warns = detect_ocr_warnings(pages, meta)
+        warns = detect_ocr_warnings(pages, raw_info)
         assert bool(warns) == should_warn, f"OCR mismatch for {name}: got {warns}"
     print("[PASS] test_ocr_detection (4/4 OCR flagged, 2/2 clean silent)")
 
@@ -1942,9 +2003,11 @@ def test_ocr_detection() -> None:
 def test_structure_schulkes() -> None:
     d = ROOT / "vault/knowledge/literature/full text/Schulkes Rinde Utvik 1999 – pipe flow with radial inflow"
     s = build_structure(d)
-    assert s["has_appendix"] is True and 6 in s["appendix_pages"], f"Appendix miss: {s}"
+    assert s["has_appendix"] is True and s["appendix_pages"] == [6], f"Appendix mismatch: {s['appendix_pages']}"
+    assert {"1", "2", "3"} <= {t["id"] for t in s["tables"]}, f"Tables miss: {s['tables']}"
+    assert {"1", "2", "3", "4", "5"} <= {f["id"] for f in s["figures"]}, f"Figures miss: {s['figures']}"
+    assert 5 in s["references_pages"] and s["references_count_est"] >= 5, f"Refs miss: {s['references_pages']} / {s['references_count_est']}"
     assert len(s["suspect_pages"]) >= 3, f"Too few suspect_pages: {s['suspect_pages']}"
-    assert len(s["figures"]) >= 2, f"Figures miss: {s['figures']}"
     print(f"[PASS] test_structure_schulkes (eq={len(s['equations'])}, tab={len(s['tables'])}, fig={len(s['figures'])}, suspect={len(s['suspect_pages'])})")
 
 
@@ -1961,7 +2024,7 @@ def test_synthetic_coverage_defects() -> None:
         (tmp_root / "vault/knowledge/glossary.md").write_text("# Glossary\n", encoding="utf-8")
         (ft / "meta.txt").write_text("total_pages: 5\n", encoding="utf-8")
         (ft / "text.txt").write_text(
-            "=== стр. 1 ===\n1. Introduction\n=== стр. 2 ===\nTable 1 Data summary\nFig. 2 Curve\n"
+            "=== стр. 1 ===\n1. Introduction\n=== стр. 2 ===\nTable 1 Data summary\nFig. 2 Curve\nFig. 3 Plot\n"
             "x = y + 1 (1.1)\n=== стр. 5 ===\nAppendix A Derivation\n",
             encoding="utf-8",
         )
@@ -2061,7 +2124,7 @@ if __name__ == "__main__":
 | Калибровка OCR-эвристики | `test_ocr_detection()` в `test_review_tools.py` | 4/4 OCR-PDF с предупреждением, 2/2 чистых без | Пропуск битых формул и спам |
 | Прединдексатор на `Schulkes1999` | `test_structure_schulkes()` | `has_appendix=True`, `appendix_pages=[6]`, `suspect_pages >= 3` | Молчаливый пропуск `Appendix`/графиков |
 | Синтетический стресс-тест | `test_synthetic_coverage_defects()` | Пойманы все 10 кодов дефектов (`UNCOVERED_*`, `PHANTOM_TABLE`, `DOUBLE_VERB_ANCHOR`, `FIG_NUMBER_UNMARKED`, `FLUFF_PHRASE`, `GLOSSARY_MISSING`, `READ_PAGES_MISMATCH`) | Неработающие regex в `check_note_coverage.py` |
-| Обратная совместимость | `check_registries.py`, `validate_paper_match.py --all`, `check_note_coverage.py --all` (без `--strict`) | Все 3 возвращают `rc=0` | Регрессию на 6 исторических заметках |
+| Обратная совместимость | `check_registries.py`, `validate_paper_match.py --all`, `check_note_coverage.py --all` (без `--strict`) | Все 3 возвращают `rc=0` (`[WARN]` на 3 старых OCR-сканах `BeggsBrill1973`, `Colebrook1939`, `ColebrookWhite1937` ожидаемы до пересмотра `DEBT-014`) | Регрессию на 6 исторических заметках |
 | Регрессия `extract_text.py` | Сравнение `text.txt` против `git show project-setup:.agents/scripts/extract_text.py` на `Combined Multilayer.pdf` и `schulkes1999.pdf` | Побайтно совпадающий `text.txt`, новое `warnings:` только на `schulkes1999.pdf` | Поломку извлечения текста |
 | Гигиена навыков | `test_skill_files_hygiene()` | 0 символов `U+2014`, 0 чужих доменных остатков и `smith2020` | Типографический и терминологический дрейф |
 | Сценарий стоп-точки `review-after` | Мысленный прогон на `Schulkes Rinde Utvik 1999` | Срабатывают триггеры (1), (2), (3) → Фаза 9 останавливается без автокоммита | Повторение инцидента `82c4a46` |
