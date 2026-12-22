@@ -86,4 +86,4 @@ date: 2026-04-22
 - [[tool-003 scientific-style-marker-rule|TOOL-003: Уточнение правила единичных маркеров в scientific-style.md для кривых с разными стилями линий]] – влит 2026-12-22 (`6ac1cb3c`)
 - [[tool-004 validate-paper-match-pdf-meta|TOOL-004: Учёт метаданных PDF (meta.txt) при сверке автора в validate_paper_match.py]] – влит 2026-12-22 (`b546234d`)
 - [[tool-005 review-skills-depth-coverage|TOOL-005: Повышение глубины и ширины охвата навыков review-paper и review-after]] – влит 2026-12-22 (`1e319bb`)
-- [[tool-006 subagent-launch-id-gate|TOOL-006: Жёсткий гейт conversationId при запуске субагентов в plan-task и audit-plan]] – готов к реализации
+- [[tool-006 subagent-launch-id-gate|TOOL-006: Жёсткий гейт conversationId при запуске субагентов в plan-task и audit-plan]] – влит 2026-12-22 (`56622cd9`)

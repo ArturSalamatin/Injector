@@ -6,7 +6,8 @@ github: 117
 branch: tool/tool-006/subagent-launch-id-gate
 base: project-setup
 status: реализован
-worktree: .worktrees/tool-006
+worktree: .worktrees/tool-006; удалён после влития
+merged: 56622cd9 (2026-12-22)
 audit:
   date: 2026-12-22
   round: 2
