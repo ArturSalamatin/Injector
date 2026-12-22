@@ -6,7 +6,8 @@ github: 114
 branch: tool/tool-005/review-skills-depth-coverage
 base: project-setup
 status: реализован
-worktree: .worktrees/tool-005
+worktree: .worktrees/tool-005; удалён после влития
+merged: 1e319bb (2026-12-22)
 audit:
   date: 2026-12-22
   round: 3
