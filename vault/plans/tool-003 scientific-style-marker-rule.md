@@ -5,7 +5,7 @@ issue: TOOL-003
 github: 115
 branch: tool/tool-003/scientific-style-marker-rule
 base: project-setup
-status: в процессе
+status: реализован
 worktree: .worktrees/tool-003
 audit:
   date: 2026-12-22
