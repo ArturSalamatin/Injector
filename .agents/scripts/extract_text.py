@@ -88,6 +88,51 @@ def extract_with_python_fallback(pdf_path: Path, start_page: int, end_page: int 
     )
 
 
+def detect_ocr_warnings(pages_content: list[str], raw_info: str) -> list[str]:
+    """Эвристическая проверка качества текстового слоя PDF и пропусков формул."""
+    eq_isolated_re = re.compile(r"^\s*\([0-9]+(\.[0-9]+[a-z]?|[a-z])?\)\s*$")
+    eq_trail_re = re.compile(r"\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
+    ocr_noise_re = re.compile(r"(?:[A-Za-z]\(|[0-9][A-Za-z]{2}[0-9„]|[„‟]|[\x00-\x08\x0b\x0c\x0e-\x1f])")
+
+    isolated_eq_count = 0
+    trail_eq_no_op = 0
+    ocr_noise_lines = 0
+
+    for page_str in pages_content:
+        for line in page_str.splitlines():
+            if eq_isolated_re.match(line):
+                isolated_eq_count += 1
+            elif eq_trail_re.search(line.rstrip()):
+                stripped = line.strip()
+                if len(stripped) < 120 and not any(op in stripped for op in ("=", "+", "-", "−")):
+                    trail_eq_no_op += 1
+            if ocr_noise_re.search(line):
+                ocr_noise_lines += 1
+
+    warnings: list[str] = []
+    info_low = raw_info.lower()
+    if "paper capture" in info_low:
+        warnings.append("PDF обработан Adobe Acrobat Paper Capture")
+    elif "acrobat capture" in info_low:
+        warnings.append("PDF обработан Acrobat Capture (возможны искажения формул в OCR-слое)")
+    if isolated_eq_count >= 5:
+        warnings.append(
+            f"обнаружено изолированных номеров формул: {isolated_eq_count} "
+            "(вероятны пропуски выключных уравнений в текстовом слое)"
+        )
+    if trail_eq_no_op >= 2:
+        warnings.append(
+            f"обнаружены строки с номерами формул без операторов: {trail_eq_no_op} "
+            "(вероятны частично битые inline/выключные формулы)"
+        )
+    if ocr_noise_lines >= 5:
+        warnings.append(
+            f"обнаружены строки с OCR-артефактами: {ocr_noise_lines} "
+            "(обязательна визуальная сверка по page_image)"
+        )
+    return warnings
+
+
 def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: int, total_pages: int, raw_info: str, pages_data, note_path: str):
     out_dir.mkdir(parents=True, exist_ok=True)
     text_file = out_dir / "text.txt"
@@ -105,20 +150,7 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
 
     text_file.write_text("\n".join(pages_content), encoding="utf-8")
 
-    # Эвристическая проверка на пропуски выключных формул в OCR-слое
-    eq_pattern = re.compile(r"^\s*\([0-9]+(\.[0-9]+[a-z]?|[a-z])?\)\s*$")
-    isolated_eq_count = sum(
-        1
-        for page_str in pages_content
-        for line in page_str.splitlines()
-        if eq_pattern.match(line)
-    )
-
-    warnings = []
-    if "paper capture" in raw_info.lower():
-        warnings.append("PDF обработан Adobe Acrobat Paper Capture")
-    if isolated_eq_count >= 5:
-        warnings.append(f"обнаружено изолированных номеров формул: {isolated_eq_count} (вероятны пропуски выключных уравнений в текстовом слое)")
+    warnings = detect_ocr_warnings(pages_content, raw_info)
 
     meta_lines = [
         f"source_file: {pdf_path.as_posix()}",
