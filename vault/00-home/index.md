@@ -84,4 +84,5 @@ date: 2026-04-22
 
 - [[tool-002 architecture-map-planning-integration|TOOL-002: Карта архитектуры C++20, интеграция cpp-style в plan-task/audit-plan и очистка чужих следов]] – влит 2026-12-17 (`0cbaf88`)
 - [[tool-003 scientific-style-marker-rule|TOOL-003: Уточнение правила единичных маркеров в scientific-style.md для кривых с разными стилями линий]] – влит 2026-12-22 (`6ac1cb3c`)
+- [[tool-004 validate-paper-match-pdf-meta|TOOL-004: Учёт метаданных PDF (meta.txt) при сверке автора в validate_paper_match.py]] – готов к реализации
 - [[tool-005 review-skills-depth-coverage|TOOL-005: Повышение глубины и ширины охвата навыков review-paper и review-after]] – влит 2026-12-22 (`1e319bb`)

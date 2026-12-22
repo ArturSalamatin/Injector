@@ -6,7 +6,7 @@ source: сессия 2026-12-21 (/review-after Gumenyuk 2024)
 branch: tool/tool-004/validate-paper-match-pdf-meta
 base: project-setup
 priority: P2
-labels: [tooling, scripts]
+labels: [tool, tools]
 related: [RES-003]
 ---
 
@@ -17,7 +17,7 @@ related: [RES-003]
 - **Приоритет:** `P2`
 - **Базовая ветка (`base`):** `project-setup`
 - **Запланированная ветка:** `tool/tool-004/validate-paper-match-pdf-meta`
-- **Метки GitHub:** `[tooling, scripts]`
+- **Метки GitHub:** `[tool, tools]`
 
 ## 0. Контекст возникновения и границы задачи
 - **Триггер в сессии:** при разборе внутреннего методического документа заказчика `refs/Combined Multilayer.pdf` ([[Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах]]) скрипт `.agents/scripts/validate_paper_match.py` вернул код `1` с ошибкой `[FATAL HALLUCINATION_DETECTED]: First author surname (gumenyuk) not found in extracted PDF text`, хотя строка `'author': 'Yuliya Gumenyuk'` присутствует в метаданных PDF (и в `meta.txt`).
@@ -31,3 +31,5 @@ related: [RES-003]
   ```
 - Фактический вывод: `EXIT=1`, `[FAIL] [FATAL HALLUCINATION_DETECTED]: First author surname (gumenyuk) not found in extracted PDF text`.
 - В `vault/knowledge/literature/full text/Gumenyuk 2024 – постановка по усреднению PVT на многопластовых скважинах/meta.txt` метаданные PDF содержат `author: 'Yuliya Gumenyuk'`.
+
+**GitHub issue:** [#116](https://github.com/ArturSalamatin/Injector/issues/116)
