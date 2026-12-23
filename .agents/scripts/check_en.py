@@ -732,13 +732,23 @@ if m:
             note("Аннотация и highlights", ROOT,
                  "формула подобия $%s$ в аннотации: читателю без текста статьи не ясен смысл, "
                  "передавать физический качественный/количественный результат" % mc.strip())
-        # Локальные переменные модели без предметного словесного контекста
-        var_requirements = [
-            (re.compile(r"\\varepsilon_I\b"), ["joule", "thomson", "coefficient", "throttling"]),
-            (re.compile(r"\\eta_S\b"), ["adiabatic", "coefficient", "compression", "heating"]),
-            (re.compile(r"z_\{?bh\}?"), ["bottomhole", "depth", "reference"]),
-            (re.compile(r"r_\{?[we]\}?"), ["radius", "sandface", "reservoir", "wellbore", "outer"]),
-        ]
+        # Локальные переменные модели читаются из passport.json (domain_profile.var_requirements),
+        # чтобы в общем чекере не смешивались чужие обозначения.
+        var_requirements = []
+        for _base in (TEX, pathlib.Path(__file__).resolve().parent):
+            for _cur in (_base, *_base.parents):
+                _pp = _cur / ".agents" / "project" / "passport.json"
+                if _pp.is_file():
+                    try:
+                        _data = json.loads(_pp.read_text(encoding="utf-8"))
+                        for _it in _data.get("domain_profile", {}).get("var_requirements", []):
+                            if isinstance(_it, dict) and _it.get("pattern") and _it.get("words"):
+                                var_requirements.append((re.compile(str(_it["pattern"])), [str(w).lower() for w in _it["words"]]))
+                    except Exception:
+                        pass
+                    break
+            if var_requirements:
+                break
         pos = abstract_text.find("$" + mc + "$")
         pre_text = abstract_text[max(0, pos - 60):pos].lower()
         for rx_var, req_words in var_requirements:

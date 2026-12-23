@@ -16,7 +16,7 @@
 | **4. База знаний Vault** | `vault/` (`00-home/`, `atlas/`, `knowledge/`, `roadmap/`, `knowledge/glossary.md`) | Проверка целей wiki-ссылок `[[…]]`, проверка дублей ID в `vault/roadmap/*.md` | текущая активная ветка |
 | **5. Инструменты и инфраструктура** | `.agents/`, `AGENTS.md` | Живой запуск модифицированного скрипта/хука (`pre_tool_guard.py`, `warn_on_compiler_warnings.py`, `check_cpp_style.py`) и регрессия против `<base>` (`git show <base>:<путь>`) | текущая активная ветка |
 
-*Ограничение worktree:* неотслеживаемые и внешние материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`, `_work/`) читаются из основного каталога `d:\Lessons\Grants\2025\GPN\Injector\` и могут отсутствовать в `.worktrees/<id-lowercase>`. Подмодуль `deps/eigen` обязателен для сборки и инициализируется в worktree с `--reference` (`.doxygen/awesome-css` – только при сборке `docs`).
+*Ограничение worktree:* `refs/` и `plans-2027/*.pdf` отслеживаются в Git и попадают в worktree; неотслеживаемые материалы (`reports/*.docx`, `reports/*.pdf`, `_work/`, условный `.agents/project/passport.local.json`) читаются из основного каталога `d:\Lessons\Grants\2025\GPN\Injector\` и отсутствуют в `.worktrees/<id-lowercase>`. Подмодуль `deps/eigen` обязателен для сборки и инициализируется в worktree с `--reference` (`.doxygen/awesome-css` – только при сборке `docs`).
 
 ---
 
@@ -134,7 +134,7 @@ status: готов к реализации
 ## Как начать работу по этому плану
 
 1. Прочитай этот план целиком и связанные заметки `vault/`. Если во frontmatter указано `depends_on:`, убедись, что блокирующие ветки уже влиты в `<base>`, и при необходимости освежи блоки `Было:` по новому состоянию `<base>`.
-2. Учти, что неотслеживаемые материалы (`refs/`, `reports/*.docx`, `reports/*.pdf`, `plans-2027/*.pdf`) лежат только в основном каталоге `d:\Lessons\Grants\2025\GPN\Injector\` и отсутствуют в worktree.
+2. Учти, что `refs/` и `plans-2027/*.pdf` отслеживаются в Git и попадают в worktree; неотслеживаемые материалы (`reports/*.docx`, `reports/*.pdf`, `_work/`, условный `.agents/project/passport.local.json`) лежат только в основном каталоге `d:\Lessons\Grants\2025\GPN\Injector\`.
 3. Ветку `<branch>` и изолированный worktree `<W>` = `d:\Lessons\Grants\2025\GPN\Injector\.worktrees\<id-lowercase>` создаёт `/implement <ID>` от `<base>` (вручную ветку не создавать; все пути редактирования и сборки – строго внутри `<W>`, относительные пути и `<КОРЕНЬ>\build*` не использовать). При создании `<W>` инициализируй подмодуль `deps/eigen` (`git -C "<W>" submodule update --init --reference "d:\Lessons\Grants\2025\GPN\Injector\.git\modules\deps\eigen" deps/eigen`, а `.doxygen/awesome-css` – только при сборке `docs`).
 4. Сними стартовый baseline строго в `<W>`:
    - для бинарников (`LowCompressible`, `GasProducer`):

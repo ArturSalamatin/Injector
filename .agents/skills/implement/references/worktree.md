@@ -34,12 +34,11 @@
 ### 2.3. Специфика окружения сборки и тестов
 
 #### Python:
-- Виртуальное окружение (`.venv`) обычно находится только в основном каталоге `<КОРЕНЬ>`.
-- В worktree `<W>` своё окружение не создаётся. Используется абсолютный путь к интерпретатору основного каталога:
-  `<PY>` = `<КОРЕНЬ>\.venv\Scripts\python.exe`.
-- Для импорта локального кода из worktree перед запуском скрипта выставляется `PYTHONPATH`:
+- В проекте нет отдельного `.venv/` и корневого `scripts/`: проверочные утилиты лежат в `.agents/scripts/`, а пробы задач – в `vault/issues/<id-lowercase>/probes/`.
+- Запуск ведётся системным `python` (с проверкой `python -m py_compile` и запуском проб прямо из `<W>`):
   ```powershell
-  $env:PYTHONPATH = "<W>\scripts"; & "<PY>" -m pytest "<W>\tests"
+  python -m py_compile "<W>\vault\issues\<id-lowercase>\probes\<script>.py"
+  python "<W>\vault\issues\<id-lowercase>\probes\<script>.py"
   ```
 
 #### C++ (CMakePresets + Visual Studio 2022 + Catch2 в `tests/`):

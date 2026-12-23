@@ -155,7 +155,7 @@ Push-Location reports; xelatex -interaction=nonstopmode gp_formulation.tex; xela
 
 Commits are executed by the user. Do not run `git add`, `git commit`, or `git push` without explicit instruction.
 Exceptions:
-- Planning workflows (`/plan-task` skill): commits only the task's `vault/` artifacts (`vault/plans/<id>*`, `vault/issues/<id>/`, `vault/roadmap/*.md`, `vault/00-home/index.md`) on the active base branch using explicit file paths.
+- Planning workflows (`/plan-task` skill): commits only the task's `vault/` artifacts (`plans/<id>*`, `issues/<id>/`, `roadmap/*.md`, `00-home/{index,текущие приоритеты}.md`) on the base branch (explicit paths).
 - Autonomous implementation (`/implement`): auto-committed on task branch in `.worktrees/<id>`.
 - Literature audit (`/review-after`): auto-committed via explicit `git add --` when no open questions remain.
 - Branch merge workflows (`/merge` skill): merged strictly with `--no-ff` upon explicit user command ("мерж").

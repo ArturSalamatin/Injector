@@ -29,6 +29,7 @@ date: 2026-04-22
 ### Математическая постановка
 - [[lc-formulation-notes|LowCompressible – постановка, уравнения, контроли (итог)]]
 - [[gp-formulation-notes|GasProducer – постановка, Ньютон, Адамов, THP (итог)]]
+- [[beggs-brill-statement-notes|Beggs–Brill – постановка двухфазной температурной задачи]]
 
 ### Физика → Код
 - [[pressure-equation|Уравнение давления: пьезопроводность (LC) и Ньютон (GP)]]

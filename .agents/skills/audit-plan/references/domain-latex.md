@@ -27,13 +27,14 @@
 ## 3. Команды живого прогона для LaTeX и текстовых планов
 
 ```powershell
-# Англоязычная рукопись (Submissions/<year>/<slug>/ или reports/)
+# Русскоязычные внутренние документы и черновики (reports/*.tex, plans-2027/*.tex, Markdown)
+python .agents/scripts/text_check.py <путь_к_файлу>
+python .agents/scripts/check_tex.py <путь_к_файлу_или_каталогу> --allow-unused-labels --allow-uncited-bib
+
+# Будущие англоязычные рукописи (Submissions/<year>/<slug>/; создаётся через init_submission.py)
 python .agents/scripts/check_en.py <путь_к_рукописи> --glossary vault/knowledge/glossary.md
 python .agents/scripts/check_tex.py <путь_к_рукописи>
 python .agents/scripts/check_citations.py <путь_к_рукописи> --sync-audit --verify-ledger
-
-# Русскоязычный документ или черновик (LaTeX / Markdown)
-python .agents/scripts/text_check.py <путь_к_файлу>
 
 # Проверка библиографии и реестров литературы
 python .agents/scripts/verify_bib.py biblio/external.bib --dry-run
@@ -42,5 +43,6 @@ python .agents/scripts/check_registries.py
 # Сборка LaTeX-документов проекта и контроль лога
 powershell -NoProfile -ExecutionPolicy Bypass -File plans-2027/build.ps1 -Documents main,work-plan,details
 Push-Location reports; xelatex -interaction=nonstopmode gp_formulation.tex; xelatex -interaction=nonstopmode gp_formulation.tex; Pop-Location
+# Аналогично для lc_formulation.tex и (из reports/BeggsBrill) BeggsBrill_statement.tex
 Select-String -Path reports/gp_formulation.log -Pattern "LaTeX Warning: Reference .* undefined|LaTeX Warning: Citation .* undefined|multiply defined"
 ```
