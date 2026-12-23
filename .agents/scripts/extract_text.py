@@ -246,7 +246,9 @@ def detect_ocr_warnings(pages_content: list[str], raw_info: str) -> list[str]:
     """Эвристическая проверка качества текстового слоя PDF и пропусков формул."""
     eq_isolated_re = re.compile(r"^\s*\([0-9]+(\.[0-9]+[a-z]?|[a-z])?\)\s*$")
     eq_trail_re = re.compile(r"\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
-    ocr_noise_re = re.compile(r"(?:[A-Za-z]\(|[0-9][A-Za-z]{2}[0-9„]|[„‟]|[\x00-\x08\x0b\x0c\x0e-\x1f])")
+    # Исключаем [A-Za-z]\( (срабатывает на u(x), sin(x)) и \x01 (глиф копирайта/акцента Elsevier),
+    # чтобы warnings: в meta.txt не вызывал ложные срабатывания is_ocr_meta().
+    ocr_noise_re = re.compile(r"(?:[0-9][A-Za-z]{2}[0-9„]|[„‟]|[\x00\x02-\x08\x0b\x0c\x0e-\x1f])")
 
     isolated_eq_count = 0
     trail_eq_no_op = 0
