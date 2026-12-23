@@ -96,3 +96,14 @@ except PermissionError:
     sys.exit(1)
 ```
 No `*_new.docx` or `copy.docx` files are generated.
+
+---
+
+## 6. Native Word OMML Equations & MathType Compatibility
+
+* **Batch Conversion Pipeline:** All unique inline (`$...$`, `\(...\)`) and display (`$$...$$`, `\[...\]`) formulas are collected during block parsing and converted in a single `pandoc -f markdown-raw_tex+tex_math_dollars -t docx -o -` pass via `stdin`/`BytesIO`. If `pandoc` is absent from `PATH` and standard install paths, `md_to_docx.py` falls back to `latex2mathml` + `MML2OMML.XSL` (`lxml.etree.XSLT`) with strict checks against unparsed `\` commands. Syntax or conversion errors from `pandoc` always terminate execution with code `1` (never falling back to text).
+* **Inline vs. Display OMML:**
+  * Inline math and numbered display equations inject `<m:oMath>` directly into `<w:p>` (wrapping `<m:oMathPara>` around tab-positioned equations breaks single-line tab alignment in Word).
+  * Unnumbered display equations inject `<m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr><m:oMath>...</m:oMath></m:oMathPara>` into a centered `<w:p>`.
+* **14 pt Size Enforcement:** Word defaults OMML nodes without run properties to 11 pt. `enforce_omml_14pt()` deep-copies each OMML element and injects `<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>` into every `<m:r>` (after `<m:rPr>`) and as `<m:ctrlPr>` inside all 19 structural OMML container property tags (`<m:fPr>`, `<m:naryPr>`, `<m:sSubPr>`, `<m:sSupPr>`, `<m:dPr>`, `<m:mPr>`, etc.).
+* **Tab Stops for Numbered Equations:** Computed dynamically from `section.page_width - section.left_margin - section.right_margin` (`17.0 cm` / `9639 dxa` under standard A4 margins), adding `WD_TAB_ALIGNMENT.CENTER` at `text_width // 2` (`4819 dxa`) and `WD_TAB_ALIGNMENT.RIGHT` at `text_width` (`9639 dxa`).

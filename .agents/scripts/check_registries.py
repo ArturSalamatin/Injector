@@ -82,7 +82,7 @@ DOI_LINK_TARGET_RE = re.compile(r"\]\(https?://(?:dx\.)?doi\.org/[^)\s]+\)", re.
 DOI_SEMI_SPLIT_RE = re.compile(r";(?=\s*10\.\d{4,9}/)")
 DOI_TOKEN_RE = re.compile(r"10\.\d{4,9}/[^\s,\"'\]]+")
 STUB_RE = re.compile(
-    r"\b(?:TODO|TBD|FIXME|XXX)\b"
+    r"\b(?:TODO|TBD|FIXME)\b"
     r"|\[\.\.\.\]"
     r"|\(\s*\.\.\.\s*\)"
     r"|Introductory sentence:\s+context of the study"
@@ -91,6 +91,7 @@ STUB_RE = re.compile(
     r"|Вводное предложение:\s+направленность работы",
     re.IGNORECASE,
 )
+STUB_XXX_RE = re.compile(r"\bXXX\b", re.IGNORECASE)
 MATH_RE = re.compile(r"\$\$[^$]+\$\$|\$[^$\n]{2,}\$")
 EQ_NUM_RE = re.compile(
     r"\bEqs?\.?\s*\(?[A-Z]?\d+"
@@ -229,6 +230,171 @@ def extract_unique_dois(text: str) -> set[str]:
     return dois
 
 
+def _mask_span(span: str) -> str:
+    nl = span.count("\n")
+    return ("\n" * nl) if nl else " "
+
+
+def _mask_latex_math(text: str) -> str:
+    """Заменяет содержимое LaTeX-формул ($$...$$, $...$, \\(...\\), \\[...\\]) пробелами/переводами строк.
+
+    Ограждённые кодовые блоки (```/~~~) и инлайн-код (`...`) копируются без маскирования,
+    чтобы символы '$' внутри кода не открывали математический режим и не скрывали заглушки.
+    """
+    out: list[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+
+        # 1. Ограждённый кодовый блок (``` или ~~~ в начале строки, отступ 0–3 пробела)
+        if i == 0 or text[i - 1] == "\n":
+            k = i
+            while k < n and k - i < 3 and text[k] == " ":
+                k += 1
+            if k < n and text[k] in ("`", "~"):
+                fence_char = text[k]
+                f_end = k
+                while f_end < n and text[f_end] == fence_char:
+                    f_end += 1
+                fence_len = f_end - k
+                if fence_len >= 3:
+                    line_end = text.find("\n", f_end)
+                    info_str = text[f_end:] if line_end == -1 else text[f_end:line_end]
+                    if not (fence_char == "`" and "`" in info_str):
+                        if line_end == -1:
+                            out.append(text[i:])
+                            break
+                        pos = line_end + 1
+                        close_end = n
+                        while pos < n:
+                            ln_end = text.find("\n", pos)
+                            line = text[pos:] if ln_end == -1 else text[pos:ln_end]
+                            stripped = line.lstrip(" ")
+                            lead_spaces = len(line) - len(stripped)
+                            if lead_spaces <= 3 and stripped.startswith(fence_char * fence_len):
+                                rest = stripped.lstrip(fence_char)
+                                if rest.strip(" \t\r") == "":
+                                    close_end = n if ln_end == -1 else ln_end + 1
+                                    break
+                            if ln_end == -1:
+                                break
+                            pos = ln_end + 1
+                        out.append(text[i:close_end])
+                        i = close_end
+                        continue
+
+        # 2. Инлайн-код (`...`, точное совпадение длины серии обратных кавычек)
+        if ch == "`":
+            run_end = i
+            while run_end < n and text[run_end] == "`":
+                run_end += 1
+            run_len = run_end - i
+            j = run_end
+            matched_end = -1
+            while j < n:
+                if text[j] == "`":
+                    c_end = j
+                    while c_end < n and text[c_end] == "`":
+                        c_end += 1
+                    if c_end - j == run_len:
+                        matched_end = c_end
+                        break
+                    j = c_end
+                else:
+                    j += 1
+            if matched_end != -1:
+                out.append(text[i:matched_end])
+                i = matched_end
+            else:
+                out.append(text[i:run_end])
+                i = run_end
+            continue
+
+        # 3. Экранированные последовательности и LaTeX-формулы \(...\), \[...\]
+        if ch == "\\":
+            if i + 1 < n and text[i + 1] in ("(", "["):
+                open_ch = text[i + 1]
+                close_ch = ")" if open_ch == "(" else "]"
+                j = i + 2
+                found_end = -1
+                while j < n:
+                    if text[j] == "\\":
+                        if j + 1 < n and text[j + 1] == close_ch:
+                            found_end = j + 2
+                            break
+                        j += 2 if j + 1 < n else 1
+                        continue
+                    j += 1
+                if found_end != -1:
+                    out.append(_mask_span(text[i:found_end]))
+                    i = found_end
+                    continue
+                out.append(text[i : i + 2])
+                i += 2
+                continue
+            step = 2 if i + 1 < n else 1
+            out.append(text[i : i + step])
+            i += step
+            continue
+
+        # 4. Выключная формула $$...$$ (проверяется до одиночного $, допускает многострочность)
+        if ch == "$" and i + 1 < n and text[i + 1] == "$":
+            j = i + 2
+            found_end = -1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2 if j + 1 < n else 1
+                    continue
+                if text[j] == "$" and j + 1 < n and text[j + 1] == "$":
+                    found_end = j + 2
+                    break
+                j += 1
+            if found_end != -1:
+                out.append(_mask_span(text[i:found_end]))
+                i = found_end
+                continue
+            out.append("$$")
+            i += 2
+            continue
+
+        # 5. Строчная формула $...$ (правило Pandoc: без пробела у разделителей и без цифры после закрывающего $)
+        if ch == "$":
+            if i + 1 < n and not text[i + 1].isspace():
+                j = i + 1
+                found_end = -1
+                while j < n:
+                    if text[j] == "\\":
+                        j += 2 if j + 1 < n else 1
+                        continue
+                    if text[j] == "\n":
+                        m = j + 1
+                        while m < n and text[m] in (" ", "\t", "\r"):
+                            m += 1
+                        if m < n and text[m] == "\n":
+                            break
+                    if text[j] == "$":
+                        if (
+                            j > i + 1
+                            and not text[j - 1].isspace()
+                            and not (j + 1 < n and text[j + 1].isdigit())
+                        ):
+                            found_end = j + 1
+                        break
+                    j += 1
+                if found_end != -1:
+                    out.append(_mask_span(text[i:found_end]))
+                    i = found_end
+                    continue
+            out.append("$")
+            i += 1
+            continue
+
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _clean_plain_text(section_text: str) -> str:
     plain = re.sub(r"[#*`>\-\[\]()_|]+", " ", section_text)
     return re.sub(r"\s+", " ", plain).strip()
@@ -355,7 +521,7 @@ def validate_note_completeness(
 
     bib_split = BIB_SEC_SPLIT_RE.search(body)
     content_body = body[:bib_split.start()] if bib_split else body
-    stub_hit = STUB_RE.search(content_body)
+    stub_hit = STUB_RE.search(content_body) or STUB_XXX_RE.search(_mask_latex_math(content_body))
     if stub_hit:
         errors.append(
             f"[STUB_DETECTED] Заметка '{note_name}': обнаружена заглушка или строка-рыба "
@@ -634,6 +800,28 @@ def check_registries(repo_root: Path, target_note: str = "", strict: bool = Fals
         errors.extend(sub_lit_errors)
     elif checked_sub_regs > 0:
         print(f"Инвариант 6 (уникальность PDF/DOI/заметок в literature.md): OK ({checked_sub_regs} реестров проверено)")
+
+    # Дополнительно (неблокирующее предупреждение): контроль актуальности snapshot литературы в текущие приоритеты.md (только корпусный режим)
+    if not clean_target:
+        priorities_path = repo_root / "vault" / "00-home" / "текущие приоритеты.md"
+        uls_path = Path(__file__).resolve().parent / "update_literature_snapshot.py"
+        if priorities_path.is_file() and uls_path.is_file():
+            scripts_dir = str(Path(__file__).resolve().parent)
+            if scripts_dir not in sys.path:
+                sys.path.insert(0, scripts_dir)
+            import update_literature_snapshot as uls
+
+            try:
+                snap = uls.check_literature_snapshot(repo_root)
+            except uls.SnapshotFormatError as exc:
+                warnings.append(f"[WARN_SNAPSHOT_FORMAT] {exc}")
+            else:
+                if snap.changed:
+                    warnings.append(
+                        "[WARN_SNAPSHOT_STALE] Строка «Литература» в vault/00-home/текущие приоритеты.md устарела "
+                        f"(текущее: {snap.old_value} | факт: {snap.new_value}; "
+                        "обновите: python .agents/scripts/update_literature_snapshot.py)"
+                    )
 
     if warnings:
         print("\nПРЕДУПРЕЖДЕНИЯ:")

@@ -114,7 +114,7 @@ Multi-step workflows are delegated to modular skills under `.agents/skills/<name
 ## Literature & Critical Review Protocol
 
 Primary sources (PDFs): `refs/` | Literature notes: `vault/knowledge/literature/` | Indexes: `index-literature.md` (extended notes) & `cited-references.md` (short context-only notes) | BibTeX: `biblio/external.bib`, `biblio/author.bib`.
-- Extract full PDFs via `.agents/scripts/extract_text.py` (no renaming: user renames PDFs before review; `/review-after` only moves `refs/incoming/` → `refs/`). Cite equations, figures, tables, pages.
+- Extract full PDFs via `.agents/scripts/extract_text.py` (`no-rename`: user renames PDFs; skills never rename, `/review-after` moves `refs/incoming/` → `refs/`). Cite eq., fig., tbl., p.
 - Strict separation: extended notes in `index-literature.md`, short in `cited-references.md`; link related works via `## See also`. Gates: `.agents/scripts/{check_registries,validate_paper_match}.py`.
 - Skills: `/review-paper`, `/review-after` (glossary proposals in `vault/knowledge/glossary.md`).
 

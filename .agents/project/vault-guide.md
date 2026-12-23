@@ -30,7 +30,7 @@ vault/
 │   ├── инструменты проекта.md      # TOOL-NNN (AI-agent infrastructure strictly)
 │   └── исследования и эксперименты.md  # RES-NNN
 ├── plans/                          # Detailed task plans (<ID> <slug>.md) + probes/
-├── issues/                         # GitHub issue texts (<id>/01-issue-body.md ...) + probes/
+├── issues/                         # GitHub issue texts (<id>/01-issue-body.md ...) + probes/ + artifacts/
 ├── reviews/                        # Formal code/math/manuscript reviews (YYYY-MM-DD_<topic>.md)
 ├── sessions/                       # Session summaries (YYYY-MM-DD – <topic>.md)
 └── inbox/                          # Unsorted notes

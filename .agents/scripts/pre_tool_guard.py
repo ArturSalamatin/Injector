@@ -11,6 +11,68 @@ Single Source of Truth для правил безопасности вызово
 import sys
 import json
 import re
+import os
+import shlex
+
+
+def _check_git_add(cmd: str) -> str | None:
+    parts = re.split(r'[;&|\n]+', cmd)
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            tokens = shlex.split(part, posix=False)
+        except Exception:
+            tokens = part.split()
+        if not tokens:
+            continue
+        idx = 0
+        while idx < len(tokens) and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=.*', tokens[idx]):
+            idx += 1
+        if idx >= len(tokens):
+            continue
+        base_tok = os.path.basename(tokens[idx]).lower()
+        if base_tok in ('git', 'git.exe'):
+            git_args = tokens[idx+1:]
+            work_dir = '.'
+            g_idx = 0
+            while g_idx < len(git_args):
+                arg = git_args[g_idx]
+                if arg in ('-C', '-c') and g_idx + 1 < len(git_args):
+                    if arg == '-C':
+                        work_dir = git_args[g_idx+1].strip('"\'')
+                    g_idx += 2
+                    continue
+                break
+            if g_idx < len(git_args) and git_args[g_idx] == 'add':
+                add_args = git_args[g_idx+1:]
+                for a in add_args:
+                    a_clean = a.strip('"\'')
+                    if a_clean == '--' or a_clean.startswith('-'):
+                        if a_clean in ('-A', '--all', '-u', '--update'):
+                            return (
+                                f"Команда 'git add {a_clean}' в проекте запрещена (AGENTS.md). "
+                                "Указывайте добавляемые файлы явно по имени."
+                            )
+                        continue
+                    if a_clean in ('.', '*'):
+                        return (
+                            f"Команда 'git add {a_clean}' в проекте запрещена (AGENTS.md). "
+                            "Указывайте добавляемые файлы явно по имени."
+                        )
+                    if a_clean.endswith('/') or a_clean.endswith('\\'):
+                        return (
+                            f"Добавление каталога ('git add {a_clean}') в проекте запрещено (AGENTS.md, «Commit Protocol & Attribution»). "
+                            "Указывайте добавляемые файлы явно по имени."
+                        )
+                    target_path = os.path.join(work_dir, a_clean) if not os.path.isabs(a_clean) else a_clean
+                    if os.path.isdir(target_path):
+                        return (
+                            f"Добавление каталога ('git add {a_clean}') в проекте запрещено (AGENTS.md, «Commit Protocol & Attribution»). "
+                            "Указывайте добавляемые файлы явно по имени."
+                        )
+    return None
 
 
 def check_command(cmd: str) -> str | None:
@@ -32,7 +94,10 @@ def check_command(cmd: str) -> str | None:
             "Работайте в ветке задачи."
         )
 
-    # 3. Запрет массового добавления файлов (git add ., -A, --all, -u, --update) и git commit -a/-am/--all
+    # 3. Запрет массового добавления файлов (git add ., -A, --all, -u, --update, *) и каталогов, а также git commit -a/-am/--all
+    git_add_err = _check_git_add(cmd)
+    if git_add_err:
+        return git_add_err
     if re.search(
         r'(?:^|[;&|\s])git(?:\s+-[Cc]\s+\S+)*\s+add\b(?:[^;&|]*\s)?(-A|--all|-u|--update|\.)(?=\s|$|[;&|])',
         cmd,

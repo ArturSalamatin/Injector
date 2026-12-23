@@ -12,7 +12,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from extract_structure import build_structure  # noqa: E402
+from typing import Any  # noqa: E402
+from extract_structure import analyze_text, build_structure  # noqa: E402
+import search_project_citations as spc  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -186,43 +188,22 @@ def check_glossary(gloss_path: Path, bibkey: str) -> tuple[int, int]:
 
 
 def scan_project_hits(root: Path, bibkey: str, doi: str, surname: str, year: str) -> list[dict]:
-    patterns: list[str] = []
-    if bibkey:
-        patterns.append(re.escape(bibkey))
-    if doi:
-        patterns.append(re.escape(doi))
-    if surname and year:
-        patterns.append(rf"{re.escape(surname)}[^\n]{{0,30}}\b{re.escape(year)}\b")
-    if not patterns:
+    """Делегирует поиск упоминаний единому движку search_project_citations.py."""
+    if not surname or not year or not str(year).strip().isdigit():
         return []
-    combo = re.compile("|".join(patterns), re.IGNORECASE)
-
-    candidates: list[Path] = []
-    for glob_pat in (
-        "reports/**/*.tex",
-        "plans-2027/**/*.tex",
-        "vault/knowledge/math/*.md",
-        "vault/knowledge/physics-to-code/*.md",
-        "vault/issues/*/00-draft.md",
-    ):
-        candidates.extend(sorted(root.glob(glob_pat)))
-
-    hits: list[dict] = []
-    for path in candidates:
-        try:
-            text = path.read_text(encoding="utf-8-sig", errors="replace")
-        except OSError:
-            continue
-        matched_lines = [
-            idx + 1 for idx, line in enumerate(text.splitlines()) if combo.search(line)
-        ]
-        if matched_lines:
-            hits.append(
-                {"file": path.relative_to(root).as_posix(), "lines": matched_lines[:15]}
-            )
-    return hits
-
-
+    report = spc.search_project(
+        repo_root=root,
+        author=surname,
+        year=int(str(year).strip()),
+        max_hits_per_file=15,
+    )
+    by_file: dict[str, list[str]] = {}
+    for hit in report.hits:
+        loc = str(hit.location).lstrip("L")
+        by_file.setdefault(hit.file, [])
+        if loc not in by_file[hit.file]:
+            by_file[hit.file].append(loc)
+    return [{"file": fp, "lines": locs[:15]} for fp, locs in sorted(by_file.items())]
 def find_bibkey_in_bib(bib_path: Path, fm: dict[str, str]) -> str:
     if not bib_path.exists():
         return fm.get("bibkey", "")
@@ -277,14 +258,23 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
     # 1. Обратная полнота PDF -> заметка и 2. Фантомные ссылки заметка -> PDF
     if struct is not None:
         eq_in_note = collect_eq_mentions(body)
+        eq_items = struct.get("equations_detailed") or [
+            {"id": e, "page": 0} if isinstance(e, str) else e for e in struct.get("equations", [])
+        ]
         missing_eqs = [
-            f"({e['id']})(p{e['page']})" for e in struct["equations"] if e["id"] not in eq_in_note
+            f"({e['id']})(p{e['page']})" if e.get("page") else f"({e['id']})"
+            for e in eq_items
+            if str(e["id"]) not in eq_in_note
         ]
         if missing_eqs:
             add("UNCOVERED_EQ", f"Уравнения из PDF не упомянуты в заметке: {', '.join(missing_eqs[:15])}")
 
-        tab_pdf = {str(t["id"]) for t in struct["tables"]}
-        tab_note = collect_numbered_mentions(body, TAB_REF_RE, r"(?:Tables?|Tab\.?|Табл(?:иц[аыеу])?\.?)")
+        def _norm_tab(tok: str) -> str:
+            n_tab = _table_id_to_int(str(tok))
+            return str(n_tab) if n_tab is not None else str(tok).upper()
+
+        tab_pdf = {_norm_tab(str(t["id"])) for t in struct["tables"]}
+        tab_note = {_norm_tab(t) for t in collect_numbered_mentions(body, TAB_REF_RE, r"(?:Tables?|Tab\.?|Табл(?:иц[аыеу])?\.?)")}
         missing_tabs = sorted(tab_pdf - tab_note)
         phantom_tabs = sorted(tab_note - tab_pdf)
         if missing_tabs:
@@ -301,9 +291,9 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
         if phantom_figs:
             add("PHANTOM_FIG", f"В заметке указаны рисунки, отсутствующие в PDF: {', '.join(phantom_figs)}")
 
-        if struct["has_appendix"] and not APPENDIX_MENTION_RE.search(body):
+        if struct.get("has_appendix") and not APPENDIX_MENTION_RE.search(body):
             add("UNCOVERED_APPENDIX", f"В PDF есть Appendix (стр. {struct['appendix_pages']}), в заметке он не упомянут")
-        if struct["has_nomenclature"] and not NOMEN_MENTION_RE.search(body):
+        if struct.get("has_nomenclature") and not NOMEN_MENTION_RE.search(body):
             add("UNCOVERED_NOMENCLATURE", f"В PDF есть Nomenclature (стр. {struct['nomenclature_pages']}), в заметке он не упомянут")
 
         # 3. Учёт списка литературы
@@ -315,7 +305,7 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
             if m_excl
             else 0
         )
-        ref_est = struct["references_count_est"]
+        ref_est = struct.get("references_count_est", 0)
         if ref_est >= 5 and (ref_links + excl_rows) < max(1, int(ref_est * 0.5)):
             add(
                 "REF_COUNT_GAP",
@@ -327,10 +317,18 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
         m_read = READ_RE.search(read_val)
         if m_read:
             end_read = int(m_read.group(2))
-            if end_read < struct["total_pages"]:
+            if end_read < struct.get("total_pages", struct.get("meta", {}).get("total_pages", 0)):
                 add("READ_PAGES_MISMATCH", f"read: '{read_val}' покрывает {end_read} из {struct['total_pages']} стр.")
         elif read_val == "":
             add("READ_PAGES_MISMATCH", f"Отсутствует поле read: (в PDF {struct['total_pages']} стр.)")
+
+        # 4b. Дифференциальный аудит чисел (обратный дифф Results/Model Parameters против text.txt)
+        raw_txt = (ft_dir / "text.txt").read_text(encoding="utf-8-sig", errors="replace")
+        diff_res = audit_note_diff(raw, raw_txt, struct)
+        for em in diff_res.get("exp_mismatches", [])[:10]:
+            add("WARN_EXP_MISMATCH", f"Возможная склейка степени в OCR: в заметке {em['token']}, в text.txt '{em['glued']}'")
+        for bare in diff_res.get("bare_eq_refs", [])[:5]:
+            add("BARE_EQ_LIST", f"L{bare.get('line', '?')}: перечисление уравнений без формулы рядом")
 
     # 5. Чистота оценок и стиля
     for idx, line in enumerate(body.splitlines(), start=1):
@@ -399,24 +397,624 @@ def collect_target_notes(root: Path, note_arg: str, check_all: bool) -> list[Pat
     return []
 
 
+
+
+# --- Дифференциальный аудитор чисел (объединён из audit_note_coverage.py) ---
+
+ROMAN_MAP: dict[str, int] = {
+    "I": 1,
+    "V": 5,
+    "X": 10,
+    "L": 50,
+    "C": 100,
+}
+INT_TO_ROMAN_PAIRS: list[tuple[int, str]] = [
+    (50, "L"),
+    (40, "XL"),
+    (10, "X"),
+    (9, "IX"),
+    (5, "V"),
+    (4, "IV"),
+    (1, "I"),
+]
+SUPERSCRIPT_DIGITS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+BIB_SPLIT_RE = re.compile(
+    r"^##\s+(?:Cited\s+in|Цитируется\s+в|References|Ссылается\s+на|See\s+also|См\.\s+также)\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+TARGET_SECTIONS_RE = re.compile(
+    r"^##\s+(?:Results|Результаты|Model\s+Parameters|Параметры\s+модели)\b.*$",
+    re.IGNORECASE,
+)
+ANY_H2_RE = re.compile(r"^##\s+")
+OPEN_HEADING_RE = re.compile(
+    r"^#{2,3}\s+(?:Open\s+Problems|Future\s+Directions|Открытые\s+проблемы)",
+    re.MULTILINE | re.IGNORECASE,
+)
+TABLE_REF_RE = re.compile(
+    r"\b(?:Tables?|Таблиц[аыуе]?)\s+([IVXLC\d]+)(?:\s*[–\-]\s*([IVXLC\d]+))?",
+    re.IGNORECASE,
+)
+APP_REF_TEMPLATE = r"(?:\bAppendix\s+{x}\b|\bПриложени[еяи]\s+{x}\b|\beq\.?\s*{x}\.?\d+)"
+REF_STRIP_RE = re.compile(
+    r"(?:\b(?:eqs?|equations?|ур)\.?\s*\(?[A-C]?\d+[a-z]?\)?(?:\s*[–\-,]\s*(?:(?:eqs?|equations?|ур)\.?\s*)?\(?[A-C]?\d+[a-z]?\)?)*"
+    r"|\bSecs?\.?\s*[\dIVXLC.]+(?:\s*[–\-,]\s*[\dIVXLC.]+)*"
+    r"|\bFigs?\.?\s*\d+(?:\s*[–\-,]\s*\d+)*"
+    r"|\bTables?\s+[IVXLC\d]+(?:\s*[–\-,]\s*[IVXLC\d]+)*"
+    r"|\bpp?\.?\s*\d+(?:\s*[–\-,]\s*\d+)*)",
+    re.IGNORECASE,
+)
+BARE_EQ_RANGE_RE = re.compile(
+    r"\b(?:eqs?\.?|equations?|ур\.?)\s*\(?([A-C]?\d+)[a-z]?\)?\s*[–\-]\s*(?:(?:eqs?\.?|equations?|ур\.?)\s*)?\(?([A-C]?\d+)[a-z]?\)?",
+    re.IGNORECASE,
+)
+BARE_EQ_SINGLE_RE = re.compile(
+    r"\b(?:eqs?\.?|equations?|ур\.?)\s*\(?([A-C]?\d+)[a-z]?\)?",
+    re.IGNORECASE,
+)
+FORMULA_SIGNAL_RE = re.compile(
+    r"(?:\\frac|\\nabla|\\partial|\\int|\\sum|\^|_\{|_[A-Za-z0-9]|h_t|u_|p_|R_)"
+)
+INLINE_MATH_RE = re.compile(r"\$([^$\n]+)\$")
+WIKILINK_RE = re.compile(r"\[\[[^\]]+\]\]")
+MD_LINK_RE = re.compile(r"\[[^\]]+\]\([^)]+\)")
+TASK_ID_RE = re.compile(r"\b(?:BUG|DEBT|FEAT|VAL|TOOL|RES|DEC)-\d+\b")
+MODEL_REF_RE = re.compile(r"[МM]\.[1-3]")
+DIM_TOKEN_RE = re.compile(r"\b[123]D\b", re.IGNORECASE)
+EXP_TOKEN_RE = re.compile(r"10\s*\^\s*\{?\s*(-?\d+)\s*\}?")
+DEC_TOKEN_RE = re.compile(r"(?<![A-Za-z\d^_{])(\d+\.\d+)(?!\d)")
+INT_TOKEN_RE = re.compile(r"(?<![A-Za-z\d.^_{])(\d{2,})(?![A-Za-z\d._}])")
+POWER_WRAP_RE = re.compile(r"\^\s*\{[^}]*\}")
+YEAR_RE = re.compile(r"^(?:18\d{2}|19\d{2}|20[0-2]\d|2030)$")
+SKIP_BARE_LINE_RE = re.compile(
+    r"(?:Relation\s+to\s+Project\s+Direction:|Направление\s+\d+\s*:)",
+    re.IGNORECASE,
+)
+OPEN_TERMS = (
+    "superspread",
+    "star burst",
+    "open problem",
+    "poorly understood",
+    "remains unclear",
+    "still unclear",
+)
+
+
+def roman_to_int(s: str) -> int | None:
+    s = s.upper()
+    if not s or any(ch not in ROMAN_MAP for ch in s):
+        return None
+    total = 0
+    prev = 0
+    for ch in reversed(s):
+        val = ROMAN_MAP[ch]
+        if val < prev:
+            total -= val
+        else:
+            total += val
+            prev = val
+    return total if total > 0 else None
+
+
+def int_to_roman(n: int) -> str:
+    if n <= 0 or n > 99:
+        return str(n)
+    out: list[str] = []
+    for val, sym in INT_TO_ROMAN_PAIRS:
+        while n >= val:
+            out.append(sym)
+            n -= val
+    return "".join(out)
+
+
+def _table_id_to_int(tok: str) -> int | None:
+    if tok.isdigit():
+        return int(tok)
+    return roman_to_int(tok)
+
+
+def expand_table_refs(text: str) -> set[str]:
+    """Извлекает упомянутые таблицы с раскрытием римских и арабских диапазонов."""
+    found: set[str] = set()
+    for m in TABLE_REF_RE.finditer(text):
+        a_raw = m.group(1).upper()
+        b_raw = m.group(2).upper() if m.group(2) else None
+        a_int = _table_id_to_int(a_raw)
+        if b_raw:
+            b_int = _table_id_to_int(b_raw)
+            if a_int is not None and b_int is not None and 0 < b_int - a_int <= 20:
+                for k in range(a_int, b_int + 1):
+                    found.add(str(k))
+                    found.add(int_to_roman(k))
+                continue
+        found.add(a_raw)
+        if a_int is not None:
+            found.add(str(a_int))
+            found.add(int_to_roman(a_int))
+    return found
+
+
+def strip_frontmatter(note_text: str) -> tuple[str, int]:
+    """Удаляет YAML frontmatter и возвращает (body, число смещённых строк)."""
+    lines = note_text.splitlines()
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                return "\n".join(lines[i + 1 :]), i + 1
+    return note_text, 0
+
+
+def _split_body_and_sections(note_text: str) -> tuple[str, int, str]:
+    body, offset = strip_frontmatter(note_text)
+    m = BIB_SPLIT_RE.search(body)
+    content = body[: m.start()] if m else body
+
+    target_lines: list[str] = []
+    in_target = False
+    for ln in content.splitlines():
+        if ANY_H2_RE.match(ln):
+            in_target = bool(TARGET_SECTIONS_RE.match(ln))
+            continue
+        if in_target:
+            target_lines.append(ln)
+    return content, offset, "\n".join(target_lines)
+
+
+def _normalize_for_num_match(text: str) -> str:
+    """Нормализует минусы, пробелы и LaTeX-обёртки для сверки чисел таблиц."""
+    t = text.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
+    t = re.sub(r"\\text\{([^}]*)\}", r"\1", t)
+    t = re.sub(r"\\mathrm\{([^}]*)\}", r"\1", t)
+    t = t.replace("$", "").replace("{", "").replace("}", "")
+    t = re.sub(r"\s*/\s*", "/", t)
+    t = re.sub(r"\s*-\s*", "-", t)
+    return t
+
+
+def _table_token_variants(tok: str) -> list[str]:
+    """Возвращает эквивалентные строковые представления числового токена таблицы."""
+    norm = _normalize_for_num_match(tok).strip()
+    variants = [norm, norm.replace(" ", "")]
+    # Отделяем единицу измерения от числа для гибкого сравнения ("160 m" -> "160m", "160")
+    m_unit = re.match(r"^([0-9.\-^]+)\s*(Pa\s*s|kg/m3|dyn/cm|cm2/s|mm/s|nm|µm|μm|Å|cm|m)$", norm, re.I)
+    if m_unit:
+        num_part, unit_part = m_unit.group(1), re.sub(r"\s+", "", m_unit.group(2))
+        variants.append(f"{num_part}{unit_part}")
+        variants.append(f"{num_part} {unit_part}")
+    # Научная степень 10-2 <-> 10^-2, 109 <-> 10^9
+    m_neg = re.match(r"^10-(\d+)$", norm)
+    if m_neg:
+        k = m_neg.group(1)
+        variants.extend([f"10^-{k}", f"10-{k}"])
+    m_glued = re.match(r"^10([1-9])$", norm)
+    if m_glued:
+        k = m_glued.group(1)
+        variants.extend([f"10^{k}", f"10{k}"])
+    return list(dict.fromkeys(v for v in variants if v))
+
+
+def _token_present_in_note(tok: str, note_clean_norm: str) -> bool:
+    note_compact = re.sub(r"\s+", " ", note_clean_norm)
+    note_nospace = note_compact.replace(" ", "")
+    # Если токен – диапазон вроде "1 – 106" или "400– 600 nm", проверяем его ключевой конец
+    rng_norm = _normalize_for_num_match(tok)
+    m_rng = re.match(r"^(\d+(?:\.\d+)?|\^?-?\d+)-(\d+(?:\.\d+)?|10\d+)(.*)$", rng_norm.replace(" ", ""))
+    if m_rng and ("10" in m_rng.group(2) or len(m_rng.group(1)) >= 3):
+        a, b = m_rng.group(1), m_rng.group(2)
+        if _token_present_in_note(a, note_clean_norm) and _token_present_in_note(b, note_clean_norm):
+            return True
+    for v in _table_token_variants(tok):
+        # Для чисто числовых токенов используем границы цифр, чтобы '109' не совпало с '1090'
+        if re.match(r"^[\d.\-^]+$", v):
+            pat = rf"(?<![\d.]){re.escape(v)}(?![\d])"
+            if re.search(pat, note_compact) or re.search(pat, note_nospace):
+                return True
+        else:
+            if v.lower() in note_compact.lower() or v.replace(" ", "").lower() in note_nospace.lower():
+                return True
+    return False
+
+
+def _has_formula_in_window(lines: list[str], idx: int) -> bool:
+    """Проверяет наличие выключной $$ или содержательного inline-равенства в окне +-2."""
+    lo = max(0, idx - 2)
+    hi = min(len(lines), idx + 3)
+    for j in range(lo, hi):
+        ln = lines[j]
+        if j != idx and ANY_H2_RE.match(ln):
+            continue
+        if "$$" in ln:
+            return True
+        for m in INLINE_MATH_RE.finditer(ln):
+            expr = m.group(1)
+            if "=" in expr and len(expr) >= 5 and (
+                FORMULA_SIGNAL_RE.search(expr) or sum(expr.count(op) for op in "+-/") >= 2
+            ):
+                return True
+    return False
+
+
+def _check_reverse_diff(target_text: str, raw_text: str) -> list[dict[str, Any]]:
+    norm_pdf = raw_text.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-")
+    norm_pdf = re.sub(r"-\r?\n", "", norm_pdf)
+    norm_pdf_spaces = re.sub(r"\s+", " ", norm_pdf)
+    norm_pdf_no_thousands = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", norm_pdf_spaces)
+    norm_pdf_tight = re.sub(r"\s*-\s*", "-", norm_pdf_spaces)
+
+    findings: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+
+    for line_idx, raw_ln in enumerate(target_text.splitlines(), 1):
+        ln = raw_ln
+        # Очищаем служебные конструкции, которые дают ложный шум
+        cleaned = WIKILINK_RE.sub(" ", ln)
+        cleaned = MD_LINK_RE.sub(" ", cleaned)
+        cleaned = TASK_ID_RE.sub(" ", cleaned)
+        cleaned = MODEL_REF_RE.sub(" ", cleaned)
+        cleaned = DIM_TOKEN_RE.sub(" ", cleaned)
+        cleaned = REF_STRIP_RE.sub(" ", cleaned)
+
+        # 1. Научные степени 10^{k} / 10^{-k}
+        exp_spans: list[tuple[int, int]] = []
+        for em in EXP_TOKEN_RE.finditer(cleaned):
+            exp_spans.append((em.start(), em.end()))
+            k_str = em.group(1)
+            token = f"10^{k_str}"
+            if ("EXP", token) in seen or ("MISS", token) in seen:
+                continue
+            if k_str.startswith("-"):
+                k_pos = k_str[1:]
+                found = bool(
+                    re.search(rf"(?<!\d)10\s*-\s*{re.escape(k_pos)}(?!\d)", norm_pdf_spaces)
+                    or re.search(rf"(?<!\d)10\^\{{\s*-{re.escape(k_pos)}\s*\}}", raw_text)
+                    or re.search(rf"(?<!\d)10\^-{re.escape(k_pos)}(?!\d)", raw_text)
+                )
+                if not found:
+                    seen.add(("MISS", token))
+                    findings.append(
+                        {
+                            "code": "WARN_NUM_NOT_IN_TEXT",
+                            "token": token,
+                            "line": line_idx,
+                            "context": raw_ln.strip()[:140],
+                        }
+                    )
+            else:
+                k_val = int(k_str)
+                if k_val < 1:
+                    continue
+                sup_k = k_str.translate(SUPERSCRIPT_DIGITS)
+                exact_found = bool(
+                    re.search(rf"(?<!\d)10\s*\^\s*\{{?{re.escape(k_str)}\}}?(?!\d)", raw_text)
+                    or f"10{sup_k}" in raw_text
+                )
+                if exact_found:
+                    continue
+                glued = f"10{k_str}"
+                glued_found = bool(re.search(rf"(?<!\d){re.escape(glued)}(?!\d)", norm_pdf_tight))
+                if glued_found:
+                    seen.add(("EXP", token))
+                    findings.append(
+                        {
+                            "code": "WARN_EXP_MISMATCH",
+                            "token": token,
+                            "glued": glued,
+                            "line": line_idx,
+                            "context": raw_ln.strip()[:140],
+                        }
+                    )
+                else:
+                    seen.add(("MISS", token))
+                    findings.append(
+                        {
+                            "code": "WARN_NUM_NOT_IN_TEXT",
+                            "token": token,
+                            "line": line_idx,
+                            "context": raw_ln.strip()[:140],
+                        }
+                    )
+
+        # Вырезаем уже обработанные 10^{...} и прочие степени ^{...} (например t^{-1/5})
+        cleaned_no_exp = cleaned
+        for a, b in reversed(exp_spans):
+            cleaned_no_exp = cleaned_no_exp[:a] + " " + cleaned_no_exp[b:]
+        cleaned_no_exp = POWER_WRAP_RE.sub(" ", cleaned_no_exp)
+
+        # 2. Десятичные числа
+        for dm in DEC_TOKEN_RE.finditer(cleaned_no_exp):
+            tok = dm.group(1)
+            if ("MISS", tok) in seen:
+                continue
+            alt = tok.replace(".", ",")
+            found = bool(
+                re.search(rf"(?<!\d){re.escape(tok)}(?!\d)", norm_pdf_no_thousands)
+                or re.search(rf"(?<!\d){re.escape(alt)}(?!\d)", norm_pdf_no_thousands)
+            )
+            if not found:
+                seen.add(("MISS", tok))
+                findings.append(
+                    {
+                        "code": "WARN_NUM_NOT_IN_TEXT",
+                        "token": tok,
+                        "line": line_idx,
+                        "context": raw_ln.strip()[:140],
+                    }
+                )
+
+        # 3. Целые числа >= 20 (исключая годы 1800-2030)
+        for im in INT_TOKEN_RE.finditer(cleaned_no_exp):
+            tok = im.group(1)
+            if YEAR_RE.match(tok):
+                continue
+            val = int(tok)
+            if val < 20:
+                continue
+            if ("MISS", tok) in seen:
+                continue
+            found = bool(
+                re.search(rf"(?<!\d){re.escape(tok)}(?!\d)", norm_pdf_no_thousands)
+            )
+            if not found:
+                seen.add(("MISS", tok))
+                findings.append(
+                    {
+                        "code": "WARN_NUM_NOT_IN_TEXT",
+                        "token": tok,
+                        "line": line_idx,
+                        "context": raw_ln.strip()[:140],
+                    }
+                )
+
+    return findings
+
+
+def audit_note_diff(note_text: str, raw_text: str, inv: dict[str, Any]) -> dict[str, Any]:
+    """Выполняет 4 неблокирующих дифференциальных проверки покрытия заметки."""
+    content, fm_offset, target_text = _split_body_and_sections(note_text)
+    content_lines = content.splitlines()
+
+    # Проверка 1: непокрытые TABLE, APPENDIX, CONCLUDING / OPEN
+    mentioned_tables = expand_table_refs(content)
+    missing_tables: list[dict[str, Any]] = []
+    for t in inv.get("tables", []):
+        tid = str(t["id"]).upper()
+        tint = _table_id_to_int(tid)
+        if tid not in mentioned_tables and (tint is None or str(tint) not in mentioned_tables):
+            missing_tables.append(
+                {"id": tid, "page": t["page"], "line_no": t["line_no"]}
+            )
+
+    missing_appendices: list[dict[str, Any]] = []
+    for a in inv.get("appendices", []):
+        aid = re.escape(str(a["id"]).upper())
+        if not re.search(APP_REF_TEMPLATE.format(x=aid), content, re.IGNORECASE):
+            missing_appendices.append(
+                {"id": a["id"], "page": a["page"], "line_no": a["line_no"]}
+            )
+
+    missing_open_problems: list[str] = []
+    if inv.get("concluding") and inv.get("open_problems"):
+        content_lower = content.lower()
+        has_heading = bool(OPEN_HEADING_RE.search(content))
+        has_marker = any(term in content_lower for term in OPEN_TERMS)
+        if not (has_heading or has_marker):
+            inv_open_txt = " ".join(o["text"].lower() for o in inv["open_problems"])
+            missing_open_problems = [
+                term for term in OPEN_TERMS if term in inv_open_txt
+            ] or ["open problems"]
+
+    # Проверка 2: пропущенные числа из таблиц TABLE (с очисткой ссылочных номеров eq./Sec./Fig./p.)
+    note_no_refs = REF_STRIP_RE.sub(" ", content)
+    note_no_refs_norm = _normalize_for_num_match(note_no_refs)
+    missing_table_numbers: list[dict[str, Any]] = []
+    for t in inv.get("tables", []):
+        tid = str(t["id"]).upper()
+        for tok in t.get("numbers", []):
+            # Пропускаем чистые символические скейлинги вроде "t7/9" без явного числа в таблице
+            if tok.startswith("t") and "/" in tok:
+                continue
+            if re.match(r"^t\d$", tok):
+                continue
+            if not _token_present_in_note(tok, note_no_refs_norm):
+                missing_table_numbers.append(
+                    {"table": tid, "token": tok, "page": t["page"], "line_no": t["line_no"]}
+                )
+
+    # Проверка 3: «голые» перечисления/диапазоны уравнений eq. без соседней формулы
+    bare_eq_refs: list[dict[str, Any]] = []
+    for idx, ln in enumerate(content_lines):
+        stripped = ln.strip()
+        if not stripped or stripped.startswith(("|", "#")) or SKIP_BARE_LINE_RE.search(stripped):
+            continue
+        is_range = False
+        for rm in BARE_EQ_RANGE_RE.finditer(stripped):
+            a_s = re.sub(r"^[A-C]", "", rm.group(1))
+            b_s = re.sub(r"^[A-C]", "", rm.group(2))
+            if a_s.isdigit() and b_s.isdigit() and abs(int(b_s) - int(a_s)) >= 1:
+                is_range = True
+                break
+        single_hits = BARE_EQ_SINGLE_RE.findall(stripped)
+        if not (is_range or len(single_hits) >= 2):
+            continue
+        if _has_formula_in_window(content_lines, idx):
+            continue
+        bare_eq_refs.append(
+            {
+                "line": fm_offset + idx + 1,
+                "excerpt": stripped.replace("\u2014", "\u2013")[:160],
+            }
+        )
+
+    # Проверка 4: обратный дифф чисел из Results / Model Parameters против text.txt
+    reverse_diff = _check_reverse_diff(target_text, raw_text)
+    exp_mismatches = [x for x in reverse_diff if x["code"] == "WARN_EXP_MISMATCH"]
+    not_in_text = [x for x in reverse_diff if x["code"] == "WARN_NUM_NOT_IN_TEXT"]
+
+    return {
+        "meta": {
+            "source": inv.get("meta", {}).get("source", "<text>"),
+            "two_column": inv.get("meta", {}).get("two_column", False),
+            "tables_total": len(inv.get("tables", [])),
+            "appendices_total": len(inv.get("appendices", [])),
+        },
+        "missing_tables": missing_tables,
+        "missing_appendices": missing_appendices,
+        "missing_open_problems": missing_open_problems,
+        "missing_table_numbers": missing_table_numbers,
+        "bare_eq_refs": bare_eq_refs,
+        "exp_mismatches": exp_mismatches,
+        "numbers_not_in_text": not_in_text,
+    }
+
+
+def format_diff_report(res: dict[str, Any], info_notes: list[str] | None = None) -> str:
+    """Форматирует человекочитаемый неблокирующий отчёт [INFO]/[WARN]."""
+    out: list[str] = []
+    for note in info_notes or []:
+        out.append(note)
+
+    m = res["meta"]
+    out.append(
+        f"[INFO] аудит покрытия: source='{m['source']}' two_column={m['two_column']} "
+        f"tables={m['tables_total']} appendices={m['appendices_total']}"
+    )
+
+    for t in res["missing_tables"]:
+        out.append(
+            f"[WARN_MISSING_TABLE] TABLE {t['id']} (p.{t['page']} L{t['line_no']}) не упомянута в заметке"
+        )
+    for a in res["missing_appendices"]:
+        out.append(
+            f"[WARN_MISSING_APPENDIX] APPENDIX {a['id']} (p.{a['page']} L{a['line_no']}) не упомянуто в заметке"
+        )
+    if res["missing_open_problems"]:
+        out.append(
+            f"[WARN_MISSING_OPEN_PROBLEMS] в тексте найдены Concluding/open-маркеры "
+            f"{res['missing_open_problems']}, но в заметке нет секции Open Problems / этих маркеров"
+        )
+    for tn in res["missing_table_numbers"]:
+        out.append(
+            f"[WARN_MISSING_TABLE_NUM] TABLE {tn['table']} (p.{tn['page']} L{tn['line_no']}): "
+            f"число '{tn['token']}' не найдено в заметке"
+        )
+    for br in res["bare_eq_refs"]:
+        out.append(
+            f"[WARN_BARE_EQ_LIST] L{br['line']}: перечисление/диапазон eq. без соседней формулы: {br['excerpt']}"
+        )
+    for em in res["exp_mismatches"]:
+        out.append(
+            f"[WARN_EXP_MISMATCH] '{em['token']}' в заметке найдено в text.txt только как склеенное '{em['glued']}' "
+            f"(возможна склейка степени PDF; проверьте визуально через render_pdf_pages.py): {em['context']}"
+        )
+    for nm in res["numbers_not_in_text"]:
+        out.append(
+            f"[WARN_NUM_NOT_IN_TEXT] число '{nm['token']}' из Results/Model Parameters не найдено в text.txt: {nm['context']}"
+        )
+
+    total_warns = (
+        len(res["missing_tables"])
+        + len(res["missing_appendices"])
+        + (1 if res["missing_open_problems"] else 0)
+        + len(res["missing_table_numbers"])
+        + len(res["bare_eq_refs"])
+        + len(res["exp_mismatches"])
+        + len(res["numbers_not_in_text"])
+    )
+    out.append(
+        f"[INFO] итог (неблокирующий, rc=0): предупреждений={total_warns} "
+        f"(tables={len(res['missing_tables'])}, appendices={len(res['missing_appendices'])}, "
+        f"open={1 if res['missing_open_problems'] else 0}, table_nums={len(res['missing_table_numbers'])}, "
+        f"bare_eq={len(res['bare_eq_refs'])}, exp_mismatch={len(res['exp_mismatches'])}, "
+        f"num_not_in_text={len(res['numbers_not_in_text'])})"
+    )
+    return "\n".join(out).replace("\u2014", "\u2013")
+
+
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Аудит полноты, ссылок, чистоты оценок и проектных пересечений.")
-    p.add_argument("--note", default="", help="Имя расширенной заметки (без .md)")
+    p = argparse.ArgumentParser(
+        description="Единый аудит полноты, ссылок, чистоты оценок, обратного диффа чисел и проектных пересечений."
+    )
+    p.add_argument("--note", default="", help="Имя расширенной заметки (без .md) или путь к .md (для --diff)")
     p.add_argument("--all", action="store_true", help="Проверить все расширенные заметки из index-literature.md")
     p.add_argument("--strict", action="store_true", help="Возвращать код 1 при структурных нарушениях")
-    p.add_argument("--project-scan", action="store_true", help="Искать упоминания в reports/, plans-2027/, math/, 00-draft.md")
-    p.add_argument("--json", action="store_true", help="Вывод отчёта в JSON")
+    p.add_argument("--project-scan", action="store_true", help="Искать упоминания через search_project_citations.py")
+    p.add_argument("--diff", action="store_true", help="Режим дифференциального аудита одной заметки против text.txt/inventory")
+    p.add_argument("--text", type=Path, default=None, help="Путь к text.txt (включает режим --diff)")
+    p.add_argument("--inventory", type=Path, default=None, help="Путь к inventory.json/inventory.md (включает режим --diff)")
+    p.add_argument(
+        "--json",
+        nargs="?",
+        const="__AUTO__",
+        default=None,
+        help="Вывести отчёт в JSON (stdout или файл в режиме --diff)",
+    )
     return p.parse_args(argv)
+
+
+def _run_diff_cli(args: argparse.Namespace) -> int:
+    if not args.note:
+        print("[ERROR] В режиме --diff требуется --note <путь_к_заметке.md>", file=sys.stderr)
+        return 2
+    note_path = Path(args.note)
+    if not note_path.exists():
+        print(f"[ERROR] Заметка не найдена: {note_path}", file=sys.stderr)
+        return 2
+    text_path = (
+        args.text
+        if args.text is not None
+        else note_path.parent / "full text" / note_path.stem / "text.txt"
+    )
+    if not text_path.exists():
+        print(f"[ERROR] Файл text.txt не найден: {text_path}", file=sys.stderr)
+        return 2
+
+    note_text = note_path.read_text(encoding="utf-8-sig", errors="replace")
+    raw_text = text_path.read_text(encoding="utf-8-sig", errors="replace")
+    info_notes: list[str] = []
+    inv_path = args.inventory if args.inventory is not None else text_path.parent / "inventory.md"
+    if inv_path.exists() and inv_path.suffix.lower() == ".json":
+        inv = json.loads(inv_path.read_text(encoding="utf-8-sig"))
+    elif inv_path.exists():
+        info_notes.append(
+            "[INFO] пересчёт структуры в памяти (для прямого чтения используйте extract_structure.py --json)"
+        )
+        inv = analyze_text(raw_text, source_name=text_path.parent.name)
+    else:
+        info_notes.append(
+            f"[INFO_NO_INVENTORY] файл инвентаря отсутствует ({inv_path}); пересчёт структуры в памяти"
+        )
+        inv = analyze_text(raw_text, source_name=text_path.parent.name)
+
+    res = audit_note_diff(note_text, raw_text, inv)
+    if args.json == "__AUTO__":
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        if args.json is not None:
+            jpath = Path(args.json)
+            jpath.parent.mkdir(parents=True, exist_ok=True)
+            jpath.write_text(json.dumps(res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(format_diff_report(res, info_notes=info_notes))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.diff or args.text is not None or args.inventory is not None:
+        return _run_diff_cli(args)
+
     root = find_repo_root(Path.cwd())
     notes = collect_target_notes(root, args.note, args.all)
     results = [audit_note(root, n, args.strict, args.project_scan) for n in notes]
 
-    if args.json:
-        print(json.dumps(results, ensure_ascii=False, indent=2))
+    if args.json is not None:
+        out_str = json.dumps(results, ensure_ascii=False, indent=2)
+        if args.json == "__AUTO__":
+            print(out_str)
+        else:
+            Path(args.json).write_text(out_str + "\n", encoding="utf-8", newline="\n")
     else:
         for res in results:
             print(
@@ -436,7 +1034,7 @@ def main(argv: list[str] | None = None) -> int:
 
     total_errors = sum(r["errors"] for r in results)
     total_warnings = sum(r["warnings"] for r in results)
-    if not args.json:
+    if args.json is None:
         print(f"\nИТОГО: заметок={len(results)}, ошибок={total_errors}, предупреждений={total_warnings}")
     return 1 if (args.strict and total_errors > 0) else 0
 

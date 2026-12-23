@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import datetime
+import hashlib
 import os
 import pathlib
 import re
@@ -311,22 +312,199 @@ class CitationOccurrence:
     mentioned_authors: List[str]
 
 
-def extract_context_sentence(lines: List[str], line_idx: int, cite_key: str) -> str:
-    """Извлекает предложение или пару предложений вокруг команды цитирования."""
-    start_idx = max(0, line_idx - 3)
-    end_idx = min(len(lines), line_idx + 4)
-    block = " ".join(lines[start_idx:end_idx])
-    block = " ".join(block.split())
+CITE_CMD_RE = re.compile(r"\\[a-zA-Z*]*cite[a-zA-Z*]*(?:\[[^\]]*\])*\{([^}]+)\}")
+_STRUCTURAL_LINE_RE = re.compile(
+    r"^\s*\\(?:section|subsection|subsubsection|chapter|paragraph|label|begin|end)\b"
+)
+_LEADING_HEADING_RE = re.compile(
+    r"^(?:\\(?:section|subsection|subsubsection|chapter|paragraph)\*?\{[^}]*\}\s*|\\label\{[^}]*\}\s*)+"
+)
+_SENTENCE_ABBREVS = frozenset({
+    "al", "ref", "refs", "fig", "figs", "eq", "eqs", "sec", "secs",
+    "tab", "tabs", "no", "vol", "p", "pp", "ed", "eds", "ch", "app",
+    "approx", "wt", "vs", "cf", "dr", "mr", "mrs", "prof", "st",
+    "inc", "co", "ltd", "jr", "sr", "jan", "feb", "mar", "apr",
+    "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+})
 
-    # Split into sentences
-    sentences = re.split(r"(?<=[.!?])\s+(?=[A-ZА-Я\\])", block)
-    target = ""
-    for s in sentences:
-        if cite_key in s or "cite" in s:
-            target = s
+
+def exact_key_in_cite(text: str, key: str) -> bool:
+    """Проверяет, что в тексте есть команда \\cite...{...} с точным токеном key."""
+    for m in CITE_CMD_RE.finditer(text):
+        keys = [k.strip() for k in m.group(1).split(",") if k.strip()]
+        if key in keys:
+            return True
+    return False
+
+
+def _is_sentence_boundary(text: str, punct_idx: int) -> bool:
+    """Определяет, завершает ли символ на позиции punct_idx предложение."""
+    ch = text[punct_idx]
+    if ch not in ".!?":
+        return False
+    n = len(text)
+    if ch == ".":
+        # Не разрывать многоточия и десятичные числа
+        if (punct_idx > 0 and text[punct_idx - 1] == ".") or (punct_idx + 1 < n and text[punct_idx + 1] == "."):
+            return False
+        if (
+            punct_idx > 0
+            and punct_idx + 1 < n
+            and text[punct_idx - 1].isdigit()
+            and text[punct_idx + 1].isdigit()
+        ):
+            return False
+    # После знака должен быть конец текста либо пробел и начало нового предложения
+    if punct_idx + 1 < n:
+        if not text[punct_idx + 1].isspace():
+            return False
+        j = punct_idx + 1
+        while j < n and text[j].isspace():
+            j += 1
+        if j >= n:
+            return True
+        nxt = text[j]
+        if not (nxt.isupper() or nxt in "\\([\"'«$"):
+            return False
+    if ch == ".":
+        # Проверить токен непосредственно перед точкой
+        k = punct_idx - 1
+        while k >= 0 and text[k].isalpha():
+            k -= 1
+        word = text[k + 1:punct_idx]
+        if word.lower() in _SENTENCE_ABBREVS:
+            return False
+        # Сокращения вида e.g. / i.e.
+        if word.lower() in ("g", "e") and k >= 1 and text[k] == ".":
+            prev = text[k - 1].lower()
+            if (prev, word.lower()) in (("e", "g"), ("i", "e")):
+                return False
+        # Одиночный заглавный инициал (например, J. K. Author)
+        if len(word) == 1 and word.isupper():
+            prev_ch = text[k] if k >= 0 else ""
+            if prev_ch in ("", " ", "~", "\t", ".", "("):
+                return False
+    return True
+
+
+def _normalize_with_col_map(line: str, col: int) -> Tuple[str, int]:
+    """Сжимает пробелы в строке и возвращает отображённую позицию для индекса col."""
+    out: List[str] = []
+    mapped: Optional[int] = None
+    in_ws = True
+    for i, ch in enumerate(line):
+        if i == col and mapped is None:
+            mapped = len(out)
+        if ch.isspace():
+            if not in_ws:
+                out.append(" ")
+                in_ws = True
+        else:
+            out.append(ch)
+            in_ws = False
+    while out and out[-1] == " ":
+        out.pop()
+    res = "".join(out)
+    if mapped is None:
+        mapped = len(res)
+    mapped = max(0, min(mapped, len(res)))
+    return res, mapped
+
+
+def extract_context_sentence(
+    lines: List[str],
+    line_idx: int,
+    cite_key: str,
+    col_start: Optional[int] = None,
+    col_end: Optional[int] = None,
+) -> str:
+    """Извлекает предложение, содержащее целевой вызов \\cite...{...} с точным cite_key."""
+    if not lines or line_idx < 0 or line_idx >= len(lines):
+        return ""
+
+    clean_lines = [strip_latex_comments(ln) for ln in lines]
+    target_line = clean_lines[line_idx]
+
+    # Определить диапазон [col_start, col_end) на целевой строке
+    if col_start is None or col_end is None:
+        found_span = None
+        for m in CITE_CMD_RE.finditer(target_line):
+            keys = [k.strip() for k in m.group(1).split(",") if k.strip()]
+            if cite_key in keys:
+                found_span = (m.start(), m.end())
+                break
+        if found_span is None:
+            return ""
+        col_start, col_end = found_span
+
+    # Ограничить окно границами абзаца (пустыми строками и заголовками/окружениями)
+    max_radius = 4
+    start_idx = line_idx
+    while start_idx > max(0, line_idx - max_radius):
+        prev_ln = clean_lines[start_idx - 1]
+        if not prev_ln.strip() or _STRUCTURAL_LINE_RE.match(prev_ln):
             break
-    if not target:
-        target = lines[line_idx].strip()
+        start_idx -= 1
+
+    end_idx = line_idx + 1
+    while end_idx < min(len(clean_lines), line_idx + max_radius + 1):
+        next_ln = clean_lines[end_idx]
+        if not next_ln.strip() or _STRUCTURAL_LINE_RE.match(next_ln):
+            break
+        end_idx += 1
+
+    # Собрать блок с точным смещением [pos_start, pos_end) целевого \cite
+    parts: List[str] = []
+    pos_start = 0
+    pos_end = 0
+    offset = 0
+    for i in range(start_idx, end_idx):
+        ln = clean_lines[i]
+        if i == line_idx:
+            norm_ln, m_start = _normalize_with_col_map(ln, col_start)
+            _, m_end = _normalize_with_col_map(ln, col_end)
+            if not norm_ln:
+                return ""
+            if parts:
+                offset += 1  # пробел между строками
+            pos_start = offset + m_start
+            pos_end = offset + m_end
+            parts.append(norm_ln)
+            offset += len(norm_ln)
+        else:
+            norm_ln = " ".join(ln.split())
+            if norm_ln:
+                if parts:
+                    offset += 1
+                parts.append(norm_ln)
+                offset += len(norm_ln)
+
+    block = " ".join(parts)
+    if not block:
+        return " ".join(target_line.split())
+
+    # Поиск границ предложения влево и вправо от [pos_start, pos_end)
+    sent_start = 0
+    for i in range(pos_start - 1, -1, -1):
+        if block[i] in ".!?" and _is_sentence_boundary(block, i):
+            j = i + 1
+            while j < pos_start and block[j].isspace():
+                j += 1
+            sent_start = j
+            break
+
+    sent_end = len(block)
+    for i in range(pos_end, len(block)):
+        if block[i] in ".!?" and _is_sentence_boundary(block, i):
+            sent_end = i + 1
+            break
+
+    target = block[sent_start:sent_end].strip()
+    target = _LEADING_HEADING_RE.sub("", target).strip()
+
+    # Страховочный контроль: результат обязан содержать точный ключ в \cite
+    if not exact_key_in_cite(target, cite_key):
+        target = " ".join(target_line.split())
     return target
 
 
@@ -348,13 +526,12 @@ def parse_manuscript_citations(tex_dir: pathlib.Path) -> List[CitationOccurrence
         lines = raw.splitlines()
 
         for idx, line in enumerate(lines):
-            # Check comment
-            stripped = line.strip()
-            if stripped.startswith("%"):
+            clean_line = strip_latex_comments(line)
+            if not clean_line.strip():
                 continue
 
             # Check \input or \include
-            input_m = re.findall(r"\\(?:input|include)\{([^}]+)\}", line)
+            input_m = re.findall(r"\\(?:input|include)\{([^}]+)\}", clean_line)
             for inc in input_m:
                 inc_path = tex_dir / inc
                 if not inc_path.suffix:
@@ -362,11 +539,11 @@ def parse_manuscript_citations(tex_dir: pathlib.Path) -> List[CitationOccurrence
                 process_file(inc_path)
 
             # Check \cite
-            cite_matches = re.finditer(r"\\[a-zA-Z*]*cite[a-zA-Z*]*(?:\[[^\]]*\])*\{([^}]+)\}", line)
+            cite_matches = CITE_CMD_RE.finditer(clean_line)
             for cm in cite_matches:
                 keys = [k.strip() for k in cm.group(1).split(",") if k.strip()]
                 for k in keys:
-                    ctx = extract_context_sentence(lines, idx, k)
+                    ctx = extract_context_sentence(lines, idx, k, col_start=cm.start(), col_end=cm.end())
                     # Extract mentioned Latin names (e.g. Tan and Homsy, Kim et al.)
                     names = re.findall(r"\b([A-Z][a-zA-Z\-\'\`]+)(?:\s+and\s+[A-Z][a-zA-Z\-\'\`]+|\s+et\s+al\.)?", ctx)
                     occurrences.append(CitationOccurrence(
@@ -389,6 +566,131 @@ def parse_manuscript_citations(tex_dir: pathlib.Path) -> List[CitationOccurrence
     return occurrences
 
 
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_UDIT_ARTIFACT_RE = re.compile(r"\budit-layer4")
+_GENERIC_SVERKA_RE = re.compile(
+    r"^Подтверждено по расширенной заметке Vault"
+    r"(?:\s*/\s*реестру источников|\s+и результатам аудита(?:\s+Слоя\s+\d+)?)"
+    r"(?:\s*\([^)]*\))?\.?\s*$",
+    re.I,
+)
+_REGIME_HINT_RE = re.compile(
+    r"\b(?:linear|nonlinear|miscible|immiscible|modal|nonmodal|buoyanc\w*|"
+    r"neutrally\s+buoyant|regime|model|geometry|method|assumption\w*|qssa|"
+    r"линейн\w*|нелинейн\w*|смешива\w*|несмешива\w*|модальн\w*|немодальн\w*|"
+    r"плавуч\w*|режим\w*|модел\w*|геометр\w*|метод\w*|постановк\w*|допущ\w*)\b",
+    re.I,
+)
+_LEDGER_ITEM_RE = re.compile(
+    r"###\s*\[(.*?)\]\s*(#\d+)\.\s*L\.(\d+)\s*\|\s*([^\n\r]+)\s*\n(.*?)(?=\n###|\Z)",
+    re.DOTALL,
+)
+_DEFECT_CTX_MARKER = "(контекст изменён – перепроверить закрытие дефекта)"
+
+
+def compute_context_hash(context_sentence: str) -> str:
+    """Короткий стабильный хеш нормализованного предложения контекста."""
+    norm = " ".join(context_sentence.split())
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:8]
+
+
+def has_control_chars(text: str) -> bool:
+    """Проверяет наличие недопустимых управляющих ASCII-символов (например, \\x07)."""
+    return bool(_CONTROL_CHAR_RE.search(text))
+
+
+def is_generic_sverka(sverka_text: str) -> bool:
+    """Определяет пустую, слишком короткую или шаблонную отписку в поле Сверка."""
+    clean = sverka_text.strip()
+    if not clean or len(clean) < 25:
+        return True
+    if _UDIT_ARTIFACT_RE.search(clean) or has_control_chars(clean):
+        return True
+    return bool(_GENERIC_SVERKA_RE.match(clean))
+
+
+def _sanitize_archive_note(text: str) -> str:
+    """Исправляет типовой артефакт \\x07udit-layer4 и убирает управляющие символы в архивной цитате."""
+    fixed = text.replace("\x07udit-layer4", "audit-layer4")
+    return _CONTROL_CHAR_RE.sub("", fixed).strip()
+
+
+def verify_audit_ledger(ledger_path: pathlib.Path) -> Dict[str, any]:
+    """Проверяет качество и целостность реестра citations-audit.md."""
+    report: Dict[str, any] = {
+        "exists": ledger_path.is_file(),
+        "total": 0,
+        "ok": 0,
+        "pending": 0,
+        "defects": 0,
+        "blocked": 0,
+        "missing_key_in_ctx": [],
+        "missing_ctx_hash": [],
+        "mismatch_ctx_hash": [],
+        "control_chars": [],
+        "generic_ok_sverka": [],
+        "regime_hint_missing": 0,
+    }
+    if not ledger_path.is_file():
+        return report
+
+    text = ledger_path.read_text(encoding="utf-8", errors="ignore")
+    for m in _LEDGER_ITEM_RE.finditer(text):
+        status = m.group(1).strip()
+        item_id = m.group(2).strip()
+        line_num = m.group(3).strip()
+        key = m.group(4).strip()
+        body = m.group(5)
+        tag = f"{item_id} L.{line_num} | {key}"
+        report["total"] += 1
+
+        if status == "OK":
+            report["ok"] += 1
+        elif status == "!":
+            report["defects"] += 1
+        elif status.startswith("БЛОК"):
+            report["blocked"] += 1
+        else:
+            report["pending"] += 1
+
+        ctx_m = re.search(r"-\s*\*\*Контекст рукописи:\*\*\s*«(.*)»", body)
+        ctx = ctx_m.group(1) if ctx_m else ""
+        if not exact_key_in_cite(ctx, key):
+            report["missing_key_in_ctx"].append(tag)
+
+        hash_m = re.search(r"-\s*\*\*Контекст-хеш:\*\*\s*`([0-9a-f]{8})`", body)
+        if not hash_m:
+            report["missing_ctx_hash"].append(tag)
+        elif hash_m.group(1) != compute_context_hash(ctx):
+            report["mismatch_ctx_hash"].append(tag)
+
+        if has_control_chars(body) or _UDIT_ARTIFACT_RE.search(body):
+            report["control_chars"].append(tag)
+
+        if status == "OK":
+            src_m = re.search(r"\(категория:\s*([A-Z_]+)\)", body)
+            cat = src_m.group(1) if src_m else "UNKNOWN"
+            sv_m = re.search(r"-\s*\*\*Сверка:\*\*\s*(.*)", body)
+            sv = sv_m.group(1).strip() if sv_m else ""
+            if cat in ("AUTHOR", "EXEMPT"):
+                if sv and (has_control_chars(sv) or _UDIT_ARTIFACT_RE.search(sv) or _GENERIC_SVERKA_RE.match(sv)):
+                    report["generic_ok_sverka"].append(tag)
+            else:
+                if is_generic_sverka(sv):
+                    report["generic_ok_sverka"].append(tag)
+            if sv and not _REGIME_HINT_RE.search(sv):
+                report["regime_hint_missing"] += 1
+
+    report["error_count"] = (
+        len(report["missing_key_in_ctx"])
+        + len(report["missing_ctx_hash"])
+        + len(report["mismatch_ctx_hash"])
+        + len(report["control_chars"])
+        + len(report["generic_ok_sverka"])
+    )
+    return report
+
+
 def sync_audit_ledger(
     ledger_path: pathlib.Path,
     occurrences: List[CitationOccurrence],
@@ -396,18 +698,14 @@ def sync_audit_ledger(
     vault_index: VaultLiteratureIndex,
 ) -> Dict[str, any]:
     """Синхронизирует постоянный реестр citations-audit.md для всех вызовов цитирования."""
-    existing_by_exact: Dict[Tuple[str, int, str], Dict[str, any]] = {}
+    existing_by_exact_hash: Dict[Tuple[str, int, str, str], List[Dict[str, any]]] = {}
+    existing_by_exact: Dict[Tuple[str, int, str], List[Dict[str, any]]] = {}
     existing_by_sec_key: Dict[Tuple[str, str], List[Dict[str, any]]] = {}
     existing_by_key: Dict[str, List[Dict[str, any]]] = {}
 
     if ledger_path.is_file():
         text = ledger_path.read_text(encoding="utf-8", errors="ignore")
-        # Parse existing items: ### [STATUS] #ID. L.NUM | KEY
-        pattern = re.compile(
-            r"###\s*\[(.*?)\]\s*(#\d+)\.\s*L\.(\d+)\s*\|\s*([^\n\r]+)\s*\n(.*?)(?=\n###|\Z)",
-            re.DOTALL
-        )
-        for m in pattern.finditer(text):
+        for m in _LEDGER_ITEM_RE.finditer(text):
             status = m.group(1).strip()
             item_id = m.group(2).strip()
             header_line = int(m.group(3).strip())
@@ -417,6 +715,10 @@ def sync_audit_ledger(
             addr_m = re.search(r"-\s*\*\*Адрес:\*\*\s*`([^:]+):(\d+)`", body)
             rel_path = addr_m.group(1).strip() if addr_m else ""
             line_num = int(addr_m.group(2).strip()) if addr_m else header_line
+            ctx_m = re.search(r"-\s*\*\*Контекст рукописи:\*\*\s*«(.*)»", body)
+            old_ctx = ctx_m.group(1) if ctx_m else ""
+            hash_m = re.search(r"-\s*\*\*Контекст-хеш:\*\*\s*`([0-9a-f]{8})`", body)
+            old_hash = hash_m.group(1) if hash_m else ""
 
             rec = {
                 "status": status,
@@ -425,22 +727,34 @@ def sync_audit_ledger(
                 "line_num": line_num,
                 "key": k,
                 "body": body,
+                "ctx": old_ctx,
+                "ctx_hash": old_hash,
             }
             if rel_path:
-                existing_by_exact[(rel_path, line_num, k)] = rec
+                eff_hash = old_hash if old_hash else compute_context_hash(old_ctx)
+                existing_by_exact_hash.setdefault((rel_path, line_num, k, eff_hash), []).append(rec)
+                existing_by_exact.setdefault((rel_path, line_num, k), []).append(rec)
                 existing_by_sec_key.setdefault((rel_path, k), []).append(rec)
             existing_by_key.setdefault(k, []).append(rec)
 
     used_records = set()
 
-    def find_existing_record(occ: CitationOccurrence) -> Optional[Dict[str, any]]:
-        # 1. Exact match by (rel_path, line_num, key)
+    def find_existing_record(occ: CitationOccurrence, ctx_hash: str) -> Optional[Dict[str, any]]:
+        # 0. Exact match by (rel_path, line_num, key, ctx_hash) - идемпотентность дублей на одной строке
+        exact_hash_key = (occ.rel_path, occ.line_number, occ.key, ctx_hash)
+        if exact_hash_key in existing_by_exact_hash:
+            for rec in existing_by_exact_hash[exact_hash_key]:
+                if id(rec) not in used_records:
+                    used_records.add(id(rec))
+                    return rec
+
+        # 1. Exact match by (rel_path, line_num, key) (список записей в порядке появления)
         exact_key = (occ.rel_path, occ.line_number, occ.key)
         if exact_key in existing_by_exact:
-            rec = existing_by_exact[exact_key]
-            if id(rec) not in used_records:
-                used_records.add(id(rec))
-                return rec
+            for rec in existing_by_exact[exact_key]:
+                if id(rec) not in used_records:
+                    used_records.add(id(rec))
+                    return rec
 
         # 2. Match within same section and key with close line number (+/- 15 lines)
         sec_key = (occ.rel_path, occ.key)
@@ -472,6 +786,8 @@ def sync_audit_ledger(
     defect_count = 0
     brief_count = 0
     pending_count = 0
+    invalidated_count = 0
+    corrupted_chars_count = 0
 
     lines = []
     lines.append(f"# Реестр семантического аудита цитирований: {ledger_path.parent.parent.name}")
@@ -532,10 +848,31 @@ def sync_audit_ledger(
             note_link = "Отсутствует в Vault"
 
         # Determine initial audit status
-        matched_rec = find_existing_record(occ)
+        new_hash = compute_context_hash(occ.context_sentence)
+        ctx_changed = False
+        matched_rec = find_existing_record(occ, new_hash)
         if matched_rec:
             status = matched_rec["status"]
             body_extra = matched_rec["body"]
+            if has_control_chars(body_extra) or _UDIT_ARTIFACT_RE.search(body_extra):
+                corrupted_chars_count += 1
+                print(
+                    f"[WARN] Управляющие символы / артефакт udit-layer4 в записи #{idx:02d} ({occ.rel_path}:{occ.line_number} | {k})",
+                    file=sys.stderr,
+                )
+            old_hash = matched_rec.get("ctx_hash", "")
+            old_ctx = matched_rec.get("ctx", "")
+            ctx_unchanged = (old_hash == new_hash) if old_hash else (compute_context_hash(old_ctx) == new_hash)
+            ctx_changed = not ctx_unchanged
+
+            if status.startswith("БЛОК"):
+                if is_author:
+                    status = "OK"
+                elif vault_status == "EXPANDED":
+                    status = " "
+            elif status == "OK" and ctx_changed:
+                status = " "
+                invalidated_count += 1
         else:
             body_extra = ""
             if is_author:
@@ -558,6 +895,7 @@ def sync_audit_ledger(
 
         lines.append(f"### [{status}] #{idx:02d}. L.{occ.line_number} | {k}")
         lines.append(f"- **Контекст рукописи:** «{occ.context_sentence}»")
+        lines.append(f"- **Контекст-хеш:** `{new_hash}`")
         lines.append(f"- **Адрес:** `{occ.rel_path}:{occ.line_number}`")
         lines.append(f"- **Источник:** {note_link} (категория: {vault_status})")
         if entry:
@@ -570,7 +908,8 @@ def sync_audit_ledger(
         if body_extra:
             # Preserve reviewer's analysis (skip all auto-generated fields)
             auto_prefixes = (
-                "- **Контекст",
+                "- **Контекст рукописи:",
+                "- **Контекст-хеш:",
                 "- **Адрес",
                 "- **Источник",
                 "- **Библиография",
@@ -588,11 +927,38 @@ def sync_audit_ledger(
             while reviewer_lines and not reviewer_lines[-1].strip():
                 reviewer_lines.pop()
 
-            if not any(l.startswith("- **Сверка") for l in reviewer_lines):
-                reviewer_lines.append("- **Сверка:** ")
-            if not any(l.startswith("- **Вердикт") for l in reviewer_lines):
-                reviewer_lines.append("- **Вердикт:** ")
-            lines.extend(reviewer_lines)
+            if ctx_changed and matched_rec and matched_rec["status"] == "OK":
+                old_sv = ""
+                for rl in reviewer_lines:
+                    if rl.startswith("- **Сверка"):
+                        old_sv = rl.split(":**", 1)[1].strip() if ":**" in rl else ""
+                        break
+                arch = _sanitize_archive_note(old_sv)
+                if arch:
+                    lines.append(f"- **Сверка:** [context changed: требуется повторная проверка; ранее: {arch}]")
+                else:
+                    lines.append("- **Сверка:** [context changed: требуется повторная проверка]")
+                lines.append("- **Вердикт:** [ ] Ожидает повторной проверки (контекст изменён).")
+            elif ctx_changed and matched_rec and matched_rec["status"] == "!":
+                updated_lines = []
+                marked = False
+                for rl in reviewer_lines:
+                    if rl.startswith("- **Сверка"):
+                        if _DEFECT_CTX_MARKER not in rl:
+                            rl = f"{rl.rstrip()} {_DEFECT_CTX_MARKER}"
+                        marked = True
+                    updated_lines.append(rl)
+                if not marked:
+                    updated_lines.append(f"- **Сверка:** {_DEFECT_CTX_MARKER}")
+                if not any(l.startswith("- **Вердикт") for l in updated_lines):
+                    updated_lines.append("- **Вердикт:** ")
+                lines.extend(updated_lines)
+            else:
+                if not any(l.startswith("- **Сверка") for l in reviewer_lines):
+                    reviewer_lines.append("- **Сверка:** ")
+                if not any(l.startswith("- **Вердикт") for l in reviewer_lines):
+                    reviewer_lines.append("- **Вердикт:** ")
+                lines.extend(reviewer_lines)
         else:
             lines.append("- **Сверка:** ")
             lines.append("- **Вердикт:** ")
@@ -609,6 +975,8 @@ def sync_audit_ledger(
         "defects": defect_count,
         "brief": brief_count,
         "pending": pending_count,
+        "invalidated": invalidated_count,
+        "corrupted_chars": corrupted_chars_count,
     }
 
 
@@ -707,13 +1075,14 @@ def main():
     parser.add_argument("--md", type=str, metavar="PATH", help="Путь к Markdown-файлу или каталогу заметок Vault для проверки библиографии")
     parser.add_argument("--strict", action="store_true", help="Код возврата 1 при наличии кратких/отсутствующих заметок или дубликатов в Markdown")
     parser.add_argument("--sync-audit", action="store_true", help="Создать или обновить <review_dir>/citations-audit.md")
+    parser.add_argument("--verify-ledger", dest="verify_ledger", action="store_true", help="Проверить целостность и доказательность записей citations-audit.md (код возврата 1 при нарушениях)")
     parser.add_argument("--status", action="store_true", help="Показать статистику аудита")
     parser.add_argument("--next", type=int, metavar="N", help="Выдать следующие N цитат для проверки агентом")
     parser.add_argument("--section", help="Фильтровать по имени раздела (например, base)")
 
     args = parser.parse_args()
 
-    # Locate project root (look for biblio/ and vault/)
+    # Locate project root (look for biblio/ and vault/, or .git / AGENTS.md)
     def _find_project_root() -> pathlib.Path:
         for base in (pathlib.Path(__file__).resolve().parent, pathlib.Path.cwd().resolve()):
             for cur in (base, *base.parents):
@@ -835,12 +1204,14 @@ def main():
             desc = f"{entry['author']} ({entry['year']})" if entry else "нет в .bib"
             print(f"  - \\cite{{{k}}} -> {desc}")
 
-    # Synchronize ledger
-    if args.sync_audit or not ledger_path.is_file():
+    # Synchronize ledger (не создавать отсутствующий реестр при read-only запуске --verify-ledger)
+    if args.sync_audit or (not ledger_path.is_file() and not args.verify_ledger):
         stats = sync_audit_ledger(ledger_path, occurrences, bib_db, vault_index)
         print(f"\nРеестр аудита актуализирован: {ledger_path}")
         print(f"  Вызовов цитирования: {stats['total']} (уникальных ключей: {stats['unique']})")
         print(f"  Проверено [OK]: {stats['verified']} | Дефектов [!]: {stats['defects']} | Кратких [БЛОК]: {stats['brief']} | В очереди: {stats['pending']}")
+        if stats.get("invalidated") or stats.get("corrupted_chars"):
+            print(f"  Инвалидировано [OK -> ]: {stats['invalidated']} | Записей с управляющими символами/udit-layer4: {stats['corrupted_chars']}")
 
     # Handle --next N
     if args.next and ledger_path.is_file():
@@ -853,8 +1224,34 @@ def main():
             print(f"\n### {m.group(1)} {m.group(2)}")
             print(m.group(3).strip())
 
-    # Exit code in strict mode
-    if args.strict and (brief_keys or missing_keys):
+    # Verify ledger quality and context hash integrity
+    ledger_failed = False
+    if args.verify_ledger:
+        vr = verify_audit_ledger(ledger_path)
+        print(f"\n=== Проверка целостности реестра citations-audit.md ===")
+        if not vr["exists"]:
+            print(f"  [FAIL] Файл реестра не найден: {ledger_path}")
+            ledger_failed = True
+        else:
+            print(f"  Всего: {vr['total']} | [OK]: {vr['ok']} | [ ]: {vr['pending']} | [!]: {vr['defects']} | [БЛОК]: {vr['blocked']}")
+            checks = [
+                ("Контекст без точного \\cite{key}", vr["missing_key_in_ctx"]),
+                ("Отсутствует Контекст-хеш", vr["missing_ctx_hash"]),
+                ("Несовпадение Контекст-хеш", vr["mismatch_ctx_hash"]),
+                ("Управляющие символы / udit-layer4", vr["control_chars"]),
+                ("[OK] с пустой/шаблонной Сверка", vr["generic_ok_sverka"]),
+            ]
+            for label, items in checks:
+                print(f"  {label}: {len(items)}")
+                for sample in items[:5]:
+                    print(f"    - {sample}")
+            if vr["regime_hint_missing"]:
+                print(f"  [WARN] Записей [OK] без явного маркера режима/условий постановки: {vr['regime_hint_missing']}")
+            if vr["error_count"] > 0:
+                ledger_failed = True
+
+    # Exit code in strict / verify-ledger mode
+    if (args.strict and (brief_keys or missing_keys)) or ledger_failed:
         sys.exit(1)
 
 

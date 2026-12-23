@@ -11,6 +11,160 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 
+GUTTER_GAP_RE = re.compile(r"(?<=\S) {3,}(?=\S)")
+TWO_COL_RATIO_THRESHOLD = 0.30
+LONG_DOC_PAGE_THRESHOLD = 20
+PAGE_NUM_TOKEN_RE = re.compile(r"(?:^|(?<=\s))(\d{1,5})(?=\s|$)")
+PAGE_NUM_SKIP_PREFIX_RE = re.compile(
+    r"(?:vol\.?|no\.?|pp\.?|p\.?|fig\.?|figs\.?|table|eq\.?|eqs\.?|sec\.?|secs\.?|section|chapter|ch\.?|copyright|©|issn|isbn|doi:?|art\.?)\s*$",
+    re.IGNORECASE,
+)
+RANGE_BEFORE_RE = re.compile(r"[\u2013\u2014\-]\s*$")
+RANGE_AFTER_RE = re.compile(r"^\s*[\u2013\u2014\-]\s*\d")
+CJK_BRACKET_CHARS = frozenset({"\u5171", "\u5172"})
+
+
+def format_page_ranges(pages: list[int]) -> str:
+    """Сжимает отсортированный список страниц в компактные диапазоны (напр. '1-3, 5, 7-8')."""
+    if not pages:
+        return "none"
+    sorted_pages = sorted(set(pages))
+    ranges: list[str] = []
+    start = prev = sorted_pages[0]
+    for p in sorted_pages[1:]:
+        if p == prev + 1:
+            prev = p
+            continue
+        ranges.append(f"{start}-{prev}" if start != prev else str(start))
+        start = prev = p
+    ranges.append(f"{start}-{prev}" if start != prev else str(start))
+    return ", ".join(ranges)
+
+
+def _max_consecutive_streak(nums: set[int]) -> int:
+    if not nums:
+        return 0
+    ordered = sorted(nums)
+    best = cur = 1
+    for prev, curr in zip(ordered, ordered[1:]):
+        if curr == prev + 1:
+            cur += 1
+            if cur > best:
+                best = cur
+        else:
+            cur = 1
+    return best
+
+
+def detect_page_offset(pages_data: list[tuple[int, str]], max_sample_pages: int = 3) -> int:
+    """Определяет сдвиг журнальной пагинации (journal_page = pdf_page + offset).
+
+    Проверяет верхние 3 и нижние 3 непустые строки первых max_sample_pages страниц.
+    Требует совпадения неотрицательного сдвига минимум на 2 последовательных страницах.
+    """
+    offset_pages: dict[int, set[int]] = {}
+    for pdf_page, page_text in pages_data[:max_sample_pages]:
+        ne = [ln.strip() for ln in page_text.splitlines() if ln.strip()]
+        edge_lines = ne if len(ne) <= 6 else ne[:3] + ne[-3:]
+        for line in edge_lines:
+            for match in PAGE_NUM_TOKEN_RE.finditer(line):
+                prefix = line[: match.start()]
+                suffix = line[match.end() :]
+                if PAGE_NUM_SKIP_PREFIX_RE.search(prefix):
+                    continue
+                if RANGE_BEFORE_RE.search(prefix) or RANGE_AFTER_RE.search(suffix):
+                    continue
+                val = int(match.group(1))
+                offset = val - pdf_page
+                if val <= 0 or offset < 0:
+                    continue
+                offset_pages.setdefault(offset, set()).add(pdf_page)
+
+    candidates: list[tuple[int, int, int, int]] = []
+    for offset, page_set in offset_pages.items():
+        streak = _max_consecutive_streak(page_set)
+        if streak >= 2:
+            candidates.append((streak, len(page_set), -offset, offset))
+    if not candidates:
+        return 0
+    candidates.sort(reverse=True)
+    return candidates[0][3]
+
+
+def detect_two_column(pages_data: list[tuple[int, str]], is_layout_backend: bool = True) -> str:
+    """Определяет двухколоночную вёрстку по доле строк с устойчивым осевым пробельным зазором."""
+    if not is_layout_backend:
+        return "unknown"
+    widths = [
+        max((len(ln) for ln in page_text.splitlines() if ln.strip()), default=0)
+        for _, page_text in pages_data
+    ]
+    widths = [w for w in widths if w >= 90]
+    if not widths:
+        return "false"
+    widths_sorted = sorted(widths)
+    med_w = widths_sorted[len(widths_sorted) // 2]
+    lo = int(med_w * 0.35)
+    hi = int(med_w * 0.65)
+
+    col_hits: dict[int, int] = {}
+    total_lines = 0
+    for _, page_text in pages_data:
+        ne = [ln for ln in page_text.splitlines() if ln.strip()]
+        if len(ne) < 10:
+            continue
+        for ln in ne:
+            total_lines += 1
+            for match in GUTTER_GAP_RE.finditer(ln):
+                start = max(lo, match.start() + 1)
+                end = min(hi + 1, match.end())
+                for x in range(start, end):
+                    col_hits[x] = col_hits.get(x, 0) + 1
+
+    if not col_hits or total_lines == 0:
+        return "false"
+    best_cnt = max(col_hits.values())
+    return "true" if (best_cnt / total_lines) >= TWO_COL_RATIO_THRESHOLD else "false"
+
+
+def detect_glyph_issues(pages_data: list[tuple[int, str]]) -> tuple[list[int], dict[str, int]]:
+    """Подсчитывает подозрительные формульные глифы (Control Pictures, PUA, CJK-скобки) по страницам."""
+    totals = {"control_pictures": 0, "pua": 0, "cjk_brackets": 0}
+    flagged_pages: list[int] = []
+    for page_num, page_text in pages_data:
+        cp = pua = cjk = 0
+        for ch in page_text:
+            code = ord(ch)
+            if 0x2400 <= code <= 0x243F:
+                cp += 1
+            elif 0xE000 <= code <= 0xF8FF:
+                pua += 1
+            elif ch in CJK_BRACKET_CHARS:
+                cjk += 1
+        if cp or pua or cjk:
+            flagged_pages.append(page_num)
+            totals["control_pictures"] += cp
+            totals["pua"] += pua
+            totals["cjk_brackets"] += cjk
+    return flagged_pages, totals
+
+
+def extract_preserved_ocr_lines(meta_file: Path) -> list[str]:
+    """Читает ручные строки ocr_layer: из существующего meta.txt (строго до секции pdfinfo:)."""
+    if not meta_file.is_file():
+        return []
+    preserved: list[str] = []
+    seen: set[str] = set()
+    for raw_line in meta_file.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        stripped = raw_line.strip()
+        if stripped.lower() == "pdfinfo:":
+            break
+        if stripped.lower().startswith("ocr_layer:") and stripped not in seen:
+            seen.add(stripped)
+            preserved.append(stripped)
+    return preserved
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Извлечение текста и метаданных из PDF.")
     parser.add_argument("--pdf", required=True, type=Path, help="Путь к файлу PDF")
@@ -152,13 +306,39 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
 
     warnings = detect_ocr_warnings(pages_content, raw_info)
 
+    is_layout_backend = not raw_info.lstrip().startswith("backend:")
+    page_offset = detect_page_offset(pages_data)
+    two_column = detect_two_column(pages_data, is_layout_backend=is_layout_backend)
+    glyph_pages, glyph_totals = detect_glyph_issues(pages_data)
+    glyph_pages_str = format_page_ranges(glyph_pages)
+    glyph_summary = (
+        f"control_pictures={glyph_totals['control_pictures']}, "
+        f"pua={glyph_totals['pua']}, "
+        f"cjk_brackets={glyph_totals['cjk_brackets']}"
+    )
+    long_doc_flag = total_pages > LONG_DOC_PAGE_THRESHOLD
+    preserved_ocr_lines = extract_preserved_ocr_lines(meta_file)
+
     meta_lines = [
         f"source_file: {pdf_path.as_posix()}",
         f"note: {note_path}",
         f"extraction_date: {date.today().isoformat()}",
         f"total_pages: {total_pages}",
         f"read_pages: {start_page}–{end_page}",
+        f"page_offset: {page_offset}",
+        f"two_column: {two_column}",
+        f"glyph_issues_pages: {glyph_pages_str}",
+        f"glyph_issues_summary: {glyph_summary}",
+        f"long_doc_flag: {'true' if long_doc_flag else 'false'}",
     ]
+    meta_lines.extend(preserved_ocr_lines)
+    if long_doc_flag:
+        print(f"INFO: объёмный документ ({total_pages} стр. > {LONG_DOC_PAGE_THRESHOLD}). Рекомендуется почанковый разбор по разделам.")
+    if glyph_pages:
+        print(
+            f"INFO: на стр. {glyph_pages_str} обнаружены нетипичные глифы ({glyph_summary}). "
+            "Для визуальной сверки спорных формул и таблиц выполните рендер страниц в PNG или откройте PDF как page_image."
+        )
     if warnings:
         warn_msg = "; ".join(warnings)
         print(f"ВНИМАНИЕ: {warn_msg}. Рекомендуется визуальная сверка уравнений с PDF (через PyMuPDF/read_file).")

@@ -11,6 +11,7 @@ description: >-
 Используется для всесторонней критической проверки плана реализации задачи (`BUG-NNN`, `DEBT-NNN`, `FEAT-NNN`, `VAL-NNN`, `TOOL-NNN`, `RES-NNN`) перед переносом в изолированное worktree (`/implement`).
 
 Чеклисты 7 измерений и регламент прогона: [references/dimensions.md](./references/dimensions.md).  
+Доменный чеклист LaTeX-документов и рукописей (`reports/`, `plans-2027/`, `Submissions/`): [references/domain-latex.md](./references/domain-latex.md).  
 Фокусы раундов, правила автофикса и CLI: [references/checklists.md](./references/checklists.md).  
 Шаблоны отчётов, frontmatter и комментариев GitHub: [references/templates.md](./references/templates.md).
 
@@ -97,7 +98,7 @@ Get-ChildItem "vault/plans/$($id.ToLower())*"
 
 ## Фаза 2: Аудит по 7 измерениям и прогон
 
-Перед началом детальной проверки загрузить чеклисты измерений из [references/dimensions.md](./references/dimensions.md).
+Перед началом детальной проверки загрузить чеклисты измерений из [references/dimensions.md](./references/dimensions.md); если план затрагивает `reports/*.tex`, `plans-2027/*.tex`, `Submissions/` или научные тексты в `vault/knowledge/`, дополнительно загрузить [references/domain-latex.md](./references/domain-latex.md) (минимум 2 раунда аудита для кода C++ и LaTeX).
 
 ### 2.1. Контроль фундаментальных измерений (0 и 1)
 - **Измерение 0 (Соответствие задаче):** проверить, что план решает причину, а не маскирует следствие, и опирается на подтверждённый первоисточник.

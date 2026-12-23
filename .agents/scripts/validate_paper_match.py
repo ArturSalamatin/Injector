@@ -55,6 +55,26 @@ EQ_REF_RE = re.compile(
     re.IGNORECASE,
 )
 
+OCR_META_RE = re.compile(
+    r"\b(?:acrobat|paper)\s+(?:\d+(?:\.\d+)*\s+)?capture\b",
+    re.IGNORECASE,
+)
+
+EQ_DELIM_PAIRS: tuple[tuple[str, str], ...] = (
+    ("(", ")"),
+    ("~", "!"),
+    ("\u00f0", "\u00de"),  # Acrobat Distiller 4.05: '(' -> ð, ')' -> Þ
+)
+
+
+def _eq_delim_pattern(inner: str) -> str:
+    """Формирует шаблон для строго парных разделителей номера уравнения."""
+    alts = [
+        rf"{re.escape(op)}\s*{inner}\s*{re.escape(cl)}"
+        for op, cl in EQ_DELIM_PAIRS
+    ]
+    return "(?:" + "|".join(alts) + ")"
+
 
 def fold_special(s: str) -> str:
     """Заменяет типографские лигатуры, TeX-скобки и снимает диакритические знаки."""
@@ -286,12 +306,10 @@ def is_ocr_meta(meta_text: str) -> bool:
     m_lower = meta_text.lower()
     return any(marker in m_lower for marker in (
         "warnings:",
-        "paper capture",
-        "acrobat capture",
         "ocr",
         "finereader",
         "omnipage",
-    ))
+    )) or bool(OCR_META_RE.search(m_lower))
 
 
 def extract_eq_refs_from_note(body: str) -> list[str]:
@@ -449,12 +467,12 @@ def validate_single_note(
         missing_eqs: list[str] = []
         for eq in eq_refs:
             esc = re.escape(eq)
-            pat = rf"(?:\(|~)\s*{esc}\s*(?:\)|!)"
+            pat = _eq_delim_pattern(esc)
             if re.search(pat, fold_full):
                 continue
             base = re.sub(r"[a-z]$", "", eq)
             if base != eq:
-                base_pat = rf"(?:\(|~)\s*{re.escape(base)}\s*[a-z,\u2013\-]*\s*(?:\)|!)"
+                base_pat = _eq_delim_pattern(rf"{re.escape(base)}\s*[a-z,\u2013\-]*")
                 if re.search(base_pat, fold_full):
                     continue
             missing_eqs.append(eq)
