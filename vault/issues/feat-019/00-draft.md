@@ -58,13 +58,13 @@ related: [FEAT-001, FEAT-005, FEAT-006, FEAT-013, FEAT-014, FEAT-015, FEAT-016, 
 |---|---|---|---|
 | 1 | Осевой Джоуль–Томсон | $Q_{\mathrm{JT},z} = (\dot m_o c_{p,o}\varepsilon_{I,o} + \dot m_g c_{p,g}\varepsilon_{I,g})\,\Delta\bar p$ | Для газа при подъёме ($\Delta\bar p < 0$, $\varepsilon_{I,g} > 0$) – охлаждение; для нефти обычно $\varepsilon_{I,o} < 0$ (слабый нагрев). |
 | 2 | Адиабатика $\partial P/\partial t$ | $Q_{\mathrm{ad},t} = V_{\mathrm{flow}}[H_o(1 + \rho_o c_{p,o}\varepsilon_{I,o}) + (1-H_o)(1 + \rho_g c_{p,g}\varepsilon_{I,g})]\,\partial P/\partial t$ | В пределе идеального газа ($T\alpha_T = 1 \Rightarrow \varepsilon_I = 0$) сводится к $V_{\mathrm{flow}}\,\partial P/\partial t$ (`T8` в `VAL-004`). |
-| 3 | Гравитация | $Q_{\mathrm{grav}} = -\dot m_m g\,\Delta z$ | При подъёме на $2000\text{ м}$ и $c_p \approx 2000\text{ Дж/(кг}\cdot\text{К)}$: $\approx 10\text{ К}$ ($5\text{--}15\text{ К}$ на $1\text{--}3\text{ км}$). |
+| 3 | Гравитация | $Q_{\mathrm{grav}} = +\dot m_m g\,\Delta z$ *(по `DEC-011`, ось $z$ вниз)* | При подъёме на $2000\text{ м}$ и $c_p \approx 2000\text{ Дж/(кг}\cdot\text{К)}$: $\approx 10\text{ К}$ ($5\text{--}15\text{ К}$ на $1\text{--}3\text{ км}$). |
 | 4 | Кинетическая энергия | $Q_{\mathrm{kin}} = -\Delta(\dot m_o v_o^2/2 + \dot m_g v_g^2/2)$ | Значима при высоких скоростях газа у устья ($v \gtrsim 30\text{--}50\text{ м/с}$). |
 | 5 | *(Исключено из текущей версии)* теплота дегазации | – | Решением автора 2026-12-22 разгазирование в `col[0..2]` не предполагается (`Pb` не используется; `Rs` – только для количества газа в нефтяной фазе). |
 
 - **Термодинамическое доказательство отсутствия двойного счёта трения о стенку:**
   $$dh = c_p\,dT + (1 - T\alpha_T)\frac{dp}{\rho} = c_p\,dT - c_p\varepsilon_I\,dp,$$
-  $$\dot m\,\frac{d}{d\ell}\!\left(h + \frac{v^2}{2} + gz\right) = q_{\mathrm{wall}} \implies \dot m c_p\,\frac{dT}{d\ell} = q_{\mathrm{wall}} + \dot m c_p\varepsilon_I\,\frac{dp}{d\ell} - \dot m g\,\frac{dz}{d\ell} - \dot m v\,\frac{dv}{d\ell}.$$
+  $$\dot m\,\frac{d}{d\ell}\!\left(h + \frac{v^2}{2} - gz\right) = q_{\mathrm{wall}} \implies \dot m c_p\,\frac{dT}{d\ell} = q_{\mathrm{wall}} + \dot m c_p\varepsilon_I\,\frac{dp}{d\ell} + \dot m g\,\frac{dz}{d\ell} - \dot m v\,\frac{dv}{d\ell}.$$
   Отдельного члена с $f_{tp}$ нет – работа трения уже полностью сидит внутри полного $dp/d\ell$ при $\varepsilon_I$.
 - **Предупреждение о текущем `JT_FieldFactory.hpp:91, 136`:** `create_spatial` обнуляет `leftCols(l_margin - 1)`, `create_temporal` обнуляет `leftCols(l_margin)` (всю скважину). Слепое копирование «аналога `GasProducer`» отключит JT и адиабатику в стволе.
 - **Телескопический баланс притока (`HeatSolver.hpp:328-341`):**
@@ -113,7 +113,7 @@ related: [FEAT-001, FEAT-005, FEAT-006, FEAT-013, FEAT-014, FEAT-015, FEAT-016, 
 ### Кандидатные варианты состава осевых источников (подлежат окончательному выбору в рамках `FEAT-019`)
 | Вариант | Состав источников | Плюсы и минусы | Статус |
 |---|---|---|---|
-| **2А (рекомендованный кандидат)** | **1 + 2 + 3** (JT по $\dot m_o, \dot m_g$, адиабатика по $H_o$, гравитация $-\dot m_m g\,\Delta z$) с отключаемыми флагами + подключаемая **4** (кинетика); без отдельного $f_{tp}$ | Термодинамически строгая $T$-форма; покрывает эффект $5\text{--}15\text{ К}$ на $1\text{--}3\text{ км}$ | Кандидат |
+| **2А (рекомендованный кандидат)** | **1 + 2 + 3** (JT по $\dot m_o, \dot m_g$, адиабатика по $H_o$, гравитация $+\dot m_m g\,\Delta z$ по `DEC-011`) с отключаемыми флагами + подключаемая **4** (кинетика); без отдельного $f_{tp}$ | Термодинамически строгая $T$-форма; покрывает эффект $5\text{--}15\text{ К}$ на $1\text{--}3\text{ км}$ | Кандидат |
 | **2Б** | Сразу **1 + 2 + 3 + 4** | Точное уравнение полной энергии для высокодебитного газа, **но:** сложнее сходимость у устья | Отложен |
 | **2В (аналог `GasProducer`)** | Только **1 + 2** (JT + адиабатика) | Проще; **но:** ошибка $5\text{--}15\text{ К}$ на $1\text{--}3\text{ км}$ и запрещено слепо копировать `leftCols(l_margin) = 0` из `JT_FieldFactory.hpp` | Кандидат |
 | **2Г (ошибочный)** | Отдельное $+f_{tp}\dots$ одновременно с полным $dp/d\ell$ в JT | **Грубый двойной счёт** работы трения | **Отклонён** |

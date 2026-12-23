@@ -1,0 +1,194 @@
+\begin{tikzpicture}[
+    x=1cm,y=1cm,
+    >=Latex,
+    line cap=round,
+    line join=round,
+    font=\footnotesize
+]
+    \definecolor{formationfill}{RGB}{239,234,222}
+    \definecolor{impermeablefill}{RGB}{246,246,244}
+    \definecolor{flowfill}{RGB}{224,237,247}
+    \definecolor{sumpfill}{RGB}{204,218,230}
+    \definecolor{flowcolor}{RGB}{30,95,145}
+    \definecolor{steelfill}{RGB}{170,175,180}
+    \definecolor{annulusfill}{RGB}{225,225,225}
+    \definecolor{cementfill}{RGB}{210,206,196}
+    \definecolor{packerfill}{RGB}{125,130,135}
+
+    \node[anchor=west,font=\small] at (0.0,9.45) {(a)};
+
+    \draw[->,line width=0.8pt] (0.50,8.25)--(0.50,0.60)
+        node[below,align=center,font=\scriptsize] {$\ell\,(\mathrm{MD})$\\$z(\ell)$};
+    \draw[densely dashed,black!50,line width=0.45pt] (0.55,8.25)--(1.10,8.25);
+    \node[left,font=\scriptsize] at (0.53,8.25) {$0$};
+    \draw[densely dashed,black!50,line width=0.45pt] (0.55,5.35)--(1.10,5.35);
+    \node[left,font=\scriptsize] at (0.53,5.35) {$\ell_*$};
+    \draw[densely dashed,black!50,line width=0.45pt] (0.55,1.60)--(1.10,1.60);
+    \node[left,font=\scriptsize] at (0.53,1.60) {$\ell_{\mathrm{bot}}$};
+    \draw[densely dashed,black!50,line width=0.45pt] (0.55,0.85)--(1.10,0.85);
+    \node[left,font=\scriptsize] at (0.53,0.85) {$L$};
+
+    \fill[impermeablefill] (3.40,0.85) rectangle (5.15,8.25);
+    \foreach \yb/\yt/\lbl in {3.65/4.45/{Пласт~1}, 1.75/2.55/{Пласт~2}} {
+        \fill[formationfill] (3.40,\yb) rectangle (5.15,\yt);
+        \fill[pattern=north east lines,pattern color=black!12]
+            (3.40,\yb) rectangle (5.15,\yt);
+        \draw[black!45,line width=0.45pt]
+            (3.40,\yb)--(5.15,\yb) (3.40,\yt)--(5.15,\yt);
+        \node[anchor=west,font=\scriptsize] at (5.18,{0.5*(\yb+\yt)}) {\lbl};
+    }
+
+    \fill[flowfill] (1.10,5.50) rectangle (1.80,8.25);
+    \fill[flowfill] (1.10,1.60) rectangle (2.45,5.20);
+    \fill[sumpfill] (1.10,0.85) rectangle (2.45,1.60);
+
+    \fill[steelfill] (1.80,5.50) rectangle (1.96,8.25);
+    \fill[annulusfill] (1.96,5.50) rectangle (2.45,8.25);
+    \fill[steelfill] (2.45,5.50) rectangle (2.82,8.25);
+    \fill[steelfill] (2.45,0.85) rectangle (2.82,5.20);
+
+    \fill[cementfill] (2.82,0.85) rectangle (3.40,8.25);
+
+    \fill[packerfill] (1.80,5.20) rectangle (2.82,5.50);
+    \draw[line width=0.65pt] (1.80,5.20) rectangle (2.82,5.50);
+    \draw[line width=0.45pt] (1.80,5.20)--(2.82,5.50) (1.80,5.50)--(2.82,5.20);
+
+    \draw[dash pattern=on 4pt off 2pt on 1pt off 2pt,line width=0.6pt]
+        (1.10,0.65)--(1.10,8.50);
+    \draw[line width=0.7pt] (1.80,5.50)--(1.80,8.25);
+    \draw[line width=0.5pt] (1.96,5.50)--(1.96,8.25);
+    \draw[line width=0.7pt] (2.45,0.85)--(2.45,8.25);
+    \draw[line width=0.7pt] (2.82,0.85)--(2.82,8.25);
+    \draw[line width=0.8pt] (3.40,0.85)--(3.40,8.25);
+    \draw[line width=0.8pt] (1.10,8.25)--(3.40,8.25);
+    \draw[line width=0.8pt] (1.10,0.85)--(3.40,0.85);
+    \draw[densely dashed,black!55,line width=0.45pt] (1.10,1.60)--(2.45,1.60);
+
+    \foreach \h/\tin in {4.05/{T_{\mathrm{in},1}}, 2.15/{T_{\mathrm{in},2}}} {
+        \draw[->,flowcolor,line width=0.95pt] (4.85,\h)--(2.25,\h);
+        \node[above,font=\scriptsize,flowcolor] at (4.25,\h) {$\tin$};
+        \draw[black!55,line width=0.4pt]
+            (2.45,{\h+0.08})--(3.40,{\h+0.08})
+            (2.45,{\h-0.08})--(3.40,{\h-0.08});
+    }
+    \node[below,font=\scriptsize,flowcolor] at (4.25,4.05) {$\mathcal S_{m,\alpha}>0$};
+
+    \draw[->,flowcolor,line width=1.15pt] (1.45,5.60)--(1.45,8.05);
+    \draw[->,flowcolor,line width=1.35pt] (1.75,1.75)--(1.75,5.08);
+
+    \draw[<->,black!75,line width=0.55pt] (1.28,0.97)--(1.28,1.48);
+    \node[font=\scriptsize] at (1.90,1.22) {$v_m=0$};
+    \node[anchor=west,font=\scriptsize] at (3.50,1.22) {$H_o=1,\ \lambda_z$};
+
+    \node[above,font=\scriptsize] at (2.25,8.32) {Устье (South), $W_m<0$};
+    \draw[->,line width=0.7pt] (1.10,8.98)--(3.55,8.98)
+        node[right,font=\scriptsize] {$r$};
+    \draw[black!50,line width=0.4pt] (1.10,8.88)--(1.10,9.08);
+
+    \node[anchor=west,font=\scriptsize,align=left] at (3.52,6.85)
+        {ГУ III рода:\\$T_{\mathrm{geo}}(z),\ \alpha_{\mathrm{rock}}$};
+    \draw[->,black!65,line width=0.45pt] (3.52,6.60)--(3.41,6.60);
+    \node[anchor=west,font=\scriptsize] at (3.52,3.10) {$T_{\mathrm{geo}}(z)$};
+    \draw[->,black!65,line width=0.45pt] (3.52,3.10)--(3.41,3.10);
+
+    \draw[<-,black!75,line width=0.45pt] (2.84,5.35)--(3.62,5.35)
+        node[right,font=\scriptsize,align=left] {Пакер ($\ell_*$):\\$r_c\to r_t$};
+    \draw[<-,black!75,line width=0.45pt] (2.30,7.80)--(3.62,7.80)
+        node[right,font=\scriptsize,align=left] {$\ell<\ell_*$: НКТ +\\затруб + ЭК};
+    \draw[<-,black!75,line width=0.45pt] (2.63,4.78)--(3.62,4.78)
+        node[right,font=\scriptsize] {$\ell>\ell_*$: только ЭК};
+
+    \draw[black!60,line width=0.4pt] (1.10,0.85)--(1.10,0.52);
+    \node[below,font=\scriptsize] at (1.18,0.54) {$0$};
+    \draw[black!60,line width=0.4pt] (1.80,5.20)--(1.80,4.96);
+    \node[below,font=\scriptsize,fill=flowfill,inner sep=0.8pt] at (1.80,4.98) {$r_t$};
+    \draw[black!60,line width=0.4pt] (2.45,0.85)--(2.45,0.52);
+    \node[below,font=\scriptsize] at (2.45,0.54) {$r_c$};
+    \draw[black!60,line width=0.4pt] (2.82,0.85)--(2.82,0.34);
+    \node[below,font=\scriptsize] at (2.82,0.36) {$r_1$};
+    \draw[black!60,line width=0.4pt] (3.40,0.85)--(3.40,0.52);
+    \node[below,font=\scriptsize] at (3.40,0.54) {$r_w$};
+    \node[below,font=\scriptsize] at (2.55,0.02) {Забой (North), притока нет};
+
+    \draw[black!25,densely dotted,line width=0.6pt] (7.10,0.10)--(7.10,9.45);
+
+    \node[anchor=east,font=\small] at (15.55,9.45) {(b)};
+    \node[anchor=west,font=\scriptsize] at (7.45,8.98)
+        {Слой ячеек $i$ (перфорация, единое давление $\bar p_i$)};
+
+    \fill[flowfill] (7.80,3.60) rectangle (9.95,6.40);
+    \fill[steelfill!65] (9.95,3.60) rectangle (11.75,6.40);
+    \fill[cementfill] (11.75,3.60) rectangle (13.55,6.40);
+    \fill[formationfill] (13.55,3.60) rectangle (15.20,6.40);
+    \fill[pattern=north east lines,pattern color=black!12]
+        (13.55,3.60) rectangle (15.20,6.40);
+
+    \draw[line width=0.8pt] (7.80,3.60) rectangle (13.55,6.40);
+    \draw[line width=0.7pt] (9.95,3.60)--(9.95,6.40);
+    \draw[line width=0.7pt] (11.75,3.60)--(11.75,6.40);
+    \draw[line width=0.9pt] (13.55,3.60)--(13.55,6.40);
+    \draw[black!45,line width=0.45pt]
+        (13.55,3.60)--(15.20,3.60) (13.55,6.40)--(15.20,6.40);
+
+    \node[above,font=\scriptsize] at (8.88,6.45) {Поток};
+    \node[above,font=\scriptsize,align=center] at (10.85,6.45) {Конструкция\\(НКТ+ЭК / ЭК)};
+    \node[above,font=\scriptsize] at (12.65,6.45) {Цемент};
+    \node[above,font=\scriptsize] at (14.38,6.45) {Пласт};
+
+    \node[font=\small] at (8.88,5.75) {$T_{i,0}$};
+    \node[font=\small] at (10.85,5.75) {$T_{i,1}$};
+    \node[font=\small] at (12.65,5.75) {$T_{i,2}$};
+    \node[font=\scriptsize] at (14.38,5.75) {$T_{\mathrm{in},i}$};
+
+    \foreach \xleft/\xright/\lbl in {
+        12.80/14.15/{Q_{\mathrm{conv},i}},
+        11.00/12.50/{Q_{\mathrm{conv},i}},
+        9.10/10.70/{Q_{\mathrm{conv},i}}
+    } {
+        \draw[->,flowcolor,line width=1.05pt] (\xright,4.85)--(\xleft,4.85);
+        \node[above,font=\scriptsize,flowcolor,fill=white,fill opacity=0.75,
+            text opacity=1,inner sep=0.6pt]
+            at ({0.5*(\xleft+\xright)},4.90) {$\lbl$};
+    }
+    \node[font=\scriptsize,align=center,fill=white,fill opacity=0.92,
+        text opacity=1,inner sep=1.6pt,draw=black!35,line width=0.35pt]
+        at (12.20,4.08)
+        {единый $Q_{\mathrm{conv},i}(T_{\mathrm{in},i},\bar p_i)$\\
+        (сокращает $T_{i,1},\,T_{i,2}$ в стационаре)};
+
+    \node[font=\scriptsize,align=center] at (8.88,4.02)
+        {$\lambda_r=\infty$\\(задел $\alpha_{\mathrm{film}}$)};
+
+    \draw[->,flowcolor,line width=1.2pt] (8.18,6.85)--(8.18,8.05);
+    \node[anchor=west,font=\scriptsize,align=left] at (8.32,7.68)
+        {Конвекция: $W_o c_{p,o}+W_g c_{p,g}$\\
+        Проводимость: $\lambda_{\mathrm{eff},z}$};
+
+    \draw[->,flowcolor,line width=1.2pt] (8.25,2.30)--(8.25,3.55);
+    \node[below,font=\scriptsize,flowcolor] at (8.25,2.28) {$W_m<0$};
+    \draw[<->,black!75,line width=0.6pt] (9.10,2.50)--(9.10,3.52);
+    \node[below,font=\scriptsize] at (9.10,2.48) {$\lambda_{\mathrm{eff},z}$};
+
+    \draw[black!70,line width=0.55pt] (9.95,2.60)--(9.95,3.55);
+    \node[below,font=\scriptsize,fill=white,inner sep=1pt] at (9.95,2.60) {$\zeta_0$};
+
+    \draw[black!70,line width=0.55pt] (11.75,2.60)--(11.75,3.55);
+    \node[below,font=\scriptsize,fill=white,inner sep=1pt] at (11.75,2.60) {$\zeta_{02}-\zeta_0$};
+
+    \draw[black!70,line width=0.55pt] (13.55,2.60)--(13.55,3.55);
+    \node[below,font=\scriptsize,align=center] at (13.85,2.60)
+        {$r=r_w$\\$1/\alpha_{\mathrm{rock}}$};
+
+    \draw[black!60,rounded corners=2pt,line width=0.5pt,fill=white]
+        (7.40,0.28) rectangle (11.55,1.52);
+    \node[font=\scriptsize,align=left] at (9.48,0.90)
+        {Источники в $(i,0)$:\\
+        JT и $\partial\bar p/\partial t$ (модель 2В)\\
+        $+W_m g\,dz/d\ell$, кинетика (полная)};
+    \draw[->,black!60,line width=0.5pt] (7.60,1.52)--(7.60,3.85)--(7.78,3.85);
+
+    \draw[<->,black!75,line width=0.6pt] (11.85,0.98)--(15.20,0.98);
+    \node[above,font=\scriptsize] at (13.52,1.02) {Радиальная теплопроводность};
+    \node[below,font=\scriptsize,align=center] at (13.52,0.94)
+        {Единое $\bar p_i$,\\разные $T_{i,0},\,T_{i,1},\,T_{i,2}$};
+\end{tikzpicture}

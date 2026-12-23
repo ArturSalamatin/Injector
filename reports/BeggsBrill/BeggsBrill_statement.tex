@@ -2179,4 +2179,585 @@ $\zeta_{\mathrm{loc}}$ эту добавку включают в эффекти�
 скачок давления на межпластовом оборудовании способен изменять
 распределение депрессий и притоков.
 
+\section{Постановка температурной задачи для двухфазного ствола}
+\label{sec:wellbore_thermal}
+
+Гидродинамическое замыкание раздела~\ref{sec:beggs_brill_closure}
+описывает профиль давления $\bar p(\ell,t)$, расходы фаз $W_o,W_g$ и
+истинную объёмную долю нефти $H_o$ при заданном распределении
+температуры $T(\ell,t)$. Для замыкания тепловой части модели ниже
+выводится баланс энергии двухфазного потока в терминах температуры
+при отсутствии межфазного массообмена и разгазирования нефти внутри
+ствола. Сохраняется единое соглашение о знаках и направлении осей
+раздела~\ref{sec:pipe_momentum}. Радиальная координата $r$ направлена
+от оси скважины к внешней границе цемента $r_w$, измеренная глубина
+$\ell$ и вертикальная глубина $z(\ell)$ направлены вниз от устья к
+забою. Восходящий поток при добыче характеризуется отрицательными
+расходами ($W_o<0$, $W_g<0$, $W_m<0$) и положительными боковыми
+источниками массы ($\mathcal S_{m,\alpha}>0$).
+
+\subsection{Общий баланс полной энергии и локальное тепловое равновесие}
+\label{ssec:thermal_general}
+
+Рассмотрим неподвижный контрольный объём внутри двухфазной смеси
+нефти и газа ($\alpha\in\{o,g\}$) в отсутствие фазовых переходов и
+объёмных химических источников тепла. Обозначим через
+$\varrho_\alpha=H_\alpha\rho_\alpha$ массу фазы $\alpha$ на единицу
+объёма смеси, через $\mathbf v_\alpha(\mathbf x,t)$ её скорость, через
+$u_\alpha$ удельную внутреннюю энергию, а через
+$h_\alpha=u_\alpha+p_\alpha/\rho_\alpha$ удельную энтальпию. При
+направлении вертикальной оси $z$ вниз гравитационная потенциальная
+энергия единицы массы равна $-gz$, поскольку работа силы тяжести при
+перемещении в положительном направлении $z$ положительна. Полная
+удельная энергия фазы $\alpha$ записывается в виде
+\begin{equation}
+\label{eq:thermal_phase_total_energy}
+    e_{\mathrm{tot},\alpha}
+    =u_\alpha+\frac{|\mathbf v_\alpha|^2}{2}-gz.
+\end{equation}
+В эйлеровой форме локальный закон сохранения полной энергии фазы
+$\alpha$ на единицу объёма смеси имеет вид
+\begin{equation}
+\label{eq:thermal_phase_balance}
+    \frac{\partial(\varrho_\alpha e_{\mathrm{tot},\alpha})}{\partial t}
+    +\divergence\!\left(\varrho_\alpha\mathbf v_\alpha e_{\mathrm{tot},\alpha}\right)
+    =-\divergence\mathbf q_\alpha
+    +\divergence\!\left(\boldsymbol\sigma_\alpha\mathbf v_\alpha\right)
+    -p_i\frac{\partial H_\alpha}{\partial t}
+    +\mathbf f_{i,\alpha}\cdot\mathbf v_\alpha
+    +q_{i,\alpha},
+\end{equation}
+где $\mathbf q_\alpha$~-- приведённый поток теплопроводности,
+$\boldsymbol\sigma_\alpha=H_\alpha(-p_\alpha\mathbf I+\boldsymbol\tau_\alpha)$~--
+приведённый тензор напряжений, $p_i$~-- давление на межфазной границе,
+$\mathbf f_{i,\alpha}$~-- вязкая межфазная сила, а $q_{i,\alpha}$~--
+межфазный теплообмен.
+Множитель $H_\alpha$ в $\boldsymbol\sigma_\alpha$ возникает при
+осреднении по контрольному объёму смеси: истинный внутрифазный
+тензор напряжений $-p_\alpha\mathbf I+\boldsymbol\tau_\alpha$
+относится к единице площади самой фазы, тогда как приведённый тензор
+$\boldsymbol\sigma_\alpha$ задаёт силу на единицу площади поверхности
+смеси. Здесь принято допущение о равенстве поверхностной и объёмной
+долей фазы, а корреляционные вклады пульсаций напряжений и скорости
+опущены. При равенстве давлений в фазах и на межфазной границе
+($p_o=p_g=p_i=p$) работа напряжений разделяется на вклад давления и
+вязких напряжений:
+$\divergence(\boldsymbol\sigma_\alpha\mathbf v_\alpha)
+=-\divergence(H_\alpha p\mathbf v_\alpha)
++\divergence(H_\alpha\boldsymbol\tau_\alpha\mathbf v_\alpha)$.
+Слагаемое $\divergence(H_\alpha p\mathbf v_\alpha)$ переносится в
+левую часть и вместе с $\varrho_\alpha u_\alpha\mathbf v_\alpha$
+образует конвективный поток энтальпии $\varrho_\alpha\mathbf v_\alpha h_\alpha$.
+Одновременно во временной производной выполняется тождество
+$\varrho_\alpha u_\alpha=\varrho_\alpha h_\alpha-H_\alpha p$, а в
+силу равенства $H_o+H_g=1$ сумма по фазам даёт
+$\sum_\alpha\varrho_\alpha u_\alpha=\sum_\alpha\varrho_\alpha h_\alpha-p$.
+
+Сложим уравнения \eqref{eq:thermal_phase_balance} для нефти и газа.
+По третьему закону Ньютона сумма вязких межфазных сил (сил
+сопротивления без вклада межфазного давления) равна нулю:
+$\mathbf f_{i,o}+\mathbf f_{i,g}=0$. Суммарная обратимая работа
+межфазного давления также обращается в нуль в силу тождества
+$H_o+H_g=1$, поскольку
+$-p_i\,\partial H_o/\partial t-p_i\,\partial H_g/\partial t=0$.
+При отсутствии накопления энергии на межфазной границе и нулевом
+фазовом переходе работа вязкого межфазного трения полностью переходит
+в теплоту на границе раздела фаз, поэтому межфазные тепловые потоки
+удовлетворяют условию
+\begin{equation}
+\label{eq:thermal_interfacial_cancellation}
+    q_{i,o}+q_{i,g}
+    =-\mathbf f_{i,o}\cdot(\mathbf v_o-\mathbf v_g)
+    =-\bigl(\mathbf f_{i,o}\cdot\mathbf v_o+\mathbf f_{i,g}\cdot\mathbf v_g\bigr),
+\end{equation}
+причём знак минус обеспечивает неотрицательное тепловыделение от
+вязкой диссипации при проскальзывании фаз. Подстановка
+\eqref{eq:thermal_interfacial_cancellation}, равенства
+$\mathbf f_{i,o}+\mathbf f_{i,g}=0$ и условия
+$\partial(H_o+H_g)/\partial t=0$ в сумму уравнений
+\eqref{eq:thermal_phase_balance} приводит к точному взаимному
+уничтожению всех межфазных членов. В результате суммарный баланс
+полной энергии смеси принимает вид
+\begin{equation}
+\label{eq:thermal_mixture_3d}
+    \begin{aligned}
+    &\frac{\partial}{\partial t}\!\left[
+    \sum_{\alpha}\varrho_\alpha\!\left(
+    h_\alpha+\frac{|\mathbf v_\alpha|^2}{2}-gz\right)-p\right]
+    +\divergence\!\left[
+    \sum_{\alpha}\varrho_\alpha\mathbf v_\alpha\!\left(
+    h_\alpha+\frac{|\mathbf v_\alpha|^2}{2}-gz\right)\right]\\
+    &\qquad=-\divergence\mathbf q
+    +\divergence\!\left(\sum_{\alpha}H_\alpha\boldsymbol\tau_\alpha\mathbf v_\alpha\right),
+    \end{aligned}
+\end{equation}
+где $\mathbf q=\mathbf q_o+\mathbf q_g$~-- суммарный кондуктивный
+тепловой поток. В качестве замыкания по температуре примем гипотезу
+локального теплового равновесия между фазами в каждой точке потока:
+$T_o(\mathbf x,t)=T_g(\mathbf x,t)=T(\mathbf x,t)$. Двухтемпературная
+модель не вводится, поэтому влияние проскальзывания в уравнении
+\eqref{eq:thermal_mixture_3d} проявляется через различные скорости
+$\mathbf v_\alpha$ и объёмные доли $H_\alpha$ фаз без явных межфазных
+коэффициентов трения и теплоотдачи.
+
+\subsection{Усреднение по сечению и переход к уравнению для температуры}
+\label{ssec:thermal_pipe_averaging}
+
+Проинтегрируем уравнение \eqref{eq:thermal_mixture_3d} по неподвижному
+участку трубы $[\ell_1,\ell_2]$ с плавно изменяющейся площадью
+поперечного сечения $A(\ell)$, не зависящей от времени ($\partial A/\partial t=0$),
+как в подразделе~\ref{ssec:pipe_control_balance}. Давление и
+температуру примем однородными по сечению трубы ($\bar p(\ell,t)$ и
+$T_0(\ell,t)$), а скорости внутри каждой фазы~-- равномерными по
+площади соответствующей фазы ($v_o,v_g$). Тогда массовые расходы фаз
+и смеси равны $W_\alpha=A\varrho_\alpha v_\alpha$ и $W_m=W_o+W_g$.
+
+Боковая поверхность участка состоит из непроницаемой стенки и зон
+радиального притока из пластов. На непроницаемой части выполняется
+условие прилипания $\mathbf v=0$, поэтому касательное напряжение трения
+о стенку $\tau_w$ не совершает механической работы на границе
+контрольного объёма и не порождает отдельного поверхностного источника
+в балансе полной энергии. Через непроницаемую стенку проходит только
+кондуктивный тепловой поток с линейной плотностью
+\begin{equation}
+\label{eq:thermal_qwall_def}
+    q'_{\mathrm{wall}}(\ell,t)
+    =-\int_{\Gamma(\ell)}(\mathbf q\cdot\mathbf n)
+    \sqrt{1+[R'(\ell)]^2}\,d\gamma,
+\end{equation}
+который положителен при подводе тепла к потоку из стенки и измеряется
+в $\text{Вт/м}$. На перфорированной части границы радиальный приток
+удовлетворяет условию \eqref{eq:pipe_radial_inflow_assumption}
+($\mathbf v_{\alpha,\mathrm{in}}=v_{r,\alpha,\mathrm{in}}\mathbf e_r$,
+$v_{r,\alpha,\mathrm{in}}<0$) и входит при температуре $T_{\mathrm{in}}$,
+давлении $p_{\mathrm{in}}$ и той же вертикальной глубине $z(\ell)$.
+Применяя формулу Остроградского~-- Гаусса к дивергентным членам в
+\eqref{eq:thermal_mixture_3d}, подставляя определение
+$\mathcal S_{m,\alpha}$ из \eqref{eq:pipe_lateral_phase_sources} и
+переходя к локальной форме на интервале гладкого изменения $A(\ell)$,
+получим одномерный консервативный баланс полной энергии в потоке:
+\begin{equation}
+\label{eq:thermal_1d_conservative}
+    \begin{aligned}
+    &\frac{\partial}{\partial t}\!\left[
+    A\sum_{\alpha}\varrho_\alpha\!\left(
+    h_\alpha+\frac{v_\alpha^2}{2}-gz\right)-A\bar p\right]
+    +\frac{\partial}{\partial\ell}\!\left[
+    \sum_{\alpha}W_\alpha\!\left(
+    h_\alpha+\frac{v_\alpha^2}{2}-gz\right)\right]\\
+    &\qquad=\frac{\partial}{\partial\ell}\!\left(
+    A\mathcal W_\tau-A\bar q_\ell\right)
+    +q'_{\mathrm{wall}}
+    +A\sum_{\alpha}\mathcal S_{m,\alpha}\!\left(
+    h_{\alpha,\mathrm{in}}+\frac{v_{r,\alpha,\mathrm{in}}^2}{2}-gz\right),
+    \end{aligned}
+\end{equation}
+где $\bar q_\ell=(1/A)\int_A(\mathbf q\cdot\mathbf e_\ell)\,dA$~--
+средний по сечению осевой кондуктивный поток тепла, а
+$\mathcal W_\tau=(1/A)\int_A\sum_\alpha(H_\alpha\boldsymbol\tau_\alpha\mathbf v_\alpha)\cdot\mathbf e_\ell\,dA$~--
+работа продольных вязких напряжений. На текущем этапе принят только
+приток из пластов ($\mathcal S_{m,\alpha}\geq0$, закачка отсутствует),
+однако запись \eqref{eq:thermal_1d_conservative} сохраняет общность
+для последующего расширения программной архитектуры на произвольный
+знак источника массы. При оттоке флюида в пласт
+($\mathcal S_{m,\alpha}<0$) уходящая фаза уносит состояние самого
+ствола ($h_{\alpha,\mathrm{in}}=h_\alpha$, $v_{r,\alpha,\mathrm{in}}=v_\alpha$).
+
+Чтобы переписать уравнение \eqref{eq:thermal_1d_conservative} в
+терминах температуры $T_0$, воспользуемся нестационарным уравнением
+неразрывности каждой фазы без межфазного перехода
+\begin{equation}
+\label{eq:thermal_phase_continuity}
+    \frac{\partial(A\varrho_\alpha)}{\partial t}
+    +\frac{\partial W_\alpha}{\partial\ell}
+    =A\mathcal S_{m,\alpha},
+\end{equation}
+и термодинамическим тождеством для удельной энтальпии фазы $\alpha$:
+\begin{equation}
+\label{eq:thermal_dh_identity}
+    dh_\alpha
+    =c_{p,\alpha}\,dT_0
+    +\bigl(1-T_0\alpha_{T,\alpha}\bigr)\frac{d\bar p}{\rho_\alpha}
+    =c_{p,\alpha}\,dT_0
+    -c_{p,\alpha}\varepsilon_{I,\alpha}\,d\bar p,
+\end{equation}
+где $c_{p,\alpha}$~-- удельная изобарная теплоёмкость,
+$\alpha_{T,\alpha}=-\rho_\alpha^{-1}(\partial\rho_\alpha/\partial T)_{\bar p}$~--
+коэффициент теплового расширения, а
+$\varepsilon_{I,\alpha}=(T_0\alpha_{T,\alpha}-1)/(\rho_\alpha c_{p,\alpha})$~--
+коэффициент Джоуля~-- Томсона. Раскрывая производные от
+$\varrho_\alpha h_\alpha$ и $W_\alpha h_\alpha$ в
+\eqref{eq:thermal_1d_conservative} с помощью
+\eqref{eq:thermal_phase_continuity} и \eqref{eq:thermal_dh_identity},
+видим, что слагаемые с $-gz$ при боковом притоке и при
+$\partial(A\varrho_\alpha)/\partial t+\partial W_\alpha/\partial\ell$
+сокращаются тождественно, а при $\partial z/\partial t=0$ остаётся
+гравитационная производная $-W_m g\,dz/d\ell$ в левой части. В
+слагаемом с $\partial\bar p/\partial t$ объединяются вклад $-A\partial\bar p/\partial t$
+и энтальпийные вклады $-A\sum_\alpha\varrho_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\partial\bar p/\partial t$.
+С учётом равенств $\varrho_\alpha=H_\alpha\rho_\alpha$ и $H_o+H_g=1$
+множитель при $\partial\bar p/\partial t$ записывается через
+адиабатический коэффициент
+$\eta_{S,\alpha}=T_0\alpha_{T,\alpha}/(\rho_\alpha c_{p,\alpha})$:
+\begin{equation}
+\label{eq:thermal_adiabatic_weight}
+    1+\sum_{\alpha}H_\alpha\rho_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}
+    =\sum_{\alpha}H_\alpha\bigl(1+\rho_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\bigr)
+    =\sum_{\alpha}H_\alpha\rho_\alpha c_{p,\alpha}\eta_{S,\alpha}.
+\end{equation}
+Аналогично раскрытие производных кинетической энергии через
+\eqref{eq:thermal_phase_continuity} выделяет в левой части
+$A\sum_\alpha\varrho_\alpha v_\alpha\partial v_\alpha/\partial t+\sum_\alpha W_\alpha v_\alpha\partial v_\alpha/\partial\ell$
+и добавляет слагаемое $-A\sum_\alpha\mathcal S_{m,\alpha}v_\alpha^2/2$
+в правую часть. Наконец, по закону Фурье осевой кондуктивный поток
+равен $\bar q_\ell=-\lambda_{\mathrm{eff},z}\,\partial T_0/\partial\ell$,
+где $\lambda_{\mathrm{eff},z}=H_o\lambda_o+H_g\lambda_g$~--
+эффективная продольная теплопроводность смеси в параллельной схеме.
+Перенося нетемпературные члены в правую часть, получим полное
+одномерное уравнение энергии в потоке с сохранением всех временных и
+пространственных производных:
+\begin{equation}
+\label{eq:thermal_full_T_equation}
+    \boxed{
+    \begin{aligned}
+    &A\sum_{\alpha}H_\alpha\rho_\alpha c_{p,\alpha}
+    \frac{\partial T_0}{\partial t}
+    +\sum_{\alpha}W_\alpha c_{p,\alpha}
+    \frac{\partial T_0}{\partial\ell}\\
+    &\quad=\frac{\partial}{\partial\ell}\!\left(
+    A\lambda_{\mathrm{eff},z}\frac{\partial T_0}{\partial\ell}\right)
+    +q'_{\mathrm{wall}}
+    +W_m g\frac{dz}{d\ell}
+    +\frac{\partial(A\mathcal W_\tau)}{\partial\ell}\\
+    &\qquad+A\sum_{\alpha}H_\alpha\bigl(1+\rho_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\bigr)
+    \frac{\partial\bar p}{\partial t}
+    +\left(\sum_{\alpha}W_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\right)
+    \frac{\partial\bar p}{\partial\ell}\\
+    &\qquad-A\sum_{\alpha}H_\alpha\rho_\alpha v_\alpha
+    \frac{\partial v_\alpha}{\partial t}
+    -\sum_{\alpha}W_\alpha v_\alpha
+    \frac{\partial v_\alpha}{\partial\ell}\\
+    &\qquad+A\sum_{\alpha}\mathcal S_{m,\alpha}\!\left(
+    h_{\alpha,\mathrm{in}}-h_\alpha
+    +\frac{v_{r,\alpha,\mathrm{in}}^2-v_\alpha^2}{2}\right).
+    \end{aligned}
+    }
+\end{equation}
+
+Уравнение \eqref{eq:thermal_full_T_equation} выявляет два принципиальных
+свойства двухфазного теплопереноса при проскальзывании ($H_o\neq\lambda$).
+Во-первых, ячеечные нестационарные члены (теплоёмкость и адиабатическое
+изменение давления) взвешиваются по истинным объёмным долям $H_\alpha$,
+тогда как осевая конвекция и осевой эффект Джоуля~-- Томсона
+взвешиваются по массовым расходам фаз $W_\alpha$ без деления на $W_m$.
+Такая форма исключает неопределённость $0/0$ в неподвижных участках
+($W_m=0$). Во-вторых, в правой части отсутствует явное слагаемое с
+коэффициентом трения Дарси $f_{tp}$: при выводе
+\eqref{eq:thermal_full_T_equation} уравнение импульса не подставлялось,
+а вся работа трения о стенку уже содержится в полном градиенте давления
+$\partial\bar p/\partial\ell$, умножаемом на $\varepsilon_{I,\alpha}$.
+Добавление отдельного диссипативного члена с $f_{tp}$ одновременно с
+полным $\partial\bar p/\partial\ell$ привело бы к двойному счёту работы
+трения. Проверка на предельных случаях подтверждает это свойство. При
+стационарном горизонтальном течении ($dz/d\ell=0$,
+$v_\alpha=\mathrm{const}$, $q'_{\mathrm{wall}}=0$) несжимаемой нефти
+($\alpha_{T,o}=0$, $\varepsilon_{I,o}=-1/(\rho_o c_{p,o})$) уравнение
+\eqref{eq:thermal_full_T_equation} даёт
+$W_o c_{p,o}\,dT_0/d\ell=-q_o\,d\bar p/d\ell>0$ по направлению потока
+(трение нагревает жидкость). Для идеального газа
+($T_0\alpha_{T,g}=1\Rightarrow\varepsilon_{I,g}=0$) правая часть
+обращается в нуль (дросселирование изоэнтальпийно), а нестационарное
+сжатие описывается слагаемым $A\,\partial\bar p/\partial t$. Для
+гравитации при $dz/d\ell=+1$ и отсутствии теплообмена и дросселирования
+получается $dT_0/d\ell=+g/c_p>0$: при подъёме ($\Delta\ell<0$) поток
+охлаждается, а при спуске ($\Delta\ell>0$) нагревается.
+
+\subsection{Двумерная постановка в скважине, боковой приток и сопряжение на пакере}
+\label{ssec:thermal_2d_domain}
+
+Полная температурная модель строится в двумерной
+локально-осесимметричной области $[0,r_w]\times[0,L]$ без расчёта
+температурного поля окружающих горных пород (рис.~\ref{fig:wellbore_thermal_model}).
+На криволинейных траекториях ось $\ell$ совпадает с измеренной глубиной
+по стволу (как на рис.~\ref{fig:pipe_geometry}), а вертикальная
+координата $z(\ell)$ входит в геотерму $T_{\mathrm{geo}}(z(\ell))$ и в
+гравитационное слагаемое. По радиусу область разделена на три
+материальных кольца: поток ($0\leq r<r_0(\ell)$), конструкцию скважины
+($r_0(\ell)\leq r<r_1$) и цементное кольцо ($r_1\leq r\leq r_w$).
+Пакер расположен на глубине $\ell_*$ строго выше верхнего проницаемого
+пласта. Выше пакера ($\ell<\ell_*$) радиус потока равен внутреннему
+радиусу НКТ ($r_0=r_t$), а среднее кольцо образует составную стенку
+из НКТ, герметичного затрубного пространства и эксплуатационной колонны
+(ЭК). Ниже пакера ($\ell_*<\ell\leq L$) радиус потока увеличивается до
+внутреннего радиуса ЭК ($r_0=r_c$), а среднее кольцо состоит только из
+стенки ЭК. Заколонные перетоки в цементном кольце отсутствуют, поэтому
+все притоки из пластов направлены горизонтально через перфорации
+вскрытых интервалов. Ниже подошвы нижнего пласта ($\ell_{\mathrm{bot}}<\ell\leq L$)
+расположен неподвижный зумпф ($v_m=0$), первоначально заполненный
+нефтью нижнего пласта без свободной газовой фазы ($H_o=1$). В рамках
+постановки без разгазирования это состояние сохраняется и при снижении
+давления ниже давления насыщения.
+
+\begin{figure}[htbp]
+    \centering
+    \input{figures/wellbore_thermal_model.tex}
+    \caption{Схема двумерной локально-осесимметричной тепловой модели
+    скважины. На панели (a) показан осевой разрез области
+    $[0,r_w]\times[0,L]$ с положением пакера $\ell_*$, двумя
+    перфорированными пластами и неподвижным зумпфом (координаты $\ell$ и
+    $z(\ell)$ направлены вниз, наклон задан по рис.~\ref{fig:pipe_geometry}).
+    На панели (b) представлен укрупнённый радиальный слой ячеек
+    $(i,0\text{--}2)$ на перфорированном интервале при едином давлении
+    $\bar p_i$ и различных температурах $T_{i,0},T_{i,1},T_{i,2}$, с
+    осевыми потоками в потоке, радиальными термическими сопротивлениями
+    $\zeta_0$, $\zeta_{02}-\zeta_0$ и сквозным притоком с единым
+    коэффициентом $Q_{\mathrm{conv},i}$.}
+    \label{fig:wellbore_thermal_model}
+\end{figure}
+
+В каждом сечении $\ell$ давление $\bar p(\ell,t)$ принимается
+одинаковым по всем трём радиальным зонам, тогда как температуры потока
+$T_0$, конструкции $T_1$ и цемента $T_2$ в общем случае различны и
+определяются совместно. Внутри потока радиальное перемешивание в
+базовой модели считается мгновенным ($\lambda_r\to\infty$), поэтому
+$T_0(\ell,t)$ зависит только от $\ell$ и $t$, а возможность учёта
+конечной теплоотдачи на внутренней стенке оставляется для подключения
+плёночного коэффициента $\alpha_{\mathrm{film}}$ на радиусе $r_0(\ell)$.
+В твёрдых кольцах $m\in\{1,2\}$ (конструкция и цемент) вне
+перфорационных каналов выполняется уравнение теплопроводности
+\begin{equation}
+\label{eq:thermal_solid_rings}
+    C_m\frac{\partial T_m}{\partial t}
+    =\frac{1}{r}\frac{\partial}{\partial r}\!\left(
+    r\lambda_{r,m}\frac{\partial T_m}{\partial r}\right)
+    +\frac{\partial}{\partial\ell}\!\left(
+    \lambda_{z,m}\frac{\partial T_m}{\partial\ell}\right),
+    \qquad m\in\{1,2\},
+\end{equation}
+где $C_m$~-- объёмная теплоёмкость материала кольца, а $\lambda_{r,m}$ и
+$\lambda_{z,m}$~-- его радиальная и осевая теплопроводности. Радиальное
+сопряжение потока, конструкции и цемента выражается через составные
+термические сопротивления $\zeta_0$ (между потоком и серединой кольца
+конструкции) и $\zeta_{02}-\zeta_0$ (между кольцом конструкции и
+цементом), определяющие линейную плотность теплового потока
+$q'_{\mathrm{wall}}$ в уравнении \eqref{eq:thermal_full_T_equation}.
+
+Для приведения источникового члена бокового притока в
+\eqref{eq:thermal_full_T_equation} к температурному виду разложим
+энтальпийную разность при $\mathcal S_{m,\alpha}>0$ на три точных
+вклада:
+\begin{equation}
+\label{eq:thermal_inflow_enthalpy_split}
+    \begin{aligned}
+    h_{\alpha,\mathrm{in}}(T_{\mathrm{in}},p_{\mathrm{in}})
+    -h_\alpha(T_0,\bar p)
+    &=\int_{T_0}^{T_{\mathrm{in}}}
+    c_{p,\alpha,\mathrm{in}}(T',\bar p)\,dT'
+    +\bigl[h_{\alpha,\mathrm{in}}(T_0,\bar p)-h_\alpha(T_0,\bar p)\bigr]\\
+    &\quad+\bigl[h_{\alpha,\mathrm{in}}(T_{\mathrm{in}},p_{\mathrm{in}})
+    -h_{\alpha,\mathrm{in}}(T_{\mathrm{in}},\bar p)\bigr].
+    \end{aligned}
+\end{equation}
+В рабочей $T$-форме правая часть \eqref{eq:thermal_inflow_enthalpy_split}
+заменяется выражением $c_{p,\alpha,\mathrm{in}}(T_{\mathrm{in}},\bar p)(T_{\mathrm{in}}-T_0)$.
+Такая замена опирается на три явных допущения. Во-первых, теплоёмкость
+$c_{p,\alpha,\mathrm{in}}$ считается постоянной на интервале
+$[T_0,T_{\mathrm{in}}]$, что вносит погрешность порядка
+$(\partial c_p/\partial T)(T_{\mathrm{in}}-T_0)^2$. Во-вторых, пренебрегается энтальпией смешения
+$\Delta h_{\mathrm{mix}}=h_{\alpha,\mathrm{in}}(T_0,\bar p)-h_\alpha(T_0,\bar p)$.
+Для газовой фазы единого состава она тождественно равна нулю, а для
+нефтей из различных пластов служит осознанным ограничением $T$-формы.
+В-третьих, давление входа на стенке скважины приравнивается к давлению
+в стволе ($p_{\mathrm{in}}=\bar p$). Тем самым $T_{\mathrm{in}}$
+трактуется как температура смеси на входе в ствол, а не в удалённой
+зоне пласта при $P_{\mathrm{res}}$ (иначе выпадает дроссельный сдвиг
+порядка $\varepsilon_{I,\alpha}(P_{\mathrm{res}}-\bar p)$).
+Вклад радиальных перфорационных струй и перераспределения жидкости на
+ЗКЦ в базовой модели не описывается и остаётся резервом для дальнейшего
+развития постановки.
+
+В двумерной постановке (рис.~\ref{fig:wellbore_thermal_model}b) приток
+в расчётном слое $i$ проходит сквозь цемент и конструкцию скважины,
+последовательно обмениваясь с ними теплом до попадания в поток. При
+использовании противопоточной дискретизации конвективные слагаемые в
+уравнениях для цемента $(i,2)$, конструкции $(i,1)$ и потока $(i,0)$
+записываются в виде $+Q_3(T_{i,2}-T_{\mathrm{in},i})$,
+$+Q_2(T_{i,1}-T_{i,2})$ и $+Q_1(T_{i,0}-T_{i,1})$. Суммирование по трём
+радиальным ячейкам даёт $Q_3(T_{i,2}-T_{\mathrm{in},i})+Q_2(T_{i,1}-T_{i,2})+Q_1(T_{i,0}-T_{i,1})$.
+Чтобы промежуточные температуры $T_{i,2}$ и $T_{i,1}$ сокращались
+тождественно без паразитного источника в $T$-форме, на всех трёх
+радиальных гранях слоя $i$ задают единый коэффициент теплоёмкостного
+потока. Его вычисляют по состоянию входа и составу фаз вскрываемого
+пласта $k(i)$:
+\begin{equation}
+\label{eq:thermal_unified_inflow_Q}
+    Q_1=Q_2=Q_3=Q_{\mathrm{conv},i}
+    =\sum_{\alpha}W_{\alpha,\mathrm{in},i}\,
+    c_{p,\alpha,\mathrm{in}}(T_{\mathrm{in},i},\bar p_i),
+\end{equation}
+где $W_{\alpha,\mathrm{in},i}=\int_{\ell_i^-}^{\ell_i^+}A\mathcal S_{m,\alpha}\,d\ell$
+представляет собой массовый приток фазы $\alpha$ на интервале ячейки.
+Тогда сумма трёх радиальных конвективных членов равна точному
+стационарному вкладу $Q_{\mathrm{conv},i}(T_{i,0}-T_{\mathrm{in},i})$,
+а в нестационарном режиме теплоёмкости колец цемента и конструкции
+демпфируют температурный скачок поступающей смеси.
+
+На глубине пакера $\ell=\ell_*$ сечение канала скачкообразно изменяется
+от площади ЭК $A_c$ ($\ell_*^+$) до площади НКТ $A_t$ ($\ell_*^-$,
+$\beta=D_t/D_c<1$). На бесконечно коротком адиабатном переходе без
+бокового притока при неизменной глубине $z(\ell_*)$ и сохраняющихся
+расходах $W_\alpha$ сохраняется поток полной энтальпии торможения:
+\begin{equation}
+\label{eq:thermal_packer_jump_exact}
+    \sum_{\alpha}W_\alpha\!\left(h_{\alpha,t}+\frac{v_{\alpha,t}^2}{2}\right)
+    =\sum_{\alpha}W_\alpha\!\left(h_{\alpha,c}+\frac{v_{\alpha,c}^2}{2}\right).
+\end{equation}
+Применение тождества \eqref{eq:thermal_dh_identity} к условию
+\eqref{eq:thermal_packer_jump_exact} приводит к линеаризованному скачку
+температуры на переходе:
+\begin{equation}
+\label{eq:thermal_packer_jump_T}
+    T_{0,t}-T_{0,c}
+    \approx\frac{\sum_{\alpha}W_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}}
+    {\sum_{\alpha}W_\alpha c_{p,\alpha}}(\bar p_t-\bar p_c)
+    -\frac{\sum_{\alpha}W_\alpha(v_{\alpha,t}^2-v_{\alpha,c}^2)}
+    {2\sum_{\alpha}W_\alpha c_{p,\alpha}}.
+\end{equation}
+В несжимаемом пределе ($\varepsilon_{I,o}=-1/(\rho_o c_{p,o})$,
+$\bar p_c-\bar p_t=\Delta\bar p_{\mathrm{rev}}+\Delta\bar p_{\mathrm{irr}}$)
+обратимый перепад Бернулли $\Delta\bar p_{\mathrm{rev}}/(\rho_o c_{p,o})$
+в \eqref{eq:thermal_packer_jump_T} тождественно сокращается с
+кинетическим членом $-(v_{o,t}^2-v_{o,c}^2)/(2c_{p,o})$, оставляя лишь
+необратимый разогрев $\Delta\bar p_{\mathrm{irr}}/(\rho_o c_{p,o})$.
+Для идеального газа ($\varepsilon_{I,g}=0$) изменение температуры на
+сужении определяется исключительно ускорением потока:
+$T_{0,t}-T_{0,c}=-(1-\beta^4)v_{g,t}^2/(2c_{p,g})$. Отсюда следует требование согласованности гидравлики и тепла. Если в
+гидравлической модели сохраняется точечный обратимый перепад
+$\Delta\bar p_{\mathrm{rev}}$, включать его в член Джоуля~-- Томсона
+без парного кинетического слагаемого недопустимо во избежание ложного
+нагрева жидкости при сужении канала.
+
+Для замыкания двумерной задачи задаются начальное и граничные условия.
+В начальный момент времени температура принимается равной невозмущённой
+геотерме: $T_m(r,\ell,0)=T_{\mathrm{geo}}(z(\ell))$ для $m\in\{0,1,2\}$.
+На устье ($\ell=0$, граница South) при восходящем течении ставится
+условие нулевого кондуктивного градиента $\partial T_m/\partial\ell=0$
+с конвективным выносом тепла потоком. На дне зумпфа ($\ell=L$, граница
+North) приток отсутствует ($W_\alpha=0$) и задаётся адиабатическое
+условие или фиксированная температура геотермы. На внешней границе
+цемента ($r=r_w$, граница East) действует граничное условие третьего
+рода с внешним термическим сопротивлением $1/\alpha_{\mathrm{rock}}$ и
+температурой окружающей среды, равной геотерме $T_{\mathrm{geo}}(z(\ell))$
+на непроницаемых интервалах:
+\begin{equation}
+\label{eq:thermal_east_robin}
+    -\lambda_{r,2}\frac{\partial T_2}{\partial r}\bigg|_{r=r_w}
+    =\alpha_{\mathrm{rock}}\bigl(T_2(r_w,\ell,t)-T_{\mathrm{geo}}(z(\ell))\bigr),
+\end{equation}
+а на перфорированных интервалах приток входит при заданной температуре
+$T_{\mathrm{in},i}$.
+
+\subsection{Анализ масштабов и редукция к базовой модели}
+\label{ssec:thermal_scale_reduction}
+
+Оценим относительный вклад слагаемых полного уравнения
+\eqref{eq:thermal_full_T_equation} и условия сопряжения
+\eqref{eq:thermal_packer_jump_T} при характерных длине ствола $L$,
+диаметре $D$, скорости $V$, перепаде температуры $\Delta T_*$ и
+теплоёмкости $c_p\approx2000\text{--}2400\text{ Дж/(кг}\cdot\text{К)}$.
+
+Роль продольной теплопроводности относительно конвекции определяет
+число Пекле $\mathrm{Pe}_\ell=|V|L\rho c_p/\lambda_{\mathrm{eff},z}$.
+На рабочих интервалах длинной скважины $\mathrm{Pe}_\ell\gg1$, однако
+в неподвижном зумпфе ($v_m=0$) число Пекле строго равно нулю. По этой
+причине слагаемое $\partial(A\lambda_{\mathrm{eff},z}\partial T_0/\partial\ell)/\partial\ell$
+сохраняется во всей расчётной области. Работа продольных вязких
+напряжений $\partial(A\mathcal W_\tau)/\partial\ell$ пренебрежимо мала
+по сравнению с конвективным и дроссельным переносом при условии
+тонкой трубы $D/L\ll1$, принятом в подразделе~\ref{ssec:bb_scale_estimates}.
+
+Вклад всех кинетических членов (временной производной
+$\partial v_\alpha/\partial t$, конвективного ускорения
+$v_\alpha\partial v_\alpha/\partial\ell$ и слагаемого бокового
+притока $(v_{r,\alpha,\mathrm{in}}^2-v_\alpha^2)/2$) характеризуется
+масштабом изменения температуры $V^2/(2c_p)$. При $V=1\text{ м/с}$ он
+составляет около $2.5\times10^{-4}\text{ К}$, при $V=20\text{ м/с}$
+достигает $0.08\text{ К}$, а при $V=50\text{ м/с}$ (высокодебитный газ
+у устья) повышается до $0.5\text{ К}$. В умеренных режимах добычи
+нефти и газожидкостной смеси кинетическая энергия мала и допустима к
+отбрасыванию. Радиальная скорость на открытой стенке намного ниже
+осевой, поэтому слагаемое $v_{r,\alpha,\mathrm{in}}^2/(2c_p)$ не
+превышает $10^{-3}\text{ К}$ вне узких перфорационных струй.
+
+Оценим скачок температуры \eqref{eq:thermal_packer_jump_T} на переходе
+ЭК~$\to$~НКТ по данным таблицы~\ref{tab:bb_contraction_estimates}
+($\beta=0.50$, $D_t=0.062\text{ м}$, $D_c=0.124\text{ м}$,
+$\Phi_{\mathrm{loc}}^2=1$). Для нефти плотностью $850\text{ кг/м}^3$
+при скорости $v_{m,t}=5\text{ м/с}$ ($\Delta\bar p_{\mathrm{rev}}=9.96\text{ кПа}$,
+$\Delta\bar p_{\mathrm{irr}}=3.98\text{ кПа}$) истинный необратимый
+нагрев $\Delta\bar p_{\mathrm{irr}}/(\rho_o c_{p,o})\approx0.002\text{ К}$,
+а ложный вклад обратимого перепада при отсутствии кинетики равен
+$0.006\text{ К}$. Для газа плотностью $50\text{ кг/м}^3$ при скорости
+$v_{m,t}=25\text{ м/с}$ ($\Delta\bar p_{\mathrm{tot}}=20.51\text{ кПа}$)
+охлаждение от ускорения равно $-(1-\beta^4)v_{g,t}^2/(2c_{p,g})\approx-0.12\text{ К}$,
+а вклад Джоуля~-- Томсона имеет порядок
+$\varepsilon_{I,g}\cdot0.021\text{ МПа}$ (сотые доли кельвина). В согласии с рекомендацией
+подраздела~\ref{sssec:bb_casing_tubing_contraction} о равенстве
+$\bar p_c=\bar p_t$ на пакере принимается непрерывность температуры
+$T_{0,t}=T_{0,c}$ и осевого теплового потока. При этом сохраняются
+скачок геометрии ($A_c\to A_t$, градиент трения растёт как $D^{-5}$) и
+смена состава кольца конструкции (ЭК ниже пакера против НКТ, затруба и
+ЭК выше пакера). Для сильнодросселирующих узлов
+(штуцеров, клапанов и регуляторов притока с $\Delta\bar p_{\mathrm{irr}}\sim1\text{--}10\text{ МПа}$)
+эти оценки неприменимы, и точечный скачок полной энтальпии
+\eqref{eq:thermal_packer_jump_exact} необходимо сохранять.
+
+Иначе обстоит дело с гравитационным слагаемым $+W_m g\,dz/d\ell$: по
+величине оно не является малым. При $dz/d\ell=+1$ и
+$c_p\approx2000\text{ Дж/(кг}\cdot\text{К)}$ вертикальный температурный
+градиент равен $g/c_p\approx4.9\text{ К/км}$, что на глубине
+$1\text{--}3\text{ км}$ даёт систематическое охлаждение при подъёме
+около $5\text{--}15\text{ К}$ (для газа при
+$c_{p,g}\approx2400\text{ Дж/(кг}\cdot\text{К)}$~-- около
+$4.1\text{ К/км}$). Исключение этого члена из базовой рабочей модели
+представляет собой осознанное упрощение для совместимости с
+однофазным газовым симулятором, а не результат асимптотической малости,
+и должно учитываться при интерпретации расчётных профилей на больших
+глубинах.
+
+С учётом принятых редукций (только эффекты Джоуля~-- Томсона и
+адиабатического изменения давления, без гравитации, кинетики и
+вязких продольных напряжений) базовая рабочая постановка для потока
+принимает вид
+\begin{equation}
+\label{eq:thermal_reduced_2B}
+    \boxed{
+    \begin{aligned}
+    &A\sum_{\alpha}H_\alpha\rho_\alpha c_{p,\alpha}
+    \frac{\partial T_0}{\partial t}
+    +\sum_{\alpha}W_\alpha c_{p,\alpha}
+    \frac{\partial T_0}{\partial\ell}\\
+    &\quad=\frac{\partial}{\partial\ell}\!\left(
+    A\lambda_{\mathrm{eff},z}\frac{\partial T_0}{\partial\ell}\right)
+    +q'_{\mathrm{wall}}\\
+    &\qquad+A\sum_{\alpha}H_\alpha\bigl(1+\rho_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\bigr)
+    \frac{\partial\bar p}{\partial t}
+    +\left(\sum_{\alpha}W_\alpha c_{p,\alpha}\varepsilon_{I,\alpha}\right)
+    \frac{\partial\bar p}{\partial\ell}\\
+    &\qquad+A\sum_{\alpha}\mathcal S_{m,\alpha}\,
+    c_{p,\alpha,\mathrm{in}}(T_{\mathrm{in}},\bar p)\,(T_1-T_0),
+    \end{aligned}
+    }
+\end{equation}
+которая решается совместно с уравнениями \eqref{eq:thermal_solid_rings},
+дополненными на перфорированных интервалах сквозным переносом с единым
+коэффициентом \eqref{eq:thermal_unified_inflow_Q}. Система замыкается
+непрерывностью $\bar p_c=\bar p_t$ и $T_{0,t}=T_{0,c}$ на глубине
+пакера $\ell_*$, граничными условиями \eqref{eq:thermal_east_robin} и
+профилями $\bar p,W_o,W_g,H_o$ из модели Беггса~-- Брилла. Уравнение
+\eqref{eq:thermal_reduced_2B} замыкает связную термогидродинамическую
+постановку при проскальзывании фаз и сохраняет точный переход в
+однофазные пределы чистой нефти ($H_o=1$, $W_g=0$) и чистого газа
+($H_o=0$, $W_o=0$).
+
 \end{document}
