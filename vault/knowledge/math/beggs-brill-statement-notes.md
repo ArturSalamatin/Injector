@@ -32,7 +32,7 @@ date: 2026-12-19
 
 ## Связанные материалы
 
-- Первоисточник: `refs/Beggs Brill 1973 – A Study of Two-Phase Flow in Inclined Pipes.pdf`
+- Первоисточник: `refs/beggs1973.pdf`
 - Обзор статьи: [[Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления]]
 - Радиальный приток в перфорированной трубе (ограничение раздела 3.6, `FEAT-013`): [[Schulkes Rinde Utvik 1999 – pipe flow with radial inflow]]
 - План развития гидравлики ствола: `plans-2027/01-discussions.tex`, `plans-2027/02-analysis.tex`

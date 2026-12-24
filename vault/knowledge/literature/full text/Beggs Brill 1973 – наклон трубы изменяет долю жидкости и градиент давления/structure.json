@@ -1,0 +1,615 @@
+{
+  "meta": {
+    "source": "Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления",
+    "total_pages": 11,
+    "columns_mode": "auto",
+    "two_column": true,
+    "doc_gutter": 58,
+    "doc_ratio": 0.543,
+    "median_width": 137,
+    "full_width_blocks": 11,
+    "page_offset": 0
+  },
+  "sections": [
+    {
+      "page": 1,
+      "line_no": 4,
+      "col": "L",
+      "text": "H. Dale Beggs,* SPE-AIME, U. of Tulsa"
+    },
+    {
+      "page": 2,
+      "line_no": 52,
+      "col": "R",
+      "text": "1966. Their data were obtained using 2-in. pipe"
+    },
+    {
+      "page": 4,
+      "line_no": 177,
+      "col": "R",
+      "text": "1. The gas rate was set with a choke valve and"
+    },
+    {
+      "page": 4,
+      "line_no": 180,
+      "col": "R",
+      "text": "2. The liquid rate was set with a choke valve"
+    },
+    {
+      "page": 4,
+      "line_no": 182,
+      "col": "R",
+      "text": "3. After steady-state conditions were reached, the"
+    },
+    {
+      "page": 4,
+      "line_no": 185,
+      "col": "R",
+      "text": "4. After pressures were recorded for a sufficient"
+    },
+    {
+      "page": 4,
+      "line_no": 193,
+      "col": "R",
+      "text": "5. The angle of the pipe was changed and Steps"
+    },
+    {
+      "page": 4,
+      "line_no": 195,
+      "col": "R",
+      "text": "6. The gas rate was changed and Steps 2 through"
+    },
+    {
+      "page": 4,
+      "line_no": 197,
+      "col": "R",
+      "text": "7. The liquid rate was changed and Steps 1"
+    },
+    {
+      "page": 6,
+      "line_no": 399,
+      "col": "W",
+      "text": "2. If NFa > L1 and > L2, the flow pattern is dis-"
+    },
+    {
+      "page": 6,
+      "line_no": 410,
+      "col": "W",
+      "text": "4. L1 and L2 are given by"
+    },
+    {
+      "page": 6,
+      "line_no": 414,
+      "col": "W",
+      "text": "0                                             L1   = exp(-4.62 - 3.757X - 0.481X2"
+    },
+    {
+      "page": 8,
+      "line_no": 518,
+      "col": "R",
+      "text": "1. Calculate PL, pg, VsL, Vsg, Vm, Gm, ,\\, NFR,"
+    },
+    {
+      "page": 8,
+      "line_no": 520,
+      "col": "R",
+      "text": "2. Calculate L1 and L 2 using Eqs. 9 and 10."
+    },
+    {
+      "page": 8,
+      "line_no": 521,
+      "col": "R",
+      "text": "3. Determine the flow pattern, using the following"
+    },
+    {
+      "page": 8,
+      "line_no": 525,
+      "col": "R",
+      "text": "4. Calculate H L(0) using Eqs. 19 and 20 or Eq."
+    },
+    {
+      "page": 8,
+      "line_no": 527,
+      "col": "R",
+      "text": "5. Calculate C using Eqs. 22, 23, 24, or 25,"
+    },
+    {
+      "page": 8,
+      "line_no": 529,
+      "col": "R",
+      "text": "6. Calculate cf, = 1.8 0 and ,ft = 1 + C(sin cf, - ½"
+    },
+    {
+      "page": 8,
+      "line_no": 531,
+      "col": "R",
+      "text": "7. Calculate H1,(0) = HL(0) ,ft, and ptp•"
+    },
+    {
+      "page": 8,
+      "line_no": 532,
+      "col": "R",
+      "text": "8. Calculate f tp/fns using Eq. 16."
+    },
+    {
+      "page": 8,
+      "line_no": 533,
+      "col": "R",
+      "text": "9. Calculate f n, using Eq. 13, or obtain it from a"
+    },
+    {
+      "page": 8,
+      "line_no": 535,
+      "col": "R",
+      "text": "10. Calculate ftp= Utp/fns)fns•"
+    },
+    {
+      "page": 8,
+      "line_no": 536,
+      "col": "R",
+      "text": "11. Calculatedp/dZusingEq.1."
+    },
+    {
+      "page": 9,
+      "line_no": 610,
+      "col": "L",
+      "text": "1. The inclination angle of a pipe in which two-"
+    },
+    {
+      "page": 9,
+      "line_no": 613,
+      "col": "L",
+      "text": "2. In inclined two-phase flow, the liquid holdup"
+    },
+    {
+      "page": 9,
+      "line_no": 621,
+      "col": "L",
+      "text": "3. Pressure recovery in the downhill section of a"
+    },
+    {
+      "page": 9,
+      "line_no": 624,
+      "col": "L",
+      "text": "4. The accuracy of a liquid holdup correlation for"
+    },
+    {
+      "page": 9,
+      "line_no": 627,
+      "col": "L",
+      "text": "5. Input liquid content, ,\\, and Froude number,"
+    },
+    {
+      "page": 9,
+      "line_no": 630,
+      "col": "L",
+      "text": "6. Friction loss in two-phase flow is greatly af-"
+    },
+    {
+      "page": 9,
+      "line_no": 632,
+      "col": "L",
+      "text": "7. A correlation has been developed that can pre-"
+    }
+  ],
+  "tables": [
+    {
+      "id": "1",
+      "page": 7,
+      "line_no": 486,
+      "col": "W",
+      "caption": "TABLE 1-EQUATIONS FOR PREDICTING LIQUID HOLDUP Horizontal Horizontal Flow Pattern Holdup c+ C- 0.98:\\0.4646 Segregated Ni•R0,0868",
+      "rows": [
+        "TABLE 1-EQUATIONS FOR PREDICTING LIQUID HOLDUP",
+        "Horizontal Horizontal",
+        "Flow Pattern Holdup c+ C-",
+        "0.98:\\0.4646",
+        "Segregated Ni•R0,0868"
+      ],
+      "numbers": [
+        "0.98",
+        "0.4646",
+        "0868"
+      ]
+    },
+    {
+      "id": "2",
+      "page": 9,
+      "line_no": 635,
+      "col": "W",
+      "caption": "TABLE 2-SUMMARY OF STATISTICAL RESULTS Liquid Holdup Pressure Gradient Inclination Angle Number of Average Standard Average Standard (degrees) Tests Percent Error Deviation Percent Error Deviation",
+      "rows": [
+        "TABLE 2-SUMMARY OF STATISTICAL RESULTS",
+        "Liquid Holdup Pressure Gradient",
+        "Inclination",
+        "Angle Number of Average Standard Average Standard",
+        "(degrees) Tests Percent Error Deviation Percent Error Deviation",
+        "0 58 -0.87 5.51 +2.57 6.03",
+        "+ 5 33 -1.46 7.07 +1.57 6.52",
+        "+10 32 -0.34 5.70 +1.43 5.84",
+        "+15 32 -0.14 5.44 +l.30 6.27",
+        "+20 32 -0.95 5.72 +2.03 6.64",
+        "+35 30 +0.63 6.83 +0.97 6.92",
+        "+55 30 +0.78 5.63 +1.22 5.50",
+        "+75 31 +0.83 5.75 +1.77 7.59",
+        "+85 16 -0.12 5.11 +0.24 6.32",
+        "+90 27 +0.18 7.27 +1.79 5.96",
+        "All uphill tests 263 -0.09 6.19 +1.43 6.45",
+        "- 5 33 +0.13 7.45 +1.98 9.32",
+        "-10 32 -0.84 8.90 -1.51 17.73",
+        "-15 32 +1.16 8.09 +0.57 15.94",
+        "-20 32 +0.29 7.17 +1.47 10.30",
+        "-35 30 -4.17 10.59 +2.95 11.24",
+        "-55 30 -3.13 13.57 -1.83 11.85",
+        "-75 31 -0.75 9.13 +0.05 9.61",
+        "-85 16 -1.20 6.68 -0.39 3.11",
+        "-90 27 +5.47 11.23 +0.44 6.47"
+      ],
+      "numbers": [
+        "58 -0.87",
+        "5.51",
+        "2.57",
+        "6.03",
+        "33 -1.46",
+        "7.07",
+        "1.57",
+        "6.52",
+        "32 -0.34",
+        "5.70",
+        "1.43",
+        "5.84",
+        "32 -0.14",
+        "5.44",
+        "6.27",
+        "32 -0.95",
+        "5.72",
+        "2.03",
+        "6.64",
+        "0.63",
+        "6.83",
+        "0.97",
+        "6.92",
+        "0.78",
+        "5.63",
+        "1.22",
+        "5.50",
+        "0.83",
+        "5.75",
+        "1.77",
+        "7.59",
+        "16 -0.12",
+        "5.11",
+        "0.24",
+        "6.32",
+        "0.18",
+        "7.27",
+        "1.79",
+        "5.96",
+        "263 -0.09",
+        "6.19",
+        "6.45",
+        "0.13",
+        "7.45",
+        "1.98",
+        "9.32",
+        "32 -0.84",
+        "8.90 -1.51",
+        "17.73",
+        "1.16",
+        "8.09",
+        "0.57",
+        "15.94",
+        "0.29",
+        "7.17",
+        "1.47",
+        "10.30",
+        "30 -4.17",
+        "10.59",
+        "2.95",
+        "11.24",
+        "30 -3.13",
+        "13.57 -1.83",
+        "11.85",
+        "31 -0.75",
+        "9.13",
+        "0.05",
+        "9.61",
+        "16 -1.20",
+        "6.68 -0.39",
+        "3.11",
+        "5.47",
+        "11.23",
+        "0.44",
+        "6.47"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "1",
+      "page": 3,
+      "line_no": 121,
+      "col": "R",
+      "is_caption": true,
+      "is_quant": false,
+      "markers": [],
+      "caption": "Fig. 1. The liquid was stored in a 100-cu-ft tank equipped with a heat exchanger. The gas was passed through this heat exchanger to equalize the gas and liquid temperatures. The temperature of the two- phase mixture was measured at each end of the test section. Liquid flow was provided by a Pacific cen- trifugal pump with an output capacity of 60 gal/min at 9 5 psig. The liquid flow rate was controlled by a choke valve upstream of the meters. After passing through the flow system and separator, the liquid was returned to the tank and recirculated. The liquid-metering system consisted of a Foxb"
+    },
+    {
+      "id": "2",
+      "page": 4,
+      "line_no": 218,
+      "col": "R",
+      "is_caption": false,
+      "is_quant": false,
+      "markers": [],
+      "caption": "in Fig. 2. The reversal of these curves at approxi-"
+    },
+    {
+      "id": "3",
+      "page": 5,
+      "line_no": 260,
+      "col": "L",
+      "is_caption": false,
+      "is_quant": false,
+      "markers": [],
+      "caption": "in Fig. 3."
+    },
+    {
+      "id": "5",
+      "page": 6,
+      "line_no": 357,
+      "col": "W",
+      "is_caption": false,
+      "is_quant": false,
+      "markers": [],
+      "caption": "number as a parameter is shown in Fig. 5. The sharp"
+    },
+    {
+      "id": "7",
+      "page": 7,
+      "line_no": 476,
+      "col": "R",
+      "is_caption": false,
+      "is_quant": false,
+      "markers": [],
+      "caption": "in Fig. 7."
+    }
+  ],
+  "appendices": [],
+  "concluding": [
+    {
+      "page": 9,
+      "line_no": 607,
+      "col": "L",
+      "text": "Conclusions"
+    },
+    {
+      "page": 9,
+      "line_no": 609,
+      "col": "L",
+      "text": "The following conclusions are drawn from this study."
+    }
+  ],
+  "open_problems": [],
+  "equations": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "9",
+    "10",
+    "11",
+    "12",
+    "15",
+    "16",
+    "17",
+    "18"
+  ],
+  "equations_compact": "1–7, 9–12, 15–18",
+  "params": [],
+  "limits": [
+    {
+      "page": 1,
+      "line_no": 17,
+      "col": "R",
+      "text": "neglected in the design of two-phase pipelines."
+    },
+    {
+      "page": 2,
+      "line_no": 78,
+      "col": "R",
+      "text": "Acceleration pressure drop was neglected."
+    }
+  ],
+  "glyphs": {
+    "control_pictures_total": 0,
+    "control_pictures_types": 0,
+    "top_control_pictures": [],
+    "pua_count": 0,
+    "cjk_paren_open": 0,
+    "cjk_paren_close": 0,
+    "unicode_minus": 0,
+    "glued_exponents": []
+  },
+  "references_marker": {
+    "page": 10,
+    "line_no": 712,
+    "col": "L",
+    "sample": [
+      "1. Baker, Ovid: \"Discussion on How Uphill and Downhill",
+      "Flow Affect Pressure Drop in Two-Phase Pipelines",
+      "through Hilly Country,\" Oil and Gas J. (Nov. 11, 1957)"
+    ]
+  },
+  "schema_version": 2,
+  "note_dir": "Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления",
+  "source_file": "refs/incoming/beggs1973.pdf",
+  "total_pages": 11,
+  "parsed_pages": 11,
+  "equations_detailed": [
+    {
+      "id": "1",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "2",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "3",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "4",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "5",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "6",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "7",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "9",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "10",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "11",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "12",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "15",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "16",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "17",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "18",
+      "page": 0,
+      "context": ""
+    }
+  ],
+  "has_appendix": false,
+  "appendix_pages": [],
+  "has_nomenclature": true,
+  "nomenclature_pages": [
+    9
+  ],
+  "references_pages": [
+    10
+  ],
+  "references_count_est": 12,
+  "suspect_pages": [
+    {
+      "page": 1,
+      "reasons": [
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 2,
+      "reasons": [
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 3,
+      "reasons": [
+        "figure",
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 4,
+      "reasons": [
+        "figure",
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 5,
+      "reasons": [
+        "figure",
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 6,
+      "reasons": [
+        "figure",
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 7,
+      "reasons": [
+        "figure",
+        "pdf_ocr_warning",
+        "table"
+      ]
+    },
+    {
+      "page": 8,
+      "reasons": [
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 9,
+      "reasons": [
+        "pdf_ocr_warning",
+        "table"
+      ]
+    },
+    {
+      "page": 10,
+      "reasons": [
+        "pdf_ocr_warning"
+      ]
+    },
+    {
+      "page": 11,
+      "reasons": [
+        "pdf_ocr_warning"
+      ]
+    }
+  ]
+}

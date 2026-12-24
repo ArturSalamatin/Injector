@@ -1,8 +1,13 @@
-source_file: refs/Beggs Brill 1973 – A Study of Two-Phase Flow in Inclined Pipes.pdf
+source_file: refs/beggs1973.pdf
 note: vault/knowledge/literature/Beggs Brill 1973 – наклон трубы изменяет долю жидкости и градиент давления.md
-extraction_date: 2026-12-15
+extraction_date: 2026-12-24
 total_pages: 11
 read_pages: 1–11
+page_offset: 606
+two_column: true
+glyph_issues_pages: none
+glyph_issues_summary: control_pictures=0, pua=0, cjk_brackets=0
+long_doc_flag: false
 warnings: PDF обработан Adobe Acrobat Paper Capture
 pdfinfo:
 Title:           A Study of Two-Phase Flow in Inclined Pipes
