@@ -316,6 +316,25 @@ CITE_CMD_RE = re.compile(r"\\[a-zA-Z*]*cite[a-zA-Z*]*(?:\[[^\]]*\])*\{([^}]+)\}"
 _STRUCTURAL_LINE_RE = re.compile(
     r"^\s*\\(?:section|subsection|subsubsection|chapter|paragraph|label|begin|end)\b"
 )
+_TABLE_ENV_NAMES = frozenset({
+    "tabular", "tabular*", "tabularx", "tabulary", "longtable", "supertabular",
+})
+_MATH_ENV_NAMES = frozenset({
+    "equation", "equation*", "align", "align*", "aligned", "alignat", "alignat*",
+    "alignedat", "flalign", "flalign*", "gather", "gather*", "gathered",
+    "multline", "multline*", "eqnarray", "eqnarray*", "split", "cases", "dcases",
+    "rcases", "matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix",
+    "smallmatrix", "array",
+})
+_ENV_TAG_RE = re.compile(r"\\(begin|end)\{([^}]+)\}")
+_TABLE_RULE_CMD = (
+    r"\\(?:toprule|midrule|bottomrule|hline|specialrule\{[^}]*\}\{[^}]*\}\{[^}]*\}"
+    r"|cmidrule(?:\([^)]*\))?(?:\[[^\]]*\])?\{[^}]*\}|cline\{[^}]*\}"
+    r"|addlinespace(?:\[[^\]]*\])?)(?:\[[^\]]*\])?"
+)
+_TABLE_RULE_RE = re.compile(rf"^\s*{_TABLE_RULE_CMD}")
+_LEADING_TABLE_RULE_RE = re.compile(rf"^(?:{_TABLE_RULE_CMD}\s*)+")
+_TRAILING_TABLE_RULE_RE = re.compile(rf"(?:\s*{_TABLE_RULE_CMD})+$")
 _LEADING_HEADING_RE = re.compile(
     r"^(?:\\(?:section|subsection|subsubsection|chapter|paragraph)\*?\{[^}]*\}\s*|\\label\{[^}]*\}\s*)+"
 )
@@ -411,6 +430,185 @@ def _normalize_with_col_map(line: str, col: int) -> Tuple[str, int]:
     return res, mapped
 
 
+def _is_in_table_env(clean_lines: List[str], line_idx: int, col_start: int = 0) -> bool:
+    """Определяет, находится ли позиция (line_idx, col_start) внутри табличного окружения (и не во вложенной математике)."""
+    stack: List[str] = []
+
+    def _consume(segment: str) -> None:
+        for m in _ENV_TAG_RE.finditer(segment):
+            kind = m.group(1)
+            env_name = m.group(2).strip()
+            if kind == "begin":
+                stack.append(env_name)
+            else:
+                for pos in range(len(stack) - 1, -1, -1):
+                    if stack[pos] == env_name:
+                        del stack[pos]
+                        break
+
+    for i in range(line_idx):
+        _consume(clean_lines[i])
+    _consume(clean_lines[line_idx][:col_start])
+
+    for env_name in reversed(stack):
+        if env_name in _MATH_ENV_NAMES:
+            return False
+        if env_name in _TABLE_ENV_NAMES:
+            return True
+    return False
+
+
+def _find_top_level_row_breaks(text: str) -> List[Tuple[int, int]]:
+    """Находит верхнеуровневые разделители строк таблицы \\\\[*][...], игнорируя {...}, $...$, \\(...\\) и вложенные \\begin...\\end."""
+    breaks: List[Tuple[int, int]] = []
+    brace_depth = 0
+    env_depth = 0
+    in_dollar = False
+    in_paren_math = False
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            if i + 1 < n and text[i + 1] == "(":
+                in_paren_math = True
+                i += 2
+                continue
+            if i + 1 < n and text[i + 1] == ")":
+                in_paren_math = False
+                i += 2
+                continue
+            if i + 1 < n and text[i + 1] == "\\":
+                if brace_depth == 0 and env_depth == 0 and not in_dollar and not in_paren_math:
+                    j = i + 2
+                    if j < n and text[j] == "*":
+                        j += 1
+                    k = j
+                    while k < n and text[k].isspace():
+                        k += 1
+                    if k < n and text[k] == "[":
+                        close_idx = text.find("]", k + 1)
+                        if close_idx != -1:
+                            j = close_idx + 1
+                    breaks.append((i, j))
+                    i = j
+                    continue
+                i += 2
+                continue
+            env_m = _ENV_TAG_RE.match(text, i)
+            if env_m:
+                if env_m.group(1) == "begin":
+                    env_depth += 1
+                elif env_depth > 0:
+                    env_depth -= 1
+                i = env_m.end()
+                continue
+            i += 2
+            continue
+        if ch == "$":
+            if i + 1 < n and text[i + 1] == "$":
+                i += 2
+                continue
+            in_dollar = not in_dollar
+        elif not in_dollar and not in_paren_math:
+            if ch == "{":
+                brace_depth += 1
+            elif ch == "}" and brace_depth > 0:
+                brace_depth -= 1
+        i += 1
+    return breaks
+
+
+def _ends_with_row_break(line: str) -> bool:
+    """Проверяет, завершается ли строка верхнеуровневым \\\\ (возможно, с табличной линейкой после него)."""
+    stripped = _TRAILING_TABLE_RULE_RE.sub("", line.rstrip()).rstrip()
+    breaks = _find_top_level_row_breaks(stripped)
+    return bool(breaks and breaks[-1][1] == len(stripped))
+
+
+def _extract_table_row(
+    clean_lines: List[str],
+    line_idx: int,
+    cite_key: str,
+    col_start: int,
+    col_end: int,
+) -> str:
+    """Извлекает одну строку табличного окружения, содержащую целевой вызов \\cite...{...}."""
+    target_line = clean_lines[line_idx]
+    max_radius = 6
+
+    start_idx = line_idx
+    while start_idx > max(0, line_idx - max_radius):
+        prev_ln = clean_lines[start_idx - 1]
+        if (
+            not prev_ln.strip()
+            or _STRUCTURAL_LINE_RE.match(prev_ln)
+            or _TABLE_RULE_RE.match(prev_ln)
+            or _ends_with_row_break(prev_ln)
+        ):
+            break
+        start_idx -= 1
+
+    end_idx = line_idx + 1
+    while end_idx < min(len(clean_lines), line_idx + max_radius + 1):
+        if _ends_with_row_break(clean_lines[end_idx - 1]):
+            break
+        next_ln = clean_lines[end_idx]
+        if (
+            not next_ln.strip()
+            or _STRUCTURAL_LINE_RE.match(next_ln)
+            or _TABLE_RULE_RE.match(next_ln)
+        ):
+            break
+        end_idx += 1
+
+    parts: List[str] = []
+    pos_start = 0
+    pos_end = 0
+    offset = 0
+    for i in range(start_idx, end_idx):
+        ln = clean_lines[i]
+        if i == line_idx:
+            norm_ln, m_start = _normalize_with_col_map(ln, col_start)
+            _, m_end = _normalize_with_col_map(ln, col_end)
+            if not norm_ln:
+                return ""
+            if parts:
+                offset += 1
+            pos_start = offset + m_start
+            pos_end = offset + m_end
+            parts.append(norm_ln)
+            offset += len(norm_ln)
+        else:
+            norm_ln = " ".join(ln.split())
+            if norm_ln:
+                if parts:
+                    offset += 1
+                parts.append(norm_ln)
+                offset += len(norm_ln)
+
+    block = " ".join(parts)
+    if not block:
+        return " ".join(target_line.split())
+
+    breaks = _find_top_level_row_breaks(block)
+    row_start = 0
+    row_end = len(block)
+    for b_start, b_end in breaks:
+        if b_end <= pos_start:
+            row_start = b_end
+        elif b_start >= pos_end:
+            row_end = b_start
+            break
+
+    target = block[row_start:row_end].strip()
+    target = _LEADING_TABLE_RULE_RE.sub("", target).strip()
+    target = _TRAILING_TABLE_RULE_RE.sub("", target).strip()
+    if not exact_key_in_cite(target, cite_key):
+        target = " ".join(target_line.split())
+    return target
+
+
 def extract_context_sentence(
     lines: List[str],
     line_idx: int,
@@ -418,7 +616,7 @@ def extract_context_sentence(
     col_start: Optional[int] = None,
     col_end: Optional[int] = None,
 ) -> str:
-    """Извлекает предложение, содержащее целевой вызов \\cite...{...} с точным cite_key."""
+    """Извлекает предложение (или строку таблицы), содержащее целевой вызов \\cite...{...} с точным cite_key."""
     if not lines or line_idx < 0 or line_idx >= len(lines):
         return ""
 
@@ -436,6 +634,9 @@ def extract_context_sentence(
         if found_span is None:
             return ""
         col_start, col_end = found_span
+
+    if _is_in_table_env(clean_lines, line_idx, col_start):
+        return _extract_table_row(clean_lines, line_idx, cite_key, col_start, col_end)
 
     # Ограничить окно границами абзаца (пустыми строками и заголовками/окружениями)
     max_radius = 4
@@ -613,6 +814,74 @@ def _sanitize_archive_note(text: str) -> str:
     """Исправляет типовой артефакт \\x07udit-layer4 и убирает управляющие символы в архивной цитате."""
     fixed = text.replace("\x07udit-layer4", "audit-layer4")
     return _CONTROL_CHAR_RE.sub("", fixed).strip()
+
+
+def summarize_audit_ledger(ledger_path: pathlib.Path) -> Dict[str, any]:
+    """Возвращает read-only статистику реестра citations-audit.md без изменения файла."""
+    summary: Dict[str, any] = {
+        "exists": ledger_path.is_file(),
+        "total": 0,
+        "unique_keys": 0,
+        "ok": 0,
+        "pending": 0,
+        "defects": 0,
+        "blocked": 0,
+        "progress_pct": 0.0,
+        "sections": [],
+    }
+    if not ledger_path.is_file():
+        return summary
+
+    text = ledger_path.read_text(encoding="utf-8", errors="ignore")
+    heading_positions: List[Tuple[int, str]] = []
+    for hm in re.finditer(r"^##\s+([^\n\r]+)", text, re.MULTILINE):
+        sec_title = hm.group(1).strip()
+        if sec_title != "Статистика верификации":
+            heading_positions.append((hm.start(), sec_title))
+
+    def _heading_for(pos: int) -> str:
+        cur = "(без раздела)"
+        for h_pos, h_title in heading_positions:
+            if h_pos < pos:
+                cur = h_title
+            else:
+                break
+        return cur
+
+    unique_keys: Set[str] = set()
+    sections_map: Dict[str, Dict[str, int]] = {}
+    for m in _LEDGER_ITEM_RE.finditer(text):
+        status = m.group(1).strip()
+        key = m.group(4).strip()
+        body = m.group(5)
+        addr_m = re.search(r"-\s*\*\*Адрес:\*\*\s*`([^:]+):\d+`", body)
+        sec_name = addr_m.group(1).strip() if addr_m else _heading_for(m.start())
+
+        summary["total"] += 1
+        unique_keys.add(key)
+        bucket = sections_map.setdefault(
+            sec_name,
+            {"total": 0, "ok": 0, "pending": 0, "defects": 0, "blocked": 0},
+        )
+        bucket["total"] += 1
+
+        if status == "OK":
+            summary["ok"] += 1
+            bucket["ok"] += 1
+        elif status == "!":
+            summary["defects"] += 1
+            bucket["defects"] += 1
+        elif status.startswith("БЛОК"):
+            summary["blocked"] += 1
+            bucket["blocked"] += 1
+        else:
+            summary["pending"] += 1
+            bucket["pending"] += 1
+
+    summary["unique_keys"] = len(unique_keys)
+    summary["progress_pct"] = (summary["ok"] / summary["total"] * 100.0) if summary["total"] else 0.0
+    summary["sections"] = list(sections_map.items())
+    return summary
 
 
 def verify_audit_ledger(ledger_path: pathlib.Path) -> Dict[str, any]:
@@ -1076,9 +1345,8 @@ def main():
     parser.add_argument("--strict", action="store_true", help="Код возврата 1 при наличии кратких/отсутствующих заметок или дубликатов в Markdown")
     parser.add_argument("--sync-audit", action="store_true", help="Создать или обновить <review_dir>/citations-audit.md")
     parser.add_argument("--verify-ledger", dest="verify_ledger", action="store_true", help="Проверить целостность и доказательность записей citations-audit.md (код возврата 1 при нарушениях)")
-    parser.add_argument("--status", action="store_true", help="Показать статистику аудита")
+    parser.add_argument("--status", action="store_true", help="Показать статистику аудита (read-only)")
     parser.add_argument("--next", type=int, metavar="N", help="Выдать следующие N цитат для проверки агентом")
-    parser.add_argument("--section", help="Фильтровать по имени раздела (например, base)")
 
     args = parser.parse_args()
 
@@ -1204,14 +1472,35 @@ def main():
             desc = f"{entry['author']} ({entry['year']})" if entry else "нет в .bib"
             print(f"  - \\cite{{{k}}} -> {desc}")
 
-    # Synchronize ledger (не создавать отсутствующий реестр при read-only запуске --verify-ledger)
-    if args.sync_audit or (not ledger_path.is_file() and not args.verify_ledger):
+    # Synchronize ledger (не создавать отсутствующий реестр при read-only запусках --verify-ledger / --status)
+    if args.sync_audit or (not ledger_path.is_file() and not args.verify_ledger and not args.status):
         stats = sync_audit_ledger(ledger_path, occurrences, bib_db, vault_index)
         print(f"\nРеестр аудита актуализирован: {ledger_path}")
         print(f"  Вызовов цитирования: {stats['total']} (уникальных ключей: {stats['unique']})")
         print(f"  Проверено [OK]: {stats['verified']} | Дефектов [!]: {stats['defects']} | Кратких [БЛОК]: {stats['brief']} | В очереди: {stats['pending']}")
         if stats.get("invalidated") or stats.get("corrupted_chars"):
             print(f"  Инвалидировано [OK -> ]: {stats['invalidated']} | Записей с управляющими символами/udit-layer4: {stats['corrupted_chars']}")
+
+    # Handle --status (read-only статистика реестра аудита)
+    if args.status:
+        sm = summarize_audit_ledger(ledger_path)
+        print(f"\n=== Статистика реестра аудита цитирований ===")
+        if not sm["exists"]:
+            print(f"  [INFO] Реестр аудита не найден: {ledger_path} (запустите с --sync-audit для создания)")
+        else:
+            print(f"  Файл: {ledger_path}")
+            print(f"  Вызовов: {sm['total']} (уникальных ключей: {sm['unique_keys']})")
+            print(
+                f"  [OK]: {sm['ok']} | [ ]: {sm['pending']} | [!]: {sm['defects']} | "
+                f"[БЛОК]: {sm['blocked']} | Прогресс: {sm['progress_pct']:.1f}%"
+            )
+            if sm["sections"]:
+                print("  Разбивка по разделам:")
+                for sec, cs in sm["sections"]:
+                    print(
+                        f"    - {sec}: {cs['total']} "
+                        f"([OK]: {cs['ok']}, [ ]: {cs['pending']}, [!]: {cs['defects']}, [БЛОК]: {cs['blocked']})"
+                    )
 
     # Handle --next N
     if args.next and ledger_path.is_file():
