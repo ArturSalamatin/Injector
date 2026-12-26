@@ -66,13 +66,29 @@ EQ_DELIM_PAIRS: tuple[tuple[str, str], ...] = (
     ("\u00f0", "\u00de"),  # Acrobat Distiller 4.05: '(' -> ð, ')' -> Þ
 )
 
+# Пары разделителей, в которых CMap/Arbortext кодирует '.' в номере уравнения как ':'
+EQ_COLON_DELIM_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("\u00f0", "\u00de"),  # Arbortext/Royal Society: ð6:14Þ для Eq. (6.14)
+    }
+)
+
+
+def _allow_colon_for_escaped_dot(inner: str) -> str:
+    """Заменяет экранированную точку '\\.' на '[.:]', не трогая '.' и '\\\\.'."""
+    return re.sub(r"(?<!\\)((?:\\\\)*)\\\.", r"\1[.:]", inner)
+
 
 def _eq_delim_pattern(inner: str) -> str:
-    """Формирует шаблон для строго парных разделителей номера уравнения."""
-    alts = [
-        rf"{re.escape(op)}\s*{inner}\s*{re.escape(cl)}"
-        for op, cl in EQ_DELIM_PAIRS
-    ]
+    """Формирует шаблон для строго парных разделителей номера уравнения (с ':' в ð...Þ)."""
+    alts: list[str] = []
+    for op, cl in EQ_DELIM_PAIRS:
+        pair_inner = (
+            _allow_colon_for_escaped_dot(inner)
+            if (op, cl) in EQ_COLON_DELIM_PAIRS
+            else inner
+        )
+        alts.append(rf"{re.escape(op)}\s*{pair_inner}\s*{re.escape(cl)}")
     return "(?:" + "|".join(alts) + ")"
 
 

@@ -5,7 +5,7 @@
 заметки (--note) в 5 областях проекта:
   - manuscript/ (*.md, *.docx)
   - Draft/ (*.md, *.docx)
-  - Submission_Proposal/ (*.md, *.docx, *.tex; PDF учитываются в skipped_pdfs)
+  - дополнительные каталоги из passport.json (domain_profile.citation_search_areas)
   - Submissions/ (*.md, *.docx, *.tex; при отсутствии каталога пропускается)
   - vault/knowledge/literature/ (*.md, кроме подкаталога full text/)
 
@@ -13,7 +13,7 @@
 word/endnotes.xml при наличии и непустоте; word/comments.xml и удалённый текст
 Track Changes w:delText намеренно вне области сканирования) без распаковки медиа и OLE:
   1) извлекает номер ссылки N из секции списка литературы (в т.ч. без пробела
-     после точки: '42.Craster...'), останавливаясь на следующем Heading*;
+     после точки: '42.Author...'), останавливаясь на следующем Heading*;
   2) ищет в теле документа (вне списка литературы) фамилию автора, надстрочные
      прогоны w:vertAlign="superscript" и скобочные ссылки [...] с раскрытием
      списков и диапазонов ('8, 42-43' -> {8, 42, 43});
@@ -67,15 +67,36 @@ LIGATURES: dict[str, str] = {
     "\u0141": "L",
 }
 
-AREA_SPECS: tuple[tuple[str, tuple[str, ...], bool], ...] = (
-    ("reports", (".tex",), True),
-    ("plans-2027", (".tex",), True),
+DEFAULT_AREA_SPECS: tuple[tuple[str, tuple[str, ...], bool], ...] = (
     ("manuscript", (".md", ".docx"), False),
     ("Draft", (".md", ".docx"), True),
-    ("Submission_Proposal", (".md", ".docx", ".tex"), True),
     ("Submissions", (".md", ".docx", ".tex"), True),
+    ("reports", (".md", ".docx", ".tex"), True),
     ("vault/knowledge/literature", (".md",), True),
 )
+AREA_SPECS: tuple[tuple[str, tuple[str, ...], bool], ...] = DEFAULT_AREA_SPECS
+
+
+def load_area_specs(repo_root: Path) -> tuple[tuple[str, tuple[str, ...], bool], ...]:
+    """Загружает список областей поиска из passport.json либо возвращает DEFAULT_AREA_SPECS."""
+    passport_path = repo_root / ".agents" / "project" / "passport.json"
+    if not passport_path.is_file():
+        return DEFAULT_AREA_SPECS
+    try:
+        data = json.loads(passport_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return DEFAULT_AREA_SPECS
+    raw_areas = (data.get("domain_profile") or {}).get("citation_search_areas")
+    if not isinstance(raw_areas, list) or not raw_areas:
+        return DEFAULT_AREA_SPECS
+    parsed: list[tuple[str, tuple[str, ...], bool]] = []
+    for item in raw_areas:
+        if isinstance(item, dict) and isinstance(item.get("path"), str):
+            exts = tuple(str(e) for e in (item.get("exts") or [".md", ".docx", ".tex"]))
+            parsed.append((item["path"], exts, bool(item.get("recursive", True))))
+        elif isinstance(item, str):
+            parsed.append((item, (".md", ".docx", ".tex"), True))
+    return tuple(parsed) if parsed else DEFAULT_AREA_SPECS
 
 REF_HEADING_RE = re.compile(
     r"^(?:References|Bibliography|Literature\s+Cited|Список\s+литературы)\s*$",
@@ -346,7 +367,7 @@ def classify_year_proximity(
     """Различает exact-year, other-year и no-year рядом с найденной фамилией.
 
     Проверяет прежде всего окно ПОСЛЕ фамилии (до конца клаузы / ';'), чтобы год
-    предыдущего автора ('Gauglitz & Radke (1988) extended Hammond’s model') не
+    предыдущего автора ('Author A (1988) extended Author B’s model') не
     отфильтровывал текущее упоминание как чужой год.
     """
     target_str = str(target_year)
@@ -371,7 +392,7 @@ def classify_year_proximity(
     wide_start = max(0, match_start - window)
     wide_end = min(len(text), match_end + window)
     wide_slice = text[wide_start:wide_end]
-    # Если это связное предложение с чужим годом до фамилии (напр. 'Author (1988) extended Hammond’s model'),
+    # Если это связное предложение с чужим годом до фамилии (напр. 'Author A (1988) extended Author B’s model'),
     # не считаем чужой год в широком окне доказательством принадлежности текущему автору.
     if re.search(r"\((?:1[89]\d{2}|20\d{2})\)\s+(?:\w+\s+){0,3}$", text[max(0, match_start - 45) : match_start]):
         return "no-year"
@@ -868,7 +889,7 @@ def search_project(
     warnings: list[str] = []
     self_note_skipped: str | None = None
 
-    for area_name, exts, recursive in AREA_SPECS:
+    for area_name, exts, recursive in load_area_specs(repo_root):
         area_dir = repo_root / area_name
         area_stat: dict[str, Any] = {
             "files_scanned": 0,

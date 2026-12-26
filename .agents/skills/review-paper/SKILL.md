@@ -28,6 +28,14 @@ description: >-
 
 ---
 
+## Фаза 0–2. Ускоренная подготовка (`prepare_paper.py`) и раздельный резервный режим
+
+> **Быстрый маршрут (основной):** один вызов заменяет ручной поиск PDF, проверку дублей, `extract_text.py`, `extract_structure.py` и первичный `search_project_citations.py` (области поиска читаются из `passport.json`: `reports/`, `plans-2027/`, `docs/`, `vault/knowledge/literature/`):
+> ```powershell
+> python .agents/scripts/prepare_paper.py --query "<фрагмент>"   # либо --pdf "refs/<файл>.pdf" [--note-name "<Автор Год – тема>"] [--author "<Фамилия>" --year <Год>] [--dry-run] [--json]
+> ```
+> Учитывать `dup_case` (`new` / `promote` / `exists` / `ambiguous`) и предупреждения `WARN_TEMP_OUT_DIR` (задать `--note-name`), `WARN_REFS_GAP`, `WARN_EQS_COLON_UNPARSED`, `WARN_REFS_EMPTY`. Для ручной отладки отдельных шагов использовать раздельные команды Фаз 0–2 ниже.
+
 ## 0. Разбор ввода и поиск первоисточника
 
 1. На вход поступает путь к файлу, имя файла или строка поиска (автор, год, фрагмент заглавия).
@@ -60,13 +68,16 @@ description: >-
    python .agents/scripts/extract_text.py --pdf "refs/<файл>.pdf" --out-dir "vault/knowledge/literature/full text/<Имя заметки>" --note "vault/knowledge/literature/<Имя заметки>.md"
    python .agents/scripts/extract_structure.py --full-text-dir "vault/knowledge/literature/full text/<Имя заметки>"
    ```
-   `extract_text.py` проверяет непустоту текстового слоя и OCR-эвристики; отсутствие предупреждения в `meta.txt` **не гарантирует** целостность inline-формул.
-4. **Обязательное визуальное чтение `page_image` (`MediaResolution: "high"`):**
-   - Для публикаций объёмом $N \le 15$ стр. визуально просмотреть **все страницы** через `read_file` с `ContentLayers: ["page_image"]` и `MediaResolution: "high"`.
-   - Для публикаций объёмом $N > 15$ стр. обязательно просмотреть минимум все страницы из списка `suspect_pages` (`inventory.md` / `structure.json`): страницы с формулами, таблицами, графиками, `Appendix` и признаками OCR-искажений.
-   - Сверять знаки, коэффициенты, степени, индексы, подписи графиков и таблицы строго по изображению страницы, а не по сырому OCR-слою (при необходимости массового рендеринга страниц `suspect_pages` в PNG использовать `python .agents/scripts/render_pdf_pages.py --pdf "refs/<файл>.pdf" --pages <список>`).
-5. **Сбор полных выходных данных:**
-   С титульного листа и колонтитулов PDF снимаются: полные имена авторов (без сокращения «et al.»), год, точное название на языке оригинала (с соблюдением химических индексов $\mathrm{CO_2}$, спецсимволов и регистра), журнал, том, выпуск/номер, страницы (или номер статьи), издательство (для книг), DOI.
+   `extract_text.py` проверяет непустоту текстового слоя, OCR-эвристики (включая очистку DOI/URL через `DOI_URL_STRIP_RE` и исключение `\x0c` из `CMAP_CTRL_RE`) и пишет безопасные поля `meta.txt` (`page_offset`, `two_column`, `glyph_issues_pages`, `cmap_math_pages`, `eq_verify_pages`, `long_doc_flag`, сохраняя ручной `ocr_layer:`); отсутствие предупреждения в `meta.txt` **не гарантирует** целостность inline-формул. Для экономии токенов читать линейный **`text_read.txt`** (генерируется `--write-read-text`), а для длинных документов (`long_doc_flag: true`) использовать нарезку `extract_structure.py --text-read "<path>" --split-sections --chunks-dir "_work/<slug>_chunks"` (не читать `sec_*_references.txt`).
+   ```powershell
+   python .agents/scripts/extract_structure.py --text "<путь/к/text.txt>" --json --write-read-text --cite-freq --parse-refs [--page-offset <N>]
+   ```
+4. **Обязательное визуальное чтение `page_image` и точечный рендер PNG (`render_pdf_pages.py`):**
+   - Для публикаций объёмом $N \le 15$ стр. визуально просмотреть **все страницы** через `read_file` с `ContentLayers: ["page_image"]` и `MediaResolution: "high"` (на чистых текстовых страницах допустим точечный рендер `visual_check_pages` без массового рендера по `cmap_math_pages`).
+   - Для публикаций объёмом $N > 15$ стр. обязательно просмотреть минимум все страницы из списка `suspect_pages` (`inventory.md` / `structure.json`), `eq_verify_pages` и `glyph_issues_pages` (`meta.txt`).
+   - Для точечных кропов формул/таблиц/рисунков использовать `render_pdf_pages.py --eq/--table/--fig` (`--pad-pt`, `--strict-anchor`; резерв `--band`/`--clip`; grayscale по умолчанию, `--dpi 140` таблицы / `180–200` формулы, `--color` для цветных графиков), открывая PNG через `read_file` с `ImageOptions: {"MediaResolution": "medium"}` (`"high"` только для мелких индексов). Вычитанные формулы сканов сохранять в `full text/<Имя заметки>/ocr_equations.md` (`eq. (N) [PDF p. M]: $$...$$`); временные PNG в `_work/pdf_pages/` удалять после сверки.
+5. **Сбор полных выходных данных и фасетной классификации:**
+   Для offline-first сбора метаданных по DOI доступен `python .agents/scripts/fetch_bib_entry.py --text-read "<path>" [--doi <DOI>] [--no-network] --dry-run` (с обязательной сверкой по титульному листу PDF). С титульного листа и колонтитулов PDF снимаются: полные имена авторов (без сокращения «et al.»), год, точное название на языке оригинала (с соблюдением химических индексов $\mathrm{CO_2}$, спецсимволов и регистра), журнал, том, выпуск/номер, страницы (или номер статьи), издательство (для книг), DOI и однострочные поля `doc_type`, `source_type`, `study_mode`, `read_sections`, `peer_reviewed`, `page_offset`.
 
 ---
 
@@ -145,6 +156,15 @@ description: >-
 
 ---
 
+## Фазы 7–9: пакетная регистрация (`register_paper.py`) или раздельный маршрут
+
+> **Быстрый маршрут (основной):** вместо ручного редактирования `external.bib`, `index-literature.md`, `cited-references.md`, `glossary.md` и обратных `Cited in` сформировать `_work/reg.json` (схема: `register_paper.py --help`; при повышении краткой заметки – `promote_from_brief: true`) и запустить:
+> ```powershell
+> python .agents/scripts/register_paper.py --input _work/reg.json --dry-run
+> python .agents/scripts/register_paper.py --input _work/reg.json
+> ```
+> Для пакетного создания кратких заметок (при `< 6` кандидатах, Фаза 6) использовать `python .agents/scripts/add_brief_notes.py --input _work/brief.json --update-cited-in --dry-run` (шаблоны: [templates-ru.md](./references/templates-ru.md), [templates-en.md](./references/templates-en.md), фасеты – [templates-facets.md](./references/templates-facets.md); при опущенном заглавии APS/RMP ставить `title_verified: false` и `[без заглавия]`). Ручные шаги ниже сохраняются как резерв.
+
 ## Фаза 7. Формирование библиографической записи BibTeX
 
 1. Проверить наличие статьи в `biblio/external.bib`. При наличии файла `biblio/external.bib` шаг **обязателен** для всех расширенных заметок (блокируется Инвариантом 2 в `check_registries.py`).
@@ -162,7 +182,7 @@ description: >-
 
 1. Открыть `vault/knowledge/literature/index-literature.md`.
 2. Внести строку по шаблону [references/templates.md](./references/templates.md) §3.1 в таблицу соответствующего раздела.
-3. Описание в колонке «Тип / фокус» всегда даётся на **русском языке** (например: `теоретико-численная, модель М.1, анализ устойчивости`).
+3. Описание в колонке «Тип / фокус» всегда даётся на **русском языке** (например: `теоретико-численная, LowCompressible / GasProducer, валидация`).
 4. Если статья затрагивает несколько глав, остальные главы перечисляются в колонке «Тип».
 5. Запустить обязательную тройку аппаратных валидаторов (6 инвариантов реестров, PDF-First сверка и аудит полноты/покрытия):
    ```powershell

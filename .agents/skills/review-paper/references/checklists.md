@@ -90,18 +90,39 @@
 
 ## 5. Инструментарий извлечения текста из первоисточников
 
-### Автоматическое извлечение и аппаратная сверка (рекомендуемое)
+### Ускоренный единый конвейер (скрипты автоматизации `Injector`)
+
+```powershell
+# Единый диспетчер Фаз 0–2 (поиск PDF, проверка дублей, extract_text, extract_structure, search_project_citations)
+python .agents/scripts/prepare_paper.py --query "<фрагмент>"   # либо --pdf "refs/<файл>.pdf" [--note-name "<Автор Год – тема>"] [--dry-run] [--json]
+
+# Точечный рендер PNG с семантическим автокропом (grayscale 1-канальный fitz.csGRAY по умолчанию)
+python .agents/scripts/render_pdf_pages.py --pdf "refs/<файл>.pdf" --pages "8" --eq 9 --dpi 180 --out-dir "_work/pdf_pages/<slug>"
+# Режимы (взаимоисключающие): --eq / --table / --fig (--pad-pt, --strict-anchor), резерв --band / --clip; --color для цветных графиков
+
+# Offline-first сбор BibTeX/YAML по DOI (проверка дубля в bib до сети)
+python .agents/scripts/fetch_bib_entry.py --text-read "vault/knowledge/literature/full text/<Имя заметки>/text_read.txt" [--doi <DOI>] [--no-network] --dry-run
+
+# Пакетное создание кратких заметок и атомарная регистрация Фаз 7–9
+python .agents/scripts/add_brief_notes.py --input _work/brief.json --update-cited-in --dry-run
+python .agents/scripts/register_paper.py --input _work/reg.json --dry-run
+```
+*(Вычитанные формулы сканов сохраняются в `full text/<Имя заметки>/ocr_equations.md`; временные PNG в `_work/pdf_pages/` удаляются. Модульные шаблоны: [templates.md](./templates.md), [templates-ru.md](./templates-ru.md), [templates-en.md](./templates-en.md), [templates-facets.md](./templates-facets.md).)*
+
+### Автоматическое извлечение и аппаратная сверка (обязательное ядро)
 
 Канонические скрипты в `.agents/scripts/` извлекают постраничный текст с маркерами `=== стр. N ===` (резерв `pypdf → pymupdf → pdfplumber`, очистка `\x00`) и проверяют реестры, подлинность текста и BibTeX:
 
 ```powershell
 python .agents/scripts/extract_text.py --pdf "refs/<файл>.pdf" --out-dir "vault/knowledge/literature/full text/<Имя заметки>" --note "vault/knowledge/literature/<Имя заметки>.md"
 python .agents/scripts/extract_structure.py --full-text-dir "vault/knowledge/literature/full text/<Имя заметки>"
+python .agents/scripts/extract_structure.py --text "vault/knowledge/literature/full text/<Имя заметки>/text.txt" --json --write-read-text --cite-freq --parse-refs
 python .agents/scripts/check_registries.py --note "<Имя заметки>"
 python .agents/scripts/validate_paper_match.py --note "<Имя заметки>"
 python .agents/scripts/check_note_coverage.py --note "<Имя заметки>" --project-scan
 python .agents/scripts/verify_bib.py biblio/external.bib --keys <BibKey>
 ```
+*(Области поиска `search_project_citations.py` заданы в `.agents/project/passport.json`: `reports/`, `plans-2027/`, `docs/`, `vault/knowledge/literature/`. Проверка снимка литературы: `update_literature_snapshot.py`; восстановление APS/RMP заглавий: `resolve_missing_titles.py`.)*
 
 *Политика PDF (`no-rename`):* файлы переименовывает пользователь вручную по фамилии основного автора и году до разбора. Навыки файлы не переименовывают – после `/review-after` выполняется только перемещение из `refs/incoming/` в `refs/` (`git mv`).
 

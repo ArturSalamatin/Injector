@@ -109,7 +109,8 @@
 python .agents/scripts/extract_structure.py --full-text-dir "vault/knowledge/literature/full text/<Имя заметки>"
 python .agents/scripts/check_registries.py [--note "<Имя заметки>"] [--strict]
 python .agents/scripts/validate_paper_match.py [--note "<Имя заметки>" | --all [--strict]]
-python .agents/scripts/check_note_coverage.py [--note "<Имя заметки>" | --all] [--strict] [--project-scan]
+python .agents/scripts/check_note_coverage.py [--note "<Имя заметки>" | --all] [--strict] [--project-scan] [--diff]
 python .agents/scripts/verify_bib.py biblio/external.bib --keys <BibKey>
 ```
-Скрипт `check_registries.py` проверяет 6 инвариантов (с учётом `passport.json`: `check_em_dash_scope: "vault"` и `theory_dirs: ["knowledge/science", "knowledge/math", "knowledge/physics-to-code", "atlas"]`).
+Скрипт `check_registries.py` проверяет 6 инвариантов (с учётом `passport.json`: `check_em_dash_scope: "vault"` и `theory_dirs: ["knowledge/science", "knowledge/math", "knowledge/physics-to-code", "atlas"]`) и локальное предупреждение `[WARN_SNAPSHOT_STALE]` через `update_literature_snapshot.py`.
+- **Расширенные режимы и скрипты ускорения:** `extract_structure.py` (`--write-read-text`, `--cite-freq`, `--parse-refs`, `--split-sections`, 3-колоночный `References`, `ðM:NÞ`), `render_pdf_pages.py` (автокроп `--eq/--table/--fig`, кеш `ocr_equations.md`), `add_brief_notes.py`, `register_paper.py`, `fetch_bib_entry.py`, `search_project_citations.py` (`citation_search_areas` в `passport.json`: `reports/`, `plans-2027/`, `docs/`, `vault/knowledge/literature/`), локальный `resolve_missing_titles.py`.

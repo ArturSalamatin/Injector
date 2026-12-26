@@ -12,16 +12,26 @@
     "writing_primary_language": "en",
     "internal_documents_language": "ru",
     "writing_language_note": "reports/*.tex and plans-2027/*.tex are Russian (use text_check.py); future Submissions/ manuscripts target English journals (use check_en.py)",
-    "target_journals": ["jfm", "pof"]
+    "target_journals": [
+      "jfm",
+      "pof"
+    ]
   },
   "stack_profile": {
-    "primary_languages": ["cpp", "python", "latex"],
+    "primary_languages": [
+      "cpp",
+      "python",
+      "latex"
+    ],
     "toolchain": {
       "compiler": "MSVC (Visual Studio 17 2022)",
       "standard": "C++20",
       "build_system": "CMake",
       "test_framework": "Catch2 v3.6.0",
-      "linters": ["check_cpp_style.py", "clang-format"]
+      "linters": [
+        "check_cpp_style.py",
+        "clang-format"
+      ]
     },
     "build_commands": {
       "configure": "cmake --preset default",
@@ -67,27 +77,98 @@
       "gas_launch.json"
     ],
     "model_hierarchy": [
-      {"id": "LowCompressible", "name": "Weakly compressible single-phase liquid reservoir-wellbore model"},
-      {"id": "GasProducer", "name": "Real-gas compressible nonlinear Newton thermal-hydrodynamic model"}
+      {
+        "id": "LowCompressible",
+        "name": "Weakly compressible single-phase liquid reservoir-wellbore model"
+      },
+      {
+        "id": "GasProducer",
+        "name": "Real-gas compressible nonlinear Newton thermal-hydrodynamic model"
+      }
     ],
     "notation_invariants": [
-      {"symbol": "P", "meaning": "Pressure", "unit": "Pa", "code_var": "pressure"},
-      {"symbol": "T", "meaning": "Temperature", "unit": "K", "code_var": "temperature"},
-      {"symbol": "Z(P,T)", "meaning": "Real-gas compressibility factor", "unit": "1", "code_var": "z_factor"}
+      {
+        "symbol": "P",
+        "meaning": "Pressure",
+        "unit": "Pa",
+        "code_var": "pressure"
+      },
+      {
+        "symbol": "T",
+        "meaning": "Temperature",
+        "unit": "K",
+        "code_var": "temperature"
+      },
+      {
+        "symbol": "Z(P,T)",
+        "meaning": "Real-gas compressibility factor",
+        "unit": "1",
+        "code_var": "z_factor"
+      }
     ],
     "glossary_seed_terms": [
-      {"ru": "коллектор", "en": "reservoir", "forbidden": "покрышка", "symbol": "–", "desc": "Многопластовая среда с чередованием проницаемых и непроницаемых слоёв"},
-      {"ru": "сопряжённая сетка", "en": "conjugate grid", "forbidden": "двойная сетка", "symbol": "nz x nr", "desc": "Согласованная r-z сетка скважины и пласта"}
+      {
+        "ru": "коллектор",
+        "en": "reservoir",
+        "forbidden": "покрышка",
+        "symbol": "–",
+        "desc": "Многопластовая среда с чередованием проницаемых и непроницаемых слоёв"
+      },
+      {
+        "ru": "сопряжённая сетка",
+        "en": "conjugate grid",
+        "forbidden": "двойная сетка",
+        "symbol": "nz x nr",
+        "desc": "Согласованная r-z сетка скважины и пласта"
+      }
     ],
     "scope_keywords": [
-      {"keyword": "multi-layer", "ru_desc": "многопластовый коллектор"},
-      {"keyword": "wellbore", "ru_desc": "ствол скважины и затрубная циркуляция (ZKC)"}
+      {
+        "keyword": "multi-layer",
+        "ru_desc": "многопластовый коллектор"
+      },
+      {
+        "keyword": "wellbore",
+        "ru_desc": "ствол скважины и затрубная циркуляция (ZKC)"
+      }
     ],
     "var_requirements": [
-      {"pattern": "\\\\varepsilon_I\\b", "words": ["joule", "thomson", "coefficient", "throttling"]},
-      {"pattern": "\\\\eta_S\\b", "words": ["adiabatic", "coefficient", "compression", "heating"]},
-      {"pattern": "z_\\{?bh\\}?", "words": ["bottomhole", "depth", "reference"]},
-      {"pattern": "r_\\{?[we]\\}?", "words": ["radius", "sandface", "reservoir", "wellbore", "outer"]}
+      {
+        "pattern": "\\\\varepsilon_I\\b",
+        "words": [
+          "joule",
+          "thomson",
+          "coefficient",
+          "throttling"
+        ]
+      },
+      {
+        "pattern": "\\\\eta_S\\b",
+        "words": [
+          "adiabatic",
+          "coefficient",
+          "compression",
+          "heating"
+        ]
+      },
+      {
+        "pattern": "z_\\{?bh\\}?",
+        "words": [
+          "bottomhole",
+          "depth",
+          "reference"
+        ]
+      },
+      {
+        "pattern": "r_\\{?[we]\\}?",
+        "words": [
+          "radius",
+          "sandface",
+          "reservoir",
+          "wellbore",
+          "outer"
+        ]
+      }
     ],
     "literature_grouping": "thematic",
     "literature_policy": {
@@ -99,10 +180,54 @@
       "pdf_move_after_review": true,
       "incoming_dir": "refs/incoming",
       "archive_dir": "refs",
-      "own_papers_paths": ["reports/", "plans-2027/"],
-      "theory_dirs": ["knowledge/science", "knowledge/math", "knowledge/physics-to-code", "atlas"],
+      "own_papers_paths": [
+        "reports/",
+        "plans-2027/"
+      ],
+      "theory_dirs": [
+        "knowledge/science",
+        "knowledge/math",
+        "knowledge/physics-to-code",
+        "atlas"
+      ],
       "anchor_label": "Направление"
-    }
+    },
+    "citation_search_areas": [
+      {
+        "path": "reports",
+        "exts": [
+          ".tex",
+          ".md",
+          ".docx"
+        ],
+        "recursive": true
+      },
+      {
+        "path": "plans-2027",
+        "exts": [
+          ".tex",
+          ".md",
+          ".docx"
+        ],
+        "recursive": true
+      },
+      {
+        "path": "docs",
+        "exts": [
+          ".tex",
+          ".md",
+          ".docx"
+        ],
+        "recursive": true
+      },
+      {
+        "path": "vault/knowledge/literature",
+        "exts": [
+          ".md"
+        ],
+        "recursive": true
+      }
+    ]
   },
   "task_profile": {
     "bug_focus": "C++20 / solver regressions, boundary condition errors, const_cast UB, pressure discrepancies",
@@ -124,7 +249,10 @@
     "cmake_preset": "default",
     "fetchcontent_offline": {
       "enabled": true,
-      "env_vars": ["FETCHCONTENT_SOURCE_DIR_JSON", "FETCHCONTENT_SOURCE_DIR_CATCH2"],
+      "env_vars": [
+        "FETCHCONTENT_SOURCE_DIR_JSON",
+        "FETCHCONTENT_SOURCE_DIR_CATCH2"
+      ],
       "note": "Pass local root FetchContent caches build/_deps/json-src and build_tests/_deps/catch2-src in worktrees"
     },
     "formatter_cmd": "python \"C:\\Program Files\\LLVM\\bin\\git-clang-format\" --diff",

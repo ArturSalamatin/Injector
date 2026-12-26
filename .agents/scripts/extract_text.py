@@ -22,6 +22,25 @@ PAGE_NUM_SKIP_PREFIX_RE = re.compile(
 RANGE_BEFORE_RE = re.compile(r"[\u2013\u2014\-]\s*$")
 RANGE_AFTER_RE = re.compile(r"^\s*[\u2013\u2014\-]\s*\d")
 CJK_BRACKET_CHARS = frozenset({"\u5171", "\u5172"})
+# Реальные OCR/бинарные артефакты (попадают в warnings: и активируют is_ocr_meta())
+OCR_HARD_NOISE_RE = re.compile(r"(?:[0-9][A-Za-z]{2}[0-9\u201e]|[\u201e\u201f]|\x00)")
+XPP_HARD_NOISE_RE = re.compile(r"(?:\x00|[0-9][A-Za-z]{2}[0-9])")
+# URL и DOI (напр., 10.1039/C1NR10773A) не являются OCR-шумом, но содержат [0-9][A-Za-z]{2}[0-9].
+DOI_URL_STRIP_RE = re.compile(r"(?:https?://\S+|\b10\.\d{4,9}/\S+)", re.IGNORECASE)
+# Пары скобок APS/ASME XPP font-encoding: '„' = '(', '…'/'兲' = ')'
+XPP_PAREN_PAIR_RE = re.compile(r"\u201e[^\u201e\n]{0,120}[\u2026\u5172]")
+# Управляющие байты TeX/Elsevier math-font CMap (выносятся в cmap_math_pages: вне warnings:);
+# \x0c (form-feed разрыв страницы pdftotext) намеренно исключён.
+CMAP_CTRL_RE = re.compile(r"[\x02-\x08\x0b\x0e-\x1f]")
+CMAP_GLYPH_CHARS = frozenset({"\u00bc", "\u00f0", "\u00fe", "\u00de"})  # ¼, ð, þ, Þ
+# Операторы формул, включая CMap/XPP-кодировки ('¼'='=', '⫺'='−', CJK-скобки '共'/'兲')
+TRAIL_EQ_OP_CHARS = ("=", "+", "-", "\u2212", "\u00bc", "\u2afd", "\u00fe", "\u00f0", "\u5171", "\u5172")
+TWO_COL_EQ_PAIR_RE = re.compile(r"^\([A-Z]?\d+(?:\.\d+)?[a-z]?\)$")
+YEAR_EQ_RE = re.compile(r"^(?:1[89]\d{2}|20[0-3]\d)$")
+PROSE_EQ_PREFIX_RE = re.compile(
+    r"(?:\bEqs?\.?|\bEquations?|\bRefs?\.?|\bSec\.|\bSecs\.|\bFigs?\.?|\bTables?|\bboundary\s+conditions?|\bformula)\b",
+    re.IGNORECASE,
+)
 
 
 def format_page_ranges(pages: list[int]) -> str:
@@ -242,34 +261,86 @@ def extract_with_python_fallback(pdf_path: Path, start_page: int, end_page: int 
     )
 
 
-def detect_ocr_warnings(pages_content: list[str], raw_info: str) -> list[str]:
-    """Эвристическая проверка качества текстового слоя PDF и пропусков формул."""
-    eq_isolated_re = re.compile(r"^\s*\([0-9]+(\.[0-9]+[a-z]?|[a-z])?\)\s*$")
-    eq_trail_re = re.compile(r"\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
-    # Исключаем [A-Za-z]\( (срабатывает на u(x), sin(x)) и \x01 (глиф копирайта/акцента Elsevier),
-    # чтобы warnings: в meta.txt не вызывал ложные срабатывания is_ocr_meta().
-    ocr_noise_re = re.compile(r"(?:[0-9][A-Za-z]{2}[0-9„]|[„‟]|[\x00\x02-\x08\x0b\x0c\x0e-\x1f])")
+def detect_cmap_math_pages(pages_data: list[tuple[int, str]]) -> tuple[list[int], dict[str, int]]:
+    """Подсчитывает CMap/XPP-кодировки математических шрифтов по страницам (вне warnings:)."""
+    totals = {"ctrl": 0, "xpp_pairs": 0, "eq_glyphs": 0}
+    flagged_pages: list[int] = []
+    for page_num, page_text in pages_data:
+        ctrl = len(CMAP_CTRL_RE.findall(page_text))
+        xpp = len(XPP_PAREN_PAIR_RE.findall(page_text))
+        eq_g = sum(1 for ch in page_text if ch in CMAP_GLYPH_CHARS)
+        if ctrl or xpp or eq_g:
+            flagged_pages.append(page_num)
+            totals["ctrl"] += ctrl
+            totals["xpp_pairs"] += xpp
+            totals["eq_glyphs"] += eq_g
+    return flagged_pages, totals
 
+
+def _analyze_ocr_diagnostics(pages_content: list[str], raw_info: str) -> tuple[list[str], list[int]]:
+    """Возвращает (warnings, eq_verify_pages) для текстового слоя PDF."""
+    eq_isolated_re = re.compile(r"^\s*\([0-9]+(\.[0-9]+[a-z]?|[a-z])?\)\s*$")
+    eq_trail_re = re.compile(r"(?:^|\s{3,})\(([A-Z]?\d+(?:\.\d+)?[a-z]?)\)\s*$")
+    page_marker_re = re.compile(r"^===\s*стр\.\s*(\d+)\s*===$")
+
+    info_low = raw_info.lower()
+    is_xpp = bool(re.search(r"creator:\s*xpp\b", info_low))
     isolated_eq_count = 0
     trail_eq_no_op = 0
     ocr_noise_lines = 0
+    eq_verify_pages: list[int] = []
 
-    for page_str in pages_content:
+    for page_idx, page_str in enumerate(pages_content, start=1):
+        cur_page = page_idx
         for line in page_str.splitlines():
+            pm = page_marker_re.match(line.strip())
+            if pm:
+                cur_page = int(pm.group(1))
+                continue
             if eq_isolated_re.match(line):
                 isolated_eq_count += 1
-            elif eq_trail_re.search(line.rstrip()):
-                stripped = line.strip()
-                if len(stripped) < 120 and not any(op in stripped for op in ("=", "+", "-", "−")):
-                    trail_eq_no_op += 1
-            if ocr_noise_re.search(line):
-                ocr_noise_lines += 1
+            else:
+                m_trail = eq_trail_re.search(line.rstrip())
+                if m_trail:
+                    eq_num = m_trail.group(1)
+                    stripped = line.strip()
+                    prefix = line[: m_trail.start()]
+                    is_year = bool(YEAR_EQ_RE.match(eq_num))
+                    is_prose_ref = bool(PROSE_EQ_PREFIX_RE.search(prefix))
+                    is_two_col_pair = bool(TWO_COL_EQ_PAIR_RE.match(prefix.strip()))
+                    has_math_glyph = any(
+                        (0x2400 <= ord(ch) <= 0x243F)
+                        or (0x4E00 <= ord(ch) <= 0x9FFF)
+                        or (0xE000 <= ord(ch) <= 0xF8FF)
+                        for ch in stripped
+                    )
+                    has_op = (
+                        any(op in stripped for op in TRAIL_EQ_OP_CHARS)
+                        or bool(CMAP_CTRL_RE.search(stripped))
+                        or has_math_glyph
+                    )
+                    if (
+                        not is_year
+                        and not is_prose_ref
+                        and not is_two_col_pair
+                        and len(stripped) < 120
+                        and not has_op
+                    ):
+                        trail_eq_no_op += 1
+                        eq_verify_pages.append(cur_page)
+            noise_line = DOI_URL_STRIP_RE.sub("", line)
+            if is_xpp:
+                if XPP_HARD_NOISE_RE.search(noise_line):
+                    ocr_noise_lines += 1
+            else:
+                cleaned_line = XPP_PAREN_PAIR_RE.sub("", noise_line)
+                if OCR_HARD_NOISE_RE.search(cleaned_line):
+                    ocr_noise_lines += 1
 
     warnings: list[str] = []
-    info_low = raw_info.lower()
     if "paper capture" in info_low:
         warnings.append("PDF обработан Adobe Acrobat Paper Capture")
-    elif "acrobat capture" in info_low:
+    elif re.search(r"\bacrobat\s+(?:\d+(?:\.\d+)*\s+)?capture\b", info_low):
         warnings.append("PDF обработан Acrobat Capture (возможны искажения формул в OCR-слое)")
     if isolated_eq_count >= 5:
         warnings.append(
@@ -286,6 +357,12 @@ def detect_ocr_warnings(pages_content: list[str], raw_info: str) -> list[str]:
             f"обнаружены строки с OCR-артефактами: {ocr_noise_lines} "
             "(обязательна визуальная сверка по page_image)"
         )
+    return warnings, sorted(set(eq_verify_pages))
+
+
+def detect_ocr_warnings(pages_content: list[str], raw_info: str) -> list[str]:
+    """Эвристическая проверка качества текстового слоя PDF и пропусков формул."""
+    warnings, _ = _analyze_ocr_diagnostics(pages_content, raw_info)
     return warnings
 
 
@@ -306,7 +383,7 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
 
     text_file.write_text("\n".join(pages_content), encoding="utf-8")
 
-    warnings = detect_ocr_warnings(pages_content, raw_info)
+    warnings, eq_verify_pages = _analyze_ocr_diagnostics(pages_content, raw_info)
 
     is_layout_backend = not raw_info.lstrip().startswith("backend:")
     page_offset = detect_page_offset(pages_data)
@@ -318,6 +395,14 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
         f"pua={glyph_totals['pua']}, "
         f"cjk_brackets={glyph_totals['cjk_brackets']}"
     )
+    cmap_pages, cmap_totals = detect_cmap_math_pages(pages_data)
+    cmap_pages_str = format_page_ranges(cmap_pages)
+    cmap_summary = (
+        f"ctrl={cmap_totals['ctrl']}, "
+        f"xpp_pairs={cmap_totals['xpp_pairs']}, "
+        f"eq_glyphs={cmap_totals['eq_glyphs']}"
+    )
+    eq_verify_str = format_page_ranges(eq_verify_pages)
     long_doc_flag = total_pages > LONG_DOC_PAGE_THRESHOLD
     preserved_ocr_lines = extract_preserved_ocr_lines(meta_file)
 
@@ -331,6 +416,8 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
         f"two_column: {two_column}",
         f"glyph_issues_pages: {glyph_pages_str}",
         f"glyph_issues_summary: {glyph_summary}",
+        f"cmap_math_pages: {cmap_pages_str}",
+        f"cmap_math_summary: {cmap_summary}",
         f"long_doc_flag: {'true' if long_doc_flag else 'false'}",
     ]
     meta_lines.extend(preserved_ocr_lines)
@@ -341,9 +428,17 @@ def write_extracted(pdf_path: Path, out_dir: Path, start_page: int, end_page: in
             f"INFO: на стр. {glyph_pages_str} обнаружены нетипичные глифы ({glyph_summary}). "
             "Для визуальной сверки спорных формул и таблиц выполните рендер страниц в PNG или откройте PDF как page_image."
         )
+    if cmap_pages:
+        print(
+            f"INFO: на стр. {cmap_pages_str} обнаружена CMap/XPP-кодировка мат. шрифтов ({cmap_summary}). "
+            "Массовый рендер не требуется; проверяйте только ключевые выключные формулы кропами."
+        )
     if warnings:
         warn_msg = "; ".join(warnings)
-        print(f"ВНИМАНИЕ: {warn_msg}. Рекомендуется визуальная сверка уравнений с PDF (через PyMuPDF/read_file).")
+        extra = f" (eq_verify_pages: {eq_verify_str})" if eq_verify_pages else ""
+        print(
+            f"ВНИМАНИЕ: {warn_msg}{extra}. Рекомендуется точечная визуальная сверка уравнений с PDF (через PyMuPDF/read_file)."
+        )
         meta_lines.append(f"warnings: {warn_msg}")
     meta_lines.extend(["pdfinfo:", raw_info.replace("\x00", "").strip()])
     meta_file.write_text("\n".join(meta_lines) + "\n", encoding="utf-8")

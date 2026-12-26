@@ -219,7 +219,7 @@ def test_corrupt_docx_and_temp_lock_handled_gracefully(tmp_path: Path) -> None:
 
 
 def test_missing_dirs_full_text_excluded_and_cyrillic_filename(tmp_path: Path) -> None:
-    sp = tmp_path / "Submission_Proposal" / "Zripov-papers"
+    sp = tmp_path / "reports" / "papers"
     sp.mkdir(parents=True)
     (sp / "статья.pdf").write_bytes(b"%PDF-1.4")
     _make_docx(sp / "список_статей.docx", _p([("Craster and Matar (2009) cited.", False)]))
@@ -233,7 +233,7 @@ def test_missing_dirs_full_text_excluded_and_cyrillic_filename(tmp_path: Path) -
     assert "Submissions" in report.missing_dirs
     assert report.skipped_pdfs == 1
     files = {h.file for h in report.hits}
-    assert "Submission_Proposal/Zripov-papers/список_статей.docx" in files
+    assert "reports/papers/список_статей.docx" in files
     assert "vault/knowledge/literature/Other 2010.md" in files
     assert not any("full text" in f for f in files)
 

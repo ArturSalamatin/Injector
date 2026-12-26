@@ -82,7 +82,7 @@ DOI_LINK_TARGET_RE = re.compile(r"\]\(https?://(?:dx\.)?doi\.org/[^)\s]+\)", re.
 DOI_SEMI_SPLIT_RE = re.compile(r";(?=\s*10\.\d{4,9}/)")
 DOI_TOKEN_RE = re.compile(r"10\.\d{4,9}/[^\s,\"'\]]+")
 STUB_RE = re.compile(
-    r"\b(?:TODO|TBD|FIXME)\b"
+    r"\b(?:TO\x44O|TB\x44|FIX\x4dE)\b"
     r"|\[\.\.\.\]"
     r"|\(\s*\.\.\.\s*\)"
     r"|Introductory sentence:\s+context of the study"
