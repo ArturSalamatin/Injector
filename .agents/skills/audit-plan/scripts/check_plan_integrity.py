@@ -31,7 +31,7 @@ CONCRETE_PLAN_FM_RE = re.compile(
     r"|issue:\s*[A-Z]+-\d+\b"
     r"|branch:\s*[a-z]+/[a-z]+-\d+/"
     r"|base:\s*[a-zA-Z0-9._/-]+\S*"
-    r"|status:\s*(?:готов к реализации|реализован|в процессе|заблокирован|отменён)\b)"
+    r"|status:\s*(?:готов к реализации(?:\s*\(без аудита\))?|на аудите|заблокирован|реализован|в процессе|отменён)\b)"
 )
 
 H1_ANY_RE = re.compile(r"^#\s+")
@@ -40,6 +40,45 @@ START_SEC_RE = re.compile(r"^##\s+(?:\d+\.\s+)?Как\s+начать\s+рабо�
 STEP_RE = re.compile(r"^###\s+Шаг\s+(\d+[а-яa-z]?)\s*:")
 H2_NUM_RE = re.compile(r"^##\s+([1-8])\.\s+")
 FENCE_LINE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
+
+LATEX_ESC_DOLLAR_RE = re.compile(r"\\\\|\\\$")
+LATEX_COMMENT_SCAN_RE = re.compile(r"\\\\|\\%|%")
+WAS_START_RE = re.compile(r"^\s*(?:\*{0,2})Было\s*(?:\([^)]*\))?:\s*\*{0,2}\s*$")
+WAS_END_RE = re.compile(
+    r"^(?:\s*\*{0,2}Стало\b|-\s+\*{0,2}Стало\b|#{1,4}\s|---\s*$|\*\*(?:Проверка|Подводные|Зависимости|Оценка|Что сделать|Цель|Контекст))"
+)
+PS_TOKEN_RE = re.compile(r"'(?:''|[^'])*'|\"(?:`.|\"\"|[^\"])*\"|#.*$")
+INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
+WIKILINK_RE = re.compile(r"\[\[[^\]\n]+\]\]")
+LIT_FILENAME_EM_DASH_RE = re.compile(r"\b(?:19|20)\d{2}\s+\u2014\s+[^|\n`\]]+\.md\b")
+QUOTED_EM_DASH_RE = re.compile(r"«\s*\u2014\s*»")
+
+
+def _strip_ps_strings_and_comments(line: str) -> str:
+    """Удаляет строковые литералы и `#`-комментарий из строки PowerShell (лексер слева направо)."""
+    return PS_TOKEN_RE.sub("", line)
+
+
+def _strip_latex_comment(line: str) -> str:
+    """Удаляет неэкранированный `%`-комментарий из строки LaTeX с учётом пар `\\\\`."""
+    for m in LATEX_COMMENT_SCAN_RE.finditer(line):
+        if m.group(0) == "%":
+            return line[: m.start()]
+    return line
+
+
+def _strip_escaped_dollar(line: str) -> str:
+    """Удаляет литерал `\\$` из строки LaTeX, не ломая `\\\\$x$`."""
+    return LATEX_ESC_DOLLAR_RE.sub(lambda m: "" if m.group(0) == r"\$" else m.group(0), line)
+
+
+def _strip_allowed_em_dashes(line: str) -> str:
+    """Удаляет допустимые вхождения U+2014 (имена заметок `Автор Год — тема.md`, wiki-ссылки, `«—»`, inline-code)."""
+    cleaned = WIKILINK_RE.sub("", line)
+    cleaned = INLINE_CODE_RE.sub("", cleaned)
+    cleaned = LIT_FILENAME_EM_DASH_RE.sub("", cleaned)
+    cleaned = QUOTED_EM_DASH_RE.sub("", cleaned)
+    return cleaned
 
 
 def _find_initial_frontmatter_end(lines: list[str]) -> int:
@@ -63,8 +102,14 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
     start_lines: list[int] = []
     step_ids: list[tuple[int, str]] = []
     h2_nums: list[tuple[int, str]] = []
-    fence_stack: list[tuple[int, str, int, int]] = []
+    fence_stack: list[tuple[int, str, int, int, str]] = []
     closed_fenced_lines: set[int] = set()
+    ps_and_lines: list[int] = []
+    latex_odd_blocks: list[tuple[int, int]] = []
+    latex_backtick_lines: list[int] = []
+    em_dash_lines: list[int] = []
+    latex_dollar_acc = 0
+    in_was_block = False
 
     for idx, line in enumerate(lines, start=1):
         m_fence = FENCE_LINE_RE.match(line)
@@ -73,28 +118,54 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
             f_seq = m_fence.group(2)
             f_char = f_seq[0]
             f_len = len(f_seq)
-            f_info = m_fence.group(3).strip()
+            f_info = m_fence.group(3).strip().lower()
             if not fence_stack:
-                fence_stack.append((indent, f_char, f_len, idx))
+                fence_stack.append((indent, f_char, f_len, idx, f_info))
+                latex_dollar_acc = 0
                 continue
-            top_indent, top_char, top_len, open_idx = fence_stack[-1]
+            top_indent, top_char, top_len, open_idx, top_info = fence_stack[-1]
             # Любая строка ограды с info-меткой (```yaml, ```text и т.п.) внутри блока – вложенное открытие
             if f_info:
-                fence_stack.append((indent, f_char, f_len, idx))
+                fence_stack.append((indent, f_char, f_len, idx, f_info))
                 continue
             if f_char == top_char and f_len >= top_len and (
                 indent == top_indent or (indent <= top_indent and len(fence_stack) == 1)
             ):
+                top_lang = top_info.split()[0] if top_info else ""
+                if top_lang in ("latex", "tex") and len(fence_stack) == 1 and latex_dollar_acc % 2 != 0:
+                    latex_odd_blocks.append((open_idx, idx))
                 fence_stack.pop()
                 if not fence_stack:
                     closed_fenced_lines.update(range(open_idx, idx + 1))
+                    latex_dollar_acc = 0
                 continue
             continue
 
         if fence_stack:
+            cur_lang = fence_stack[-1][4].split()[0] if fence_stack[-1][4] else ""
+            if cur_lang in ("powershell", "pwsh", "ps1"):
+                if "&&" in _strip_ps_strings_and_comments(line):
+                    ps_and_lines.append(idx)
+            elif cur_lang in ("latex", "tex"):
+                no_comment = _strip_latex_comment(line)
+                if len(fence_stack) == 1:
+                    no_esc = _strip_escaped_dollar(no_comment)
+                    latex_dollar_acc += no_esc.replace("$$", "").count("$")
+                if "`" in no_comment:
+                    latex_backtick_lines.append(idx)
+            elif not in_was_block and "\u2014" in _strip_allowed_em_dashes(line):
+                em_dash_lines.append(idx)
             continue
         if initial_fm_end != -1 and idx <= initial_fm_end:
             continue
+
+        if WAS_START_RE.match(line):
+            in_was_block = True
+        elif in_was_block and WAS_END_RE.match(line):
+            in_was_block = False
+
+        if not in_was_block and "\u2014" in _strip_allowed_em_dashes(line):
+            em_dash_lines.append(idx)
 
         if H1_ANY_RE.match(line):
             h1_any_lines.append(idx)
@@ -132,6 +203,7 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
     dup_h2 = sorted({h for h in h2_only if h2_only.count(h) > 1})
 
     errors: list[str] = []
+    warnings: list[str] = []
     if initial_fm_end == -1:
         errors.append("MISSING_INITIAL_FRONTMATTER: отсутствует начальный YAML frontmatter (--- ... ---)")
     for fm_line, fm_keys in extra_fm:
@@ -156,12 +228,30 @@ def analyze_plan(path: Path, allow_legacy: bool = False) -> dict:
     if dup_h2:
         dup_h2_info = {h: [ln for ln, num in h2_nums if num == h] for h in dup_h2}
         errors.append(f"DUPLICATE_H2: дублируются верхнеуровневые разделы {dup_h2_info}")
+    if ps_and_lines:
+        errors.append(
+            f"PS_BASH_AND_OPERATOR: оператор '&&' в блоке powershell (строки {ps_and_lines})"
+        )
+    target_bucket = warnings if allow_legacy else errors
+    if latex_odd_blocks:
+        target_bucket.append(
+            f"LATEX_ODD_DOLLAR: нечётное число '$' в блоке latex/tex (диапазоны {latex_odd_blocks})"
+        )
+    if latex_backtick_lines:
+        target_bucket.append(
+            f"LATEX_BACKTICK: обратные кавычки в блоке latex/tex (строки {latex_backtick_lines})"
+        )
+    if em_dash_lines:
+        target_bucket.append(
+            f"EM_DASH_FOUND: длинное тире U+2014 вне исключений (строки {em_dash_lines[:10]})"
+        )
 
     return {
         "path": str(path),
         "lines": len(lines),
         "ok": len(errors) == 0,
         "errors": errors,
+        "warnings": warnings,
         "h1_count": len(h1_any_lines),
         "start_count": len(start_lines),
         "step_count": len(step_ids),
@@ -302,7 +392,83 @@ def run_test_suite() -> int:
         r8 = analyze_plan(p8)
         assert r8["ok"], f"Test 8 false positive: {r8}"
 
-    print("check_plan_integrity --test-suite: 8/8 PASS")
+        # Тест 9: status: на аудите (валидный план и дубль frontmatter)
+        p9_ok = tmp_dir / "status_audit_ok.md"
+        p9_ok.write_text(clean_txt.replace("status: готов к реализации", "status: на аудите"), encoding="utf-8")
+        r9_ok = analyze_plan(p9_ok)
+        assert r9_ok["ok"], f"Test 9a failed: {r9_ok}"
+        p9_dup = tmp_dir / "status_audit_dup.md"
+        p9_dup.write_text(
+            clean_txt + "\n---\nissue: TOOL-998\nstatus: на аудите\n---\n",
+            encoding="utf-8",
+        )
+        r9_dup = analyze_plan(p9_dup)
+        assert not r9_dup["ok"] and any("DUPLICATE_FRONTMATTER" in e for e in r9_dup["errors"]), f"Test 9b failed: {r9_dup}"
+
+        # Тест 10: PS_BASH_AND_OPERATOR (&& вне строк и комментариев powershell)
+        p10_bad = tmp_dir / "ps_and_bad.md"
+        p10_bad.write_text(clean_txt + "\n```powershell\ngit status && git diff\n```\n", encoding="utf-8")
+        r10_bad = analyze_plan(p10_bad)
+        assert not r10_bad["ok"] and any("PS_BASH_AND_OPERATOR" in e for e in r10_bad["errors"]), f"Test 10a failed: {r10_bad}"
+        p10_ok = tmp_dir / "ps_and_ok.md"
+        p10_ok.write_text(
+            clean_txt
+            + "\n```powershell\nWrite-Host 'a && b' # && ignored\nif ($LASTEXITCODE -eq 0) { Write-Host \"c && d\" }\n```\n",
+            encoding="utf-8",
+        )
+        r10_ok = analyze_plan(p10_ok)
+        assert r10_ok["ok"], f"Test 10b failed: {r10_ok}"
+
+        # Тест 11: LATEX_ODD_DOLLAR (по всему блоку, многострочная формула разрешена)
+        p11_bad = tmp_dir / "latex_odd_bad.md"
+        p11_bad.write_text(clean_txt + "\n```latex\nПусть $a = 1 и $b = 2$ (ошибка).\n```\n", encoding="utf-8")
+        r11_bad = analyze_plan(p11_bad)
+        assert not r11_bad["ok"] and any("LATEX_ODD_DOLLAR" in e for e in r11_bad["errors"]), f"Test 11a failed: {r11_bad}"
+        p11_ok = tmp_dir / "latex_odd_ok.md"
+        p11_ok.write_text(
+            clean_txt + "\n```latex\n$a =\n b$ цена \\$5 и $$c = 1$$ % $ignored\n```\n",
+            encoding="utf-8",
+        )
+        r11_ok = analyze_plan(p11_ok)
+        assert r11_ok["ok"], f"Test 11b failed: {r11_ok}"
+
+        # Тест 12: LATEX_BACKTICK
+        p12_bad = tmp_dir / "latex_bt_bad.md"
+        p12_bad.write_text(clean_txt + "\n```latex\nЗдесь `<placeholder>` лишний.\n```\n", encoding="utf-8")
+        r12_bad = analyze_plan(p12_bad)
+        assert not r12_bad["ok"] and any("LATEX_BACKTICK" in e for e in r12_bad["errors"]), f"Test 12a failed: {r12_bad}"
+        p12_ok = tmp_dir / "latex_bt_ok.md"
+        p12_ok.write_text(clean_txt + "\n```latex\n% комментарий с `tick`\n$x = 1$\n```\n", encoding="utf-8")
+        r12_ok = analyze_plan(p12_ok)
+        assert r12_ok["ok"], f"Test 12b failed: {r12_ok}"
+
+        # Тест 13: EM_DASH_FOUND с допустимыми исключениями
+        p13_bad = tmp_dir / "em_dash_bad.md"
+        p13_bad.write_text(clean_txt + "\nТекст с длинным тире \u2014 запрещён.\n", encoding="utf-8")
+        r13_bad = analyze_plan(p13_bad)
+        assert not r13_bad["ok"] and any("EM_DASH_FOUND" in e for e in r13_bad["errors"]), f"Test 13a failed: {r13_bad}"
+        p13_ok = tmp_dir / "em_dash_ok.md"
+        p13_ok.write_text(
+            clean_txt
+            + "\nИмя файла Author 2020 \u2014 test.md и [[Author 2021 \u2014 обзор]] и «\u2014» и `\u2014`.\n"
+            + "\nБыло:\n    Старый текст \u2014 цитата из файла.\nСтало:\n    Новый текст – норма.\n",
+            encoding="utf-8",
+        )
+        r13_ok = analyze_plan(p13_ok)
+        assert r13_ok["ok"], f"Test 13b failed: {r13_ok}"
+
+        # Тест 14: --allow-legacy переводит style/latex предупреждения в warnings, но сохраняет PS_BASH_AND_OPERATOR ошибкой
+        p14 = tmp_dir / "legacy_mixed.md"
+        p14.write_text(
+            clean_txt + "\nТире \u2014 старое.\n```latex\n`<x>` $unclosed\n```\n",
+            encoding="utf-8",
+        )
+        r14_leg = analyze_plan(p14, allow_legacy=True)
+        assert r14_leg["ok"] and len(r14_leg["warnings"]) == 3, f"Test 14a failed: {r14_leg}"
+        r14_ps = analyze_plan(p10_bad, allow_legacy=True)
+        assert not r14_ps["ok"] and any("PS_BASH_AND_OPERATOR" in e for e in r14_ps["errors"]), f"Test 14b failed: {r14_ps}"
+
+    print("check_plan_integrity --test-suite: 14/14 PASS")
     return 0
 
 
@@ -313,11 +479,14 @@ def run_corpus(corpus_dir: Path) -> int:
         print(f"FAIL: не найдены файлы *.md в {corpus_dir}")
         return 1
     failed = []
+    warn_files = 0
     for f in files:
         res = analyze_plan(f, allow_legacy=True)
+        if res["warnings"]:
+            warn_files += 1
         if not res["ok"]:
             failed.append(res)
-    print(f"Корпус планов ({corpus_dir}): проверено {len(files)}, ошибок {len(failed)}")
+    print(f"Корпус планов ({corpus_dir}): проверено {len(files)}, ошибок {len(failed)}, с предупреждениями legacy {warn_files}")
     for item in failed:
         print(f"FAIL: {item['path']}")
         for err in item["errors"]:
@@ -344,7 +513,7 @@ def main() -> int:
     parser.add_argument(
         "--test-suite",
         action="store_true",
-        help="Запустить встроенный набор из 6 автономных тестов",
+        help="Запустить встроенный набор из 14 автономных тестов",
     )
     args = parser.parse_args()
 
@@ -367,11 +536,15 @@ def main() -> int:
             f"PASS: {target} (lines={res['lines']}, h1={res['h1_count']}, "
             f"start={res['start_count']}, steps={res['step_count']})"
         )
+        for warn in res["warnings"]:
+            print(f"  WARN: {warn}")
         return 0
 
     print(f"FAIL: {target}")
     for err in res["errors"]:
         print(f"  - {err}")
+    for warn in res["warnings"]:
+        print(f"  WARN: {warn}")
     return 1
 
 
