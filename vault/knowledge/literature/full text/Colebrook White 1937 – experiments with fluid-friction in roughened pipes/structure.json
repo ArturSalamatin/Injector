@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "source": "Colebrook White 1937 – experiments with fluid-friction in roughened pipes",
+    "total_pages": 16,
+    "columns_mode": "auto",
+    "two_column": false,
+    "doc_gutter": 61,
+    "doc_ratio": 0.12,
+    "median_width": 126,
+    "full_width_blocks": 0,
+    "page_offset": 0
+  },
+  "sections": [
+    {
+      "page": 7,
+      "line_no": 471,
+      "col": "S",
+      "text": "P.                         P,                       Po"
+    },
+    {
+      "page": 10,
+      "line_no": 729,
+      "col": "S",
+      "text": "0           That the rising part of the curve is linked with the action of the finer"
+    },
+    {
+      "page": 10,
+      "line_no": 731,
+      "col": "S",
+      "text": "0.       V of fig. 7. This is the only curve without the rise,"
+    },
+    {
+      "page": 11,
+      "line_no": 790,
+      "col": "S",
+      "text": "0.                   Description of surface                         pU2"
+    },
+    {
+      "page": 11,
+      "line_no": 793,
+      "col": "S",
+      "text": "I. Uniform sand 0·035 cm. diam. in                   0·0369       0·048        1·36"
+    }
+  ],
+  "tables": [
+    {
+      "id": "II",
+      "page": 12,
+      "line_no": 835,
+      "col": "S",
+      "caption": "TABLE II < .-l ~~ Roughness I",
+      "rows": [
+        "TABLE II",
+        "<",
+        ".-l",
+        "~~",
+        "Roughness I",
+        "k, == 0·048 ont. __!:_ == 55",
+        "k,",
+        "0 f--,",
+        "~~",
+        "~u",
+        "l:Q",
+        "-",
+        "f--, V'.)",
+        "pUd",
+        "µ",
+        "5,900",
+        "7,510",
+        "10,700",
+        "16,050",
+        "A==~",
+        "pU2",
+        "0·0363",
+        "0·0340",
+        "0·0316",
+        "0·0294"
+      ],
+      "numbers": [
+        "048",
+        "900",
+        "510",
+        "700",
+        "050",
+        "0363",
+        "0340",
+        "0316",
+        "0294"
+      ]
+    }
+  ],
+  "figures": [],
+  "appendices": [],
+  "concluding": [],
+  "open_problems": [],
+  "equations": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "4a"
+  ],
+  "equations_compact": "1–4, 4a",
+  "params": [],
+  "limits": [],
+  "glyphs": {
+    "control_pictures_total": 0,
+    "control_pictures_types": 0,
+    "top_control_pictures": [],
+    "pua_count": 0,
+    "cjk_paren_open": 0,
+    "cjk_paren_close": 0,
+    "unicode_minus": 0,
+    "glued_exponents": []
+  },
+  "references_marker": {
+    "page": 16,
+    "line_no": 1225,
+    "col": "S",
+    "sample": [
+      "Heywood, F. 1924 Min. Proc. Instn Oiv. Engrs, 219, 174.",
+      "Hopf 1923 Z. angew. Math. Mech. 3, No. 5, 329.",
+      "Mills 1923 \"Flow of Water in Pipes.\" (U.S.A.)"
+    ]
+  },
+  "schema_version": 2,
+  "note_dir": "Colebrook White 1937 – experiments with fluid-friction in roughened pipes",
+  "source_file": "refs/colebrook1937.pdf",
+  "total_pages": 16,
+  "parsed_pages": 16,
+  "equations_detailed": [
+    {
+      "id": "1",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "2",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "3",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "4",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "id": "4a",
+      "page": 0,
+      "context": ""
+    }
+  ],
+  "has_appendix": false,
+  "appendix_pages": [],
+  "has_nomenclature": false,
+  "nomenclature_pages": [],
+  "references_pages": [
+    16
+  ],
+  "references_count_est": 6,
+  "suspect_pages": [
+    {
+      "page": 12,
+      "reasons": [
+        "pdf_ocr_warning",
+        "table"
+      ]
+    }
+  ]
+}
