@@ -43,6 +43,10 @@ EQ_COLON_DELIM_PAIRS: frozenset[tuple[str, str]] = frozenset(
         ("\u00f0", "\u00de"),  # Arbortext/Royal Society: ð6:14Þ для Eq. (6.14)
     }
 )
+# Односторонние правые CMap-разделители номера уравнения (Elsevier 3B2 / Acrobat Distiller 4.05: ')' -> \x86)
+EQ_RIGHT_ONLY_DELIMS: tuple[str, ...] = (
+    "\u0086",
+)
 
 PAGE_MARKER_RE = re.compile(r"^===\s*стр\.\s*(\d+)\s*===$")
 GUTTER_GAP_RE = re.compile(r"(?<=\S) {3,}(?=\S)")
@@ -175,6 +179,14 @@ _EQ_LEAD_COLON_RES: tuple[re.Pattern[str], ...] = tuple(
     for op, cl in EQ_DELIM_PAIRS
     if (op, cl) in EQ_COLON_DELIM_PAIRS
 )
+# Заякоренный захват одностороннего правого разделителя (напр. 18\x86, ;   5\x86   текст)
+EQ_RIGHT_ONLY_RES: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(
+        rf"(?:^[ \t]*{_EQ_NUM_INNER}[ \t]*{re.escape(rd)}[ \t]*$"
+        rf"|(?:^|[ \t]{{2,}}){_EQ_NUM_INNER}[ \t]*{re.escape(rd)}(?:[ \t]*$|[ \t]{{2,}}))"
+    )
+    for rd in EQ_RIGHT_ONLY_DELIMS
+)
 EQ_INLINE_REF_PREFIX_RE = re.compile(
     r"(?:\bEqs?\.?|\bEquations?|\bSec\.|\bSecs\.|\bRef\.|\bFig\.|\bFigs\.|\bTable|\bTables)\s*$",
     re.IGNORECASE,
@@ -297,9 +309,7 @@ def detect_page_gutter(
     if lo > hi:
         return doc_gutter
 
-    scores: dict[int, int] = {}
-    cross: dict[int, int] = {}
-    for x in range(lo, hi + 1):
+    def _col_stats(x: int) -> tuple[int, int]:
         hits = 0
         c = 0
         for ln in ne:
@@ -310,8 +320,12 @@ def detect_page_gutter(
                         hits += 1
                 elif seg.strip() != "":
                     c += 1
-        scores[x] = hits
-        cross[x] = c
+        return hits, c
+
+    scores: dict[int, int] = {}
+    cross: dict[int, int] = {}
+    for x in range(lo, hi + 1):
+        scores[x], cross[x] = _col_stats(x)
 
     best_c = max(scores.values(), default=0)
     if best_c / len(ne) < 0.25:
@@ -337,6 +351,36 @@ def detect_page_gutter(
                     sorted(x for x, v in ok.items() if v == ok_best)
                 )
         return doc_gutter
+
+    # Адаптивное расширение границы окна: если пик упёрся в hi или lo
+    # при ненулевых пересечениях, продолжаем скан по монотонному росту попаданий
+    # до чистого межколоночного коридора (cross == 0), не перепрыгивая через текст.
+    max_ext = 15
+    if cross[cand] > 0:
+        ext_hits: list[tuple[int, int]] = []
+        if hi in tied:
+            ext_best = best_c
+            for x in range(hi + 1, min(page_w - 20, hi + max_ext) + 1):
+                h, c = _col_stats(x)
+                if h < ext_best:
+                    break
+                ext_best = h
+                if c == 0:
+                    ext_hits.append((x, h))
+        if lo in tied and not ext_hits:
+            ext_best = best_c
+            for x in range(lo - 1, max(20, lo - max_ext) - 1, -1):
+                h, c = _col_stats(x)
+                if h < ext_best:
+                    break
+                ext_best = h
+                if c == 0:
+                    ext_hits.append((x, h))
+        if ext_hits:
+            peak_h = max(h for _, h in ext_hits)
+            return _longest_plateau_mid(
+                sorted(x for x, h in ext_hits if h == peak_h)
+            )
     return cand
 
 
@@ -710,9 +754,20 @@ _REF_FOOTER_RE = re.compile(
     r"|This\s+journal\s+is\s+.*Royal\s+Society\s+of\s+Chemistry.*"
     r"|Rev\.\s+Mod\.\s+Phys\.,?\s+Vol\..*"
     r"|J\.\s+Fluid\s+Mech\.\s*(?:\(\d{4}\)|vol\.|\d+\s*$).*"
+    r"|Author\s+Manuscript\s*$"
+    r"|.+\bAuthor\s+manuscript;\s+available\s+in\s+PMC\b.*"
+    r"|[A-Za-z][A-Za-z\s.\-]+\bet\s+al\.\s+Page\s+\d+\s*$"
+    r"|\d{6}-\d{1,3}\s*$"
     r"|\d{1,5}\s*$"
     r")",
     re.IGNORECASE,
+)
+_REF_RUNNING_HEADER_CASE_RE = re.compile(
+    r"^(?:[A-Z][A-Z\s.,\-]+)?PHYSICAL\s+REVIEW\s+[A-Z]\s+\d+,\s+\d{6}\s+\(\d{4}\)\s*$"
+)
+_REF_ALLCAPS_HEADER_RE = re.compile(r"^[A-Z][A-Z\s.,\-]{5,}$")
+_REF_END_MARKER_RE = re.compile(
+    r"^(?:(?:Figure|Table)\s+(?:1|I)|FIG\.\s*1|TABLE\s+I)\.?\s*$"
 )
 _SURNAME_PARTICLES = frozenset(
     {"de", "van", "von", "der", "den", "la", "le", "del", "di", "du", "da"}
@@ -725,7 +780,15 @@ _TITLE_STOPWORDS = frozenset(
         "citing", "bibliography",
     }
 )
-_LIT_EXCLUDED = frozenset({"index-literature.md", "cited-references.md"})
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from literature_config import (  # noqa: E402
+    EXCLUDED_LIT_FILES as _LIT_EXCLUDED,
+    find_repo_root,
+    get_literature_paths,
+)
 _SMALLCAPS_JOIN_RE = re.compile(
     r"(?<![A-Za-zÀ-ÖØ-Þ.])([A-ZÀ-ÖØ-Þ])\s+([A-ZÀ-ÖØ-Þ]{2,})(?![a-zà-öø-þ])"
 )
@@ -1030,6 +1093,27 @@ _AY_START_RE = re.compile(
     r",\s*[A-ZÀ-ÖØ-Þ]\."
 )
 _AY_YEAR_RE = re.compile(r"(?:^|[\s,(])((?:1[89]\d{2}|20[0-2]\d))([a-z])?(?=[\s,.;:)]|$)")
+_AY_PMC_YEAR_RE = re.compile(r"\(((?:1[89]\d{2}|20[0-2]\d))([a-z])?\)")
+_AY_PMC_SKIP_PREFIX_RE = re.compile(
+    r"^(?:Lab\s+On|Proceedings|Journal|Annual|Review|Reviews|International|"
+    r"Physics|Physical|Biomedical|Science|Nature|IEEE|Symposium|Author\s+Manuscript)\b"
+)
+_AY_PMC_START_RE = re.compile(
+    r"^(?:"
+    r"(?:(?:de|van|von|der|den|la|le|del|di|du|da|De|Van|Von|Di)\s+)?"
+    r"[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,}(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,})?"
+    r"\s+[A-Z](?:-?[A-Z]){0,2}(?:,|\s+(?:and|[A-Z]))"
+    r"|[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,},\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,}\s+[A-Z](?:-?[A-Z]){0,2}(?:,|\s+(?:and|[A-Z]))"
+    r")"
+)
+_AY_PMC_HEAD_RE = re.compile(
+    r"^(?:"
+    r"(?P<sur>(?:(?:de|van|von|der|den|la|le|del|di|du|da|De|Van|Von|Di)\s+)?"
+    r"[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,}(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,})?)"
+    r"\s+(?P<init>[A-Z](?:-?[A-Z]){0,2})(?=[,\s])"
+    r"|(?P<sur_noinit>[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þ'\-\u2019]{1,}),\s+[A-ZÀ-ÖØ-Þ]"
+    r")"
+)
 _JOURNAL_ABBR_AFTER_YEAR_RE = re.compile(
     r"(?:1[89]\d{2}|20[0-2]\d)[a-z]?[,.\s]+(?:In:\s*)?"
     r"(?:J\.|Phys\.|Rev\.|Chem\.|Langmuir|Science|Nature|Appl\.|Adv\.|Polym\.|"
@@ -1064,6 +1148,15 @@ def _join_wrapped_lines(parts: list[str]) -> str:
     return out.replace("\u2014", "\u2013").strip()
 
 
+def _is_ref_noise_line(s: str, is_cont_top: bool = False) -> bool:
+    """Отсекает колонтитулы и водяные знаки внутри секции References."""
+    if _REF_FOOTER_RE.match(s) or _REF_RUNNING_HEADER_CASE_RE.match(s):
+        return True
+    if is_cont_top and _REF_ALLCAPS_HEADER_RE.match(s):
+        return True
+    return False
+
+
 def _extract_ref_stream(
     raw_text: str, columns: str = "auto"
 ) -> tuple[str, dict[str, Any] | None, list[tuple[int, str]]]:
@@ -1083,8 +1176,13 @@ def _extract_ref_stream(
     ref_lines: list[tuple[int, str]] = []
     header_info: dict[str, Any] | None = None
     in_refs = False
+    stop_refs = False
+    page_blocks_cache: list[tuple[int, list[dict[str, Any]]]] = []
+
     for page_no, rows in pages:
         logical, _ = split_page_blocks(page_no, rows, doc_gutter, two_col, in_references=in_refs)
+        if not in_refs:
+            page_blocks_cache.append((page_no, logical))
         for item in logical:
             s = item["text"].strip()
             if not in_refs:
@@ -1097,9 +1195,111 @@ def _extract_ref_stream(
             else:
                 if not s:
                     continue
-                if _REF_FOOTER_RE.match(s):
+                if ref_lines and _REF_END_MARKER_RE.match(s):
+                    stop_refs = True
+                    break
+                if _is_ref_noise_line(s):
                     continue
                 ref_lines.append((page_no, s))
+        if stop_refs:
+            break
+
+    # Проход 2: APS [1]-fallback при отсутствии явного заголовка References
+    if not ref_lines and header_info is None and pages:
+        min_page = max(1, len(pages) // 2)
+        rows_by_page = dict(pages)
+        tail_items: list[tuple[int, dict[str, Any]]] = []
+        for pno, logical in page_blocks_cache:
+            if pno < min_page:
+                continue
+            for item in logical:
+                if item["text"].strip():
+                    tail_items.append((pno, item))
+        tail_texts = [it["text"].strip() for _, it in tail_items]
+
+        for idx in range(len(tail_texts)):
+            if not _is_aps_refs_start(tail_texts, idx):
+                continue
+            start_page, start_it = tail_items[idx]
+            start_lno = start_it["line_no"]
+            start_col = start_it.get("col", "S")
+
+            cand_body: list[str] = []
+            cand_refs: list[tuple[int, str]] = []
+            cand_stop = False
+            for pno, logical in page_blocks_cache:
+                if pno < start_page:
+                    for item in logical:
+                        s = item["text"].strip()
+                        if s:
+                            cand_body.append(s.translate(BRACKET_TRANS))
+                elif pno == start_page:
+                    right_ref_lno: int | None = None
+                    if start_col == "L":
+                        for r_it in logical:
+                            if r_it.get("col") == "R" and _APS_REF_ITEM_RE.match(r_it["text"].strip()):
+                                right_ref_lno = r_it["line_no"]
+                                break
+                    for item in logical:
+                        s = item["text"].strip()
+                        if not s:
+                            continue
+                        col = item.get("col", "S")
+                        if start_col == "R":
+                            in_ref_item = col == "R" and item["line_no"] >= start_lno
+                        elif start_col == "L":
+                            if col == "L":
+                                in_ref_item = item["line_no"] >= start_lno
+                            elif col == "R":
+                                in_ref_item = (
+                                    right_ref_lno is not None and item["line_no"] >= right_ref_lno
+                                )
+                            else:
+                                in_ref_item = item["line_no"] >= start_lno
+                        else:
+                            in_ref_item = item["line_no"] >= start_lno
+                        if in_ref_item:
+                            if cand_refs and _REF_END_MARKER_RE.match(s):
+                                cand_stop = True
+                                break
+                            if _is_ref_noise_line(s):
+                                continue
+                            cand_refs.append((pno, s))
+                        else:
+                            cand_body.append(s.translate(BRACKET_TRANS))
+                else:
+                    ref_logical, _ = split_page_blocks(
+                        pno, rows_by_page[pno], doc_gutter, two_col, in_references=True
+                    )
+                    top_lno = min(
+                        (it["line_no"] for it in ref_logical if it["text"].strip()),
+                        default=None,
+                    )
+                    for item in ref_logical:
+                        s = item["text"].strip()
+                        if not s:
+                            continue
+                        if cand_refs and _REF_END_MARKER_RE.match(s):
+                            cand_stop = True
+                            break
+                        if _is_ref_noise_line(s, is_cont_top=(item["line_no"] == top_lno)):
+                            continue
+                        cand_refs.append((pno, s))
+                if cand_stop:
+                    break
+
+            cand_entries = _split_numeric_entries(cand_refs)
+            years_in_head = sum(
+                1
+                for _, txt in cand_entries[:5]
+                if _AY_YEAR_RE.search(strip_diacritics_and_ligatures(txt))
+            )
+            if len(cand_entries) >= 5 and years_in_head >= 3:
+                body_lines = cand_body
+                ref_lines = cand_refs
+                header_info = {"header": "References (APS [1] fallback)", "page": start_page}
+                break
+
     return " ".join(body_lines), header_info, ref_lines
 
 
@@ -1130,13 +1330,33 @@ def _split_numeric_entries(ref_lines: list[tuple[int, str]]) -> list[tuple[int, 
     return [(num, _join_wrapped_lines(parts)) for num, parts in entries]
 
 
-def _split_author_year_entries(ref_lines: list[tuple[int, str]]) -> list[str]:
-    """Группирует author-year записи с поддержкой JFM small-caps и переносов фамилий."""
+def _is_pmc_ay_style(ref_lines: list[tuple[int, str]]) -> bool:
+    """Определяет стиль PMC ('Surname AB ... (YYYY).'), если стандартный 'Surname, I.' не совпал."""
+    std_hits = 0
+    pmc_hits = 0
+    for _, raw_ln in ref_lines:
+        ln_norm = strip_diacritics_and_ligatures(collapse_small_caps(raw_ln))
+        if _AY_START_RE.match(ln_norm):
+            std_hits += 1
+        elif not _AY_PMC_SKIP_PREFIX_RE.match(ln_norm) and _AY_PMC_START_RE.match(ln_norm):
+            pmc_hits += 1
+    return std_hits < 3 and pmc_hits >= 3
+
+
+def _split_author_year_entries(
+    ref_lines: list[tuple[int, str]], pmc_mode: bool = False
+) -> list[str]:
+    """Группирует author-year записи с поддержкой JFM small-caps, переносов фамилий и PMC."""
     groups: list[list[str]] = []
     for _, raw_ln in ref_lines:
         ln = collapse_small_caps(raw_ln)
         ln_norm = strip_diacritics_and_ligatures(ln)
-        is_start = bool(_AY_START_RE.match(ln_norm))
+        if pmc_mode:
+            is_start = not _AY_PMC_SKIP_PREFIX_RE.match(ln_norm) and bool(
+                _AY_PMC_START_RE.match(ln_norm)
+            )
+        else:
+            is_start = bool(_AY_START_RE.match(ln_norm))
         if is_start and groups:
             prev_joined = _join_wrapped_lines(groups[-1])
             prev_has_year = bool(_AY_YEAR_RE.search(strip_diacritics_and_ligatures(prev_joined)))
@@ -1185,8 +1405,34 @@ def _parse_numeric_entry_meta(num: int, text: str) -> dict[str, Any]:
     }
 
 
-def _parse_ay_entry_meta(text: str) -> dict[str, Any] | None:
+def _parse_ay_entry_meta(text: str, pmc_mode: bool = False) -> dict[str, Any] | None:
     norm = strip_diacritics_and_ligatures(text)
+    if pmc_mode:
+        pmc_years = list(_AY_PMC_YEAR_RE.finditer(norm))
+        ym = pmc_years[-1] if pmc_years else _AY_YEAR_RE.search(norm)
+        if not ym:
+            return None
+        year_digits = ym.group(1)
+        year_suffix = ym.group(2) or ""
+        year_str = f"{year_digits}{year_suffix}"
+        hm = _AY_PMC_HEAD_RE.match(norm)
+        if not hm:
+            return None
+        surname = (hm.group("sur") or hm.group("sur_noinit") or "").strip(" .")
+        if surname in _REF_STOPWORDS or len(surname) < 2:
+            return None
+        initials = (hm.group("init") or "").replace("-", "")[:2]
+        return {
+            "id": f"{surname} {year_str}",
+            "ref_num": None,
+            "first_author": surname,
+            "initials": initials,
+            "year": year_str,
+            "year_digits": year_digits,
+            "year_suffix": year_suffix,
+            "title_omitted_hint": False,
+            "raw": text[:300],
+        }
     ym = _AY_YEAR_RE.search(norm)
     if not ym:
         return None
@@ -1372,9 +1618,10 @@ def build_refs_index(
     else:
         style = "author-year"
         body_norm = strip_diacritics_and_ligatures(body_text).lower()
-        ay_groups = _split_author_year_entries(ref_lines)
+        pmc_mode = _is_pmc_ay_style(ref_lines)
+        ay_groups = _split_author_year_entries(ref_lines, pmc_mode=pmc_mode)
         for txt in ay_groups:
-            meta = _parse_ay_entry_meta(txt)
+            meta = _parse_ay_entry_meta(txt, pmc_mode=pmc_mode)
             if meta is None:
                 continue
             meta["cite_count"] = _count_ay_citation(
@@ -1612,6 +1859,17 @@ def _extract_equation_number(line: str) -> str | None:
         m_lead = rx_lead.search(stripped)
         if m_lead:
             return m_lead.group(1).replace(":", ".")
+    raw = line.rstrip("\r\n")
+    for rx_ro in EQ_RIGHT_ONLY_RES:
+        m_ro = rx_ro.search(raw)
+        if m_ro:
+            num = m_ro.group(1) or m_ro.group(2)
+            if YEAR_RE.match(num):
+                continue
+            prefix = raw[: m_ro.start()]
+            if EQ_INLINE_REF_PREFIX_RE.search(prefix.strip()):
+                continue
+            return num
     return None
 
 
@@ -2495,13 +2753,6 @@ REF_ENTRY_NUM_RE = re.compile(r"(?m)^\s*(?:\[\d+\]|\d+\.)\s+[A-ZА-Я]")
 REF_ENTRY_YEAR_RE = re.compile(r"(?m)^\s*[A-ZА-Я][^\n]{2,60}\b(?:18|19|20)\d{2}[a-z]?\b")
 
 
-def find_repo_root(start: Path) -> Path:
-    for p in (start.resolve(), *start.resolve().parents):
-        if (p / ".git").exists() or (p / "AGENTS.md").is_file() or (p / "CLAUDE.md").is_file():
-            return p
-    return Path.cwd().resolve()
-
-
 def is_valid_eq_id(eq_id: str) -> bool:
     """Отсеивает годы публикации (1998, 2020a), ошибочно принятые за номер уравнения."""
     return not re.fullmatch(r"(?:18|19|20)\d{2}[a-z]?", str(eq_id))
@@ -2795,7 +3046,7 @@ def main(argv: list[str] | None = None) -> int:
         lit_dir = (
             args.lit_dir
             if args.lit_dir is not None
-            else default_repo_root / "vault" / "knowledge" / "literature"
+            else get_literature_paths(default_repo_root)["lit_dir"]
         )
         repo_root = default_repo_root if args.lit_dir is None else lit_dir.parent.parent.parent
         refs_data = build_refs_index(

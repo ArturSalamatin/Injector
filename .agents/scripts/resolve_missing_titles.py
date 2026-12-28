@@ -29,25 +29,26 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-def find_repo_root(start: Path) -> Path:
-    for parent in (start, *start.parents):
-        if (parent / "AGENTS.md").is_file() or (parent / ".git").exists():
-            return parent
-    return start.parents[1] if len(start.parents) > 1 else start
-
-
 SCRIPTS_DIR = Path(__file__).resolve().parent
-REPO_ROOT = find_repo_root(SCRIPTS_DIR)
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from literature_config import (  # noqa: E402
+    find_repo_root,
+    get_excluded_lit_files,
+    get_literature_paths,
+    load_literature_config,
+)
 from verify_bib import (  # noqa: E402
     calculate_similarity,
     clean_latex,
     extract_first_author,
 )
 
-EXCLUDED_LIT_FILES = {"index-literature.md", "cited-references.md"}
+REPO_ROOT = find_repo_root(SCRIPTS_DIR)
+_LIT_CFG = load_literature_config(REPO_ROOT)
+_LIT_PATHS = get_literature_paths(REPO_ROOT, _LIT_CFG)
+EXCLUDED_LIT_FILES = set(get_excluded_lit_files(_LIT_CFG))
 MULTI_PARTICLES = {
     ("van", "der"),
     ("van", "den"),
@@ -352,21 +353,21 @@ class CrossrefResolverClient:
 
     def __init__(
         self,
-        mailto: str = "research@example.com",
+        mailto: str = "",
         delay: float = 0.25,
         timeout: float = 15.0,
         max_retries: int = 3,
         cache_path: Optional[Path] = None,
         opener: Optional[Callable[..., Any]] = None,
     ):
-        self.mailto = mailto
+        self.mailto = mailto or os.environ.get("CROSSREF_MAILTO", "research@example.com")
         self.delay = delay
         self.timeout = timeout
         self.max_retries = max_retries
         self.cache_path = cache_path
         self.opener = opener or urllib.request.urlopen
         self.headers = {
-            "User-Agent": f"InjectorGPN-TitleResolver/1.0 (mailto:{self.mailto})"
+            "User-Agent": f"Literature-TitleResolver/1.0 (mailto:{self.mailto})"
         }
         self._cache: Dict[str, List[Dict[str, Any]]] = {}
         self._dirty = False
@@ -929,13 +930,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--lit-dir",
         type=Path,
-        default=REPO_ROOT / "vault" / "knowledge" / "literature",
+        default=_LIT_PATHS["lit_dir"],
         help="Каталог заметок литературы",
     )
     parser.add_argument(
         "--cited-file",
         type=Path,
-        default=REPO_ROOT / "vault" / "knowledge" / "literature" / "cited-references.md",
+        default=_LIT_PATHS["cited_path"],
         help="Путь к реестру cited-references.md",
     )
     parser.add_argument(
@@ -946,7 +947,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timeout", type=float, default=15.0, help="Таймаут HTTP-запроса в секундах")
     parser.add_argument("--delay", type=float, default=0.25, help="Пауза между реальными HTTP-запросами в секундах")
     parser.add_argument("--max-retries", type=int, default=3, help="Максимум повторов при сетевых ошибках/429")
-    parser.add_argument("--email", default="research@example.com", help="Email для polite pool Crossref")
+    parser.add_argument("--email", default="", help="Email для polite pool Crossref (иначе CROSSREF_MAILTO)")
     parser.add_argument("--cache", type=Path, default=None, help="Путь к JSON-файлу кеша ответов Crossref")
     parser.add_argument("--json", action="store_true", help="Вывести результат в формате JSON")
     return parser

@@ -67,36 +67,20 @@ LIGATURES: dict[str, str] = {
     "\u0141": "L",
 }
 
-DEFAULT_AREA_SPECS: tuple[tuple[str, tuple[str, ...], bool], ...] = (
-    ("manuscript", (".md", ".docx"), False),
-    ("Draft", (".md", ".docx"), True),
-    ("Submissions", (".md", ".docx", ".tex"), True),
-    ("reports", (".md", ".docx", ".tex"), True),
-    ("vault/knowledge/literature", (".md",), True),
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from literature_config import (  # noqa: E402
+    DEFAULT_AREA_SPECS,
+    find_repo_root,
+    get_excluded_lit_files,
+    get_literature_paths,
+    load_area_specs,
+    load_literature_config,
 )
+
 AREA_SPECS: tuple[tuple[str, tuple[str, ...], bool], ...] = DEFAULT_AREA_SPECS
-
-
-def load_area_specs(repo_root: Path) -> tuple[tuple[str, tuple[str, ...], bool], ...]:
-    """Загружает список областей поиска из passport.json либо возвращает DEFAULT_AREA_SPECS."""
-    passport_path = repo_root / ".agents" / "project" / "passport.json"
-    if not passport_path.is_file():
-        return DEFAULT_AREA_SPECS
-    try:
-        data = json.loads(passport_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return DEFAULT_AREA_SPECS
-    raw_areas = (data.get("domain_profile") or {}).get("citation_search_areas")
-    if not isinstance(raw_areas, list) or not raw_areas:
-        return DEFAULT_AREA_SPECS
-    parsed: list[tuple[str, tuple[str, ...], bool]] = []
-    for item in raw_areas:
-        if isinstance(item, dict) and isinstance(item.get("path"), str):
-            exts = tuple(str(e) for e in (item.get("exts") or [".md", ".docx", ".tex"]))
-            parsed.append((item["path"], exts, bool(item.get("recursive", True))))
-        elif isinstance(item, str):
-            parsed.append((item, (".md", ".docx", ".tex"), True))
-    return tuple(parsed) if parsed else DEFAULT_AREA_SPECS
 
 REF_HEADING_RE = re.compile(
     r"^(?:References|Bibliography|Literature\s+Cited|Список\s+литературы)\s*$",
@@ -848,17 +832,21 @@ def iter_area_files(
     area_name: str,
     exts: tuple[str, ...],
     recursive: bool,
+    *,
+    lit_rel: str = "vault/knowledge/literature",
+    full_text_rel: str = "vault/knowledge/literature/full text",
 ) -> tuple[list[Path], int]:
-    """Собирает целевые файлы области (без ~$-файлов и без vault/knowledge/literature/full text/)."""
+    """Собирает целевые файлы области (без ~$-файлов и без каталога full text/)."""
     files: list[Path] = []
     skipped_pdfs = 0
     iterator = area_dir.rglob("*") if recursive else area_dir.glob("*")
+    ft_name = Path(full_text_rel).name
     for p in sorted(iterator):
         if not p.is_file():
             continue
         if p.name.startswith("~$"):
             continue
-        if area_name == "vault/knowledge/literature" and "full text" in p.relative_to(area_dir).parts:
+        if area_name == lit_rel and ft_name in p.relative_to(area_dir).parts:
             continue
         suf = p.suffix.lower()
         if suf == ".pdf":
@@ -889,6 +877,9 @@ def search_project(
     warnings: list[str] = []
     self_note_skipped: str | None = None
 
+    _cfg = load_literature_config(repo_root)
+    _lit_rel = str(_cfg.get("literature_dir") or "vault/knowledge/literature")
+    _ft_rel = str(_cfg.get("full_text_dir") or "vault/knowledge/literature/full text")
     for area_name, exts, recursive in load_area_specs(repo_root):
         area_dir = repo_root / area_name
         area_stat: dict[str, Any] = {
@@ -901,7 +892,14 @@ def search_project(
             missing_dirs.append(area_name)
             summary[area_name] = area_stat
             continue
-        files, area_pdfs = iter_area_files(area_dir, area_name, exts, recursive)
+        files, area_pdfs = iter_area_files(
+            area_dir,
+            area_name,
+            exts,
+            recursive,
+            lit_rel=_lit_rel,
+            full_text_rel=_ft_rel,
+        )
         skipped_pdfs += area_pdfs
         for f in files:
             if skip_note_path is not None and f.resolve() == skip_note_path.resolve():

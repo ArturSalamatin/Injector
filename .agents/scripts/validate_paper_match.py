@@ -18,18 +18,16 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-def find_repo_root(start: Path) -> Path:
-    """Ищет корень проекта вверх по наличию .git или vault/."""
-    curr = start.resolve()
-    for p in [curr, *curr.parents]:
-        if (p / ".git").exists() or (p / "vault").is_dir():
-            return p
-    return curr
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
 
+from literature_config import find_repo_root, get_literature_paths  # noqa: E402
 
 REPO_ROOT = find_repo_root(Path(__file__).resolve().parent)
-DEFAULT_LIT_DIR = REPO_ROOT / "vault" / "knowledge" / "literature"
-DEFAULT_FT_DIR = DEFAULT_LIT_DIR / "full text"
+_DEFAULT_PATHS = get_literature_paths(REPO_ROOT)
+DEFAULT_LIT_DIR = _DEFAULT_PATHS["lit_dir"]
+DEFAULT_FT_DIR = _DEFAULT_PATHS["full_text_dir"]
 
 LIGATURES: dict[str, str] = {
     "\ufb00": "ff",
@@ -74,13 +72,30 @@ EQ_COLON_DELIM_PAIRS: frozenset[tuple[str, str]] = frozenset(
 )
 
 
+# Односторонние правые CMap-разделители номера уравнения:
+# в Elsevier 3B2 / Acrobat Distiller 4.05 открывающая '(' выпадает, ')' -> U+0086 ('\x86').
+EQ_RIGHT_ONLY_DELIMS: tuple[str, ...] = (
+    "\u0086",
+)
+
+
 def _allow_colon_for_escaped_dot(inner: str) -> str:
     """Заменяет экранированную точку '\\.' на '[.:]', не трогая '.' и '\\\\.'."""
     return re.sub(r"(?<!\\)((?:\\\\)*)\\\.", r"\1[.:]", inner)
 
 
+def _eq_right_only_pattern(inner: str, right_delim: str) -> str:
+    """Формирует строго заякоренный шаблон для одностороннего правого разделителя (напр. \\x86)."""
+    safe_inner = re.sub(r"(?<!\\)((?:\\\\)*)\\s", r"\1[ \t]", inner)
+    rd = re.escape(right_delim)
+    return (
+        rf"(?m:(?:^[ \t]*{safe_inner}[ \t]*{rd}[ \t]*\r?$"
+        rf"|(?:^|[ \t]{{2,}}){safe_inner}[ \t]*{rd}(?:[ \t]*\r?$|[ \t]{{2,}})))"
+    )
+
+
 def _eq_delim_pattern(inner: str) -> str:
-    """Формирует шаблон для строго парных разделителей номера уравнения (с ':' в ð...Þ)."""
+    """Формирует шаблон разделителей номера уравнения (парных с ':' в ð...Þ и заякоренных односторонних)."""
     alts: list[str] = []
     for op, cl in EQ_DELIM_PAIRS:
         pair_inner = (
@@ -89,6 +104,8 @@ def _eq_delim_pattern(inner: str) -> str:
             else inner
         )
         alts.append(rf"{re.escape(op)}\s*{pair_inner}\s*{re.escape(cl)}")
+    for rd in EQ_RIGHT_ONLY_DELIMS:
+        alts.append(_eq_right_only_pattern(inner, rd))
     return "(?:" + "|".join(alts) + ")"
 
 
@@ -549,9 +566,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
     repo_root = Path(args.repo_root).resolve() if args.repo_root else REPO_ROOT
-    lit_dir = repo_root / "vault" / "knowledge" / "literature"
-    ft_dir = lit_dir / "full text"
-    index_path = lit_dir / "index-literature.md"
+    paths = get_literature_paths(repo_root)
+    lit_dir = paths["lit_dir"]
+    ft_dir = paths["full_text_dir"]
+    index_path = paths["index_path"]
 
     if args.note:
         raw_note = args.note.strip()

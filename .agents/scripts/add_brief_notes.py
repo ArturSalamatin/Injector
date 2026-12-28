@@ -439,6 +439,7 @@ def insert_rows_into_cited_refs(
     cited_ref_path: Path,
     new_rows: list[tuple[str, str, tuple[str, str, str, str]]],
     dry_run: bool = False,
+    anchor_label: str = "Направление",
 ) -> tuple[int, int]:
     """Вставляет строки (stem, row, sort_key) в алфавитном порядке без пересортировки старых строк."""
     if not new_rows:
@@ -451,7 +452,7 @@ def insert_rows_into_cited_refs(
         eol = "\n"
         text = (
             "# Реестр цитируемых источников (краткие заметки)\n\n"
-            "| Автор, год | Тема работы | Раздел / Направление | Файл заметки |\n"
+            f"| Автор, год | Тема работы | Раздел / {anchor_label} | Файл заметки |\n"
             "|---|---|---|---|\n"
         )
 
@@ -525,18 +526,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def find_repo_root(start: Path) -> Path:
-    for p in (start.resolve(), *start.resolve().parents):
-        if (p / ".git").exists() or (p / "AGENTS.md").is_file() or (p / "CLAUDE.md").is_file():
-            return p
-    return Path.cwd().resolve()
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from literature_config import find_repo_root, get_literature_paths, load_literature_config  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     default_repo_root = find_repo_root(Path(__file__).resolve().parent)
-    lit_dir = args.lit_dir if args.lit_dir is not None else default_repo_root / "vault" / "knowledge" / "literature"
-    cited_ref = args.cited_ref if args.cited_ref is not None else lit_dir / "cited-references.md"
+    cfg = load_literature_config(default_repo_root)
+    paths = get_literature_paths(default_repo_root, cfg)
+    lit_dir = args.lit_dir if args.lit_dir is not None else paths["lit_dir"]
+    cited_ref = args.cited_ref if args.cited_ref is not None else paths["cited_path"]
 
     try:
         if args.input == "-":
@@ -610,7 +613,10 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
 
-    cr_inserted, cr_skipped = insert_rows_into_cited_refs(cited_ref, rows_to_insert, dry_run=args.dry_run)
+    anchor_lbl = str(cfg.get("anchor_label") or "").strip() or "Направление"
+    cr_inserted, cr_skipped = insert_rows_into_cited_refs(
+        cited_ref, rows_to_insert, dry_run=args.dry_run, anchor_label=anchor_lbl
+    )
     unique_links = list(dict.fromkeys(ref_links))
 
     report = {

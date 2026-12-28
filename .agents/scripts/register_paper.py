@@ -33,6 +33,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from verify_bib import parse_bib_content  # noqa: E402
+from literature_config import find_repo_root, get_literature_paths, load_literature_config  # noqa: E402
 
 BIB_KEY_RE = re.compile(r"^[A-Za-z0-9_.:-]+$")
 ALLOWED_BIB_TYPES = frozenset(
@@ -1149,11 +1150,12 @@ def run_validators(
         "summary": _first_tail_summary(proc.stdout, proc.stderr),
     }
 
-    # 4. check_note_coverage.py (неблокирующий)
+    # 4. check_note_coverage.py (неблокирующий дифференциальный аудит)
     proc = _exec(
         [
             sys.executable,
             str(SCRIPTS_DIR / "check_note_coverage.py"),
+            "--diff",
             "--note",
             str(note_path),
             "--json",
@@ -1350,18 +1352,20 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = (
         args.repo_root.resolve()
         if args.repo_root is not None
-        else SCRIPTS_DIR.parent.parent.resolve()
+        else find_repo_root(SCRIPTS_DIR)
     )
 
     try:
         payload = _load_input_json(args.input)
         packet = validate_payload(payload, repo_root)
 
-        bib_path = repo_root / "biblio" / "external.bib"
-        lit_dir = repo_root / "vault" / "knowledge" / "literature"
-        idx_path = lit_dir / "index-literature.md"
-        cited_path = lit_dir / "cited-references.md"
-        glossary_path = repo_root / "vault" / "knowledge" / "glossary.md"
+        cfg = load_literature_config(repo_root)
+        paths = get_literature_paths(repo_root, cfg)
+        bib_path = paths["bib_path"]
+        lit_dir = paths["lit_dir"]
+        idx_path = paths["index_path"]
+        cited_path = paths["cited_path"]
+        glossary_path = paths["glossary_path"]
 
         for required_file in (bib_path, idx_path, cited_path, glossary_path):
             if not required_file.is_file():

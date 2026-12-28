@@ -11,51 +11,22 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-GROUPING_PROFILES: dict[str, dict] = {
-    "by-chapter": {
-        "req_en": ("Problem", "Method", "Results", "Remarks", "Relevance to Dissertation"),
-        "req_ru": ("Задача", "Метод", "Результаты", "Замечания", "Значение для диссертации"),
-        "rel_en": "Relevance to Dissertation",
-        "rel_ru": "Значение для диссертации",
-        "group_keys": ("chapters",),
-        "anchor_re": re.compile(r"Положение\s+\d+\b"),
-        "exempt_re": re.compile(
-            r"не\s+затрагивает\s+положени|без\s+прямой\s+привязки|прямой\s+привязки\s+к\s+положениям\s+нет",
-            re.IGNORECASE,
-        ),
-        "anchor_hint": "Положение N",
-    },
-    "thematic": {
-        "req_en": ("Problem", "Method", "Results", "Remarks", "Relevance to Project"),
-        "req_ru": ("Задача", "Метод", "Результаты", "Замечания", "Значение для проекта"),
-        "rel_en": "Relevance to Project",
-        "rel_ru": "Значение для проекта",
-        "group_keys": ("topic", "chapters"),
-        "anchor_re": re.compile(r"(?:Направление|Приоритет|Положение)\s+\d+\b"),
-        "exempt_re": re.compile(
-            r"не\s+затрагивает\s+(?:направлени|приоритет|положени)|без\s+прямой\s+привязки|прямой\s+привязки\s+к\s+(?:направлениям|приоритетам|положениям)\s+нет",
-            re.IGNORECASE,
-        ),
-        "anchor_hint": "Направление N / Приоритет N",
-    },
-    "by-paper": {
-        "req_en": ("Problem", "Method", "Results", "Remarks", "Relevance to Project"),
-        "req_ru": ("Задача", "Метод", "Результаты", "Замечания", "Значение для проекта"),
-        "rel_en": "Relevance to Project",
-        "rel_ru": "Значение для проекта",
-        "group_keys": ("topic", "papers", "chapters"),
-        "anchor_re": re.compile(r"(?:Статья|Направление|Приоритет)\s+[\w\-]+\b"),
-        "exempt_re": re.compile(
-            r"не\s+затрагивает\s+(?:стать|направлени|приоритет)|без\s+прямой\s+привязки",
-            re.IGNORECASE,
-        ),
-        "anchor_hint": "Статья N / Направление N",
-    },
-}
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from literature_config import (  # noqa: E402
+    EXCLUDED_LIT_FILES,
+    GROUPING_PROFILES,
+    build_anchor_regex,
+    find_repo_root,
+    get_excluded_lit_files,
+    get_literature_paths,
+    load_literature_config,
+)
 
 BASE_FM_KEYS = ("author", "year", "title", "tags", "date", "status", "read")
 VENUE_FM_KEYS = ("journal", "booktitle", "publisher")
-EXCLUDED_LIT_FILES = {"index-literature.md", "cited-references.md"}
 
 PDF_CELL_RE = re.compile(
     r"((?:Submissions/[^\s`]+/)?refs/(?:incoming/|applications/)?[A-Za-z0-9_.-]+\.pdf)",
@@ -109,46 +80,6 @@ BIB_SEC_SPLIT_RE = re.compile(
     re.MULTILINE,
 )
 MIN_SECTION_CHARS = 40
-
-
-def find_repo_root(start: Path) -> Path:
-    """Ищет корень проекта вверх по наличию .git или vault/."""
-    curr = start.resolve()
-    for p in [curr, *curr.parents]:
-        if (p / ".git").exists() or (p / "vault").is_dir():
-            return p
-    return curr
-
-
-def load_literature_config(repo_root: Path) -> dict:
-    """Загружает настройки литературы из .agents/project/passport.json с безопасными дефолтами."""
-    cfg = {
-        "literature_grouping": "thematic",
-        "require_bibtex": True,
-        "filename_dash_policy": "en-dash",
-        "check_em_dash_scope": "literature",
-        "theory_dirs": ["knowledge/science"],
-        "anchor_label": "",
-    }
-    passport_path = repo_root / ".agents" / "project" / "passport.json"
-    if not passport_path.is_file():
-        return cfg
-    try:
-        data = json.loads(passport_path.read_text(encoding="utf-8-sig"))
-    except Exception:
-        return cfg
-    dp = data.get("domain_profile") if isinstance(data, dict) else {}
-    if not isinstance(dp, dict):
-        return cfg
-    grp = dp.get("literature_grouping")
-    if grp in GROUPING_PROFILES:
-        cfg["literature_grouping"] = grp
-    lp = dp.get("literature_policy")
-    if isinstance(lp, dict):
-        for key in ("require_bibtex", "filename_dash_policy", "check_em_dash_scope", "theory_dirs", "anchor_label"):
-            if key in lp and lp[key] not in (None, "", []):
-                cfg[key] = lp[key]
-    return cfg
 
 
 def parse_args():
@@ -311,11 +242,12 @@ def _mask_latex_math(text: str) -> str:
                 i = run_end
             continue
 
-        # 3. Экранированные последовательности и LaTeX-формулы \(...\), \[...\]
+        # 3. Экранированные пары и LaTeX-разделители \(...\) и \[...\]
         if ch == "\\":
             if i + 1 < n and text[i + 1] in ("(", "["):
                 open_ch = text[i + 1]
                 close_ch = ")" if open_ch == "(" else "]"
+                is_inline = open_ch == "("
                 j = i + 2
                 found_end = -1
                 while j < n:
@@ -325,6 +257,12 @@ def _mask_latex_math(text: str) -> str:
                             break
                         j += 2 if j + 1 < n else 1
                         continue
+                    if is_inline and text[j] == "\n":
+                        m = j + 1
+                        while m < n and text[m] in (" ", "\t", "\r"):
+                            m += 1
+                        if m < n and text[m] == "\n":
+                            break
                     j += 1
                 if found_end != -1:
                     out.append(_mask_span(text[i:found_end]))
@@ -413,13 +351,7 @@ def validate_note_completeness(
     req_en = profile["req_en"]
     req_ru = profile["req_ru"]
     group_keys = profile["group_keys"]
-    anchor_label = str(cfg.get("anchor_label") or "").strip()
-    anchor_re = (
-        re.compile(rf"{re.escape(anchor_label)}\s+[\w\-]+\b")
-        if anchor_label
-        else profile["anchor_re"]
-    )
-    anchor_hint = f"{anchor_label} N" if anchor_label else profile["anchor_hint"]
+    anchor_re, anchor_hint = build_anchor_regex(cfg)
 
     note_name = note_path.name[:-3] if note_path.name.endswith(".md") else note_path.name
     text = note_path.read_text(encoding="utf-8-sig")
@@ -635,10 +567,11 @@ def check_registries(repo_root: Path, target_note: str = "", strict: bool = Fals
     warnings: list[str] = []
     corpus_issues: list[str] = []
 
-    lit_dir = repo_root / "vault" / "knowledge" / "literature"
-    idx_path = lit_dir / "index-literature.md"
-    cited_path = lit_dir / "cited-references.md"
-    bib_path = repo_root / "biblio" / "external.bib"
+    paths = get_literature_paths(repo_root, cfg)
+    lit_dir = paths["lit_dir"]
+    idx_path = paths["index_path"]
+    cited_path = paths["cited_path"]
+    bib_path = paths["bib_path"]
 
     if not idx_path.is_file():
         print(f"ОШИБКА: файл реестра не найден: {idx_path}", file=sys.stderr)
@@ -671,7 +604,7 @@ def check_registries(repo_root: Path, target_note: str = "", strict: bool = Fals
         if cfg.get("require_bibtex", True):
             errors.append(f"Обязательный файл библиографии не найден: {bib_path}")
         else:
-            print("[ИНФО] biblio/external.bib отсутствует и require_bibtex=false – проверка bib-покрытия пропущена")
+            print(f"[ИНФО] {bib_path.name} отсутствует и require_bibtex=false – проверка bib-покрытия пропущена")
     else:
         bib_text = bib_path.read_text(encoding="utf-8-sig")
         dois_in_bib = {d.strip().lower() for d in re.findall(r"doi\s*=\s*\{([^}]+)\}", bib_text, re.IGNORECASE)}
@@ -801,14 +734,13 @@ def check_registries(repo_root: Path, target_note: str = "", strict: bool = Fals
     elif checked_sub_regs > 0:
         print(f"Инвариант 6 (уникальность PDF/DOI/заметок в literature.md): OK ({checked_sub_regs} реестров проверено)")
 
-    # Дополнительно (неблокирующее предупреждение): контроль актуальности snapshot литературы в текущие приоритеты.md (только корпусный режим)
+    # Дополнительно (неблокирующее предупреждение): контроль актуальности snapshot литературы (корпусный режим)
     if not clean_target:
         priorities_path = repo_root / "vault" / "00-home" / "текущие приоритеты.md"
-        uls_path = Path(__file__).resolve().parent / "update_literature_snapshot.py"
-        if priorities_path.is_file() and uls_path.is_file():
-            scripts_dir = str(Path(__file__).resolve().parent)
-            if scripts_dir not in sys.path:
-                sys.path.insert(0, scripts_dir)
+        scripts_dir = Path(__file__).resolve().parent
+        if priorities_path.is_file() and (scripts_dir / "update_literature_snapshot.py").is_file():
+            if str(scripts_dir) not in sys.path:
+                sys.path.insert(0, str(scripts_dir))
             import update_literature_snapshot as uls
 
             try:

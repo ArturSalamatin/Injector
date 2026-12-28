@@ -22,6 +22,16 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from literature_config import (  # noqa: E402
+    find_repo_root,
+    get_literature_paths,
+    load_literature_config,
+)
+
 PRIORITIES_REL = Path("vault") / "00-home" / "текущие приоритеты.md"
 INDEX_LIT_REL = Path("vault") / "knowledge" / "literature" / "index-literature.md"
 CITED_REF_REL = Path("vault") / "knowledge" / "literature" / "cited-references.md"
@@ -62,13 +72,27 @@ class SnapshotResult:
     counts: LiteratureCounts
 
 
-def find_repo_root(start: Path) -> Path:
-    """Ищет корень репозитория вверх по наличию .git или vault/."""
-    curr = start.resolve()
-    for p in [curr, *curr.parents]:
-        if (p / ".git").exists() or (p / "vault").is_dir():
-            return p
-    return curr
+def _resolve_snapshot_paths(repo_root: Path) -> dict[str, Path]:
+    """Возвращает пути реестров и PDF из passport.json (с дефолтами literature_config.py)."""
+    cfg = load_literature_config(repo_root)
+    lp = get_literature_paths(repo_root, cfg)
+    priorities_path = repo_root / PRIORITIES_REL
+    passport_path = repo_root / ".agents" / "project" / "passport.json"
+    if passport_path.is_file():
+        try:
+            raw = json.loads(passport_path.read_text(encoding="utf-8-sig"))
+            prio_rel = ((raw.get("vault_profile") or {}).get("priorities_path") or "").strip()
+            if prio_rel:
+                priorities_path = repo_root / Path(prio_rel)
+        except Exception:
+            pass
+    return {
+        "priorities": priorities_path,
+        "refs": lp["archive_dir"],
+        "incoming": lp["incoming_dir"],
+        "index": lp["index_path"],
+        "cited": lp["cited_path"],
+    }
 
 
 def _plural_service_files(n: int) -> str:
@@ -86,10 +110,11 @@ def _plural_service_files(n: int) -> str:
 
 def collect_literature_counts(repo_root: Path) -> LiteratureCounts:
     """Считает PDF/служебные файлы (без рекурсии) и записи в реестрах литературы."""
-    refs_dir = repo_root / REFS_REL
-    incoming_dir = repo_root / INCOMING_REL
-    idx_path = repo_root / INDEX_LIT_REL
-    cited_path = repo_root / CITED_REF_REL
+    paths = _resolve_snapshot_paths(repo_root)
+    refs_dir = paths["refs"]
+    incoming_dir = paths["incoming"]
+    idx_path = paths["index"]
+    cited_path = paths["cited"]
 
     for req_dir in (refs_dir, incoming_dir):
         if not req_dir.is_dir():
@@ -286,7 +311,7 @@ def _write_text_preserving_bom(path: Path, text: str, has_bom: bool) -> None:
 def check_literature_snapshot(repo_root: Path, date_str: str | None = None) -> SnapshotResult:
     """Проверяет совпадение строки «Литература» с диском без изменения файлов."""
     target_date = _validate_date_arg(date_str or datetime.date.today().isoformat())
-    priorities_path = repo_root / PRIORITIES_REL
+    priorities_path = _resolve_snapshot_paths(repo_root)["priorities"]
     if not priorities_path.is_file():
         raise SnapshotFormatError(f"Файл приоритетов не найден: {priorities_path}")
 
@@ -309,7 +334,7 @@ def check_literature_snapshot(repo_root: Path, date_str: str | None = None) -> S
 def apply_literature_snapshot(repo_root: Path, date_str: str | None = None) -> SnapshotResult:
     """Обновляет строку «Литература» (и даты при изменении строки), сохраняя UTF-8 и EOL."""
     target_date = _validate_date_arg(date_str or datetime.date.today().isoformat())
-    priorities_path = repo_root / PRIORITIES_REL
+    priorities_path = _resolve_snapshot_paths(repo_root)["priorities"]
     if not priorities_path.is_file():
         raise SnapshotFormatError(f"Файл приоритетов не найден: {priorities_path}")
 

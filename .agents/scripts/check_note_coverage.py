@@ -14,13 +14,19 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from typing import Any  # noqa: E402
 from extract_structure import analyze_text, build_structure  # noqa: E402
-import search_project_citations as spc  # noqa: E402
+from literature_config import (  # noqa: E402
+    EXCLUDED_LIT_FILES as EXCLUDED_NOTES,
+    build_anchor_regex,
+    find_repo_root,
+    get_excluded_lit_files,
+    get_literature_paths,
+    load_literature_config,
+)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 FM_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
-EXCLUDED_NOTES = {"index-literature.md", "cited-references.md"}
 
 RANGE_NUM_RE = re.compile(r"\b(\d+)\s*[–\-]\s*(\d+)\b")
 EQ_RANGE_RE = re.compile(r"\(([A-Z]?\d+(?:\.\d+)?)\)\s*[–\-]\s*\(([A-Z]?\d+(?:\.\d+)?)\)")
@@ -67,14 +73,6 @@ STRICT_CODES = {
     "READ_PAGES_MISMATCH",
     "DOUBLE_VERB_ANCHOR",
 }
-
-
-def find_repo_root(start: Path) -> Path:
-    cur = start.resolve()
-    for p in (cur, *cur.parents):
-        if (p / "vault" / "knowledge" / "literature").exists() and (p / "biblio" / "external.bib").exists():
-            return p
-    raise FileNotFoundError("Не найден корень репозитория (vault/knowledge/literature и biblio/external.bib)")
 
 
 def parse_frontmatter(raw: str) -> tuple[dict[str, str], str]:
@@ -188,8 +186,16 @@ def check_glossary(gloss_path: Path, bibkey: str) -> tuple[int, int]:
 
 
 def scan_project_hits(root: Path, bibkey: str, doi: str, surname: str, year: str) -> list[dict]:
-    """Делегирует поиск упоминаний единому движку search_project_citations.py."""
+    """Делегирует поиск упоминаний опциональному модулю search_project_citations.py."""
     if not surname or not year or not str(year).strip().isdigit():
+        return []
+    try:
+        import search_project_citations as spc  # noqa: PLC0415
+    except ImportError:
+        print(
+            "[INFO] --project-scan пропущен: опциональный модуль search_project_citations.py не установлен",
+            file=sys.stderr,
+        )
         return []
     report = spc.search_project(
         repo_root=root,
@@ -235,9 +241,11 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
     raw = note_path.read_text(encoding="utf-8-sig", errors="replace")
     fm, body = parse_frontmatter(raw)
     ru_note = is_russian_note(body)
-    ft_dir = root / "vault" / "knowledge" / "literature" / "full text" / note_name
-    bib_path = root / "biblio" / "external.bib"
-    gloss_path = root / "vault" / "knowledge" / "glossary.md"
+    cfg = load_literature_config(root)
+    paths = get_literature_paths(root, cfg)
+    ft_dir = paths["full_text_dir"] / note_name
+    bib_path = paths["bib_path"]
+    gloss_path = paths["glossary_path"]
 
     findings: list[dict] = []
 
@@ -340,7 +348,9 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
             add("FLUFF_PHRASE", f"L{idx}: фраза о хорошем согласовании без численной метрики рядом")
 
     # 6. Единичность глагола в строке привязки
-    for m_anc in ANCHOR_LINE_RE.finditer(body):
+    anchor_re, _ = build_anchor_regex(cfg)
+    anchor_line_re = re.compile(rf"(?im)^.*?\b{anchor_re.pattern}.*$")
+    for m_anc in anchor_line_re.finditer(body):
         line_low = m_anc.group(0).lower()
         hits = [v for v in VERBS if v in line_low]
         if len(hits) > 1:
@@ -348,11 +358,11 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
 
     # 7. bibkey и глоссарий
     bibkey = find_bibkey_in_bib(bib_path, fm)
-    if fm.get("bibkey") and not bibkey:
-        add("BIBKEY_MISSING_IN_BIB", f"bibkey '{fm['bibkey']}' из frontmatter не найден в biblio/external.bib")
+    if fm.get("bibkey") and not bibkey and cfg.get("require_bibtex", True):
+        add("BIBKEY_MISSING_IN_BIB", f"bibkey '{fm['bibkey']}' из frontmatter не найден в {bib_path.name}")
     gloss_terms, gloss_collocs = check_glossary(gloss_path, bibkey)
-    if not ru_note and bibkey and gloss_terms + gloss_collocs == 0:
-        add("GLOSSARY_MISSING", f"Ключ '{bibkey}' отсутствует в vault/knowledge/glossary.md")
+    if not ru_note and bibkey and gloss_path.is_file() and gloss_terms + gloss_collocs == 0:
+        add("GLOSSARY_MISSING", f"Ключ '{bibkey}' отсутствует в {gloss_path.name}")
 
     # 8. Опциональные новые поля frontmatter (предупреждение без ошибки)
     for opt in ("bibkey", "source_type", "depth", "val_ready"):
@@ -377,7 +387,10 @@ def audit_note(root: Path, note_path: Path, strict: bool, project_scan: bool) ->
 
 
 def collect_target_notes(root: Path, note_arg: str, check_all: bool) -> list[Path]:
-    lit_dir = root / "vault" / "knowledge" / "literature"
+    cfg = load_literature_config(root)
+    paths = get_literature_paths(root, cfg)
+    lit_dir = paths["lit_dir"]
+    excluded = get_excluded_lit_files(cfg)
     if note_arg:
         clean = note_arg.removesuffix(".md")
         p = Path(clean)
@@ -387,11 +400,11 @@ def collect_target_notes(root: Path, note_arg: str, check_all: bool) -> list[Pat
             raise FileNotFoundError(f"Заметка не найдена: {p}")
         return [p]
     if check_all or not note_arg:
-        index_text = (lit_dir / "index-literature.md").read_text(encoding="utf-8-sig", errors="replace")
+        index_text = paths["index_path"].read_text(encoding="utf-8-sig", errors="replace")
         names = []
         for m in re.finditer(r"\[\[([^\|\]]+?)(?:\|[^\]]+)?\]\]", index_text):
             nm = m.group(1).strip()
-            if nm not in names and f"{nm}.md" not in EXCLUDED_NOTES:
+            if nm not in names and f"{nm}.md" not in excluded:
                 names.append(nm)
         return [lit_dir / f"{nm}.md" for nm in names if (lit_dir / f"{nm}.md").exists()]
     return []
@@ -454,13 +467,13 @@ BARE_EQ_SINGLE_RE = re.compile(
     re.IGNORECASE,
 )
 FORMULA_SIGNAL_RE = re.compile(
-    r"(?:\\frac|\\nabla|\\partial|\\int|\\sum|\^|_\{|_[A-Za-z0-9]|h_t|u_|p_|R_)"
+    r"(?:\\frac|\\nabla|\\partial|\\int|\\sum|\^|_\{|_[A-Za-z0-9])"
 )
 INLINE_MATH_RE = re.compile(r"\$([^$\n]+)\$")
 WIKILINK_RE = re.compile(r"\[\[[^\]]+\]\]")
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\([^)]+\)")
 TASK_ID_RE = re.compile(r"\b(?:BUG|DEBT|FEAT|VAL|TOOL|RES|DEC)-\d+\b")
-MODEL_REF_RE = re.compile(r"[МM]\.[1-3]")
+MODEL_REF_RE = re.compile(r"\b[МM]\.\d+")
 DIM_TOKEN_RE = re.compile(r"\b[123]D\b", re.IGNORECASE)
 EXP_TOKEN_RE = re.compile(r"10\s*\^\s*\{?\s*(-?\d+)\s*\}?")
 DEC_TOKEN_RE = re.compile(r"(?<![A-Za-z\d^_{])(\d+\.\d+)(?!\d)")
@@ -468,12 +481,10 @@ INT_TOKEN_RE = re.compile(r"(?<![A-Za-z\d.^_{])(\d{2,})(?![A-Za-z\d._}])")
 POWER_WRAP_RE = re.compile(r"\^\s*\{[^}]*\}")
 YEAR_RE = re.compile(r"^(?:18\d{2}|19\d{2}|20[0-2]\d|2030)$")
 SKIP_BARE_LINE_RE = re.compile(
-    r"(?:Relation\s+to\s+Project\s+Direction:|Направление\s+\d+\s*:)",
+    r"(?:Relation\s+to\s+Project\s+(?:Direction|Priority|Task):|Relevance\s+to\s+Dissertation:|(?:Направление|Приоритет|Положение)\s+\d+\s*:)",
     re.IGNORECASE,
 )
 OPEN_TERMS = (
-    "superspread",
-    "star burst",
     "open problem",
     "poorly understood",
     "remains unclear",
@@ -905,7 +916,7 @@ def format_diff_report(res: dict[str, Any], info_notes: list[str] | None = None)
     for em in res["exp_mismatches"]:
         out.append(
             f"[WARN_EXP_MISMATCH] '{em['token']}' в заметке найдено в text.txt только как склеенное '{em['glued']}' "
-            f"(возможна склейка степени PDF; проверьте визуально через render_pdf_pages.py): {em['context']}"
+            f"(возможна склейка степени PDF; проверьте визуально через page_image или render_pdf_pages.py): {em['context']}"
         )
     for nm in res["numbers_not_in_text"]:
         out.append(
@@ -962,10 +973,12 @@ def _run_diff_cli(args: argparse.Namespace) -> int:
     if not note_path.exists():
         print(f"[ERROR] Заметка не найдена: {note_path}", file=sys.stderr)
         return 2
+    _cfg_diff = load_literature_config(find_repo_root(note_path.parent))
+    _ft_name = Path(str(_cfg_diff.get("full_text_dir") or "full text")).name
     text_path = (
         args.text
         if args.text is not None
-        else note_path.parent / "full text" / note_path.stem / "text.txt"
+        else note_path.parent / _ft_name / note_path.stem / "text.txt"
     )
     if not text_path.exists():
         print(f"[ERROR] Файл text.txt не найден: {text_path}", file=sys.stderr)

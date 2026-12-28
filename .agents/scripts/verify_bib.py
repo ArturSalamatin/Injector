@@ -116,6 +116,15 @@ def extract_first_author(author_field: str) -> str:
     return clean_latex(surname)
 
 
+def normalize_doi(doi: str) -> str:
+    """Нормализует строку DOI: удаляет URL-префиксы, пробелы и переводит в нижний регистр."""
+    if not doi:
+        return ""
+    d = doi.strip()
+    d = re.sub(r'^https?://(?:dx\.)?doi\.org/', '', d, flags=re.IGNORECASE)
+    return d.lower()
+
+
 def calculate_similarity(s1: str, s2: str) -> float:
     """Вычисляет комбинированное сходство двух названий (SequenceMatcher + token set overlap)."""
     norm1 = re.sub(r'[^a-zA-Z0-9\s]', ' ', clean_latex(s1).lower())
@@ -174,6 +183,20 @@ def parse_bib_content(content: str) -> List[BibEntry]:
             i = at_pos + 1
             continue
 
+        # Захват предшествующих комментариев (% no-doi / % no-verify)
+        entry_start = at_pos
+        prefix = content[i:at_pos]
+        if "%" in prefix:
+            prefix_lines = prefix.splitlines(keepends=True)
+            offset = at_pos
+            for line in reversed(prefix_lines):
+                stripped = line.strip()
+                if stripped.startswith("%") or not stripped:
+                    offset -= len(line)
+                else:
+                    break
+            entry_start = offset
+
         start_brace = at_pos + type_match.end() - 1
         brace_count = 1
         curr = start_brace + 1
@@ -204,8 +227,8 @@ def parse_bib_content(content: str) -> List[BibEntry]:
                     key=key,
                     entry_type=entry_type,
                     fields=fields,
-                    raw=raw_entry,
-                    start_pos=at_pos,
+                    raw=content[entry_start:curr],
+                    start_pos=entry_start,
                     end_pos=curr
                 ))
             i = curr
@@ -289,18 +312,38 @@ class CrossrefClient:
         data = self._request_json(url)
         return data.get("message") if data else None
 
-    def search(self, title: str, author: str = "", rows: int = 5) -> List[dict]:
-        """Поиск кандидатов по названию и автору."""
-        q_title = clean_latex(title)
-        params = {"query.title": q_title, "rows": rows}
+    def search_works(self, query: str = "", title: str = "", author: str = "",
+                     year_from: Optional[int] = None, year_to: Optional[int] = None,
+                     rows: int = 10, sort: str = "relevance") -> List[dict]:
+        """Универсальный поиск работ в Crossref API по ключевым словам, названию, автору и диапазону дат."""
+        params = {"rows": rows}
+        if query:
+            params["query"] = clean_latex(query)
+        if title:
+            params["query.title"] = clean_latex(title)
         if author:
             params["query.author"] = clean_latex(author)
+        if sort and sort in ("relevance", "is-referenced-by-count", "published"):
+            params["sort"] = sort
+            params["order"] = "desc"
+
+        filters = []
+        if year_from:
+            filters.append(f"from-pub-date:{year_from}-01-01")
+        if year_to:
+            filters.append(f"until-pub-date:{year_to}-12-31")
+        if filters:
+            params["filter"] = ",".join(filters)
 
         url = f"https://api.crossref.org/works?{urllib.parse.urlencode(params)}"
         data = self._request_json(url)
         if data and "message" in data and "items" in data["message"]:
             return data["message"]["items"]
         return []
+
+    def search(self, title: str, author: str = "", rows: int = 5) -> List[dict]:
+        """Поиск кандидатов по названию и автору (обратная совместимость)."""
+        return self.search_works(title=title, author=author, rows=rows)
 
 
 # ==============================================================================
@@ -365,6 +408,16 @@ class BibVerifier:
 
         first_auth = extract_first_author(orig_author)
 
+        # 0. Проверка маркеров отсутствия DOI (легальный обход)
+        doi_val = entry.fields.get("doi", "").strip().lower()
+        if doi_val in ("none", "no-doi", "no") or "% no-doi" in entry.raw or "% no-verify" in entry.raw:
+            return VerificationResult(
+                entry=entry,
+                status="SKIPPED_NO_DOI",
+                similarity=1.0,
+                error_message="Пропущено по маркеру no-doi / no-verify"
+            )
+
         # 1. Попытка прямой валидации существующего DOI
         if orig_doi:
             msg = self.client.get_by_doi(orig_doi)
@@ -413,6 +466,21 @@ class BibVerifier:
         if best_cand and best_score >= self.threshold:
             v_title, v_doi, v_cont, v_auth, v_yr, v_vol, v_page = self._extract_meta(best_cand)
             mismatches = self._check_mismatches(orig_year, v_yr, orig_vol, v_vol, orig_pages, v_page)
+            if orig_doi and normalize_doi(orig_doi) != normalize_doi(v_doi):
+                return VerificationResult(
+                    entry=entry,
+                    status="DOI_MISMATCH",
+                    resolved_doi=v_doi,
+                    verified_title=v_title,
+                    verified_author=v_auth,
+                    verified_container=v_cont,
+                    verified_year=v_yr,
+                    verified_volume=v_vol,
+                    verified_pages=v_page,
+                    similarity=best_score,
+                    metadata_mismatches=mismatches,
+                    error_message=f"Указанный DOI ({orig_doi}) не совпадает с Crossref ({v_doi})"
+                )
             return VerificationResult(
                 entry=entry,
                 status="RESOLVED_NEW_DOI",
@@ -562,6 +630,7 @@ def main():
     parser.add_argument("--delay", type=float, default=0.2, help="Задержка между запросами API в сек (по умолчанию 0.2)")
     parser.add_argument("--email", default="research@example.com", help="Email для Polite Pool Crossref")
     parser.add_argument("-v", "--verbose", action="store_true", help="Подробный вывод процесса")
+    parser.add_argument("--check", action="store_true", help="Строгий режим верификации: возврат кода 1 при наличии дефектов метаданных")
 
     args = parser.parse_args()
 
@@ -596,7 +665,7 @@ def main():
             print(f"[{i:02d}/{len(entries)}] Проверка `{entry.key}`...")
         res = verifier.verify(entry)
         results.append(res)
-        status_symbol = "✓" if res.status in ("VERIFIED_OK", "RESOLVED_NEW_DOI") else "✗"
+        status_symbol = "✓" if res.status in ("VERIFIED_OK", "RESOLVED_NEW_DOI", "SKIPPED_NO_DOI") else "✗"
         print(f"[{i:02d}/{len(entries)}] {status_symbol} {entry.key:22s} -> {res.status:16s} (sim: {res.similarity:.2f}) DOI: {res.resolved_doi or '–'}")
 
     # Экспорт отчёта
@@ -609,6 +678,17 @@ def main():
         updated = update_bib_file(str(bib_file), results, dry_run=args.dry_run)
         mode_str = " (dry-run)" if args.dry_run else ""
         print(f"Обновлено записей в {bib_file.name}{mode_str}: {updated}")
+
+    if args.check:
+        failed = [
+            r for r in results
+            if r.status in ("DOI_MISMATCH", "ERROR", "NO_DOI_FOUND")
+        ]
+        if failed:
+            print(f"\n[ОШИБКА ВЕРИФИКАЦИИ] Дефекты обнаружены в {len(failed)} из {len(results)} записей.", file=sys.stderr)
+            sys.exit(1)
+        print(f"\n[ВЕРИФИКАЦИЯ ПРОЙДЕНА] Все проверенные записи ({len(results)}) соответствуют Crossref API или имеют маркер no-doi.")
+        sys.exit(0)
 
     sys.exit(0)
 
